@@ -35,6 +35,8 @@ export const Route = createFileRoute("/_authenticated/app/account_/directory")({
 });
 
 
+const visitLabel = (n: number) => `${n.toLocaleString()} ${n === 1 ? "visit" : "visits"} to your shop`;
+
 function DirectoryAccount() {
   const ws = getWorkspaceId();
   const load = useServerFn(getDirectoryAccount);
@@ -82,6 +84,10 @@ function DirectoryAccount() {
               <span><b className="text-ap-ink">Want to be featured?</b> On Business and Team plans, your matching reels appear in the Featured carousel at the top of search results. <Link to="/pricing" className="text-ap-blue">See plans</Link></span>
             )}
           </div>
+          <div className="mb-[18px] rounded-[4px] bg-ap-panel px-4 py-3.5">
+            <p className="text-[28px] font-semibold tabular-nums tracking-[-0.02em]">{d.visits.toLocaleString()}</p>
+            <p className="text-[14px] text-ap-body">{d.visits === 1 ? "Shopper visit" : "Shopper visits"} to your website from Aimanté, counted when someone clicks Visit on your brand page, a reel or Stage view.</p>
+          </div>
           <LogoBox brandId={d.brand.id} name={d.brand.name} logo={d.brand.logo} onSaved={() => void qc.invalidateQueries({ queryKey: ["directory-account", ws] })} />
           <DescriptionBox brand={d.brand} onSaved={() => void qc.invalidateQueries({ queryKey: ["directory-account", ws] })} />
           <SlugBox brandId={d.brand.id} slug={d.brand.slug} live={d.brand.live} onSaved={() => void qc.invalidateQueries({ queryKey: ["directory-account", ws] })} />
@@ -99,6 +105,7 @@ function DirectoryAccount() {
                 <li key={r.id} className="flex flex-wrap items-center gap-3 border-b border-ap-hairline py-3.5 last:border-0">
                   <span className="min-w-0 flex-1 font-medium break-words">{r.name}</span>
                   <span className="nums text-[13px] text-ap-body">{r.size || "—"}</span>
+                  <span className="tabular-nums text-[13px] text-ap-body">{visitLabel(r.visits)}</span>
                   <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ap-green"><span className="size-2 rounded-full bg-current" />Live</span>
                 </li>
               ))}
@@ -123,6 +130,7 @@ function DirectoryAccount() {
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
                       <span className="nums text-ap-body">{r.size || "—"}</span>
                       <span className={cn("inline-flex items-center gap-1.5 font-medium", tone)}><span className="size-2 rounded-full bg-current" />Aimanté: {label}</span>
+                      <span className="tabular-nums text-ap-body">{visitLabel(r.visits)}</span>
                       {r.inShowcase && r.status === "live" && <span className="text-ap-body">Featured on Showcase and Examples</span>}
                     </div>
                     {r.pending === "in_review" && <p className="mt-1 text-[13px] text-ap-amber">Update in review. The current version stays live until it's approved.</p>}

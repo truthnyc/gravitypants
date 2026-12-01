@@ -322,10 +322,20 @@ export const getDirectoryAccount = createServerFn({ method: "POST" })
       const { data: sp } = await bucket.createSignedUrls(posterPaths, 3600);
       for (const x of sp ?? []) if (x.signedUrl && x.path) signedPosters.set(x.path, x.signedUrl);
     }
+    // Shopper visits to the brand's website from Aimanté (brand page, popups, Stage view). Brand row above came through RLS, so the caller is a member.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const visitsByReel = new Map<string, number>();
+    let visits = 0;
+    for (let f = 0; f < 200000; f += 1000) {
+      const { data: rows } = await (supabaseAdmin as any).from("directory_click_events").select("reel_id").eq("brand_id", b.id).range(f, f + 999);
+      for (const r of rows ?? []) { visits++; if (r.reel_id) visitsByReel.set(r.reel_id, (visitsByReel.get(r.reel_id) ?? 0) + 1); }
+      if (!rows || rows.length < 1000) break;
+    }
     return {
+      visits,
       brand: { id: b.id as string, name: b.name as string, slug: b.slug as string, description: (b.description ?? "") as string, logo: await signLogo(b.logo_url), website: (b.website_url ?? "") as string, category: (b.category ?? "Other") as string, moods: (b.moods ?? []) as string[], featured: !!featured, planEndedAt: (b.plan_ended_at ?? null) as string | null, live: b.status === "live" },
-      reels: ((reels ?? []) as any[]).map((r: any) => ({ adId: r.ad_id as string, name: (r.title as string | null) ?? r.projects?.name ?? "Untitled", status: r.status as DirStatus, updated: r.updated_at as string, size: ((r.formats ?? [])[0] ?? "").replace("x", ":") as string, thumb: r.poster_url?.startsWith("media:") ? signedPosters.get(r.poster_url.slice(6)) ?? null : null, inShowcase: !!r.in_showcase, moods: (r.moods ?? []) as string[], pending: (r.pending_status ?? "none") as PendingStatus, pendingAt: (r.pending_submitted_at ?? null) as string | null, pendingNote: (r.pending_note ?? null) as string | null })),
-      siteReels: ((siteReels ?? []) as any[]).map((r) => ({ id: r.id as string, name: ((r.display_title as string | null) || (r.title as string)) as string, size: (r.format ?? "") as string })),
+      reels: ((reels ?? []) as any[]).map((r: any) => ({ adId: r.ad_id as string, name: (r.title as string | null) ?? r.projects?.name ?? "Untitled", status: r.status as DirStatus, updated: r.updated_at as string, size: ((r.formats ?? [])[0] ?? "").replace("x", ":") as string, thumb: r.poster_url?.startsWith("media:") ? signedPosters.get(r.poster_url.slice(6)) ?? null : null, inShowcase: !!r.in_showcase, moods: (r.moods ?? []) as string[], pending: (r.pending_status ?? "none") as PendingStatus, pendingAt: (r.pending_submitted_at ?? null) as string | null, pendingNote: (r.pending_note ?? null) as string | null, visits: visitsByReel.get(r.id) ?? 0 })),
+      siteReels: ((siteReels ?? []) as any[]).map((r) => ({ id: r.id as string, name: ((r.display_title as string | null) || (r.title as string)) as string, size: (r.format ?? "") as string, visits: visitsByReel.get(r.id) ?? 0 })),
       log: (log ?? []).map((l: any) => ({ ...l, reel: names.get(l.ad_id) ?? "Removed ad" })) as {
         id: string; created_at: string; reel: string; action: "granted" | "withdrawn"; full_name: string; job_title: string | null; email: string; wording_version: string; wording_text: string;
       }[],
