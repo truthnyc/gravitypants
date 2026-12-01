@@ -79,3 +79,15 @@ export const setReportPrefs = createServerFn({ method: "POST" })
     if (error) throw new Error("Couldn't save the setting.");
     return { ok: true };
   });
+
+/** Visitors on the public sites in the last few minutes (staff only). */
+export const adminLiveTraffic = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = await adminDb(context as any);
+    const { LIVE_WINDOW_MIN, summarizeLive } = await import("./live-traffic");
+    const now = Date.now();
+    const { data } = await db.from("page_views").select("visitor_id, path, referrer, utm_source, device, created_at")
+      .gte("created_at", new Date(now - LIVE_WINDOW_MIN * 60000).toISOString()).order("created_at", { ascending: false }).limit(5000);
+    return { ...summarizeLive(data ?? [], now), checkedAt: new Date(now).toISOString() };
+  });

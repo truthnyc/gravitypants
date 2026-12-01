@@ -12,7 +12,7 @@ import { GoogleAdsTab, MetaAdsTab } from "@/components/admin/GoogleAdsTab";
 import { Card, fmtMoney, PageTitle } from "@/components/admin/AdminShell";
 import { newsletterStats } from "@/lib/site/newsletter-stats.functions";
 import { adminSignupSources } from "@/lib/stillframe/admin.functions";
-import { adminAnalytics, adminSearch, getReportPrefs, setReportPrefs } from "@/lib/stillframe/admin-analytics.functions";
+import { adminAnalytics, adminLiveTraffic, adminSearch, getReportPrefs, setReportPrefs } from "@/lib/stillframe/admin-analytics.functions";
 
 const TABS = ["traffic", "funnel", "search", "ads", "meta", "marketing", "revenue", "newsletter"] as const;
 type Tab = (typeof TABS)[number];
@@ -77,6 +77,7 @@ function Analytics() {
         <>
           {tab === "traffic" && (
             <>
+              <LiveNow />
               <Stats items={[["Visitors", data.traffic.visitors], ["Page views", data.traffic.views], ["Visits", data.traffic.sessions], ["Bounce rate", pct(data.traffic.bounceRate)]]} />
               <Chart data={data.days} lines={[["visitors", "Visitors"], ["views", "Page views"]]} />
               <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -135,6 +136,31 @@ function WeeklyToggle() {
       <Switch checked={data?.weeklyEmail ?? true} disabled={!data || m.isPending} onCheckedChange={(v) => m.mutate(v)} />
       Weekly email on Mondays
     </label>
+  );
+}
+
+function LiveNow() {
+  const get = useServerFn(adminLiveTraffic);
+  const { data } = useQuery({ queryKey: ["admin", "live"], queryFn: () => get(), refetchInterval: 15_000 });
+  return (
+    <Card className="mb-4">
+      <div className="flex flex-wrap items-baseline gap-3">
+        <span className="relative inline-flex size-2.5 rounded-full bg-success-text" aria-hidden />
+        <h2 className="text-[15px] font-semibold">Right now</h2>
+        <span className="text-[28px] font-bold nums tracking-[-0.02em]">{data ? data.now.toLocaleString() : "—"}</span>
+        <span className="text-[13px] text-secondary-text">{data?.now === 1 ? "visitor" : "visitors"} in the last 5 minutes · updates every 15 seconds</span>
+      </div>
+      {data && data.now > 0 && (
+        <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {([["Pages", data.pages], ["Coming from", data.sources], ["Devices", data.devices]] as const).map(([t, rows]) => (
+            <div key={t}>
+              <div className="text-[13px] text-secondary-text">{t}</div>
+              <ul className="mt-1 text-[13px]">{rows.map((r) => <li key={r.name} className="flex justify-between gap-3 py-0.5"><span className="break-all">{r.name}</span><span className="nums">{r.count}</span></li>)}</ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
   );
 }
 
