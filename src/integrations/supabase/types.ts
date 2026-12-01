@@ -1473,8 +1473,11 @@ export type Database = {
       }
       page_views: {
         Row: {
+          city: string | null
+          country: string | null
           created_at: string
           device: string | null
+          host: string | null
           id: string
           path: string
           referrer: string | null
@@ -1485,8 +1488,11 @@ export type Database = {
           visitor_id: string
         }
         Insert: {
+          city?: string | null
+          country?: string | null
           created_at?: string
           device?: string | null
+          host?: string | null
           id?: string
           path: string
           referrer?: string | null
@@ -1497,8 +1503,11 @@ export type Database = {
           visitor_id: string
         }
         Update: {
+          city?: string | null
+          country?: string | null
           created_at?: string
           device?: string | null
+          host?: string | null
           id?: string
           path?: string
           referrer?: string | null

@@ -20,3 +20,17 @@ describe("live traffic", () => {
     expect(s.sources.map((x) => x.name).sort()).toEqual(["Direct", "google", "instagram.com"]);
   });
 });
+
+describe("live traffic places", () => {
+  it("names countries and pairs cities with their country", () => {
+    const s = summarizeLive([row("a", 1, {}) && { ...row("a", 1), country: "FR", city: "Paris" }, { ...row("b", 1), country: null, city: null }], now);
+    expect(s.countries.map((c) => c.name).sort()).toEqual(["France", "Unknown"]);
+    expect(s.cities.map((c) => c.name)).toContain("Paris, France");
+  });
+  it("treats aimante.co and Directory paths as Aimanté", async () => {
+    const { isAimante } = await import("@/lib/stillframe/live-traffic");
+    expect(isAimante({ path: "/", host: "aimante.co" })).toBe(true);
+    expect(isAimante({ path: "/stage/cozy", host: "gravitypants.com" })).toBe(true);
+    expect(isAimante({ path: "/pricing", host: "gravitypants.com" })).toBe(false);
+  });
+});

@@ -1,0 +1,2 @@
+alter table public.page_views add column if not exists country text, add column if not exists city text, add column if not exists host text;
+create index if not exists page_views_created_idx on public.page_views (created_at desc);

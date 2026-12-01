@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { recordPageView } from "./track.functions";
 
 /** First-party page-view capture for public pages. Never runs inside /app or /admin. */
 const VID = "gp_vid";
@@ -58,7 +59,7 @@ export function trackPageView(path: string) {
       } satisfies FirstTouch));
     }
     const w = window.innerWidth;
-    void supabase.from("page_views" as never).insert({
+    void recordPageView({ data: {
       visitor_id: id(localStorage, VID),
       session_id: id(sessionStorage, SID),
       path: clip(path, 300),
@@ -67,7 +68,7 @@ export function trackPageView(path: string) {
       utm_medium: clip(utm.medium, 100),
       utm_campaign: clip(utm.campaign, 150),
       device: w < 768 ? "mobile" : w < 1024 ? "tablet" : "desktop",
-    } as never).then(() => undefined);
+    } }).catch(() => undefined);
   } catch {
     /* tracking must never break the page */
   }

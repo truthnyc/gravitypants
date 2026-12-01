@@ -1,7 +1,7 @@
 /** "Right now" means a page view in the last 5 minutes. */
 export const LIVE_WINDOW_MIN = 5;
 
-export type LiveRow = { visitor_id: string; path: string; referrer: string | null; utm_source: string | null; device: string | null; created_at: string };
+export type LiveRow = { visitor_id: string; path: string; referrer: string | null; utm_source: string | null; device: string | null; created_at: string; country?: string | null; city?: string | null; host?: string | null };
 type Count = { name: string; count: number };
 
 /** Counts each visitor once, using their most recent page view. */
@@ -24,5 +24,16 @@ export function summarizeLive(rows: LiveRow[], now: number) {
     pages: tally((r) => r.path.split(/[?#]/)[0] || "/"),
     sources: tally((r) => r.utm_source || r.referrer || "Direct"),
     devices: tally((r) => r.device || "unknown"),
+    countries: tally((r) => countryName(r.country)),
+    cities: tally((r) => r.city ? `${r.city}, ${countryName(r.country)}` : "Unknown"),
   };
 }
+
+const names = typeof Intl !== "undefined" && "DisplayNames" in Intl ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
+export function countryName(code: string | null | undefined): string {
+  if (!code || !/^[A-Z]{2}$/.test(code)) return "Unknown";
+  try { return names?.of(code) ?? code; } catch { return code; }
+}
+/** Aimanté pages: served on aimante.co, or the internal /aimante, /directory, /stage, /b/ paths. */
+export const isAimante = (r: Pick<LiveRow, "path"> & { host?: string | null }) =>
+  (r.host ?? "").includes("aimante") || /^\/(aimante|directory|stage|b)(\/|$)/.test(r.path);

@@ -83,11 +83,13 @@ export const setReportPrefs = createServerFn({ method: "POST" })
 /** Visitors on the public sites in the last few minutes (staff only). */
 export const adminLiveTraffic = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((d: unknown) => z.object({ site: z.enum(["all", "aimante"]) }).parse(d ?? { site: "all" }))
+  .handler(async ({ data: input, context }) => {
     const db = await adminDb(context as any);
-    const { LIVE_WINDOW_MIN, summarizeLive } = await import("./live-traffic");
+    const { LIVE_WINDOW_MIN, summarizeLive, isAimante } = await import("./live-traffic");
     const now = Date.now();
-    const { data } = await db.from("page_views").select("visitor_id, path, referrer, utm_source, device, created_at")
+    const { data } = await db.from("page_views").select("visitor_id, path, referrer, utm_source, device, created_at, country, city, host")
       .gte("created_at", new Date(now - LIVE_WINDOW_MIN * 60000).toISOString()).order("created_at", { ascending: false }).limit(5000);
-    return { ...summarizeLive(data ?? [], now), checkedAt: new Date(now).toISOString() };
+    const rows = (data ?? []).filter((r: any) => input.site === "all" || isAimante(r));
+    return { ...summarizeLive(rows, now), checkedAt: new Date(now).toISOString() };
   });

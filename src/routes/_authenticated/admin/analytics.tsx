@@ -141,7 +141,8 @@ function WeeklyToggle() {
 
 function LiveNow() {
   const get = useServerFn(adminLiveTraffic);
-  const { data } = useQuery({ queryKey: ["admin", "live"], queryFn: () => get(), refetchInterval: 15_000 });
+  const [site, setSite] = useState<"all" | "aimante">("all");
+  const { data } = useQuery({ queryKey: ["admin", "live", site], queryFn: () => get({ data: { site } }), refetchInterval: 15_000 });
   return (
     <Card className="mb-4">
       <div className="flex flex-wrap items-baseline gap-3">
@@ -149,10 +150,13 @@ function LiveNow() {
         <h2 className="text-[15px] font-semibold">Right now</h2>
         <span className="text-[28px] font-bold nums tracking-[-0.02em]">{data ? data.now.toLocaleString() : "—"}</span>
         <span className="text-[13px] text-secondary-text">{data?.now === 1 ? "visitor" : "visitors"} in the last 5 minutes · updates every 15 seconds</span>
+        <div className="ml-auto flex gap-1 rounded-lg bg-control-fill p-0.5" role="group" aria-label="Site">
+          {(["all", "aimante"] as const).map((k) => <button key={k} type="button" aria-pressed={site === k} onClick={() => setSite(k)} className={`h-7 rounded-lg px-3 text-[13px] ${site === k ? "bg-card font-medium shadow-card" : "text-secondary-text"}`}>{k === "all" ? "All sites" : "Aimanté"}</button>)}
+        </div>
       </div>
       {data && data.now > 0 && (
         <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-3">
-          {([["Pages", data.pages], ["Coming from", data.sources], ["Devices", data.devices]] as const).map(([t, rows]) => (
+          {([["Countries", data.countries], ["Cities", data.cities], ["Pages", data.pages], ["Coming from", data.sources], ["Devices", data.devices]] as const).map(([t, rows]) => (
             <div key={t}>
               <div className="text-[13px] text-secondary-text">{t}</div>
               <ul className="mt-1 text-[13px]">{rows.map((r) => <li key={r.name} className="flex justify-between gap-3 py-0.5"><span className="break-all">{r.name}</span><span className="nums">{r.count}</span></li>)}</ul>
