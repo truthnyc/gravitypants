@@ -21,29 +21,47 @@ export const brandApplicationInput = z.object({
   company: z.string().max(200).optional().default(''),
   logo: logoSchema,
   invite: z.string().regex(/^[a-f0-9]{24,128}$/).optional(),
+  test: z.boolean().optional(),
 })
 
-export type InvitePrefill = { brand: string; website: string; contact: string; firstName: string; email: string; description: string; preview: { url: string; type: 'video' | 'image' } | null; replyTo: string }
-/** Public invite check: returns only the four prefill fields for a valid, unused token; anything else returns null. */
-export const getInvitePrefill = createServerFn({ method: 'POST' })
+export const INVITE_LINK_SECONDS = 900
+/** Fresh short-lived link to an invite's preview reel; only for a valid, unused token. Never records a visit. */
+export const refreshInvitePreview = createServerFn({ method: 'POST' })
   .inputValidator((input: unknown) => z.object({ token: z.string().max(200) }).parse(input))
-  .handler(async ({ data }): Promise<InvitePrefill | null> => {
+  .handler(async ({ data }): Promise<{ url: string; expiresAt: number } | null> => {
     if (!/^[a-f0-9]{24,128}$/.test(data.token)) return null
     const { allowInviteCheck } = await import('./application-limit.server')
     if (!await allowInviteCheck()) return null
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server')
-    const { data: row } = await supabaseAdmin.from('brand_outreach').select('id,brand,website,contact,summary,applied_at,link_clicked_at,sent_to,preview_path').eq('invite_token', data.token).maybeSingle()
+    const { data: row } = await supabaseAdmin.from('brand_outreach').select('preview_path,applied_at').eq('invite_token', data.token).maybeSingle()
+    if (!row?.preview_path || row.applied_at) return null
+    const { data: signed } = await supabaseAdmin.storage.from('outreach-previews').createSignedUrl(row.preview_path, INVITE_LINK_SECONDS)
+    return signed ? { url: signed.signedUrl, expiresAt: Date.now() + INVITE_LINK_SECONDS * 1000 } : null
+  })
+
+export type InvitePrefill = { brand: string; website: string; contact: string; firstName: string; email: string; description: string; preview: { url: string; type: 'video' | 'image'; expiresAt: number } | null; replyTo: string }
+/** Public invite check: returns only the four prefill fields for a valid, unused token; anything else returns null. */
+export const getInvitePrefill = createServerFn({ method: 'POST' })
+  .inputValidator((input: unknown) => z.object({ token: z.string().max(200), test: z.boolean().optional() }).parse(input))
+  .handler(async ({ data }): Promise<InvitePrefill | null> => {
+    const { isTestInviteRequest } = await import('./application-limit.server')
+    const test = data.test === true || isTestInviteRequest()
+    if (!/^[a-f0-9]{24,128}$/.test(data.token)) return null
+    const { allowInviteCheck } = await import('./application-limit.server')
+    if (!await allowInviteCheck()) return null
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server')
+    const { data: row } = await supabaseAdmin.from('brand_outreach').select('id,brand,website,contact,brand_description,applied_at,link_clicked_at,sent_to,preview_path').eq('invite_token', data.token).maybeSingle()
     if (!row || row.applied_at) return null
-    if (!row.link_clicked_at) await supabaseAdmin.from('brand_outreach').update({ link_clicked_at: new Date().toISOString() }).eq('id', row.id).is('link_clicked_at', null)
+    if (!test && !row.link_clicked_at) await supabaseAdmin.from('brand_outreach').update({ link_clicked_at: new Date().toISOString() }).eq('id', row.id).is('link_clicked_at', null)
     let preview: InvitePrefill['preview'] = null
     if (row.preview_path) {
-      const { data: signed } = await supabaseAdmin.storage.from('outreach-previews').createSignedUrl(row.preview_path, 900)
-      if (signed) preview = { url: signed.signedUrl, type: /\.mp4$/i.test(row.preview_path) ? 'video' : 'image' }
+      const { data: signed } = await supabaseAdmin.storage.from('outreach-previews').createSignedUrl(row.preview_path, INVITE_LINK_SECONDS)
+      if (signed) preview = { url: signed.signedUrl, type: /\.mp4$/i.test(row.preview_path) ? 'video' : 'image', expiresAt: Date.now() + INVITE_LINK_SECONDS * 1000 }
     }
     let replyTo = 'hello@gravitypants.com'
     try { const { marketingSender } = await import('@/lib/stillframe/marketing-send.server'); replyTo = (await marketingSender()).email || replyTo } catch { /* keep default */ }
     const contact = row.contact ?? ''
-    return { brand: row.brand ?? '', website: row.website ?? '', contact, firstName: contact.trim().split(/\s+/)[0] ?? '', email: row.sent_to ?? '', description: (row.summary ?? '').slice(0, BRAND_DESCRIPTION_MAX), preview, replyTo }
+    return { brand: row.brand ?? '', website: row.website ?? '', contact, firstName: contact.trim().split(/\s+/)[0] ?? '', email: row.sent_to ?? '', description: (row.brand_description ?? '').slice(0, BRAND_DESCRIPTION_MAX), preview, replyTo }
   })
 
 export const reviewInput = z.object({ id: z.string().uuid(), note: z.string().trim().max(1000).optional().default('') })
@@ -105,7 +123,8 @@ export const submitBrandApplication = createServerFn({ method: 'POST' })
       return { error: error.code === '23505' ? 'An application with this website already exists. Contact help@gravitypants.com for an update.' : "We couldn't send your application. Please try again." }
     }
 
-    if (outreachId) {
+    const { isTestInviteRequest } = await import('./application-limit.server')
+    if (outreachId && !data.test && !isTestInviteRequest()) {
       const now = new Date().toISOString()
       await supabaseAdmin.from('brand_outreach').update({ applied_at: now, approved_at: now, status: 'accepted', updated_at: now }).eq('id', outreachId).is('applied_at', null)
     }

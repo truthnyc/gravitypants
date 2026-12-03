@@ -299,6 +299,7 @@ export type Database = {
           applied_at: string | null
           approved_at: string | null
           brand: string
+          brand_description: string | null
           brand_slug: string | null
           click_count: number
           clicked_at: string | null
@@ -336,6 +337,7 @@ export type Database = {
           applied_at?: string | null
           approved_at?: string | null
           brand: string
+          brand_description?: string | null
           brand_slug?: string | null
           click_count?: number
           clicked_at?: string | null
@@ -372,6 +374,7 @@ export type Database = {
           applied_at?: string | null
           approved_at?: string | null
           brand?: string
+          brand_description?: string | null
           brand_slug?: string | null
           click_count?: number
           clicked_at?: string | null

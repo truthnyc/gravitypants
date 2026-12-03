@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { supabase } from '@/integrations/supabase/client'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useServerFn } from '@tanstack/react-start'
 import { Check, LayoutTemplate, Sparkles, Users, BadgeCheck } from 'lucide-react'
@@ -7,7 +8,7 @@ import { AimanteShell } from '@/components/site/AimanteShell'
 import { Button } from '@/components/ui/button'
 import { categorySlug, DEFAULT_BRAND_CATEGORY, PUBLIC_CATEGORIES, BRAND_DESCRIPTION_MAX, type Category } from '@/lib/directory/directory'
 import { useMoodCatalog } from '@/lib/directory/moods'
-import { brandApplicationInput, getInvitePrefill, submitBrandApplication, type InvitePrefill } from '@/lib/directory/applications.functions'
+import { brandApplicationInput, getInvitePrefill, refreshInvitePreview, submitBrandApplication, type InvitePrefill } from '@/lib/directory/applications.functions'
 import { aimanteHead } from '@/lib/site/brand-site'
 import { cn } from '@/lib/utils'
 import { trackPageView } from '@/lib/site/track'
@@ -49,16 +50,45 @@ function Join() {
   const [prefill, setPrefill] = useState<InvitePrefill | null>(null)
   const [editing, setEditing] = useState(false)
   useEffect(() => {
-    const token = new URLSearchParams(window.location.search).get('invite')
+    const params = new URLSearchParams(window.location.search)
+    const token = params.get('invite')
     if (!token) return
-    checkInvite({ data: { token } }).then((found) => {
-      trackPageView(found ? '/join_invite' : window.location.pathname)
+    void (async () => {
+      const host = window.location.hostname
+      let test = params.get('test') === '1' || !['aimante.co', 'www.aimante.co'].includes(host)
+      if (!test) {
+        const { data: session } = await supabase.auth.getSession()
+        if (session.session) { const { data: staff } = await supabase.rpc('is_platform_admin'); test = staff === true }
+      }
+      setIsTest(test)
+      return { test, found: await checkInvite({ data: { token, test } }) }
+    })().then((r) => {
+      if (!r) return
+      const { test, found } = r
+      if (!test) trackPageView(found ? '/join_invite' : window.location.pathname)
       if (!found) return
       setInvite(token); setPrefill(found)
       setForm((current) => ({ ...current, name: current.name || found.contact, email: current.email || found.email, brand: current.brand || found.brand, website: current.website || found.website, description: current.description || found.description }))
       requestAnimationFrame(() => document.getElementById('apply')?.scrollIntoView())
     }).catch(() => trackPageView(window.location.pathname))
   }, [checkInvite])
+  const [isTest, setIsTest] = useState(false)
+  const refreshFn = useServerFn(refreshInvitePreview)
+  const refreshing = useRef(false)
+  const refreshPreview = useCallback(async () => {
+    if (!invite || refreshing.current) return
+    refreshing.current = true
+    try {
+      const next = await refreshFn({ data: { token: invite } })
+      if (next) setPrefill((p) => p?.preview ? { ...p, preview: { ...p.preview, url: next.url, expiresAt: next.expiresAt } } : p)
+    } catch { /* try again on the next timer or error */ } finally { refreshing.current = false }
+  }, [invite, refreshFn])
+  const expiresAt = prefill?.preview?.expiresAt
+  useEffect(() => {
+    if (!expiresAt) return
+    const t = window.setTimeout(() => void refreshPreview(), Math.max(5_000, expiresAt - Date.now() - 120_000))
+    return () => window.clearTimeout(t)
+  }, [expiresAt, refreshPreview])
   const firstName = prefill?.firstName || form.name.trim().split(/\s+/)[0] || ''
   const collapsed = !!invite && !editing
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value }))
@@ -66,7 +96,7 @@ function Join() {
   async function submit(event: React.FormEvent) {
     event.preventDefault(); setError(null); setState('sending')
     try {
-      const parsed = brandApplicationInput.safeParse({ ...form, logo: await encodeLogo(form.logo), ...(invite ? { invite } : {}) })
+      const parsed = brandApplicationInput.safeParse({ ...form, logo: await encodeLogo(form.logo), ...(invite ? { invite, test: isTest } : {}) })
       if (!parsed.success) { setEditing(true); setError(parsed.error.issues[0]?.message ?? 'Check your details.'); setState('idle'); return }
       const result = await submitApplication({ data: parsed.data })
       if ('error' in result) { setError(result.error); setState('idle'); return }
@@ -109,8 +139,8 @@ function Join() {
             {invite && prefill && (
               <div className="mb-10">
                 {prefill.preview && (prefill.preview.type === 'video'
-                  ? <video src={prefill.preview.url} autoPlay muted loop playsInline className="block w-full max-w-[320px] rounded-lg" />
-                  : <img src={prefill.preview.url} alt={`${prefill.brand} reel preview`} className="block w-full max-w-[320px] rounded-lg" />)}
+                  ? <video src={prefill.preview.url} onError={() => void refreshPreview()} autoPlay muted loop playsInline className="block w-full max-w-[320px] rounded-lg" />
+                  : <img src={prefill.preview.url} onError={() => void refreshPreview()} alt={`${prefill.brand} reel preview`} className="block w-full max-w-[320px] rounded-lg" />)}
                 <p className="mt-3 text-[15px] font-medium">{prefill.brand}</p>
                 <p className="text-[13px] text-ap-muted">Made with Gravity Pants</p>
                 <a className="mt-3 inline-block text-[14px] text-ap-blue underline-offset-2 hover:underline" href={`mailto:${prefill.replyTo}?subject=${encodeURIComponent('Changes to my reel')}`}>Want changes?</a>

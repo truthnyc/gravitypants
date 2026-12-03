@@ -120,3 +120,19 @@ describe("yes reply approval", () => {
     expect(isYesReply("No thanks")).toBe(false);
   });
 });
+
+import { cleanBrandDescription, onboardingPrefill } from "../src/lib/stillframe/marketing";
+describe("brand description", () => {
+  it("rejects text that mentions reels, previews, outreach, Aimanté or Gravity Pants", () => {
+    expect(cleanBrandDescription("A free reel preview for Marsèll.")).toBe("");
+    expect(cleanBrandDescription("Listed on Aimanté soon.")).toBe("");
+    expect(cleanBrandDescription("Made with Gravity Pants.")).toBe("");
+  });
+  it("keeps a plain brand description within 300 characters", () => {
+    expect(cleanBrandDescription("Marsèll makes handcrafted Italian footwear.")).toBe("Marsèll makes handcrafted Italian footwear.");
+    expect(cleanBrandDescription("word ".repeat(100)).length).toBeLessThanOrEqual(300);
+  });
+  it("onboarding never falls back to the research summary", () => {
+    expect(onboardingPrefill({ brand: "X", website: "https://x.com", brand_description: null }, 300).description).toBe("");
+  });
+});

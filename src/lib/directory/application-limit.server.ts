@@ -22,3 +22,10 @@ export async function allowInviteCheck() {
   const { data, error } = await supabaseAdmin.rpc('consume_invite_check_limit', { _visitor_hash: hash })
   return !error && data === true
 }
+
+/** Production invite hosts; anything else (Lovable previews, localhost) is a test visit and never counted. */
+const PRODUCTION_HOSTS = new Set(['aimante.co', 'www.aimante.co'])
+export function isTestInviteRequest() {
+  const host = (getRequestHeader('x-forwarded-host') ?? getRequestHeader('host') ?? '').split(':')[0]?.toLowerCase() ?? ''
+  return !PRODUCTION_HOSTS.has(host)
+}

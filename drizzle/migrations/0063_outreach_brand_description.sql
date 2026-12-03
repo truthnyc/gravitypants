@@ -1,0 +1,1 @@
+ALTER TABLE public.brand_outreach ADD COLUMN IF NOT EXISTS brand_description text;

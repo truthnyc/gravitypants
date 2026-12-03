@@ -40,7 +40,16 @@ export const outreachOutput = z.object({
   subject: z.string().min(1).max(200),
   email: z.string().min(1).max(5000),
   dm: z.string().min(1).max(1500),
+  brand_description: z.string().max(2000).optional().default(""),
 });
+/** Brand-facing description must be about the brand only: never our products, reels or the outreach itself. */
+export const BRAND_DESCRIPTION_BANNED = /(^|[^\p{L}])(reels?|previews?|outreach|invitations?|aimant[eé]|gravity\s*pants)(?![\p{L}])/iu;
+export function cleanBrandDescription(text: string, max = 300) {
+  const t = text.trim().replace(/\s+/g, " ");
+  if (!t || BRAND_DESCRIPTION_BANNED.test(t)) return "";
+  return t.length <= max ? t : `${t.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
+}
+export const brandDescriptionEdit = z.object({ id: z.string().uuid(), description: z.string().trim().max(300) });
 export type OutreachDraft = z.infer<typeof outreachOutput> & { source: string; readAt: string; outreachId?: string | null };
 export const outreachDraftEdit = z.object({
   id: z.string().uuid(),
@@ -55,10 +64,10 @@ export function canEditOutreach(row: { status: string; sent_at: string | null })
 export const OUTREACH_STATUSES = ["drafted", "sent", "replied", "accepted", "declined", "onboarded"] as const;
 export type OutreachStatus = (typeof OUTREACH_STATUSES)[number];
 export const OUTREACH_STATUS_LABEL: Record<OutreachStatus, string> = { drafted: "Drafted", sent: "Sent", replied: "Replied", accepted: "Accepted", declined: "Declined", onboarded: "On Aimanté" };
-/** Prefill for Client onboarding from an outreach record; description is the researched summary, trimmed to the brand description limit. */
-export function onboardingPrefill(row: { brand: string; website: string; summary: string }, maxDescription: number) {
-  const summary = row.summary.trim();
-  const description = summary.length <= maxDescription ? summary : `${summary.slice(0, maxDescription - 1).replace(/\s+\S*$/, "")}…`;
+/** Prefill for Client onboarding from an outreach record; description comes only from the brand-facing description (never the research note). */
+export function onboardingPrefill(row: { brand: string; website: string; brand_description?: string | null }, maxDescription: number) {
+  const text = (row.brand_description ?? "").trim();
+  const description = text.length <= maxDescription ? text : `${text.slice(0, maxDescription - 1).replace(/\s+\S*$/, "")}…`;
   return { name: row.brand.trim(), website: row.website.trim(), description };
 }
 export const diagnosisOutput = z.object({
