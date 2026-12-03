@@ -7,6 +7,8 @@ export interface TemplateEntry {
   previewData?: Record<string, any>
   /** Fixed recipient — overrides caller-provided recipientEmail when set. */
   to?: string
+  /** Sender display name; defaults to the site name. */
+  fromName?: string
 }
 
 import { template as welcome } from './welcome'

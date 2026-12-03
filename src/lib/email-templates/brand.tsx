@@ -1,6 +1,6 @@
 import * as React from 'react'
 
-import { Img, Section } from '@react-email/components'
+import { Img, Section, Text } from '@react-email/components'
 import logo from '@/assets/site/gravity-pants-logo.png.asset.json'
 
 // Exact Gravity Pants artwork, shared by every transactional email.
@@ -14,6 +14,18 @@ export function EmailHeader() {
     </Section>
   )
 }
+
+// Aimanté wordmark, matching the brand outreach email letterhead.
+export function AimanteEmailHeader() {
+  return (
+    <Section style={header}>
+      <Text style={aimanteMark}>Aimanté</Text>
+      <Text style={aimanteBy}>by Gravity Pants</Text>
+    </Section>
+  )
+}
+const aimanteMark = { fontSize: '30px', fontWeight: 600 as const, letterSpacing: '-0.04em', lineHeight: '0.9', color: '#1D1D1F', margin: '0' }
+const aimanteBy = { fontSize: '11px', color: '#86868B', margin: '0', paddingTop: '4px' }
 
 const header = { padding: '0 0 24px', textAlign: 'center' as const }
 const logoImg = { display: 'block', margin: '0 auto', maxWidth: '100%', height: 'auto' }
