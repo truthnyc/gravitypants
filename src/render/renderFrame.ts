@@ -9,6 +9,7 @@ import type {
 } from "@/lib/stillframe/types";
 import { safeRect, type Rect } from "./formats";
 import { allFormatFrames, frameForFormat, projectForFormat, REEL_FORMATS } from "@/lib/stillframe/format-settings";
+import { GRAVITY_PANTS_ARCH, GRAVITY_PANTS_DOT } from "@/lib/site/gravity-pants-mark";
 
 export const DEFAULT_FONT = "DM Sans";
 
@@ -610,29 +611,17 @@ export function renderAt(
   }
 
   if (watermark) {
-    // Centered Gravity Pants mark (same shapes as public/favicon.svg, 24-unit grid), drawn as paths so export never waits on an image.
+    // Exact uploaded Gravity Pants symbol, drawn as paths so export never waits on an image.
     const size = Math.min(W, H) * 0.22;
     ctx.save();
     ctx.globalAlpha = 0.4;
     ctx.translate((W - size) / 2, (H - size) / 2);
-    ctx.scale(size / 24, size / 24);
+    ctx.scale(size / 20, size / 20);
+    ctx.translate(-3, -3);
+    ctx.fillStyle = END_CARD_FALLBACK;
+    ctx.fill(new Path2D(GRAVITY_PANTS_ARCH));
     ctx.fillStyle = "#0071E3";
-    ctx.beginPath();
-    ctx.roundRect(0, 0, 24, 24, 5.4);
-    ctx.fill();
-    ctx.translate(0.75, 1.65);
-    ctx.scale(0.9, 0.9);
-    ctx.fillStyle = "#FFFFFF";
-    const mark = new Path2D();
-    mark.arc(11, 13, 7, 0, Math.PI * 2);
-    mark.moveTo(9.7, 9.85);
-    mark.lineTo(14.7, 13);
-    mark.lineTo(9.7, 16.15);
-    mark.closePath();
-    ctx.fill(mark, "evenodd");
-    ctx.beginPath();
-    ctx.arc(19, 5, 2, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fill(new Path2D(GRAVITY_PANTS_DOT));
     ctx.restore();
 
     const label = "Made with Gravity Pants";

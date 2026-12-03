@@ -1,29 +1,22 @@
 import * as React from 'react'
 
-import { Img, Section, Text } from '@react-email/components'
+import { Img, Section } from '@react-email/components'
+import logo from '@/assets/site/gravity-pants-logo.png.asset.json'
 
-// Gravity Pants brand header shared by every email: blue play-mark icon + wordmark.
+// Exact Gravity Pants artwork, shared by every transactional email.
 export const LOGO_URL =
-  'https://gravitypants.com/__l5e/assets-v1/b2707cba-ba3d-470b-9199-35ebb4d1df74/gravity-pants-icon.png'
+  `https://gravitypants.com${logo.url}`
 
 export function EmailHeader() {
   return (
     <Section style={header}>
-      <Img src={LOGO_URL} alt="Gravity Pants" width={44} height={44} style={logoImg} />
-      <Text style={wordmark}>Gravity Pants</Text>
+      <Img src={LOGO_URL} alt="Gravity Pants" width={240} height={45} style={logoImg} />
     </Section>
   )
 }
 
 const header = { padding: '0 0 24px', textAlign: 'center' as const }
-const logoImg = { display: 'block', margin: '0 auto 10px', borderRadius: '11px' }
-const wordmark = {
-  fontSize: '16px',
-  fontWeight: 600 as const,
-  letterSpacing: '-0.01em',
-  color: '#1D1D1F',
-  margin: 0,
-}
+const logoImg = { display: 'block', margin: '0 auto', maxWidth: '100%', height: 'auto' }
 
 export const brandMain = {
   backgroundColor: '#ffffff',

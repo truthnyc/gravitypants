@@ -21,7 +21,7 @@ export function AuthShell({ eyebrow, title, subtitle, children, beforeForm }: { 
       <header className="border-b border-aimante-divider bg-ap-card">
         <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between px-4 md:h-16 md:px-6">
           <Link to={home} aria-label={aim ? "Aimanté home" : "Gravity Pants home"} className="flex items-center gap-2">
-            {aim ? <AimanteLogo /> : <><GravityPantsLogo size={28} /><span className="text-[19px] font-semibold tracking-[-0.035em]">Gravity Pants</span></>}
+            {aim ? <AimanteLogo /> : <GravityPantsLogo size={28} showWordmark />}
           </Link>
           <Link to={home} className="hidden items-center gap-1.5 text-[14px] text-site-nav hover:text-ap-ink md:inline-flex"><ArrowLeft size={16} strokeWidth={1.7} aria-hidden />{aim ? "Back to browsing" : "Back to Gravity Pants"}</Link>
           <Button type="button" variant="ghost" size="icon" aria-label="Go back" onClick={back} className="size-11 min-h-0 min-w-0 text-ap-ink md:hidden"><X size={22} strokeWidth={1.7} /></Button>

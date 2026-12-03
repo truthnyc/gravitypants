@@ -24,8 +24,8 @@ import { ServiceUnavailable } from "@/components/site/ServiceUnavailable";
 import { AdvertisingConsent } from "@/components/site/AdvertisingConsent";
 import { useBrandSite } from "@/components/site/AimanteShell";
 import { PUBLIC_CATEGORIES, categorySlug } from "@/lib/directory/directory";
-import favicon from "@/assets/site/favicon.svg.asset.json";
-import touchIcon from "@/assets/site/apple-touch-icon.png.asset.json";
+import favicon from "@/assets/site/gravity-pants-symbol.svg.asset.json";
+import touchIcon from "@/assets/site/gravity-pants-touch-icon.png.asset.json";
 
 function NotFoundComponent() {
   if (useBrandSite() === "aimante") return <AimanteNotFound />;

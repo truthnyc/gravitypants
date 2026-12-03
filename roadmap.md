@@ -1,4 +1,6 @@
 # Launch video correction
+## Gravity Pants logo refresh
+- [x] Replace Gravity Pants branding with the supplied Illustrator logo across shared headers, sign-in, email headers, browser icons, social covers and future export watermarks; public desktop/phone checks and 19 regression tests pass. Signed-in app check blocked by session service 503. Existing videos and screenshots retain their recorded artwork; preview only.
 ## Google Ads analytics
 - [x] Add staff-only live Google Ads reporting and dedicated Analytics tab; signed-in real account data, date filters, CSV and mobile layout verified; four reporting/tag tests pass. Preview only.
 ## Product-link AI public pages

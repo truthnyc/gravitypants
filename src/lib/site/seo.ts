@@ -1,4 +1,4 @@
-import cover from "@/assets/site/og-cover.jpg.asset.json";
+import cover from "@/assets/site/gravity-pants-share-cover.jpg.asset.json";
 import { PAGE_METADATA, pageStructuredData } from "./page-metadata";
 
 /** One place for the website's page titles, descriptions, social previews and canonical URLs. */
