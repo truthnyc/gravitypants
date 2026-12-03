@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { marketingRange, outreachInput, publicWebsite, requireMarketingAdmin } from "../src/lib/stillframe/marketing";
-import { deliverMarketingEmail, marketingRawEmail, marketingSendInput } from "../src/lib/stillframe/marketing-send";
+import { deliverMarketingEmail, marketingEmailHtml, marketingRawEmail, marketingSendInput } from "../src/lib/stillframe/marketing-send";
 
 describe("Marketing Hub safeguards", () => {
   it("requires a verified staff role", () => {
@@ -51,6 +51,12 @@ describe("Approved Marketing Hub sending", () => {
     const decoded = new TextDecoder().decode(Uint8Array.from(atob(raw.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
     expect(decoded).toContain("To: brand@example.com\r\n");
     expect(decoded).toContain("Subject: =?UTF-8?B?");
-    expect(decoded.endsWith(invitation.body)).toBe(true);
+    expect(decoded).toContain("multipart/alternative");
+    expect(decoded).toContain("Content-Type: text/html; charset=UTF-8");
+  });
+  it("styles Aimanté invitations with the Aimanté letterhead and Gravity Pants ones with the logo", () => {
+    expect(marketingEmailHtml("Hi <b>", "aimante")).toContain("Aimant&#233;");
+    expect(marketingEmailHtml("Hi <b>", "aimante")).toContain("Hi &lt;b&gt;");
+    expect(marketingEmailHtml("Hi", "gravitypants")).toContain("gravity-pants-logo.png");
   });
 });
