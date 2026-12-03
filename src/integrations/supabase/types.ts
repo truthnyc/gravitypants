@@ -296,6 +296,7 @@ export type Database = {
       brand_outreach: {
         Row: {
           angle: string
+          applied_at: string | null
           brand: string
           brand_slug: string | null
           click_count: number
@@ -309,6 +310,8 @@ export type Database = {
           follow_up_sent_at: string | null
           gmail_thread_id: string | null
           id: string
+          invite_token: string | null
+          link_clicked_at: string | null
           notes: string
           offer: string
           open_count: number
@@ -328,6 +331,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           angle?: string
+          applied_at?: string | null
           brand: string
           brand_slug?: string | null
           click_count?: number
@@ -341,6 +345,8 @@ export type Database = {
           follow_up_sent_at?: string | null
           gmail_thread_id?: string | null
           id?: string
+          invite_token?: string | null
+          link_clicked_at?: string | null
           notes?: string
           offer?: string
           open_count?: number
@@ -359,6 +365,7 @@ export type Database = {
         }
         Update: {
           angle?: string
+          applied_at?: string | null
           brand?: string
           brand_slug?: string | null
           click_count?: number
@@ -372,6 +379,8 @@ export type Database = {
           follow_up_sent_at?: string | null
           gmail_thread_id?: string | null
           id?: string
+          invite_token?: string | null
+          link_clicked_at?: string | null
           notes?: string
           offer?: string
           open_count?: number
@@ -427,6 +436,7 @@ export type Database = {
           moods: string[]
           name: string
           needs_info_at: string | null
+          outreach_id: string | null
           reviewed_at: string | null
           reviewed_by: string | null
           status: string
@@ -449,6 +459,7 @@ export type Database = {
           moods?: string[]
           name: string
           needs_info_at?: string | null
+          outreach_id?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
@@ -470,6 +481,7 @@ export type Database = {
           moods?: string[]
           name?: string
           needs_info_at?: string | null
+          outreach_id?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
@@ -483,6 +495,13 @@ export type Database = {
             columns: ["created_brand_id"]
             isOneToOne: true
             referencedRelation: "directory_brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brand_requests_outreach_id_fkey"
+            columns: ["outreach_id"]
+            isOneToOne: false
+            referencedRelation: "brand_outreach"
             referencedColumns: ["id"]
           },
         ]
@@ -2763,6 +2782,10 @@ export type Database = {
       }
       category_slug: { Args: { c: string }; Returns: string }
       consume_brand_request_limit: {
+        Args: { _visitor_hash: string }
+        Returns: boolean
+      }
+      consume_invite_check_limit: {
         Args: { _visitor_hash: string }
         Returns: boolean
       }

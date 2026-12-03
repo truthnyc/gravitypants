@@ -119,9 +119,9 @@ export const adminListOutreach = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const db = await adminDb(context);
-    const { data, error } = await db.from("brand_outreach").select("id,brand,website,contact,offer,status,summary,angle,brand_slug,draft_subject,draft_email,draft_dm,created_at,updated_at,sent_at,sent_subject,follow_up_sent_at,gmail_thread_id,opened_at,open_count,clicked_at,click_count,replied_at").order("created_at", { ascending: false }).limit(200);
+    const { data, error } = await db.from("brand_outreach").select("id,brand,website,contact,offer,status,summary,angle,brand_slug,draft_subject,draft_email,draft_dm,created_at,updated_at,sent_at,sent_subject,follow_up_sent_at,gmail_thread_id,opened_at,open_count,clicked_at,click_count,replied_at,link_clicked_at,applied_at").order("created_at", { ascending: false }).limit(200);
     if (error) throw new Error("Couldn't load invited brands.");
-    return data as { id: string; brand: string; website: string; contact: string; offer: string; status: OutreachStatus; summary: string; angle: string; brand_slug: string | null; draft_subject: string | null; draft_email: string | null; draft_dm: string | null; created_at: string; updated_at: string; sent_at: string | null; sent_subject: string | null; follow_up_sent_at: string | null; gmail_thread_id: string | null; opened_at: string | null; open_count: number; clicked_at: string | null; click_count: number; replied_at: string | null }[];
+    return data as { id: string; brand: string; website: string; contact: string; offer: string; status: OutreachStatus; summary: string; angle: string; brand_slug: string | null; draft_subject: string | null; draft_email: string | null; draft_dm: string | null; created_at: string; updated_at: string; sent_at: string | null; sent_subject: string | null; follow_up_sent_at: string | null; gmail_thread_id: string | null; opened_at: string | null; open_count: number; clicked_at: string | null; click_count: number; replied_at: string | null; link_clicked_at: string | null; applied_at: string | null }[];
   });
 
 export const adminGetOutreach = createServerFn({ method: "GET" })
@@ -310,6 +310,11 @@ export const adminSendMarketingEmail = createServerFn({ method: "POST" })
     const sender = await marketingSender();
     const messageId = `<${data.requestId}@gravitypants.com>`;
     let threadId: string | null = null;
+    let inviteToken: string | undefined;
+    if (data.outreachId && data.brand === "aimante") {
+      const { data: inv } = await supabaseAdmin.from("brand_outreach").select("invite_token").eq("id", data.outreachId).maybeSingle();
+      inviteToken = inv?.invite_token ?? undefined;
+    }
     return deliverMarketingEmail(data, {
       claim: async () => {
         const { error } = await supabaseAdmin.from("admin_audit_log").insert({
@@ -330,7 +335,7 @@ export const adminSendMarketingEmail = createServerFn({ method: "POST" })
         }
         if (error) throw new Error("Couldn't record the sending result.");
       },
-    }, { fromEmail: sender.email, senderName: settings.senderName, mailingAddress: settings.mailingAddress, messageId, ...(data.outreachId ? { trackingId: data.outreachId } : {}) });
+    }, { fromEmail: sender.email, senderName: settings.senderName, mailingAddress: settings.mailingAddress, messageId, ...(data.outreachId ? { trackingId: data.outreachId } : {}), ...(inviteToken ? { inviteToken } : {}) });
   });
 
 export const adminDraftFollowUp = createServerFn({ method: "POST" })

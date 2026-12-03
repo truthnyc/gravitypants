@@ -428,6 +428,13 @@
       "when": 1796337029194,
       "tag": "0060_outreach_engagement_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796337700119,
+      "tag": "0061_outreach_invite_links",
+      "breakpoints": true
     }
   ]
 }

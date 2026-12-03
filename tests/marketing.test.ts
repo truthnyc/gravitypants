@@ -91,3 +91,20 @@ describe("invitation tracking", async () => {
     expect(earliestReply({ messages: [msg("hello@gravitypants.com", 1, ["SENT"]), msg("Kate <kate@brand.com>", 2000)] }, "hello@gravitypants.com")).toBe(new Date(2000).toISOString());
   });
 });
+
+import { marketingEmailHtml as htmlWithInvite, inviteUrl } from "../src/lib/stillframe/marketing-send";
+describe("Approve my reel button", () => {
+  const body = "Hi Kenan,\n\nI'm Brian.\n\nWe made you a reel. It's attached. Nothing goes live unless you approve it.\n\nWant me to add it?";
+  it("links only by token, never email or row id", () => {
+    expect(inviteUrl("abc123abc123abc123abc123")).toBe("https://aimante.co/join?invite=abc123abc123abc123abc123&utm_source=brand_outreach&utm_medium=email#apply");
+  });
+  it("puts the button right under the attached-reel paragraph for Aimanté", () => {
+    const h = htmlWithInvite(body, "aimante", "", { inviteToken: "abc123abc123abc123abc123" });
+    expect(h).toContain("Approve my reel");
+    expect(h.indexOf("attached")).toBeLessThan(h.indexOf("Approve my reel"));
+    expect(h.indexOf("Approve my reel")).toBeLessThan(h.indexOf("Want me to add it"));
+  });
+  it("never adds the button to Gravity Pants emails", () => {
+    expect(htmlWithInvite(body, "gravitypants", "", { inviteToken: "abc123abc123abc123abc123" })).not.toContain("Approve my reel");
+  });
+});

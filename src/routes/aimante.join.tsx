@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useServerFn } from '@tanstack/react-start'
 import { Check, LayoutTemplate, Sparkles, Users, BadgeCheck } from 'lucide-react'
@@ -7,7 +7,7 @@ import { AimanteShell } from '@/components/site/AimanteShell'
 import { Button } from '@/components/ui/button'
 import { categorySlug, DEFAULT_BRAND_CATEGORY, PUBLIC_CATEGORIES, BRAND_DESCRIPTION_MAX, type Category } from '@/lib/directory/directory'
 import { useMoodCatalog } from '@/lib/directory/moods'
-import { brandApplicationInput, submitBrandApplication } from '@/lib/directory/applications.functions'
+import { brandApplicationInput, getInvitePrefill, submitBrandApplication } from '@/lib/directory/applications.functions'
 import { aimanteHead } from '@/lib/site/brand-site'
 import { cn } from '@/lib/utils'
 import purlLogo from '@/assets/purl-soho-logo.png.asset.json'
@@ -43,12 +43,23 @@ function Join() {
   const [error, setError] = useState<string | null>(null)
   const [confirmationSent, setConfirmationSent] = useState(false)
   const available = moods.forCategory(form.category)
+  const checkInvite = useServerFn(getInvitePrefill)
+  const [invite, setInvite] = useState<string | null>(null)
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get('invite')
+    if (!token) return
+    checkInvite({ data: { token } }).then((prefill) => {
+      if (!prefill) return
+      setInvite(token)
+      setForm((current) => ({ ...current, name: current.name || prefill.contact, brand: current.brand || prefill.brand, website: current.website || prefill.website, description: current.description || prefill.description }))
+    }).catch(() => undefined)
+  }, [checkInvite])
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value }))
 
   async function submit(event: React.FormEvent) {
     event.preventDefault(); setError(null); setState('sending')
     try {
-      const parsed = brandApplicationInput.safeParse({ ...form, logo: await encodeLogo(form.logo) })
+      const parsed = brandApplicationInput.safeParse({ ...form, logo: await encodeLogo(form.logo), ...(invite ? { invite } : {}) })
       if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? 'Check your details.'); setState('idle'); return }
       const result = await submitApplication({ data: parsed.data })
       if ('error' in result) { setError(result.error); setState('idle'); return }
@@ -78,6 +89,8 @@ function Join() {
               <Button asChild className="mt-7"><Link to="/directory">Browse Aimanté</Link></Button>
             </div>
           ) : (
+            <>
+            {invite && <p className="mb-8 rounded-sm bg-ap-soft-blue px-5 py-4 text-[15px] leading-[1.5] text-ap-ink" role="status">Your free reel preview is ready. Confirm your details and we'll prepare your page. Nothing goes live until you approve it.</p>}
             <form onSubmit={(event) => void submit(event)} className="grid gap-x-6 gap-y-5 sm:grid-cols-2" noValidate>
               <Field label="Your name"><input className={input} required minLength={2} maxLength={120} autoComplete="name" value={form.name} onChange={(event) => set('name', event.target.value)} /></Field>
               <Field label="Email"><input className={input} required type="email" maxLength={320} autoComplete="email" value={form.email} onChange={(event) => set('email', event.target.value)} /></Field>
@@ -86,8 +99,8 @@ function Join() {
               <Field label="Category">
                 <select className={input} value={form.category} onChange={(event) => set('category', event.target.value as Category)}>{PUBLIC_CATEGORIES.map((category) => <option key={category}>{category}</option>)}</select>
               </Field>
-              <Field label="Logo" note="PNG, JPG or WebP · up to 2 MB">
-                <input className={cn(input, 'py-2 file:mr-3 file:border-0 file:bg-transparent file:text-[13px] file:font-medium')} required type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => set('logo', event.target.files?.[0] ?? null)} />
+              <Field label="Logo" optional={!!invite} note={invite ? 'Optional. We can use the logo from your website.' : 'PNG, JPG or WebP · up to 2 MB'}>
+                <input className={cn(input, 'py-2 file:mr-3 file:border-0 file:bg-transparent file:text-[13px] file:font-medium')} required={!invite} type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => set('logo', event.target.files?.[0] ?? null)} />
               </Field>
               <Field wide label="About your brand" note={`${form.description.length} / ${BRAND_DESCRIPTION_MAX}`}><textarea className={cn(input, 'h-auto min-h-28 py-3')} required minLength={20} maxLength={BRAND_DESCRIPTION_MAX} value={form.description} onChange={(event) => set('description', event.target.value)} /></Field>
               <fieldset className="sm:col-span-2">
@@ -100,10 +113,11 @@ function Join() {
               <input className="hidden" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.company} onChange={(event) => set('company', event.target.value)} />
               {error && <p className="text-[14px] text-destructive sm:col-span-2" role="alert">{error}</p>}
               <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
-                <Button type="submit" size="large" data-cta="send-application" disabled={state === 'sending' || form.moods.length < 1 || !form.logo}>{state === 'sending' ? 'Sending…' : 'Send application'}</Button>
+                <Button type="submit" size="large" data-cta="send-application" disabled={state === 'sending' || form.moods.length < 1 || (!form.logo && !invite)}>{state === 'sending' ? 'Sending…' : invite ? 'Approve my reel' : 'Send application'}</Button>
                 <p className="max-w-[460px] text-[13px] leading-[1.45] text-ap-muted">Submitting does not publish your page. We review the details and contact you before it goes live.</p>
               </div>
             </form>
+            </>
           )}
         </section>
       </div>

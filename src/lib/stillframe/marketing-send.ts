@@ -22,7 +22,7 @@ export type MarketingSendInput = z.input<typeof marketingSendInput>;
 export type EmailBrand = "gravitypants" | "aimante";
 export type MarketingSendResult = { status: "sent" | "blocked" | "unknown"; message: string };
 /** Envelope details the server derives (sender, footer address, thread); never taken from the browser for follow-ups. */
-export type EmailEnvelope = { fromEmail?: string; senderName?: string; mailingAddress?: string; inReplyTo?: string; messageId?: string; trackingId?: string };
+export type EmailEnvelope = { fromEmail?: string; senderName?: string; mailingAddress?: string; inReplyTo?: string; messageId?: string; trackingId?: string; inviteToken?: string };
 export type EmailTracking = { base: string; id: string };
 /** Where invitation open pixels and click redirects are served (the published site). */
 export const TRACKING_BASE = "https://gravitypants.com";
@@ -30,6 +30,19 @@ export const TRACKING_BASE = "https://gravitypants.com";
 const TRACKED_HOSTS = new Set(["aimante.co", "www.aimante.co", "gravitypants.com", "www.gravitypants.com"]);
 export function isTrackableUrl(url: string) {
   try { const u = new URL(url); return u.protocol === "https:" && TRACKED_HOSTS.has(u.hostname); } catch { return false; }
+}
+/** Personal "Approve my reel" link; carries only the unguessable token, never the email or row id. */
+export function inviteUrl(token: string) {
+  return `https://aimante.co/join?invite=${encodeURIComponent(token)}&utm_source=brand_outreach&utm_medium=email#apply`;
+}
+const APPROVE_TEXT = "Or just reply \u2018yes\u2019.";
+/** Index of the paragraph that mentions the attached reel (button goes under it). */
+export function attachedParagraphIndex(paragraphs: string[]) {
+  const i = paragraphs.findIndex((p) => /attached/i.test(p));
+  return i >= 0 ? i : Math.min(2, paragraphs.length - 1);
+}
+function approveButton(href: string) {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px"><tr><td align="center" bgcolor="#0071E3" style="border-radius:8px;background:#0071E3"><a href="${esc(href)}" target="_blank" style="display:inline-block;padding:12px 20px;font-family:${FONT};font-size:16px;font-weight:500;line-height:20px;color:#ffffff;text-decoration:none;border-radius:8px">Approve my reel</a></td></tr></table><p style="margin:0 0 18px;font-family:${FONT};font-size:13px;line-height:1.5;color:${MUTED}">${esc(APPROVE_TEXT)}</p>`;
 }
 export function trackedClickUrl(t: EmailTracking, url: string) {
   return isTrackableUrl(url) ? `${t.base}/api/public/outreach/click/${t.id}?to=${encodeURIComponent(url)}` : url;
@@ -71,8 +84,13 @@ function linkify(text: string, tracking?: EmailTracking) {
   return html + esc(text.slice(last));
 }
 /** Calm letterhead HTML; body escaped, URLs linked. `previewSrc` places the preview GIF under the first paragraph. */
-export function marketingEmailHtml(body: string, brand: EmailBrand, subject = "", opts: { previewSrc?: string; mailingAddress?: string; tracking?: EmailTracking } = {}) {
-  const ps = body.trim().split(/\n\s*\n/).map((p) => `<p style="margin:0 0 18px;font-family:${FONT};font-size:16px;line-height:1.6;color:${INK}">${linkify(p, opts.tracking).replace(/\n/g, "<br>")}</p>`);
+export function marketingEmailHtml(body: string, brand: EmailBrand, subject = "", opts: { previewSrc?: string; mailingAddress?: string; tracking?: EmailTracking; inviteToken?: string } = {}) {
+  const paras = body.trim().split(/\n\s*\n/);
+  const ps = paras.map((p) => `<p style="margin:0 0 18px;font-family:${FONT};font-size:16px;line-height:1.6;color:${INK}">${linkify(p, opts.tracking).replace(/\n/g, "<br>")}</p>`);
+  if (brand === "aimante" && opts.inviteToken) {
+    const url = inviteUrl(opts.inviteToken);
+    ps.splice(attachedParagraphIndex(paras) + 1, 0, approveButton(opts.tracking ? trackedClickUrl(opts.tracking, url) : url));
+  }
   if (opts.previewSrc) ps.splice(1, 0, `<img src="${esc(opts.previewSrc)}" alt="Reel preview" style="max-width:320px;width:100%;height:auto;border-radius:8px;display:block;margin:16px 0">`);
   const site = brand === "aimante" ? "aimante.co" : "gravitypants.com";
   const pixel = opts.tracking ? `<img src="${esc(`${opts.tracking.base}/api/public/outreach/open/${opts.tracking.id}.gif`)}" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px">` : "";
@@ -83,9 +101,12 @@ export function marketingRawEmail(input: MarketingSendInput, env: EmailEnvelope 
   const v = marketingSendInput.parse(input);
   const b = `gp-${v.requestId}`;
   const wrap = (s: string) => s.replace(/.{1,76}/g, "$&\r\n");
-  const text = `${v.body}\n\n--\n${plainFooter(env.mailingAddress)}`;
+  const invite = v.brand === "aimante" && env.inviteToken ? env.inviteToken : undefined;
+  const paras = v.body.trim().split(/\n\s*\n/);
+  if (invite) paras.splice(attachedParagraphIndex(paras) + 1, 0, `Approve your reel: ${inviteUrl(invite)}`);
+  const text = `${paras.join("\n\n")}\n\n--\n${plainFooter(env.mailingAddress)}`;
   const inlineImage = v.media?.type.startsWith("image/") ?? false;
-  const html = marketingEmailHtml(v.body, v.brand, v.subject, { ...(inlineImage ? { previewSrc: "cid:preview-media" } : {}), ...(env.mailingAddress ? { mailingAddress: env.mailingAddress } : {}), ...(env.trackingId ? { tracking: { base: TRACKING_BASE, id: env.trackingId } } : {}) });
+  const html = marketingEmailHtml(v.body, v.brand, v.subject, { ...(inlineImage ? { previewSrc: "cid:preview-media" } : {}), ...(env.mailingAddress ? { mailingAddress: env.mailingAddress } : {}), ...(env.trackingId ? { tracking: { base: TRACKING_BASE, id: env.trackingId } } : {}), ...(invite ? { inviteToken: invite } : {}) });
   const alt = [`Content-Type: multipart/alternative; boundary="${b}-alt"`, "",
     `--${b}-alt`, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", wrap(base64(text)),
     `--${b}-alt`, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", wrap(base64(html)),

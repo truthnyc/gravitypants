@@ -20,7 +20,23 @@ export const brandApplicationInput = z.object({
   message: z.string().trim().max(2000).optional().default(''),
   company: z.string().max(200).optional().default(''),
   logo: logoSchema,
+  invite: z.string().regex(/^[a-f0-9]{24,128}$/).optional(),
 })
+
+export type InvitePrefill = { brand: string; website: string; contact: string; description: string }
+/** Public invite check: returns only the four prefill fields for a valid, unused token; anything else returns null. */
+export const getInvitePrefill = createServerFn({ method: 'POST' })
+  .inputValidator((input: unknown) => z.object({ token: z.string().max(200) }).parse(input))
+  .handler(async ({ data }): Promise<InvitePrefill | null> => {
+    if (!/^[a-f0-9]{24,128}$/.test(data.token)) return null
+    const { allowInviteCheck } = await import('./application-limit.server')
+    if (!await allowInviteCheck()) return null
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server')
+    const { data: row } = await supabaseAdmin.from('brand_outreach').select('id,brand,website,contact,summary,applied_at,link_clicked_at').eq('invite_token', data.token).maybeSingle()
+    if (!row || row.applied_at) return null
+    if (!row.link_clicked_at) await supabaseAdmin.from('brand_outreach').update({ link_clicked_at: new Date().toISOString() }).eq('id', row.id).is('link_clicked_at', null)
+    return { brand: row.brand ?? '', website: row.website ?? '', contact: row.contact ?? '', description: (row.summary ?? '').slice(0, BRAND_DESCRIPTION_MAX) }
+  })
 
 export const reviewInput = z.object({ id: z.string().uuid(), note: z.string().trim().max(1000).optional().default('') })
 
@@ -54,6 +70,11 @@ export const submitBrandApplication = createServerFn({ method: 'POST' })
     ])
     if (!category || !isPublicCategory(data.category) || (validMoods ?? []).length !== moods.length) return { error: 'Choose a valid category and moods.' }
 
+    let outreachId: string | null = null
+    if (data.invite) {
+      const { data: inv } = await supabaseAdmin.from('brand_outreach').select('id').eq('invite_token', data.invite).is('applied_at', null).maybeSingle()
+      outreachId = inv?.id ?? null
+    }
     const requestId = crypto.randomUUID()
     let logoUrl: string | null = null
     if (data.logo) {
@@ -69,13 +90,17 @@ export const submitBrandApplication = createServerFn({ method: 'POST' })
     const { error } = await supabaseAdmin.from('brand_requests').insert({
       id: requestId, name: data.name, email: data.email, brand: data.brand, website,
       category: data.category, description: data.description, moods, logo_url: logoUrl,
-      message: data.message || null, status: 'pending',
+      message: data.message || null, status: 'pending', outreach_id: outreachId,
     })
     if (error) {
       if (logoUrl) await supabaseAdmin.storage.from('brand-assets').remove([logoUrl.slice(13)])
       return { error: error.code === '23505' ? 'An application with this website already exists. Contact help@gravitypants.com for an update.' : "We couldn't send your application. Please try again." }
     }
 
+    if (outreachId) {
+      const now = new Date().toISOString()
+      await supabaseAdmin.from('brand_outreach').update({ applied_at: now, status: 'accepted', updated_at: now }).eq('id', outreachId).is('applied_at', null)
+    }
     let confirmationSent = false
     try {
       const { sendTemplateEmail } = await import('@/lib/email-templates/send-email')
