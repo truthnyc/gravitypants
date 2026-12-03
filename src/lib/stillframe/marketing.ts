@@ -26,7 +26,16 @@ export const outreachOutput = z.object({
   email: z.string().min(1).max(5000),
   dm: z.string().min(1).max(1500),
 });
-export type OutreachDraft = z.infer<typeof outreachOutput> & { source: string; readAt: string };
+export type OutreachDraft = z.infer<typeof outreachOutput> & { source: string; readAt: string; outreachId?: string | null };
+export const OUTREACH_STATUSES = ["drafted", "sent", "replied", "accepted", "declined", "onboarded"] as const;
+export type OutreachStatus = (typeof OUTREACH_STATUSES)[number];
+export const OUTREACH_STATUS_LABEL: Record<OutreachStatus, string> = { drafted: "Drafted", sent: "Sent", replied: "Replied", accepted: "Accepted", declined: "Declined", onboarded: "On Aimanté" };
+/** Prefill for Client onboarding from an outreach record; description is the researched summary, trimmed to the brand description limit. */
+export function onboardingPrefill(row: { brand: string; website: string; summary: string }, maxDescription: number) {
+  const summary = row.summary.trim();
+  const description = summary.length <= maxDescription ? summary : `${summary.slice(0, maxDescription - 1).replace(/\s+\S*$/, "")}…`;
+  return { name: row.brand.trim(), website: row.website.trim(), description };
+}
 export const diagnosisOutput = z.object({
   summary: z.string().min(1).max(1800),
   actions: z.array(z.object({ title: z.string().max(150), evidence: z.string().max(1000), experiment: z.string().max(1200), measure: z.string().max(600) })).min(1).max(3),

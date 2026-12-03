@@ -1,7 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { z } from "zod";
+import { adminGetOutreach, adminUpdateOutreach } from "@/lib/stillframe/admin.functions";
+import { onboardingPrefill } from "@/lib/stillframe/marketing";
 import { toast } from "sonner";
 import { ArrowUpRight, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,6 +28,7 @@ export const Route = createFileRoute("/_authenticated/admin/onboarding")({
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex, nofollow" },
   ] }),
+  validateSearch: (s) => z.object({ outreach: z.string().uuid().optional().catch(undefined) }).parse(s),
   component: Onboarding,
 });
 
@@ -40,12 +44,23 @@ function Onboarding() {
   const reels = useQuery({ queryKey: ["admin", "onboarding-reels"], queryFn: () => listReels() });
   const catalog = useMoodCatalog();
   const [f, setF] = useState(initial);
+  const { outreach } = Route.useSearch();
+  const getOutreach = useServerFn(adminGetOutreach), markOutreach = useServerFn(adminUpdateOutreach);
+  const source = useQuery({ queryKey: ["admin", "outreach", outreach], queryFn: () => getOutreach({ data: { id: outreach! } }), enabled: !!outreach });
   const [slugTouched, setSlugTouched] = useState(false);
   const [logo, setLogo] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [created, setCreated] = useState<{ id: string; slug: string; name: string; status: string } | null>(null);
   const [logoError, setLogoError] = useState("");
+  useEffect(() => {
+    const row = source.data;
+    if (!row) return;
+    const p = onboardingPrefill(row, BRAND_DESCRIPTION_MAX);
+    const found = detectMoods(parseCreativeBrief(`${row.summary}\n${row.angle}`), catalog.forCategory(initial.category));
+    setF((s) => ({ ...s, name: p.name, website: p.website, slug: toSlug(p.name), description: p.description, moods: [...new Set([...s.moods, ...found])] }));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source.data]);
   const update = <K extends keyof typeof initial>(key: K, value: typeof initial[K]) => setF((s) => ({ ...s, [key]: value }));
   const brief = parseCreativeBrief(f.brief);
   const tags = briefTags(brief);
@@ -68,6 +83,7 @@ function Onboarding() {
       const website = normalizeWebsite(f.website).url;
       const result = await create({ data: { name: f.name, website, slug: f.slug, description: f.description, category: f.category, workspaceId: f.workspace === "editorial" ? null : f.workspace, siteReelIds: f.reels, moods: f.moods, affiliated: f.affiliated, status: f.status, creativeBrief: f.brief.trim() ? brief : undefined, defaultTags: tags } });
       setCreated({ ...result, name: f.name, status: f.status });
+      if (outreach) { try { await markOutreach({ data: { id: outreach, status: "onboarded", brandSlug: result.slug } }); } catch { /* tracker update is best-effort */ } }
       try { await saveLogo(result.id); } catch { setLogoError("The shop is saved, but its logo wasn't uploaded."); }
       await Promise.all([qc.invalidateQueries({ queryKey: ["admin"] }), qc.invalidateQueries({ queryKey: ["site-reels"] })]);
       toast.success("Shop saved");
@@ -90,6 +106,7 @@ function Onboarding() {
   </>;
   return <>
     <PageTitle title="Client onboarding" />
+    {source.data && <p className="mb-5 max-w-3xl rounded border border-border bg-card p-3 text-sm text-secondary-text">Filled in from your outreach research for {source.data.brand}. Check the details, add a logo and save.</p>}
     <form className="max-w-3xl space-y-7" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="space-y-2"><span className="text-sm font-medium">Shop name</span><Input required maxLength={BRAND_NAME_MAX} value={f.name} onChange={(e) => { const name = e.target.value; setF((s) => ({ ...s, name, slug: slugTouched ? s.slug : toSlug(name), reels: available.filter((r) => r.brand.toLowerCase() === name.trim().toLowerCase()).map((r) => r.id) })); }} /></label>

@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { BarChart3, Copy, Download, Loader2, Mail, Sparkles } from "lucide-react";
+import { ArrowRight, BarChart3, Copy, Download, Loader2, Mail, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PageTitle } from "@/components/admin/AdminShell";
 import { MarketingEmailSend } from "@/components/admin/MarketingEmailSend";
-import { adminMarketingSnapshot, adminDraftOutreach, adminDiagnoseMarketing } from "@/lib/stillframe/admin.functions";
-import { outreachInput, type OutreachDraft, type OutreachInput } from "@/lib/stillframe/marketing";
+import { adminMarketingSnapshot, adminDraftOutreach, adminDiagnoseMarketing, adminListOutreach, adminUpdateOutreach } from "@/lib/stillframe/admin.functions";
+import { outreachInput, OUTREACH_STATUSES, OUTREACH_STATUS_LABEL, type OutreachDraft, type OutreachInput, type OutreachStatus } from "@/lib/stillframe/marketing";
 
 export const Route = createFileRoute("/_authenticated/admin/marketing")({
   head: () => ({ meta: [
@@ -41,7 +41,7 @@ function MarketingHub() {
       <Button role="tab" aria-selected={tab === "outreach"} variant={tab === "outreach" ? "outline" : "ghost"} size="sm" onClick={() => setTab("outreach")}><Mail className="size-4" strokeWidth={1.7} />Brand outreach</Button>
       <Button role="tab" aria-selected={tab === "performance"} variant={tab === "performance" ? "outline" : "ghost"} size="sm" onClick={() => setTab("performance")}><BarChart3 className="size-4" strokeWidth={1.7} />Performance</Button>
     </div>
-    <div hidden={tab !== "outreach"}><Outreach /></div>
+    <div hidden={tab !== "outreach"}><Outreach /><InvitedBrands /></div>
     <div hidden={tab !== "performance"}><Performance active={tab === "performance"} /></div>
   </>;
 }
@@ -51,7 +51,8 @@ function Outreach() {
   const [input, setInput] = useState<OutreachInput>({ website: "", brand: "", contact: "", notes: "", offer: "try_app" });
   const [draft, setDraft] = useState<OutreachDraft | null>(null);
   const [validation, setValidation] = useState("");
-  const mutation = useMutation({ mutationFn: (value: OutreachInput) => fn({ data: value }), onSuccess: setDraft });
+  const qc = useQueryClient();
+  const mutation = useMutation({ mutationFn: (value: OutreachInput) => fn({ data: value }), onSuccess: (d) => { setDraft(d); void qc.invalidateQueries({ queryKey: ["admin", "outreach"] }); } });
   const set = (field: keyof OutreachInput, value: string) => setInput((old) => ({ ...old, [field]: value }));
   return <div className="grid min-w-0 gap-8 xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
     <form className="space-y-5" onSubmit={(event) => {
@@ -78,12 +79,34 @@ function Outreach() {
         <label className="block text-sm font-medium">Subject<Input aria-label="Draft subject" className="mt-2 bg-card" value={draft.subject} maxLength={200} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} /></label>
         <label className="block text-sm font-medium">Email draft<Textarea aria-label="Email draft" className="mt-2 min-h-72 bg-card leading-relaxed" value={draft.email} maxLength={5000} onChange={(e) => setDraft({ ...draft, email: e.target.value })} /></label>
         <Button variant="plain" size="sm" onClick={() => copy(`Subject: ${draft.subject}\n\n${draft.email}`)}><Copy className="size-4" strokeWidth={1.7} />Copy email</Button>
+        {draft.outreachId && <Button asChild variant="outline" size="sm"><Link to="/admin/onboarding" search={{ outreach: draft.outreachId }} data-cta="outreach-setup-brand">Set up brand on Aimanté<ArrowRight className="size-4" strokeWidth={1.7} /></Link></Button>}
         <MarketingEmailSend key={draft.readAt} subject={draft.subject} body={draft.email} />
         <label className="block text-sm font-medium">DM draft<Textarea aria-label="DM draft" className="mt-2 min-h-36 bg-card leading-relaxed" value={draft.dm} maxLength={1500} onChange={(e) => setDraft({ ...draft, dm: e.target.value })} /></label>
         <div className="flex flex-wrap gap-2"><Button variant="plain" size="sm" onClick={() => copy(draft.dm)}><Copy className="size-4" strokeWidth={1.7} />Copy DM</Button><Button variant="outline" size="sm" onClick={() => download("brand-invitation.txt", `Source: ${draft.source}\n\nSubject: ${draft.subject}\n\n${draft.email}\n\nDM\n${draft.dm}`)}><Download className="size-4" strokeWidth={1.7} />Download draft</Button></div>
       </div>}
     </section>
   </div>;
+}
+
+function InvitedBrands() {
+  const list = useServerFn(adminListOutreach), update = useServerFn(adminUpdateOutreach);
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["admin", "outreach"], queryFn: () => list() });
+  const m = useMutation({ mutationFn: (v: { id: string; status: OutreachStatus }) => update({ data: v }), onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "outreach"] }), onError: () => toast.error("Couldn't update. Try again.") });
+  const rows = q.data ?? [];
+  return <section className="mt-10 border-t border-border pt-6" aria-label="Invited brands">
+    <h2 className="mb-4 text-lg font-semibold">Invited brands <span className="text-sm font-normal tabular-nums text-secondary-text">{rows.length}</span></h2>
+    {q.isLoading ? <p className="text-sm text-secondary-text">Loading…</p> : !rows.length ? <p className="text-sm text-secondary-text">Brands you draft invitations for appear here.</p> :
+    <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm"><thead><tr className="text-left text-secondary-text"><th className="py-2 font-medium">Brand</th><th className="font-medium">Invitation</th><th className="font-medium">Drafted</th><th className="font-medium">Status</th><th /></tr></thead><tbody>
+      {rows.map((r) => <tr key={r.id} className="border-t border-border">
+        <td className="py-2"><div className="font-medium">{r.brand}</div><a href={r.website} target="_blank" rel="noopener noreferrer" className="break-all text-xs text-link">{r.website.replace(/^https:\/\//, "")}</a></td>
+        <td>{r.offer === "aimante_preview" ? "Aimanté preview" : "Try Gravity Pants"}</td>
+        <td className="tabular-nums">{new Date(r.created_at).toLocaleDateString()}</td>
+        <td><select aria-label={`Status for ${r.brand}`} className="h-8 rounded border border-border bg-card px-2" value={r.status} disabled={m.isPending} onChange={(e) => m.mutate({ id: r.id, status: e.target.value as OutreachStatus })}>{OUTREACH_STATUSES.map((st) => <option key={st} value={st}>{OUTREACH_STATUS_LABEL[st]}</option>)}</select></td>
+        <td className="text-right">{r.status === "onboarded" && r.brand_slug ? <a className="text-link" href={`https://aimante.co/b/${r.brand_slug}`} target="_blank" rel="noopener noreferrer">View page</a> : <Link className="text-link" to="/admin/onboarding" search={{ outreach: r.id }}>Set up on Aimanté</Link>}</td>
+      </tr>)}
+    </tbody></table></div>}
+  </section>;
 }
 
 function Performance({ active }: { active: boolean }) {

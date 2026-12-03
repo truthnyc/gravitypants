@@ -3,7 +3,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { deliverSupportReply, supportReplyInput, type ReplyDelivery } from "./support-reply";
-import { marketingPeriod, outreachInput, requireMarketingAdmin } from "./marketing";
+import { marketingPeriod, outreachInput, requireMarketingAdmin, OUTREACH_STATUSES, type OutreachStatus } from "./marketing";
 import { deliverMarketingEmail, marketingSendInput } from "./marketing-send";
 import { campaignInput, campaignApprovalInput, campaignContentUrl, checkCampaignAudience, deliverCampaign, type CampaignReview } from "./marketing-campaign";
 
@@ -107,7 +107,40 @@ export const adminDraftOutreach = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { draftOutreach } = await import("./marketing.server");
     await log(supabaseAdmin, context.userId, "marketing_outreach_draft", null, data.brand);
-    return draftOutreach(data);
+    const draft = await draftOutreach(data);
+    const { data: row } = await supabaseAdmin.from("brand_outreach").insert({ brand: data.brand, website: data.website, contact: data.contact, offer: data.offer, notes: data.notes, summary: draft.summary, angle: draft.angle, created_by: context.userId }).select("id").single();
+    return { ...draft, outreachId: (row?.id as string | undefined) ?? null };
+  });
+
+export const adminListOutreach = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = await adminDb(context);
+    const { data, error } = await db.from("brand_outreach").select("id,brand,website,contact,offer,status,summary,angle,brand_slug,created_at,updated_at").order("created_at", { ascending: false }).limit(200);
+    if (error) throw new Error("Couldn't load invited brands.");
+    return data as { id: string; brand: string; website: string; contact: string; offer: string; status: OutreachStatus; summary: string; angle: string; brand_slug: string | null; created_at: string; updated_at: string }[];
+  });
+
+export const adminGetOutreach = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const { data: row } = await db.from("brand_outreach").select("id,brand,website,summary,angle,notes,status").eq("id", data.id).maybeSingle();
+    return (row ?? null) as { id: string; brand: string; website: string; summary: string; angle: string; notes: string; status: OutreachStatus } | null;
+  });
+
+export const adminUpdateOutreach = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), status: z.enum(OUTREACH_STATUSES), brandSlug: z.string().regex(/^[a-z0-9-]{3,30}$/).optional() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const patch: Record<string, unknown> = { status: data.status, updated_at: new Date().toISOString() };
+    if (data.brandSlug) patch["brand_slug"] = data.brandSlug;
+    const { error } = await db.from("brand_outreach").update(patch).eq("id", data.id);
+    if (error) throw new Error("Couldn't update this brand.");
+    await log(db, context.userId, "marketing_outreach_status", null, data.id, data.status);
+    return { ok: true };
   });
 
 export const adminDiagnoseMarketing = createServerFn({ method: "POST" })
