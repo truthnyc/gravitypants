@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, BarChart3, Copy, Download, Loader2, Mail, Sparkles, Trash2 } from "lucide-react";
+import { ArrowRight, BarChart3, Copy, Download, Loader2, Mail, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,8 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { PageTitle } from "@/components/admin/AdminShell";
 import { MarketingEmailSend } from "@/components/admin/MarketingEmailSend";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { adminMarketingSnapshot, adminDraftOutreach, adminDiagnoseMarketing, adminListOutreach, adminUpdateOutreach, adminDeleteOutreach, adminGetOutreachSettings, adminSaveOutreachSettings, adminDraftFollowUp, adminSendFollowUp } from "@/lib/stillframe/admin.functions";
-import { followUpDue, outreachInput, OUTREACH_LIMITS, OUTREACH_STATUSES, OUTREACH_STATUS_LABEL, type OutreachDraft, type OutreachInput, type OutreachStatus } from "@/lib/stillframe/marketing";
+import { adminMarketingSnapshot, adminDraftOutreach, adminDiagnoseMarketing, adminListOutreach, adminUpdateOutreach, adminSaveOutreachDraft, adminDeleteOutreach, adminGetOutreachSettings, adminSaveOutreachSettings, adminDraftFollowUp, adminSendFollowUp } from "@/lib/stillframe/admin.functions";
+import { canEditOutreach, followUpDue, outreachInput, OUTREACH_LIMITS, OUTREACH_STATUSES, OUTREACH_STATUS_LABEL, type OutreachDraft, type OutreachDraftEdit, type OutreachInput, type OutreachStatus } from "@/lib/stillframe/marketing";
 import { PREVIEW_MAX_BYTES, wordCount, type PreviewMedia } from "@/lib/stillframe/marketing-send";
 
 export const Route = createFileRoute("/_authenticated/admin/marketing")({
@@ -60,6 +60,8 @@ function Outreach() {
   const [validation, setValidation] = useState("");
   const qc = useQueryClient();
   const mutation = useMutation({ mutationFn: (value: OutreachInput) => fn({ data: value }), onSuccess: (d) => { setDraft(d); void qc.invalidateQueries({ queryKey: ["admin", "outreach"] }); } });
+  const saveFn = useServerFn(adminSaveOutreachDraft);
+  const save = useMutation({ mutationFn: (value: OutreachDraftEdit) => saveFn({ data: value }), onSuccess: () => { toast.success("Invitation draft saved."); void qc.invalidateQueries({ queryKey: ["admin", "outreach"] }); } });
   const set = (field: keyof OutreachInput, value: string) => setInput((old) => ({ ...old, [field]: value }));
   return <div className="grid min-w-0 gap-8 xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
     <form className="space-y-5" onSubmit={(event) => {
@@ -104,7 +106,8 @@ function Outreach() {
         <MarketingEmailSend key={draft.readAt} subject={draft.subject} body={draft.email} brand={input.offer === "aimante_preview" ? "aimante" : "gravitypants"} outreachId={draft.outreachId ?? null} media={media} />
         <label className="block text-sm font-medium">DM draft<Textarea aria-label="DM draft" className="mt-2 min-h-36 bg-card leading-relaxed" value={draft.dm} maxLength={1500} onChange={(e) => setDraft({ ...draft, dm: e.target.value })} /></label>
         <Counter value={wordCount(draft.dm)} max={OUTREACH_LIMITS.dmWords} unit="words" />
-        <div className="flex flex-wrap gap-2"><Button variant="plain" size="sm" onClick={() => copy(draft.dm)}><Copy className="size-4" strokeWidth={1.7} />Copy DM</Button><Button variant="outline" size="sm" onClick={() => download("brand-invitation.txt", `Source: ${draft.source}\n\nSubject: ${draft.subject}\n\n${draft.email}\n\nDM\n${draft.dm}`)}><Download className="size-4" strokeWidth={1.7} />Download draft</Button></div>
+        <div className="flex flex-wrap gap-2"><Button variant="plain" size="sm" onClick={() => copy(draft.dm)}><Copy className="size-4" strokeWidth={1.7} />Copy DM</Button><Button variant="outline" size="sm" onClick={() => download("brand-invitation.txt", `Source: ${draft.source}\n\nSubject: ${draft.subject}\n\n${draft.email}\n\nDM\n${draft.dm}`)}><Download className="size-4" strokeWidth={1.7} />Download draft</Button>{draft.outreachId && <Button size="sm" disabled={save.isPending} onClick={() => save.mutate({ id: draft.outreachId!, subject: draft.subject, email: draft.email, dm: draft.dm })}>{save.isPending && <Loader2 className="size-4 animate-spin" />}Save draft</Button>}</div>
+        {save.error && <p role="alert" className="text-sm text-destructive">{errorMessage(save.error)}</p>}
       </div>}
     </section>
   </div>;
@@ -153,6 +156,31 @@ function FollowUpDialog({ row, onClose }: { row: { id: string; brand: string }; 
   </Dialog>;
 }
 
+type EditableOutreachRow = { id: string; brand: string; status: OutreachStatus; sent_at: string | null; draft_subject: string | null; draft_email: string | null; draft_dm: string | null };
+
+function OutreachDraftDialog({ row, onClose }: { row: EditableOutreachRow; onClose: () => void }) {
+  const saveFn = useServerFn(adminSaveOutreachDraft);
+  const qc = useQueryClient();
+  const [form, setForm] = useState({ subject: row.draft_subject ?? "", email: row.draft_email ?? "", dm: row.draft_dm ?? "" });
+  const save = useMutation({ mutationFn: () => saveFn({ data: { id: row.id, ...form } }), onSuccess: async () => {
+    toast.success("Invitation draft saved.");
+    await qc.invalidateQueries({ queryKey: ["admin", "outreach"] });
+    onClose();
+  } });
+  return <Dialog open onOpenChange={(open) => { if (!open && !save.isPending) onClose(); }}>
+    <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg sm:max-w-2xl">
+      <DialogHeader><DialogTitle>Edit invitation for {row.brand}</DialogTitle><DialogDescription>Save changes to this unsent draft. Sending still requires final approval.</DialogDescription></DialogHeader>
+      <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
+        <div><label className="block text-sm font-medium">Subject<Input aria-label="Saved draft subject" className="mt-2" value={form.subject} maxLength={200} required onChange={(e) => setForm({ ...form, subject: e.target.value })} /></label><div className="mt-2"><Counter value={form.subject.length} max={OUTREACH_LIMITS.subjectChars} unit="characters" /></div></div>
+        <div><label className="block text-sm font-medium">Email draft<Textarea aria-label="Saved email draft" className="mt-2 min-h-64 leading-relaxed" value={form.email} maxLength={5000} required onChange={(e) => setForm({ ...form, email: e.target.value })} /></label><div className="mt-2"><Counter value={wordCount(form.email)} max={OUTREACH_LIMITS.emailWords} unit="words" /></div></div>
+        <div><label className="block text-sm font-medium">DM draft<Textarea aria-label="Saved DM draft" className="mt-2 min-h-28 leading-relaxed" value={form.dm} maxLength={1500} required onChange={(e) => setForm({ ...form, dm: e.target.value })} /></label><div className="mt-2"><Counter value={wordCount(form.dm)} max={OUTREACH_LIMITS.dmWords} unit="words" /></div></div>
+        {save.error && <p role="alert" className="text-sm text-destructive">{errorMessage(save.error)}</p>}
+        <DialogFooter className="gap-2"><Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>Cancel</Button><Button type="submit" disabled={save.isPending}>{save.isPending && <Loader2 className="size-4 animate-spin" />}Save draft</Button></DialogFooter>
+      </form>
+    </DialogContent>
+  </Dialog>;
+}
+
 function InvitedBrands() {
   const list = useServerFn(adminListOutreach), update = useServerFn(adminUpdateOutreach);
   const qc = useQueryClient();
@@ -162,8 +190,10 @@ function InvitedBrands() {
   const remove = useMutation({ mutationFn: (id: string) => removeFn({ data: { id } }), onSuccess: () => { toast.success("Invitation deleted."); return qc.invalidateQueries({ queryKey: ["admin", "outreach"] }); }, onError: () => toast.error("Couldn't delete. Try again.") });
   const rows = q.data ?? [];
   const [followUp, setFollowUp] = useState<{ id: string; brand: string } | null>(null);
+  const [editing, setEditing] = useState<EditableOutreachRow | null>(null);
   return <section className="mt-10 border-t border-border pt-6" aria-label="Invited brands">
     {followUp && <FollowUpDialog row={followUp} onClose={() => setFollowUp(null)} />}
+    {editing && <OutreachDraftDialog row={editing} onClose={() => setEditing(null)} />}
     <h2 className="mb-4 text-lg font-semibold">Invited brands <span className="text-sm font-normal tabular-nums text-secondary-text">{rows.length}</span></h2>
     {q.isLoading ? <p className="text-sm text-secondary-text">Loading…</p> : !rows.length ? <p className="text-sm text-secondary-text">Brands you draft invitations for appear here.</p> :
     <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm"><thead><tr className="text-left text-secondary-text"><th className="py-2 font-medium">Brand</th><th className="font-medium">Invitation</th><th className="font-medium">Drafted</th><th className="font-medium">Status</th><th /></tr></thead><tbody>
@@ -172,7 +202,7 @@ function InvitedBrands() {
         <td>{r.offer === "aimante_preview" ? "Aimanté preview" : "Try Gravity Pants"}</td>
         <td className="tabular-nums">{new Date(r.created_at).toLocaleDateString()}</td>
         <td><select aria-label={`Status for ${r.brand}`} className="h-8 rounded border border-border bg-card px-2" value={r.status} disabled={m.isPending} onChange={(e) => m.mutate({ id: r.id, status: e.target.value as OutreachStatus })}>{OUTREACH_STATUSES.map((st) => <option key={st} value={st}>{OUTREACH_STATUS_LABEL[st]}</option>)}</select></td>
-        <td className="whitespace-nowrap text-right">{followUpDue(r) && <Button variant="outline" size="sm" className="mr-3" onClick={() => setFollowUp(r)}>Draft follow-up</Button>}{r.follow_up_sent_at && <span className="mr-3 text-xs text-secondary-text">Followed up</span>}{r.status === "onboarded" && r.brand_slug ? <a className="text-link" href={`https://aimante.co/b/${r.brand_slug}`} target="_blank" rel="noopener noreferrer">View page</a> : <Link className="text-link" to="/admin/onboarding" search={{ outreach: r.id }}>Set up on Aimanté</Link>}<Button variant="ghost" size="sm" className="ml-2" aria-label={`Delete invitation for ${r.brand}`} disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete the invitation for ${r.brand}? This can't be undone.`)) remove.mutate(r.id); }}><Trash2 className="size-4" strokeWidth={1.7} /></Button></td>
+        <td className="whitespace-nowrap text-right">{canEditOutreach(r) && <Button variant="outline" size="sm" className="mr-3" onClick={() => setEditing(r)}><Pencil className="size-4" strokeWidth={1.7} />Edit draft</Button>}{followUpDue(r) && <Button variant="outline" size="sm" className="mr-3" onClick={() => setFollowUp(r)}>Draft follow-up</Button>}{r.follow_up_sent_at && <span className="mr-3 text-xs text-secondary-text">Followed up</span>}{r.status === "onboarded" && r.brand_slug ? <a className="text-link" href={`https://aimante.co/b/${r.brand_slug}`} target="_blank" rel="noopener noreferrer">View page</a> : <Link className="text-link" to="/admin/onboarding" search={{ outreach: r.id }}>Set up on Aimanté</Link>}<Button variant="ghost" size="sm" className="ml-2" aria-label={`Delete invitation for ${r.brand}`} disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete the invitation for ${r.brand}? This can't be undone.`)) remove.mutate(r.id); }}><Trash2 className="size-4" strokeWidth={1.7} /></Button></td>
       </tr>)}
     </tbody></table></div>}
   </section>;

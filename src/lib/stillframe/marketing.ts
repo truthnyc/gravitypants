@@ -42,6 +42,16 @@ export const outreachOutput = z.object({
   dm: z.string().min(1).max(1500),
 });
 export type OutreachDraft = z.infer<typeof outreachOutput> & { source: string; readAt: string; outreachId?: string | null };
+export const outreachDraftEdit = z.object({
+  id: z.string().uuid(),
+  subject: z.string().trim().min(1).max(200).refine((v) => !/[\r\n]/.test(v), "Subject must be one line."),
+  email: z.string().trim().min(1).max(5000),
+  dm: z.string().trim().min(1).max(1500),
+});
+export type OutreachDraftEdit = z.infer<typeof outreachDraftEdit>;
+export function canEditOutreach(row: { status: string; sent_at: string | null }) {
+  return row.status === "drafted" && !row.sent_at;
+}
 export const OUTREACH_STATUSES = ["drafted", "sent", "replied", "accepted", "declined", "onboarded"] as const;
 export type OutreachStatus = (typeof OUTREACH_STATUSES)[number];
 export const OUTREACH_STATUS_LABEL: Record<OutreachStatus, string> = { drafted: "Drafted", sent: "Sent", replied: "Replied", accepted: "Accepted", declined: "Declined", onboarded: "On Aimanté" };

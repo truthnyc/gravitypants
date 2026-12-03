@@ -301,6 +301,9 @@ export type Database = {
           contact: string
           created_at: string
           created_by: string
+          draft_dm: string | null
+          draft_email: string | null
+          draft_subject: string | null
           follow_up_sent_at: string | null
           gmail_thread_id: string | null
           id: string
@@ -324,6 +327,9 @@ export type Database = {
           contact?: string
           created_at?: string
           created_by: string
+          draft_dm?: string | null
+          draft_email?: string | null
+          draft_subject?: string | null
           follow_up_sent_at?: string | null
           gmail_thread_id?: string | null
           id?: string
@@ -346,6 +352,9 @@ export type Database = {
           contact?: string
           created_at?: string
           created_by?: string
+          draft_dm?: string | null
+          draft_email?: string | null
+          draft_subject?: string | null
           follow_up_sent_at?: string | null
           gmail_thread_id?: string | null
           id?: string

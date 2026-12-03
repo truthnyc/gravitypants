@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { followUpDue, followUpSubject, outreachInput } from "../src/lib/stillframe/marketing";
+import { canEditOutreach, followUpDue, followUpSubject, outreachDraftEdit, outreachInput } from "../src/lib/stillframe/marketing";
 import { marketingRawEmail, previewMedia, PREVIEW_MAX_BYTES, senderDisplay, wordCount } from "../src/lib/stillframe/marketing-send";
 
 const decode = (raw: string) => new TextDecoder().decode(Uint8Array.from(atob(raw.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
@@ -54,6 +54,18 @@ describe("Brand outreach rules", () => {
     expect(parts[0]).toContain("no thanks");
     expect(parts[0]).toContain("1 Main St");
     expect(parts[1]).toContain("1 Main St");
+  });
+  it("allows editing only an unsent invitation still marked Drafted", () => {
+    expect(canEditOutreach({ status: "drafted", sent_at: null })).toBe(true);
+    expect(canEditOutreach({ status: "drafted", sent_at: new Date().toISOString() })).toBe(false);
+    expect(canEditOutreach({ status: "sent", sent_at: null })).toBe(false);
+    expect(canEditOutreach({ status: "accepted", sent_at: null })).toBe(false);
+  });
+  it("validates saved draft content and a one-line subject", () => {
+    const value = { id: crypto.randomUUID(), subject: "A reel for you", email: "Hi Ada,", dm: "Hi Ada" };
+    expect(outreachDraftEdit.safeParse(value).success).toBe(true);
+    expect(outreachDraftEdit.safeParse({ ...value, subject: "Hello\r\nBcc: other@example.com" }).success).toBe(false);
+    expect(outreachDraftEdit.safeParse({ ...value, email: "" }).success).toBe(false);
   });
   it("counts words", () => { expect(wordCount("  one two\nthree ")).toBe(3); });
 });
