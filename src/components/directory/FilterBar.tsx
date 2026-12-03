@@ -96,7 +96,7 @@ export function FilterBar({ value, onChange, facets, total, families, brands, co
       <div role="dialog" aria-modal={narrow} aria-label={`${title} filter`} id={`dir-panel-${seg}`}
         className={cn("flex flex-col bg-ap-card text-left shadow-[var(--ap-shadow-menu)]",
           narrow ? "fixed inset-x-0 bottom-0 z-50 max-h-[82vh] rounded-t-[20px]" : "absolute top-[calc(100%+8px)] z-40 max-h-[560px] max-w-[calc(100vw-32px)] rounded-[18px]",
-          !narrow && "left-0")}
+          !narrow && (seg === "mood" ? "right-0" : "left-0"))}
         style={narrow ? undefined : { width }}>
         {narrow && <div aria-hidden className="mx-auto mt-2 h-1 w-9 rounded-full bg-ap-switch-off" />}
         <div className="px-5 pt-4 pb-3">
@@ -116,7 +116,7 @@ export function FilterBar({ value, onChange, facets, total, families, brands, co
   };
 
   return (
-    <div ref={wrap} className={cn("relative mx-auto max-w-[1040px]", phoneStyle && "aimante-filter-bar")}>
+    <div ref={wrap} className={cn("relative mx-auto max-w-[680px]", phoneStyle && "aimante-filter-bar")}>
       <div className={cn("dir-filter-height grid transition-[height] motion-reduce:transition-none", compact ? "h-[52px]" : "h-[60px]")}>
       <div className="dir-filter-row grid h-full grid-cols-3 overflow-x-auto rounded-[14px] bg-ap-panel p-1 [scrollbar-width:none]" role="group" aria-label="Filter reels">
         {segs.map((s, i) => {
