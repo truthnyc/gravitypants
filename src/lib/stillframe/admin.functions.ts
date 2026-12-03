@@ -119,9 +119,9 @@ export const adminListOutreach = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const db = await adminDb(context);
-    const { data, error } = await db.from("brand_outreach").select("id,brand,website,contact,offer,status,summary,angle,brand_slug,draft_subject,draft_email,draft_dm,created_at,updated_at,sent_at,sent_subject,follow_up_sent_at,gmail_thread_id,opened_at,open_count,clicked_at,click_count,replied_at,link_clicked_at,applied_at").order("created_at", { ascending: false }).limit(200);
+    const { data, error } = await db.from("brand_outreach").select("id,brand,website,contact,offer,status,summary,angle,brand_slug,draft_subject,draft_email,draft_dm,created_at,updated_at,sent_at,sent_subject,follow_up_sent_at,gmail_thread_id,opened_at,open_count,clicked_at,click_count,replied_at,link_clicked_at,applied_at,preview_path,approved_at").order("created_at", { ascending: false }).limit(200);
     if (error) throw new Error("Couldn't load invited brands.");
-    return data as { id: string; brand: string; website: string; contact: string; offer: string; status: OutreachStatus; summary: string; angle: string; brand_slug: string | null; draft_subject: string | null; draft_email: string | null; draft_dm: string | null; created_at: string; updated_at: string; sent_at: string | null; sent_subject: string | null; follow_up_sent_at: string | null; gmail_thread_id: string | null; opened_at: string | null; open_count: number; clicked_at: string | null; click_count: number; replied_at: string | null; link_clicked_at: string | null; applied_at: string | null }[];
+    return data as { id: string; brand: string; website: string; contact: string; offer: string; status: OutreachStatus; summary: string; angle: string; brand_slug: string | null; draft_subject: string | null; draft_email: string | null; draft_dm: string | null; created_at: string; updated_at: string; sent_at: string | null; sent_subject: string | null; follow_up_sent_at: string | null; gmail_thread_id: string | null; opened_at: string | null; open_count: number; clicked_at: string | null; click_count: number; replied_at: string | null; link_clicked_at: string | null; applied_at: string | null; preview_path: string | null; approved_at: string | null }[];
   });
 
 export const adminGetOutreach = createServerFn({ method: "GET" })
@@ -170,7 +170,7 @@ export const adminSyncOutreachReplies = createServerFn({ method: "POST" })
     const db = await adminDb(context);
     const { data: rows } = await db.from("brand_outreach").select("id,status,gmail_thread_id").not("gmail_thread_id", "is", null).is("replied_at", null).order("sent_at", { ascending: false }).limit(50);
     if (!rows?.length) return { checked: 0, replied: 0 };
-    const { marketingSender, threadReplyTimes } = await import("./marketing-send.server");
+    const { marketingSender, threadReplyTimes, isYesReply } = await import("./marketing-send.server");
     const sender = await marketingSender();
     const replies = await threadReplyTimes(rows.map((r: { gmail_thread_id: string }) => r.gmail_thread_id), sender.email);
     let replied = 0;
@@ -178,11 +178,30 @@ export const adminSyncOutreachReplies = createServerFn({ method: "POST" })
     for (const r of rows as { id: string; status: string; gmail_thread_id: string }[]) {
       const at = replies.get(r.gmail_thread_id);
       const patch: Record<string, unknown> = { replies_checked_at: now };
-      if (at) { patch["replied_at"] = at; if (r.status === "sent") patch["status"] = "replied"; replied++; }
+      if (at) {
+        patch["replied_at"] = at.at; replied++;
+        if (isYesReply(at.snippet)) { patch["approved_at"] = at.at; if (["sent", "replied"].includes(r.status)) patch["status"] = "accepted"; }
+        else if (r.status === "sent") patch["status"] = "replied";
+      }
       await db.from("brand_outreach").update(patch).eq("id", r.id);
     }
     if (replied) await log(db, context.userId, "marketing_outreach_replies", null, null, String(replied));
     return { checked: rows.length, replied };
+  });
+
+/** Short-lived private link to the reel sent with an invitation (staff only). */
+export const adminOutreachReelUrl = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    requireMarketingAdmin(await context.supabase.rpc("is_platform_admin"));
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row } = await supabaseAdmin.from("brand_outreach").select("preview_path").eq("id", data.id).maybeSingle();
+    if (!row?.preview_path) throw new Error("No reel was saved with this invitation.");
+    const { data: signed, error } = await supabaseAdmin.storage.from("outreach-previews").createSignedUrl(row.preview_path, 600);
+    if (error || !signed) throw new Error("Couldn't open this reel.");
+    await log(supabaseAdmin, context.userId, "marketing_outreach_reel_view", null, data.id);
+    return { url: signed.signedUrl };
   });
 
 export const adminDeleteOutreach = createServerFn({ method: "POST" })
@@ -330,6 +349,12 @@ export const adminSendMarketingEmail = createServerFn({ method: "POST" })
         const { error } = await supabaseAdmin.from("admin_audit_log").update({
           reason: JSON.stringify({ status, from: sender.email, subject: data.subject, messageId: gmailId }),
         }).eq("id", data.requestId).eq("admin_user_id", context.userId).eq("action", "marketing_email_send");
+        if (status === "sent" && data.outreachId && data.media) {
+          const path = `${data.outreachId}/${data.media.name}`;
+          const bytes = Uint8Array.from(atob(data.media.data), (c) => c.charCodeAt(0));
+          const { error: upErr } = await supabaseAdmin.storage.from("outreach-previews").upload(path, bytes, { contentType: data.media.type, upsert: true });
+          if (!upErr) await supabaseAdmin.from("brand_outreach").update({ preview_path: path }).eq("id", data.outreachId);
+        }
         if (status === "sent" && data.outreachId) {
           await supabaseAdmin.from("brand_outreach").update({ status: "sent", sent_subject: data.subject, sent_to: data.to, sent_at: new Date().toISOString(), gmail_thread_id: threadId, rfc_message_id: messageId, updated_at: new Date().toISOString() }).eq("id", data.outreachId);
         }

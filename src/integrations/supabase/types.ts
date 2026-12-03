@@ -297,6 +297,7 @@ export type Database = {
         Row: {
           angle: string
           applied_at: string | null
+          approved_at: string | null
           brand: string
           brand_slug: string | null
           click_count: number
@@ -316,6 +317,7 @@ export type Database = {
           offer: string
           open_count: number
           opened_at: string | null
+          preview_path: string | null
           replied_at: string | null
           replies_checked_at: string | null
           rfc_message_id: string | null
@@ -332,6 +334,7 @@ export type Database = {
         Insert: {
           angle?: string
           applied_at?: string | null
+          approved_at?: string | null
           brand: string
           brand_slug?: string | null
           click_count?: number
@@ -351,6 +354,7 @@ export type Database = {
           offer?: string
           open_count?: number
           opened_at?: string | null
+          preview_path?: string | null
           replied_at?: string | null
           replies_checked_at?: string | null
           rfc_message_id?: string | null
@@ -366,6 +370,7 @@ export type Database = {
         Update: {
           angle?: string
           applied_at?: string | null
+          approved_at?: string | null
           brand?: string
           brand_slug?: string | null
           click_count?: number
@@ -385,6 +390,7 @@ export type Database = {
           offer?: string
           open_count?: number
           opened_at?: string | null
+          preview_path?: string | null
           replied_at?: string | null
           replies_checked_at?: string | null
           rfc_message_id?: string | null

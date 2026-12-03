@@ -39,23 +39,30 @@ export async function sendMarketingMessage(raw: string, threadId?: string) {
 
 /** For each thread, the earliest message time not sent from `ownEmail` (i.e. the brand's reply). Uses metadata only. */
 export async function threadReplyTimes(threadIds: string[], ownEmail: string) {
-  const out = new Map<string, string>();
+  const out = new Map<string, { at: string; snippet: string }>();
   const own = ownEmail.toLowerCase();
   for (const id of threadIds) {
     try {
-      const t = await gmail(`/users/me/threads/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&fields=messages(internalDate,labelIds,payload/headers)`);
-      const reply = earliestReply(t, own);
+      const t = await gmail(`/users/me/threads/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&fields=messages(internalDate,labelIds,snippet,payload/headers)`);
+      const reply = earliestReplyMessage(t, own);
       if (reply) out.set(id, reply);
     } catch (e) { console.error("Reply check failed", id, e); }
   }
   return out;
 }
 export function earliestReply(thread: Record<string, unknown>, ownEmail: string): string | null {
-  const msgs = (thread["messages"] ?? []) as { internalDate?: string; labelIds?: string[]; payload?: { headers?: { name: string; value: string }[] } }[];
+  return earliestReplyMessage(thread, ownEmail)?.at ?? null;
+}
+/** A reply counts as approval when it opens with a plain "yes" (optionally "yes please", "yes!", etc.). */
+export function isYesReply(snippet: string) {
+  return /^\s*(yes|yep|yeah|sure|absolutely|definitely)\b/i.test(snippet.replace(/&#39;|['"‘’“”]/g, ""));
+}
+export function earliestReplyMessage(thread: Record<string, unknown>, ownEmail: string): { at: string; snippet: string } | null {
+  const msgs = (thread["messages"] ?? []) as { internalDate?: string; snippet?: string; labelIds?: string[]; payload?: { headers?: { name: string; value: string }[] } }[];
   const times = msgs.filter((m) => {
     if (m.labelIds?.includes("SENT")) return false;
     const from = m.payload?.headers?.find((h) => h.name.toLowerCase() === "from")?.value.toLowerCase() ?? "";
     return !!from && !from.includes(ownEmail);
-  }).map((m) => Number(m.internalDate)).filter((n) => n > 0).sort((a, b) => a - b);
-  return times[0] ? new Date(times[0]).toISOString() : null;
+  }).map((m) => ({ t: Number(m.internalDate), snippet: m.snippet ?? "" })).filter((m) => m.t > 0).sort((a, b) => a.t - b.t);
+  return times[0] ? { at: new Date(times[0].t).toISOString(), snippet: times[0].snippet } : null;
 }

@@ -99,7 +99,7 @@ export const submitBrandApplication = createServerFn({ method: 'POST' })
 
     if (outreachId) {
       const now = new Date().toISOString()
-      await supabaseAdmin.from('brand_outreach').update({ applied_at: now, status: 'accepted', updated_at: now }).eq('id', outreachId).is('applied_at', null)
+      await supabaseAdmin.from('brand_outreach').update({ applied_at: now, approved_at: now, status: 'accepted', updated_at: now }).eq('id', outreachId).is('applied_at', null)
     }
     let confirmationSent = false
     try {

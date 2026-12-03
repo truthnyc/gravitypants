@@ -108,3 +108,15 @@ describe("Approve my reel button", () => {
     expect(htmlWithInvite(body, "gravitypants", "", { inviteToken: "abc123abc123abc123abc123" })).not.toContain("Approve my reel");
   });
 });
+
+import { isYesReply } from "../src/lib/stillframe/marketing-send.server";
+describe("yes reply approval", () => {
+  it("treats a reply starting with yes as approval", () => {
+    expect(isYesReply("Yes! Please add it")).toBe(true);
+    expect(isYesReply("'yes'")).toBe(true);
+  });
+  it("does not treat other replies as approval", () => {
+    expect(isYesReply("Not yet, could you change the images")).toBe(false);
+    expect(isYesReply("No thanks")).toBe(false);
+  });
+});
