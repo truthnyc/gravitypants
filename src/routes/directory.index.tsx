@@ -68,6 +68,18 @@ function tagParams(tags: string[], kindOf: (n: string) => TagKind) {
 
 // Moods the headline cycles through when none are picked.
 const ROTATING = ["soothing", "energizing", "hopeful", "inspiring", "cozy", "luxurious", "playful"];
+// Browser-only cache for lookups that never depend on filters, so changing a filter only refetches results.
+const lookupCache = new Map<string, { at: number; p: Promise<unknown> }>();
+function once<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  if (typeof window === "undefined") return fn();
+  const hit = lookupCache.get(key);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.p as Promise<T>;
+  const p = fn();
+  lookupCache.set(key, { at: Date.now(), p });
+  p.catch(() => lookupCache.delete(key));
+  return p;
+}
+
 export const Route = createFileRoute("/directory/")({
   validateSearch: z.object({
     q: z.string().optional(),
@@ -100,7 +112,7 @@ export const Route = createFileRoute("/directory/")({
   }),
   loader: async ({ deps, context }) => {
     // Lookups for the carousel, brand panel and reel pop-ups; the grid itself is filtered and paged on the server.
-    const dirP = getDirectoryPublic().catch(() => ({
+    const dirP = once("dir", () => getDirectoryPublic()).catch(() => ({
       settings: DEFAULT_DIRECTORY_SETTINGS,
       featured: [] as FacetedReel[],
     }));
@@ -124,12 +136,12 @@ export const Route = createFileRoute("/directory/")({
       dirP,
       initialP,
       introP,
-      searchDirectoryLegacy({ data: { q: "", size: null } }).catch(() => [] as DirectoryCard[]),
-      listSiteReels()
+      once("cards", () => searchDirectoryLegacy({ data: { q: "", size: null } })).catch(() => [] as DirectoryCard[]),
+      once("reels", () => listSiteReels())
         .then((rs) => rs.filter((r) => r.source !== "client").map((r) => ({ ...r, title: aimanteTitle(r) })))
         .catch(() => [] as SiteReel[]),
-      listPublicBrands().catch(() => []),
-      (context as { site?: string }).site === "aimante" ? listGuides().catch(() => []) : Promise.resolve([]),
+      once("brands", () => listPublicBrands()).catch(() => []),
+      (context as { site?: string }).site === "aimante" ? once("guides", () => listGuides()).catch(() => []) : Promise.resolve([]),
     ]);
     return {
       q: deps.q,

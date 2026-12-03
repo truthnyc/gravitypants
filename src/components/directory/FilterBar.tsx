@@ -38,13 +38,19 @@ function Mark({ text, q }: { text: string; q: string }) {
   return <>{text.slice(0, i)}<mark className="rounded-[2px] bg-ap-soft-blue text-inherit">{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>;
 }
 
-export function FilterBar({ value, onChange, facets, total, families, brands, compact = false, phoneStyle = false, categoryLabel, kinds = { occasion: [], season: [], setting: [] } }: {
+export function FilterBar({ value: outer, onChange: outerChange, facets, total, families, brands, compact = false, phoneStyle = false, categoryLabel, kinds = { occasion: [], season: [], setting: [] } }: {
   /** Occasion, Season and Setting values; `value.moods` holds every picked tag across the four kinds. */
   kinds?: Record<ExtraKind, string[]>;
   /** Shown instead of the category names when one occasion word chose several categories, e.g. "A host (3)". */
   categoryLabel?: string | undefined;
   phoneStyle?: boolean; compact?: boolean; value: FilterValue; onChange: (v: FilterValue) => void; facets: Facets; total: number; families: Family[]; brands: Brand[];
 }) {
+  // Selections show instantly and later taps build on them, even while the page is still fetching.
+  const [local, setLocal] = useState(outer);
+  const outerKey = JSON.stringify(outer);
+  useEffect(() => { setLocal(outer); }, [outerKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const value = local;
+  const onChange = (v: FilterValue) => { setLocal(v); outerChange(v); };
   const [open, setOpen] = useState<Seg | null>(null);
   const [hover, setHover] = useState<Seg | null>(null);
   const narrow = useNarrow(phoneStyle);
