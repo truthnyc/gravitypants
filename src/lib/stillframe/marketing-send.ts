@@ -42,7 +42,7 @@ export function attachedParagraphIndex(paragraphs: string[]) {
   return i >= 0 ? i : Math.min(2, paragraphs.length - 1);
 }
 function approveButton(href: string) {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px"><tr><td align="center" bgcolor="#0071E3" style="border-radius:8px;background:#0071E3"><a href="${esc(href)}" target="_blank" style="display:inline-block;padding:12px 20px;font-family:${FONT};font-size:16px;font-weight:500;line-height:20px;color:#ffffff;text-decoration:none;border-radius:8px">Approve my reel</a></td></tr></table><p style="margin:0 0 18px;font-family:${FONT};font-size:13px;line-height:1.5;color:${MUTED}">${esc(APPROVE_TEXT)}</p>`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px"><tr><td align="center" bgcolor="#0071E3" style="border-radius:8px;background:#0071E3"><a href="${esc(href)}" target="_blank" style="display:inline-block;padding:12px 20px;font-family:${FONT};font-size:16px;font-weight:500;line-height:20px;color:#ffffff;text-decoration:none;border-radius:8px">View &amp; approve my reel</a></td></tr></table><p style="margin:0 0 18px;font-family:${FONT};font-size:13px;line-height:1.5;color:${MUTED}">${esc(APPROVE_TEXT)}</p>`;
 }
 export function trackedClickUrl(t: EmailTracking, url: string) {
   return isTrackableUrl(url) ? `${t.base}/api/public/outreach/click/${t.id}?to=${encodeURIComponent(url)}` : url;

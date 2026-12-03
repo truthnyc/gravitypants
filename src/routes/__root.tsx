@@ -186,7 +186,8 @@ function RootComponent() {
 
   useEffect(() => {
     if (bare) return;
-    trackPageView(pathname);
+    // The join page records itself once it knows whether an invite link is valid (join vs join_invite).
+    if (!(/(^|\/)join$/.test(pathname) && new URLSearchParams(window.location.search).has('invite'))) trackPageView(pathname);
     // Google Analytics is sent directly (the GTM container must NOT also hold a
     // GA tag, or page views double-count).
     trackGtmPage(window.location.hostname, pathname);

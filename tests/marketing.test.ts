@@ -100,12 +100,12 @@ describe("Approve my reel button", () => {
   });
   it("puts the button right under the attached-reel paragraph for Aimanté", () => {
     const h = htmlWithInvite(body, "aimante", "", { inviteToken: "abc123abc123abc123abc123" });
-    expect(h).toContain("Approve my reel");
-    expect(h.indexOf("attached")).toBeLessThan(h.indexOf("Approve my reel"));
-    expect(h.indexOf("Approve my reel")).toBeLessThan(h.indexOf("Want me to add it"));
+    expect(h).toContain("View &amp; approve my reel");
+    expect(h.indexOf("attached")).toBeLessThan(h.indexOf("approve my reel"));
+    expect(h.indexOf("approve my reel")).toBeLessThan(h.indexOf("Want me to add it"));
   });
   it("never adds the button to Gravity Pants emails", () => {
-    expect(htmlWithInvite(body, "gravitypants", "", { inviteToken: "abc123abc123abc123abc123" })).not.toContain("Approve my reel");
+    expect(htmlWithInvite(body, "gravitypants", "", { inviteToken: "abc123abc123abc123abc123" })).not.toContain("approve my reel");
   });
 });
 

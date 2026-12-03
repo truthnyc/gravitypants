@@ -7,9 +7,10 @@ import { AimanteShell } from '@/components/site/AimanteShell'
 import { Button } from '@/components/ui/button'
 import { categorySlug, DEFAULT_BRAND_CATEGORY, PUBLIC_CATEGORIES, BRAND_DESCRIPTION_MAX, type Category } from '@/lib/directory/directory'
 import { useMoodCatalog } from '@/lib/directory/moods'
-import { brandApplicationInput, getInvitePrefill, submitBrandApplication } from '@/lib/directory/applications.functions'
+import { brandApplicationInput, getInvitePrefill, submitBrandApplication, type InvitePrefill } from '@/lib/directory/applications.functions'
 import { aimanteHead } from '@/lib/site/brand-site'
 import { cn } from '@/lib/utils'
+import { trackPageView } from '@/lib/site/track'
 import purlLogo from '@/assets/purl-soho-logo.png.asset.json'
 
 export const Route = createFileRoute('/aimante/join')({
@@ -45,22 +46,28 @@ function Join() {
   const available = moods.forCategory(form.category)
   const checkInvite = useServerFn(getInvitePrefill)
   const [invite, setInvite] = useState<string | null>(null)
+  const [prefill, setPrefill] = useState<InvitePrefill | null>(null)
+  const [editing, setEditing] = useState(false)
   useEffect(() => {
     const token = new URLSearchParams(window.location.search).get('invite')
     if (!token) return
-    checkInvite({ data: { token } }).then((prefill) => {
-      if (!prefill) return
-      setInvite(token)
-      setForm((current) => ({ ...current, name: current.name || prefill.contact, brand: current.brand || prefill.brand, website: current.website || prefill.website, description: current.description || prefill.description }))
-    }).catch(() => undefined)
+    checkInvite({ data: { token } }).then((found) => {
+      trackPageView(found ? '/join_invite' : window.location.pathname)
+      if (!found) return
+      setInvite(token); setPrefill(found)
+      setForm((current) => ({ ...current, name: current.name || found.contact, email: current.email || found.email, brand: current.brand || found.brand, website: current.website || found.website, description: current.description || found.description }))
+      requestAnimationFrame(() => document.getElementById('apply')?.scrollIntoView())
+    }).catch(() => trackPageView(window.location.pathname))
   }, [checkInvite])
+  const firstName = prefill?.firstName || form.name.trim().split(/\s+/)[0] || ''
+  const collapsed = !!invite && !editing
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value }))
 
   async function submit(event: React.FormEvent) {
     event.preventDefault(); setError(null); setState('sending')
     try {
       const parsed = brandApplicationInput.safeParse({ ...form, logo: await encodeLogo(form.logo), ...(invite ? { invite } : {}) })
-      if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? 'Check your details.'); setState('idle'); return }
+      if (!parsed.success) { setEditing(true); setError(parsed.error.issues[0]?.message ?? 'Check your details.'); setState('idle'); return }
       const result = await submitApplication({ data: parsed.data })
       if ('error' in result) { setError(result.error); setState('idle'); return }
       setConfirmationSent(result.confirmationSent === true); setState('sent')
@@ -72,37 +79,68 @@ function Join() {
 
   return (
     <AimanteShell>
-      <ForBrands />
+      {!invite && <ForBrands />}
       <div id="apply" className="mx-auto max-w-[980px] scroll-mt-20 px-5 py-14 font-ap text-ap-ink sm:px-8 sm:py-20">
+        {invite ? (
+          <header className="max-w-[700px]">
+            <p className="text-[13px] font-semibold text-ap-blue">Your free reel preview</p>
+            <h2 className="mt-3 text-[clamp(30px,4vw,44px)] font-semibold leading-[1.08] tracking-[-0.03em]">{firstName ? `${firstName}, your reel is ready.` : 'Your reel is ready.'}</h2>
+            <p className="mt-5 max-w-[620px] text-[18px] leading-[1.5] text-ap-body">Take a look, check your details, and we'll prepare your Aimanté page. Nothing goes live until you approve it.</p>
+          </header>
+        ) : (
         <header className="max-w-[700px]">
           <p className="text-[13px] font-semibold text-ap-blue">Apply to join</p>
           <h2 className="mt-3 text-[clamp(30px,4vw,44px)] font-semibold leading-[1.08] tracking-[-0.03em]">Bring your brand to Aimanté.</h2>
           <p className="mt-5 max-w-[620px] text-[18px] leading-[1.5] text-ap-body">Tell us about your brand. We review every application personally and write to you before anything goes live.</p>
         </header>
+        )}
 
         <section className="mt-12 border-t border-ap-hairline pt-10">
           {state === 'sent' ? (
             <div className="max-w-[620px] py-10" role="status">
               <span className="grid size-11 place-items-center rounded-full bg-ap-soft-blue text-ap-blue"><Check className="size-5" strokeWidth={1.7} /></span>
+              {invite ? <h2 className="mt-5 text-[28px] font-semibold">{firstName ? `Thank you, ${firstName}. ` : 'Thank you. '}Your reel is approved. We'll email you when your Aimanté page is ready.</h2> : <>
               <h2 className="mt-5 text-[28px] font-semibold">Your application is with us.</h2>
-              <p className="mt-3 text-[16px] leading-[1.5] text-ap-body">{confirmationSent ? `We sent a confirmation to ${form.email}. ` : 'Your application has been saved. '}Nothing will appear publicly until our team approves and prepares the page.</p>
+              <p className="mt-3 text-[16px] leading-[1.5] text-ap-body">{confirmationSent ? `We sent a confirmation to ${form.email}. ` : 'Your application has been saved. '}Nothing will appear publicly until our team approves and prepares the page.</p></>}
               <Button asChild className="mt-7"><Link to="/directory">Browse Aimanté</Link></Button>
             </div>
           ) : (
             <>
-            {invite && <p className="mb-8 rounded-sm bg-ap-soft-blue px-5 py-4 text-[15px] leading-[1.5] text-ap-ink" role="status">Your free reel preview is ready. Confirm your details and we'll prepare your page. Nothing goes live until you approve it.</p>}
+            {invite && prefill && (
+              <div className="mb-10">
+                {prefill.preview && (prefill.preview.type === 'video'
+                  ? <video src={prefill.preview.url} autoPlay muted loop playsInline className="block w-full max-w-[320px] rounded-lg" />
+                  : <img src={prefill.preview.url} alt={`${prefill.brand} reel preview`} className="block w-full max-w-[320px] rounded-lg" />)}
+                <p className="mt-3 text-[15px] font-medium">{prefill.brand}</p>
+                <p className="text-[13px] text-ap-muted">Made with Gravity Pants</p>
+                <a className="mt-3 inline-block text-[14px] text-ap-blue underline-offset-2 hover:underline" href={`mailto:${prefill.replyTo}?subject=${encodeURIComponent('Changes to my reel')}`}>Want changes?</a>
+              </div>
+            )}
+            {collapsed && (
+              <div className="mb-6 rounded-sm border border-ap-hairline bg-ap-card p-5 text-[15px]">
+                <div className="flex items-start justify-between gap-4">
+                  <dl className="grid gap-1">
+                    <div><dt className="sr-only">Your name</dt><dd className="font-medium">{form.name || 'Add your name'}</dd></div>
+                    <div><dt className="sr-only">Email</dt><dd className="text-ap-body">{form.email || 'Add your email'}</dd></div>
+                    <div><dt className="sr-only">Brand</dt><dd className="text-ap-body">{form.brand} · {form.website}</dd></div>
+                    <div><dt className="sr-only">About your brand</dt><dd className="mt-1 line-clamp-3 text-[14px] text-ap-muted">{form.description}</dd></div>
+                  </dl>
+                  <button type="button" className="shrink-0 text-[14px] text-ap-blue hover:underline" onClick={() => setEditing(true)}>Edit details</button>
+                </div>
+              </div>
+            )}
             <form onSubmit={(event) => void submit(event)} className="grid gap-x-6 gap-y-5 sm:grid-cols-2" noValidate>
-              <Field label="Your name"><input className={input} required minLength={2} maxLength={120} autoComplete="name" value={form.name} onChange={(event) => set('name', event.target.value)} /></Field>
-              <Field label="Email"><input className={input} required type="email" maxLength={320} autoComplete="email" value={form.email} onChange={(event) => set('email', event.target.value)} /></Field>
-              <Field label="Brand name"><input className={input} required maxLength={50} autoComplete="organization" value={form.brand} onChange={(event) => set('brand', event.target.value)} /></Field>
-              <Field label="Website"><input className={input} required maxLength={300} inputMode="url" placeholder="https://" value={form.website} onChange={(event) => set('website', event.target.value)} /></Field>
+              {!collapsed && <Field label="Your name"><input className={input} required minLength={2} maxLength={120} autoComplete="name" value={form.name} onChange={(event) => set('name', event.target.value)} /></Field>}
+              {!collapsed && <Field label="Email"><input className={input} required type="email" maxLength={320} autoComplete="email" value={form.email} onChange={(event) => set('email', event.target.value)} /></Field>}
+              {!collapsed && <Field label="Brand name"><input className={input} required maxLength={50} autoComplete="organization" value={form.brand} onChange={(event) => set('brand', event.target.value)} /></Field>}
+              {!collapsed && <Field label="Website"><input className={input} required maxLength={300} inputMode="url" placeholder="https://" value={form.website} onChange={(event) => set('website', event.target.value)} /></Field>}
               <Field label="Category">
                 <select className={input} value={form.category} onChange={(event) => set('category', event.target.value as Category)}>{PUBLIC_CATEGORIES.map((category) => <option key={category}>{category}</option>)}</select>
               </Field>
               <Field label="Logo" optional={!!invite} note={invite ? 'Optional. We can use the logo from your website.' : 'PNG, JPG or WebP · up to 2 MB'}>
                 <input className={cn(input, 'py-2 file:mr-3 file:border-0 file:bg-transparent file:text-[13px] file:font-medium')} required={!invite} type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => set('logo', event.target.files?.[0] ?? null)} />
               </Field>
-              <Field wide label="About your brand" note={`${form.description.length} / ${BRAND_DESCRIPTION_MAX}`}><textarea className={cn(input, 'h-auto min-h-28 py-3')} required minLength={20} maxLength={BRAND_DESCRIPTION_MAX} value={form.description} onChange={(event) => set('description', event.target.value)} /></Field>
+              {!collapsed && <Field wide label="About your brand" note={`${form.description.length} / ${BRAND_DESCRIPTION_MAX}`}><textarea className={cn(input, 'h-auto min-h-28 py-3')} required minLength={20} maxLength={BRAND_DESCRIPTION_MAX} value={form.description} onChange={(event) => set('description', event.target.value)} /></Field>}
               <fieldset className="sm:col-span-2">
                 <legend className="text-[14px] font-medium">Moods <span className="font-normal text-ap-muted">· choose at least one</span></legend>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -114,14 +152,14 @@ function Join() {
               {error && <p className="text-[14px] text-destructive sm:col-span-2" role="alert">{error}</p>}
               <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
                 <Button type="submit" size="large" data-cta="send-application" disabled={state === 'sending' || form.moods.length < 1 || (!form.logo && !invite)}>{state === 'sending' ? 'Sending…' : invite ? 'Approve my reel' : 'Send application'}</Button>
-                <p className="max-w-[460px] text-[13px] leading-[1.45] text-ap-muted">Submitting does not publish your page. We review the details and contact you before it goes live.</p>
+                <p className="max-w-[460px] text-[13px] leading-[1.45] text-ap-muted">{invite ? "Free with a Gravity Pants account. We'll review it and email you before your page goes live." : 'Submitting does not publish your page. We review the details and contact you before it goes live.'}</p>
               </div>
             </form>
             </>
           )}
         </section>
       </div>
-      <Closing />
+      {!invite && <Closing />}
     </AimanteShell>
   )
 }

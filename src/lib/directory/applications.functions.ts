@@ -23,7 +23,7 @@ export const brandApplicationInput = z.object({
   invite: z.string().regex(/^[a-f0-9]{24,128}$/).optional(),
 })
 
-export type InvitePrefill = { brand: string; website: string; contact: string; description: string }
+export type InvitePrefill = { brand: string; website: string; contact: string; firstName: string; email: string; description: string; preview: { url: string; type: 'video' | 'image' } | null; replyTo: string }
 /** Public invite check: returns only the four prefill fields for a valid, unused token; anything else returns null. */
 export const getInvitePrefill = createServerFn({ method: 'POST' })
   .inputValidator((input: unknown) => z.object({ token: z.string().max(200) }).parse(input))
@@ -32,10 +32,18 @@ export const getInvitePrefill = createServerFn({ method: 'POST' })
     const { allowInviteCheck } = await import('./application-limit.server')
     if (!await allowInviteCheck()) return null
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server')
-    const { data: row } = await supabaseAdmin.from('brand_outreach').select('id,brand,website,contact,summary,applied_at,link_clicked_at').eq('invite_token', data.token).maybeSingle()
+    const { data: row } = await supabaseAdmin.from('brand_outreach').select('id,brand,website,contact,summary,applied_at,link_clicked_at,sent_to,preview_path').eq('invite_token', data.token).maybeSingle()
     if (!row || row.applied_at) return null
     if (!row.link_clicked_at) await supabaseAdmin.from('brand_outreach').update({ link_clicked_at: new Date().toISOString() }).eq('id', row.id).is('link_clicked_at', null)
-    return { brand: row.brand ?? '', website: row.website ?? '', contact: row.contact ?? '', description: (row.summary ?? '').slice(0, BRAND_DESCRIPTION_MAX) }
+    let preview: InvitePrefill['preview'] = null
+    if (row.preview_path) {
+      const { data: signed } = await supabaseAdmin.storage.from('outreach-previews').createSignedUrl(row.preview_path, 900)
+      if (signed) preview = { url: signed.signedUrl, type: /\.mp4$/i.test(row.preview_path) ? 'video' : 'image' }
+    }
+    let replyTo = 'hello@gravitypants.com'
+    try { const { marketingSender } = await import('@/lib/stillframe/marketing-send.server'); replyTo = (await marketingSender()).email || replyTo } catch { /* keep default */ }
+    const contact = row.contact ?? ''
+    return { brand: row.brand ?? '', website: row.website ?? '', contact, firstName: contact.trim().split(/\s+/)[0] ?? '', email: row.sent_to ?? '', description: (row.summary ?? '').slice(0, BRAND_DESCRIPTION_MAX), preview, replyTo }
   })
 
 export const reviewInput = z.object({ id: z.string().uuid(), note: z.string().trim().max(1000).optional().default('') })
