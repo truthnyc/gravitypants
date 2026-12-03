@@ -151,20 +151,20 @@ function AdminDirectory() {
 
       <Collapsible asChild open={reelsOpen} onOpenChange={setReelsOpen}>
       <section aria-labelledby="all-directory-reels-heading">
-        <h2 id="all-directory-reels-heading" className="mb-3">
+        <div className="mb-3 flex flex-wrap items-center gap-3">
+        <h2 id="all-directory-reels-heading" className="shrink-0">
           <CollapsibleTrigger asChild><Button variant="ghost" className="h-auto justify-start gap-2 px-0 py-2 text-[15px] font-semibold">
             <ChevronDown strokeWidth={1.7} className={cn("size-4 shrink-0", !reelsOpen && "-rotate-90")} />
             All Directory reels <span className="tabular-nums text-secondary-text">· {reels.length}</span>
           </Button></CollapsibleTrigger>
         </h2>
-        <CollapsibleContent forceMount className="data-[state=closed]:hidden">
-        <div className="mb-3 flex flex-wrap items-center gap-3">
-          <div className="relative w-full max-w-sm">
+          <div className="relative min-w-40 max-w-sm flex-1">
             <Search strokeWidth={1.7} className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-secondary-text" />
             <Input type="search" aria-label="Search directory reels" placeholder="Search reels" value={reelSearch} onChange={(e) => setReelSearch(e.target.value)} className="rounded-sm pl-9" />
           </div>
           <span role="status" className="text-[13px] tabular-nums text-secondary-text">{matchingReels.length} of {reels.length}</span>
         </div>
+        <CollapsibleContent forceMount className="data-[state=closed]:hidden">
         <div className="overflow-x-auto">
         <table className="w-full text-left text-[13px]">
           <thead><tr className="text-secondary-text"><th className="py-1.5">Brand</th><th>Ad</th><th>Status</th><th /></tr></thead>
@@ -229,22 +229,20 @@ function BrandAddresses() {
   return (
     <Collapsible asChild open={brandsOpen} onOpenChange={setBrandsOpen}>
     <section aria-labelledby="brand-pages-heading">
-      <div className="mb-1 flex items-center justify-between gap-3">
-        <h2 id="brand-pages-heading"><CollapsibleTrigger asChild><Button variant="ghost" className="h-auto justify-start gap-2 px-0 py-2 text-[15px] font-semibold">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <h2 id="brand-pages-heading" className="shrink-0"><CollapsibleTrigger asChild><Button variant="ghost" className="h-auto justify-start gap-2 px-0 py-2 text-[15px] font-semibold">
           <ChevronDown strokeWidth={1.7} className={cn("size-4 shrink-0", !brandsOpen && "-rotate-90")} />
           Brand pages <span className="tabular-nums text-secondary-text">· {brands.length}</span>
         </Button></CollapsibleTrigger></h2>
-        <NewBrandPage onCreated={() => { void qc.invalidateQueries({ queryKey: ["admin", "directory-brands"] }); void qc.invalidateQueries({ queryKey: ["admin", "brand-workspaces"] }); }} />
-      </div>
-      <CollapsibleContent forceMount className="data-[state=closed]:hidden">
-      <p className="mb-3 text-[13px] text-secondary-text">Every brand page, approved or not. Open Manage to edit its details, logo and reels. Changing an address keeps the old one redirecting for 12 months.</p>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <div className="relative w-full max-w-sm">
+        <div className="relative min-w-40 max-w-sm flex-1">
           <Search strokeWidth={1.7} className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-secondary-text" />
           <Input type="search" aria-label="Search brand pages" placeholder="Search brands" value={brandSearch} onChange={(e) => setBrandSearch(e.target.value)} className="rounded-sm pl-9" />
         </div>
         <span role="status" className="text-[13px] tabular-nums text-secondary-text">{matchingBrands.length} of {brands.length}</span>
+        <div className="ml-auto"><NewBrandPage onCreated={() => { void qc.invalidateQueries({ queryKey: ["admin", "directory-brands"] }); void qc.invalidateQueries({ queryKey: ["admin", "brand-workspaces"] }); }} /></div>
       </div>
+      <CollapsibleContent forceMount className="data-[state=closed]:hidden">
+      <p className="mb-3 text-[13px] text-secondary-text">Every brand page, approved or not. Open Manage to edit its details, logo and reels. Changing an address keeps the old one redirecting for 12 months.</p>
       <div className="overflow-x-auto">
       <table className="w-full text-left text-[13px]">
         <thead><tr className="text-secondary-text"><th className="py-1.5">Brand</th><th>Workspace</th><th>Address</th><th /></tr></thead>
