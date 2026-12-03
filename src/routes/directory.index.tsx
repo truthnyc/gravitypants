@@ -35,6 +35,7 @@ import { parseSearch } from "@/lib/directory/parse-search";
 import { ReelNavContext, type ReelNav } from "@/components/directory/ReelPopup";
 import { useMoodCatalog } from "@/lib/directory/moods";
 import { FeaturedBand } from "@/components/directory/FeaturedBand";
+import { DirectoryClosing } from "@/components/directory/DirectoryClosing";
 import { DEFAULT_DIRECTORY_SETTINGS, SPEED_SECONDS, activeHeadlineMoods, gridHidden } from "@/lib/directory/settings";
 import { getDirectoryPublic } from "@/lib/directory/settings.functions";
 import { useGreeting, logGreeting } from "@/components/directory/useGreeting";
@@ -1048,6 +1049,7 @@ function DirectoryPage() {
           )}
         </section>
         )}
+        <DirectoryClosing />
       </div>
       <ReelNavContext.Provider value={reelNav}>
       <ReelDetail card={open} onClose={closeReel} />

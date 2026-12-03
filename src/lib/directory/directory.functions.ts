@@ -1048,3 +1048,11 @@ export const decideReelUpdate = createServerFn({ method: "POST" })
     await sb.from("admin_audit_log").insert({ admin_user_id: context.userId, action: `reel.update.${data.action}`, workspace_id: r.directory_brands?.workspace_id ?? null, target: r.id, reason: data.note || null });
     return { ok: true };
   });
+
+/** Public: the newest approved, visible brands (for "New on Aimanté"). */
+export const listNewBrands = createServerFn({ method: "GET" }).handler(async () => {
+  const { publicClient } = await import("@/lib/site/reels.server");
+  const { data, error } = await (publicClient() as any).from("directory_brands").select("id, name, slug, category, logo_url, first_approved_at").eq("status", "live").not("first_approved_at", "is", null).order("first_approved_at", { ascending: false }).limit(8);
+  if (error) { console.error(error); return [] as { id: string; name: string; slug: string; category: string; logo: string | null }[]; }
+  return Promise.all(((data ?? []) as any[]).map(async (b) => ({ id: b.id as string, name: b.name as string, slug: b.slug as string, category: b.category as string, logo: (await signLogo(b.logo_url)) as string | null })));
+});
