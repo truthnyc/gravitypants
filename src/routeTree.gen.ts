@@ -149,6 +149,8 @@ import { Route as AuthenticatedAppAdIdFormatRouteImport } from './routes/_authen
 import { Route as AuthenticatedAppAdIdPhotosRouteImport } from './routes/_authenticated/app/ad.$id.photos'
 import { Route as AuthenticatedAppAdIdShareRouteImport } from './routes/_authenticated/app/ad.$id.share'
 import { Route as ApiPublicOgBrandSlugRouteImport } from './routes/api/public/og.brand.$slug'
+import { Route as ApiPublicOutreachClickIdRouteImport } from './routes/api/public/outreach/click.$id'
+import { Route as ApiPublicOutreachOpenFileRouteImport } from './routes/api/public/outreach/open.$file'
 import { Route as ApiPublicReelIdKindRouteImport } from './routes/api/public/reel.$id.$kind'
 
 const IndexRoute = IndexRouteImport.update({
@@ -895,6 +897,18 @@ const ApiPublicOgBrandSlugRoute = ApiPublicOgBrandSlugRouteImport.update({
   path: '/api/public/og/brand/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicOutreachClickIdRoute =
+  ApiPublicOutreachClickIdRouteImport.update({
+    id: '/api/public/outreach/click/$id',
+    path: '/api/public/outreach/click/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicOutreachOpenFileRoute =
+  ApiPublicOutreachOpenFileRouteImport.update({
+    id: '/api/public/outreach/open/$file',
+    path: '/api/public/outreach/open/$file',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicReelIdKindRoute = ApiPublicReelIdKindRouteImport.update({
   id: '/api/public/reel/$id/$kind',
   path: '/api/public/reel/$id/$kind',
@@ -1041,6 +1055,8 @@ export interface FileRoutesByFullPath {
   '/app/ad/$id/photos': typeof AuthenticatedAppAdIdPhotosRoute
   '/app/ad/$id/share': typeof AuthenticatedAppAdIdShareRoute
   '/api/public/og/brand/$slug': typeof ApiPublicOgBrandSlugRoute
+  '/api/public/outreach/click/$id': typeof ApiPublicOutreachClickIdRoute
+  '/api/public/outreach/open/$file': typeof ApiPublicOutreachOpenFileRoute
   '/api/public/reel/$id/$kind': typeof ApiPublicReelIdKindRoute
 }
 export interface FileRoutesByTo {
@@ -1180,6 +1196,8 @@ export interface FileRoutesByTo {
   '/app/ad/$id/photos': typeof AuthenticatedAppAdIdPhotosRoute
   '/app/ad/$id/share': typeof AuthenticatedAppAdIdShareRoute
   '/api/public/og/brand/$slug': typeof ApiPublicOgBrandSlugRoute
+  '/api/public/outreach/click/$id': typeof ApiPublicOutreachClickIdRoute
+  '/api/public/outreach/open/$file': typeof ApiPublicOutreachOpenFileRoute
   '/api/public/reel/$id/$kind': typeof ApiPublicReelIdKindRoute
 }
 export interface FileRoutesById {
@@ -1324,6 +1342,8 @@ export interface FileRoutesById {
   '/_authenticated/app/ad/$id/photos': typeof AuthenticatedAppAdIdPhotosRoute
   '/_authenticated/app/ad/$id/share': typeof AuthenticatedAppAdIdShareRoute
   '/api/public/og/brand/$slug': typeof ApiPublicOgBrandSlugRoute
+  '/api/public/outreach/click/$id': typeof ApiPublicOutreachClickIdRoute
+  '/api/public/outreach/open/$file': typeof ApiPublicOutreachOpenFileRoute
   '/api/public/reel/$id/$kind': typeof ApiPublicReelIdKindRoute
 }
 export interface FileRouteTypes {
@@ -1468,6 +1488,8 @@ export interface FileRouteTypes {
     | '/app/ad/$id/photos'
     | '/app/ad/$id/share'
     | '/api/public/og/brand/$slug'
+    | '/api/public/outreach/click/$id'
+    | '/api/public/outreach/open/$file'
     | '/api/public/reel/$id/$kind'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -1607,6 +1629,8 @@ export interface FileRouteTypes {
     | '/app/ad/$id/photos'
     | '/app/ad/$id/share'
     | '/api/public/og/brand/$slug'
+    | '/api/public/outreach/click/$id'
+    | '/api/public/outreach/open/$file'
     | '/api/public/reel/$id/$kind'
   id:
     | '__root__'
@@ -1750,6 +1774,8 @@ export interface FileRouteTypes {
     | '/_authenticated/app/ad/$id/photos'
     | '/_authenticated/app/ad/$id/share'
     | '/api/public/og/brand/$slug'
+    | '/api/public/outreach/click/$id'
+    | '/api/public/outreach/open/$file'
     | '/api/public/reel/$id/$kind'
   fileRoutesById: FileRoutesById
 }
@@ -1834,6 +1860,8 @@ export interface RootRouteChildren {
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   ApiPublicOgBrandSlugRoute: typeof ApiPublicOgBrandSlugRoute
+  ApiPublicOutreachClickIdRoute: typeof ApiPublicOutreachClickIdRoute
+  ApiPublicOutreachOpenFileRoute: typeof ApiPublicOutreachOpenFileRoute
   ApiPublicReelIdKindRoute: typeof ApiPublicReelIdKindRoute
 }
 
@@ -2819,6 +2847,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOgBrandSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/outreach/click/$id': {
+      id: '/api/public/outreach/click/$id'
+      path: '/api/public/outreach/click/$id'
+      fullPath: '/api/public/outreach/click/$id'
+      preLoaderRoute: typeof ApiPublicOutreachClickIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/outreach/open/$file': {
+      id: '/api/public/outreach/open/$file'
+      path: '/api/public/outreach/open/$file'
+      fullPath: '/api/public/outreach/open/$file'
+      preLoaderRoute: typeof ApiPublicOutreachOpenFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/reel/$id/$kind': {
       id: '/api/public/reel/$id/$kind'
       path: '/api/public/reel/$id/$kind'
@@ -3117,6 +3159,8 @@ const rootRouteChildren: RootRouteChildren = {
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   ApiPublicOgBrandSlugRoute: ApiPublicOgBrandSlugRoute,
+  ApiPublicOutreachClickIdRoute: ApiPublicOutreachClickIdRoute,
+  ApiPublicOutreachOpenFileRoute: ApiPublicOutreachOpenFileRoute,
   ApiPublicReelIdKindRoute: ApiPublicReelIdKindRoute,
 }
 export const routeTree = rootRouteImport

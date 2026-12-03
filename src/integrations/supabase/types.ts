@@ -298,6 +298,8 @@ export type Database = {
           angle: string
           brand: string
           brand_slug: string | null
+          click_count: number
+          clicked_at: string | null
           contact: string
           created_at: string
           created_by: string
@@ -309,6 +311,10 @@ export type Database = {
           id: string
           notes: string
           offer: string
+          open_count: number
+          opened_at: string | null
+          replied_at: string | null
+          replies_checked_at: string | null
           rfc_message_id: string | null
           sent_at: string | null
           sent_subject: string | null
@@ -324,6 +330,8 @@ export type Database = {
           angle?: string
           brand: string
           brand_slug?: string | null
+          click_count?: number
+          clicked_at?: string | null
           contact?: string
           created_at?: string
           created_by: string
@@ -335,6 +343,10 @@ export type Database = {
           id?: string
           notes?: string
           offer?: string
+          open_count?: number
+          opened_at?: string | null
+          replied_at?: string | null
+          replies_checked_at?: string | null
           rfc_message_id?: string | null
           sent_at?: string | null
           sent_subject?: string | null
@@ -349,6 +361,8 @@ export type Database = {
           angle?: string
           brand?: string
           brand_slug?: string | null
+          click_count?: number
+          clicked_at?: string | null
           contact?: string
           created_at?: string
           created_by?: string
@@ -360,6 +374,10 @@ export type Database = {
           id?: string
           notes?: string
           offer?: string
+          open_count?: number
+          opened_at?: string | null
+          replied_at?: string | null
+          replies_checked_at?: string | null
           rfc_message_id?: string | null
           sent_at?: string | null
           sent_subject?: string | null
@@ -2826,6 +2844,10 @@ export type Database = {
       record_export: {
         Args: { _project: string; _stamp: string; _ws: string }
         Returns: boolean
+      }
+      record_outreach_event: {
+        Args: { _id: string; _kind: string }
+        Returns: undefined
       }
       record_signup_source: {
         Args: {

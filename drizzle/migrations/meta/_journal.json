@@ -421,6 +421,13 @@
       "when": 1796335685024,
       "tag": "0059_store_editable_outreach_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796337029194,
+      "tag": "0060_outreach_engagement_tracking",
+      "breakpoints": true
     }
   ]
 }

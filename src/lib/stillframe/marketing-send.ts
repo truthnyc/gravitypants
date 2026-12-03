@@ -22,7 +22,18 @@ export type MarketingSendInput = z.input<typeof marketingSendInput>;
 export type EmailBrand = "gravitypants" | "aimante";
 export type MarketingSendResult = { status: "sent" | "blocked" | "unknown"; message: string };
 /** Envelope details the server derives (sender, footer address, thread); never taken from the browser for follow-ups. */
-export type EmailEnvelope = { fromEmail?: string; senderName?: string; mailingAddress?: string; inReplyTo?: string; messageId?: string };
+export type EmailEnvelope = { fromEmail?: string; senderName?: string; mailingAddress?: string; inReplyTo?: string; messageId?: string; trackingId?: string };
+export type EmailTracking = { base: string; id: string };
+/** Where invitation open pixels and click redirects are served (the published site). */
+export const TRACKING_BASE = "https://gravitypants.com";
+/** Click redirects only lead to our own sites, so the tracker can never be used as an open redirect. */
+const TRACKED_HOSTS = new Set(["aimante.co", "www.aimante.co", "gravitypants.com", "www.gravitypants.com"]);
+export function isTrackableUrl(url: string) {
+  try { const u = new URL(url); return u.protocol === "https:" && TRACKED_HOSTS.has(u.hostname); } catch { return false; }
+}
+export function trackedClickUrl(t: EmailTracking, url: string) {
+  return isTrackableUrl(url) ? `${t.base}/api/public/outreach/click/${t.id}?to=${encodeURIComponent(url)}` : url;
+}
 
 const base64 = (s: string) => btoa(Array.from(new TextEncoder().encode(s), (b) => String.fromCharCode(b)).join(""));
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -45,14 +56,14 @@ function header(brand: EmailBrand) {
   if (brand === "aimante") return `<div style="font-family:${FONT};font-size:30px;font-weight:600;letter-spacing:-0.04em;line-height:0.9;color:${INK}">Aimant&#233;</div><div style="font-family:${FONT};font-size:11px;color:${MUTED};padding-top:4px">by Gravity Pants</div>`;
   return `<img src="${GP_EMAIL_LOGO}" width="200" alt="Gravity Pants" style="display:block;border:0;width:200px;max-width:100%;height:auto">`;
 }
-function linkify(text: string) {
+function linkify(text: string, tracking?: EmailTracking) {
   const links = /\[([^\]\r\n]+)\]\((https:\/\/[^\s)]+)\)|https:\/\/[^\s<]+[^\s<.,;:!?)]/g;
   let html = "", last = 0;
   for (const match of text.matchAll(links)) {
     const index = match.index;
     html += esc(text.slice(last, index));
     const label = match[1], rawUrl = match[2] ?? match[0];
-    const url = esc(rawUrl);
+    const url = esc(tracking ? trackedClickUrl(tracking, rawUrl) : rawUrl);
     const shown = label === undefined ? rawUrl.replace(/\?.*$/, "").replace(/^https:\/\//, "") : label;
     html += `<a href="${url}" style="color:${LINK};text-decoration:underline">${esc(shown)}</a>`;
     last = index + match[0].length;
@@ -60,12 +71,13 @@ function linkify(text: string) {
   return html + esc(text.slice(last));
 }
 /** Calm letterhead HTML; body escaped, URLs linked. `previewSrc` places the preview GIF under the first paragraph. */
-export function marketingEmailHtml(body: string, brand: EmailBrand, subject = "", opts: { previewSrc?: string; mailingAddress?: string } = {}) {
-  const ps = body.trim().split(/\n\s*\n/).map((p) => `<p style="margin:0 0 18px;font-family:${FONT};font-size:16px;line-height:1.6;color:${INK}">${linkify(p).replace(/\n/g, "<br>")}</p>`);
+export function marketingEmailHtml(body: string, brand: EmailBrand, subject = "", opts: { previewSrc?: string; mailingAddress?: string; tracking?: EmailTracking } = {}) {
+  const ps = body.trim().split(/\n\s*\n/).map((p) => `<p style="margin:0 0 18px;font-family:${FONT};font-size:16px;line-height:1.6;color:${INK}">${linkify(p, opts.tracking).replace(/\n/g, "<br>")}</p>`);
   if (opts.previewSrc) ps.splice(1, 0, `<img src="${esc(opts.previewSrc)}" alt="Reel preview" style="max-width:320px;width:100%;height:auto;border-radius:8px;display:block;margin:16px 0">`);
   const site = brand === "aimante" ? "aimante.co" : "gravitypants.com";
+  const pixel = opts.tracking ? `<img src="${esc(`${opts.tracking.base}/api/public/outreach/open/${opts.tracking.id}.gif`)}" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px">` : "";
   const address = opts.mailingAddress?.trim() ? `<br>${esc(opts.mailingAddress.trim()).replace(/\n/g, "<br>")}` : "";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head><body style="margin:0;padding:0;background:#ffffff"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff"><tr><td align="center" style="padding:40px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="padding:0 0 32px">${header(brand)}</td></tr><tr><td>${ps.join("")}</td></tr><tr><td style="padding:24px 0 0;border-top:1px solid #E5E5EA;font-family:${FONT};font-size:12px;line-height:1.5;color:${MUTED}">${esc(OPT_OUT_LINE)}${address}<br><a href="https://${site}/?utm_source=brand_outreach&amp;utm_medium=email" style="color:${MUTED};text-decoration:none">${site}</a></td></tr></table></td></tr></table></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head><body style="margin:0;padding:0;background:#ffffff"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff"><tr><td align="center" style="padding:40px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="padding:0 0 32px">${header(brand)}</td></tr><tr><td>${ps.join("")}</td></tr><tr><td style="padding:24px 0 0;border-top:1px solid #E5E5EA;font-family:${FONT};font-size:12px;line-height:1.5;color:${MUTED}">${esc(OPT_OUT_LINE)}${address}<br><a href="https://${site}/?utm_source=brand_outreach&amp;utm_medium=email" style="color:${MUTED};text-decoration:none">${site}</a>${pixel}</td></tr></table></td></tr></table></body></html>`;
 }
 export function marketingRawEmail(input: MarketingSendInput, env: EmailEnvelope = {}) {
   const v = marketingSendInput.parse(input);
@@ -73,7 +85,7 @@ export function marketingRawEmail(input: MarketingSendInput, env: EmailEnvelope 
   const wrap = (s: string) => s.replace(/.{1,76}/g, "$&\r\n");
   const text = `${v.body}\n\n--\n${plainFooter(env.mailingAddress)}`;
   const inlineImage = v.media?.type.startsWith("image/") ?? false;
-  const html = marketingEmailHtml(v.body, v.brand, v.subject, { ...(inlineImage ? { previewSrc: "cid:preview-media" } : {}), ...(env.mailingAddress ? { mailingAddress: env.mailingAddress } : {}) });
+  const html = marketingEmailHtml(v.body, v.brand, v.subject, { ...(inlineImage ? { previewSrc: "cid:preview-media" } : {}), ...(env.mailingAddress ? { mailingAddress: env.mailingAddress } : {}), ...(env.trackingId ? { tracking: { base: TRACKING_BASE, id: env.trackingId } } : {}) });
   const alt = [`Content-Type: multipart/alternative; boundary="${b}-alt"`, "",
     `--${b}-alt`, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", wrap(base64(text)),
     `--${b}-alt`, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", wrap(base64(html)),

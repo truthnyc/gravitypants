@@ -36,3 +36,26 @@ export async function sendMarketingMessage(raw: string, threadId?: string) {
   if (typeof result['id'] !== "string") throw new Error("Gmail did not confirm the message.");
   return { id: result['id'], threadId: typeof result['threadId'] === "string" ? result['threadId'] : null };
 }
+
+/** For each thread, the earliest message time not sent from `ownEmail` (i.e. the brand's reply). Uses metadata only. */
+export async function threadReplyTimes(threadIds: string[], ownEmail: string) {
+  const out = new Map<string, string>();
+  const own = ownEmail.toLowerCase();
+  for (const id of threadIds) {
+    try {
+      const t = await gmail(`/users/me/threads/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&fields=messages(internalDate,labelIds,payload/headers)`);
+      const reply = earliestReply(t, own);
+      if (reply) out.set(id, reply);
+    } catch (e) { console.error("Reply check failed", id, e); }
+  }
+  return out;
+}
+export function earliestReply(thread: Record<string, unknown>, ownEmail: string): string | null {
+  const msgs = (thread["messages"] ?? []) as { internalDate?: string; labelIds?: string[]; payload?: { headers?: { name: string; value: string }[] } }[];
+  const times = msgs.filter((m) => {
+    if (m.labelIds?.includes("SENT")) return false;
+    const from = m.payload?.headers?.find((h) => h.name.toLowerCase() === "from")?.value.toLowerCase() ?? "";
+    return !!from && !from.includes(ownEmail);
+  }).map((m) => Number(m.internalDate)).filter((n) => n > 0).sort((a, b) => a - b);
+  return times[0] ? new Date(times[0]).toISOString() : null;
+}

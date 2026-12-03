@@ -72,3 +72,22 @@ describe("Approved Marketing Hub sending", () => {
     expect(html).toContain(">aimante.co</a>");
   });
 });
+describe("invitation tracking", async () => {
+  const { marketingEmailHtml, trackedClickUrl, isTrackableUrl } = await import("../src/lib/stillframe/marketing-send");
+  const { earliestReply } = await import("../src/lib/stillframe/marketing-send.server");
+  const t = { base: "https://gravitypants.com", id: "11111111-1111-4111-8111-111111111111" };
+  it("routes our own links through the click tracker and adds an open pixel", () => {
+    const html = marketingEmailHtml("See https://aimante.co/?utm_source=brand_outreach", "aimante", "", { tracking: t });
+    expect(html).toContain(`/api/public/outreach/click/${t.id}?to=${encodeURIComponent("https://aimante.co/?utm_source=brand_outreach")}`.replace(/&/g, "&amp;"));
+    expect(html).toContain(`/api/public/outreach/open/${t.id}.gif`);
+  });
+  it("never redirects to other sites", () => {
+    expect(isTrackableUrl("https://evil.example/")).toBe(false);
+    expect(trackedClickUrl(t, "https://brand.com/")).toBe("https://brand.com/");
+  });
+  it("counts only messages from someone else as a reply", () => {
+    const msg = (from: string, ms: number, labels: string[] = []) => ({ internalDate: String(ms), labelIds: labels, payload: { headers: [{ name: "From", value: from }] } });
+    expect(earliestReply({ messages: [msg("Ana <hello@gravitypants.com>", 1, ["SENT"])] }, "hello@gravitypants.com")).toBeNull();
+    expect(earliestReply({ messages: [msg("hello@gravitypants.com", 1, ["SENT"]), msg("Kate <kate@brand.com>", 2000)] }, "hello@gravitypants.com")).toBe(new Date(2000).toISOString());
+  });
+});

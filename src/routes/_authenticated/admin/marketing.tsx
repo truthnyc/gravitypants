@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, BarChart3, Copy, Download, Loader2, Mail, Pencil, Sparkles, Trash2 } from "lucide-react";
+import { ArrowRight, BarChart3, RefreshCw, Copy, Download, Loader2, Mail, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { PageTitle } from "@/components/admin/AdminShell";
 import { MarketingEmailSend } from "@/components/admin/MarketingEmailSend";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { adminMarketingSnapshot, adminDraftOutreach, adminDiagnoseMarketing, adminListOutreach, adminUpdateOutreach, adminSaveOutreachDraft, adminDeleteOutreach, adminGetOutreachSettings, adminSaveOutreachSettings, adminDraftFollowUp, adminSendFollowUp } from "@/lib/stillframe/admin.functions";
+import { adminMarketingSnapshot, adminDraftOutreach, adminDiagnoseMarketing, adminListOutreach, adminUpdateOutreach, adminSaveOutreachDraft, adminDeleteOutreach, adminGetOutreachSettings, adminSaveOutreachSettings, adminDraftFollowUp, adminSendFollowUp, adminSyncOutreachReplies } from "@/lib/stillframe/admin.functions";
 import { canEditOutreach, followUpDue, outreachInput, OUTREACH_LIMITS, OUTREACH_STATUSES, OUTREACH_STATUS_LABEL, type OutreachDraft, type OutreachDraftEdit, type OutreachInput, type OutreachStatus } from "@/lib/stillframe/marketing";
 import { PREVIEW_MAX_BYTES, wordCount, type PreviewMedia } from "@/lib/stillframe/marketing-send";
 
@@ -181,6 +181,8 @@ function OutreachDraftDialog({ row, onClose }: { row: EditableOutreachRow; onClo
   </Dialog>;
 }
 
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
 function InvitedBrands() {
   const list = useServerFn(adminListOutreach), update = useServerFn(adminUpdateOutreach);
   const qc = useQueryClient();
@@ -189,18 +191,26 @@ function InvitedBrands() {
   const removeFn = useServerFn(adminDeleteOutreach);
   const remove = useMutation({ mutationFn: (id: string) => removeFn({ data: { id } }), onSuccess: () => { toast.success("Invitation deleted."); return qc.invalidateQueries({ queryKey: ["admin", "outreach"] }); }, onError: () => toast.error("Couldn't delete. Try again.") });
   const rows = q.data ?? [];
+  const syncFn = useServerFn(adminSyncOutreachReplies);
+  const sync = useMutation({ mutationFn: () => syncFn(), onSuccess: (r) => { if (r.replied) toast.success(`${r.replied} new ${r.replied === 1 ? "reply" : "replies"} found.`); return qc.invalidateQueries({ queryKey: ["admin", "outreach"] }); }, onError: () => toast.error("Couldn't check Gmail for replies.") });
+  const synced = useRef(false);
+  useEffect(() => { if (q.data && !synced.current) { synced.current = true; sync.mutate(); } }, [q.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sent = rows.filter((r) => r.sent_at), pct = (n: number) => sent.length ? `${Math.round((n / sent.length) * 100)}%` : "–";
+  const nOpened = sent.filter((r) => r.opened_at).length, nClicked = sent.filter((r) => r.clicked_at).length, nReplied = sent.filter((r) => r.replied_at || ["replied", "accepted", "declined", "onboarded"].includes(r.status)).length;
   const [followUp, setFollowUp] = useState<{ id: string; brand: string } | null>(null);
   const [editing, setEditing] = useState<EditableOutreachRow | null>(null);
   return <section className="mt-10 border-t border-border pt-6" aria-label="Invited brands">
     {followUp && <FollowUpDialog row={followUp} onClose={() => setFollowUp(null)} />}
     {editing && <OutreachDraftDialog row={editing} onClose={() => setEditing(null)} />}
-    <h2 className="mb-4 text-lg font-semibold">Invited brands <span className="text-sm font-normal tabular-nums text-secondary-text">{rows.length}</span></h2>
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Invited brands <span className="text-sm font-normal tabular-nums text-secondary-text">{rows.length}</span></h2><Button variant="outline" size="sm" disabled={sync.isPending} onClick={() => sync.mutate()}><RefreshCw className={`size-4 ${sync.isPending ? "animate-spin" : ""}`} strokeWidth={1.7} />{sync.isPending ? "Checking…" : "Check replies"}</Button></div>
+    {sent.length > 0 && <div className="mb-4 grid grid-cols-2 gap-4 border-y border-border py-4 sm:grid-cols-4">{([["Sent", String(sent.length)], ["Opened", `${nOpened} · ${pct(nOpened)}`], ["Clicked", `${nClicked} · ${pct(nClicked)}`], ["Replied", `${nReplied} · ${pct(nReplied)}`]] as const).map(([l, v]) => <div key={l}><p className="text-xs text-secondary-text">{l}</p><p className="mt-1 text-xl font-semibold tabular-nums">{v}</p></div>)}</div>}
     {q.isLoading ? <p className="text-sm text-secondary-text">Loading…</p> : !rows.length ? <p className="text-sm text-secondary-text">Brands you draft invitations for appear here.</p> :
-    <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm"><thead><tr className="text-left text-secondary-text"><th className="py-2 font-medium">Brand</th><th className="font-medium">Invitation</th><th className="font-medium">Drafted</th><th className="font-medium">Status</th><th /></tr></thead><tbody>
+    <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm"><thead><tr className="text-left text-secondary-text"><th className="py-2 font-medium">Brand</th><th className="font-medium">Invitation</th><th className="font-medium">Drafted</th><th className="font-medium">Activity</th><th className="font-medium">Status</th><th /></tr></thead><tbody>
       {rows.map((r) => <tr key={r.id} className="border-t border-border">
         <td className="py-2"><div className="font-medium">{r.brand}</div><a href={r.website} target="_blank" rel="noopener noreferrer" className="break-all text-xs text-link">{r.website.replace(/^https:\/\//, "")}</a></td>
         <td>{r.offer === "aimante_preview" ? "Aimanté preview" : "Try Gravity Pants"}</td>
         <td className="tabular-nums">{new Date(r.created_at).toLocaleDateString()}</td>
+        <td className="text-xs tabular-nums text-secondary-text">{!r.sent_at ? "Not sent" : <div className="space-y-0.5"><div>Sent {shortDate(r.sent_at)}</div>{r.opened_at ? <div className="text-foreground">Opened {r.open_count > 1 ? `${r.open_count}×` : shortDate(r.opened_at)}</div> : <div>Not opened</div>}{r.clicked_at && <div className="text-foreground">Clicked {r.click_count > 1 ? `${r.click_count}×` : shortDate(r.clicked_at)}</div>}{r.replied_at && <div className="font-medium text-foreground">Replied {shortDate(r.replied_at)}</div>}</div>}</td>
         <td><select aria-label={`Status for ${r.brand}`} className="h-8 rounded border border-border bg-card px-2" value={r.status} disabled={m.isPending} onChange={(e) => m.mutate({ id: r.id, status: e.target.value as OutreachStatus })}>{OUTREACH_STATUSES.map((st) => <option key={st} value={st}>{OUTREACH_STATUS_LABEL[st]}</option>)}</select></td>
         <td className="whitespace-nowrap text-right">{canEditOutreach(r) && <Button variant="outline" size="sm" className="mr-3" onClick={() => setEditing(r)}><Pencil className="size-4" strokeWidth={1.7} />Edit draft</Button>}{followUpDue(r) && <Button variant="outline" size="sm" className="mr-3" onClick={() => setFollowUp(r)}>Draft follow-up</Button>}{r.follow_up_sent_at && <span className="mr-3 text-xs text-secondary-text">Followed up</span>}{r.status === "onboarded" && r.brand_slug ? <a className="text-link" href={`https://aimante.co/b/${r.brand_slug}`} target="_blank" rel="noopener noreferrer">View page</a> : <Link className="text-link" to="/admin/onboarding" search={{ outreach: r.id }}>Set up on Aimanté</Link>}<Button variant="ghost" size="sm" className="ml-2" aria-label={`Delete invitation for ${r.brand}`} disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete the invitation for ${r.brand}? This can't be undone.`)) remove.mutate(r.id); }}><Trash2 className="size-4" strokeWidth={1.7} /></Button></td>
       </tr>)}
