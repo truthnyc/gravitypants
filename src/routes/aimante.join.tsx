@@ -65,7 +65,7 @@ function Join() {
     })().then((r) => {
       if (!r) return
       const { test, found } = r
-      if (!test) trackPageView(found ? '/join_invite' : window.location.pathname)
+      if (!test && found?.alreadyApproved !== true) trackPageView(found ? '/join_invite' : window.location.pathname)
       if (!found) return
       setInvite(token); setPrefill(found)
       setForm((current) => ({ ...current, name: current.name || found.contact, email: current.email || found.email, brand: current.brand || found.brand, website: current.website || found.website, description: current.description || found.description }))
@@ -90,6 +90,7 @@ function Join() {
     return () => window.clearTimeout(t)
   }, [expiresAt, refreshPreview])
   const firstName = prefill?.firstName || form.name.trim().split(/\s+/)[0] || ''
+  const approved = prefill?.alreadyApproved === true
   const collapsed = !!invite && !editing
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value }))
 
@@ -114,8 +115,8 @@ function Join() {
         {invite ? (
           <header className="max-w-[700px]">
             <p className="text-[13px] font-semibold text-ap-blue">Your free reel preview</p>
-            <h2 className="mt-3 text-[clamp(30px,4vw,44px)] font-semibold leading-[1.08] tracking-[-0.03em]">{firstName ? `${firstName}, your reel is ready.` : 'Your reel is ready.'}</h2>
-            <p className="mt-5 max-w-[620px] text-[18px] leading-[1.5] text-ap-body">Take a look, check your details, and we'll prepare your Aimanté page. Nothing goes live until you approve it.</p>
+            <h2 className="mt-3 text-[clamp(30px,4vw,44px)] font-semibold leading-[1.08] tracking-[-0.03em]">{approved ? (firstName ? `${firstName}, your reel is approved.` : 'Your reel is approved.') : (firstName ? `${firstName}, your reel is ready.` : 'Your reel is ready.')}</h2>
+            <p className="mt-5 max-w-[620px] text-[18px] leading-[1.5] text-ap-body">{approved ? "We'll email you when your Aimanté page is ready. In the meantime, here is the reel you approved." : "Take a look, check your details, and we'll prepare your Aimanté page. Nothing goes live until you approve it."}</p>
           </header>
         ) : (
         <header className="max-w-[700px]">
@@ -126,7 +127,21 @@ function Join() {
         )}
 
         <section className="mt-12 border-t border-ap-hairline pt-10">
-          {state === 'sent' ? (
+          {invite && prefill && (
+            <div className="mb-10">
+              {prefill.preview && (prefill.preview.type === 'video'
+                ? <video src={prefill.preview.url} onError={() => void refreshPreview()} autoPlay muted loop playsInline className="block w-full max-w-[320px] rounded-lg" />
+                : <img src={prefill.preview.url} onError={() => void refreshPreview()} alt={`${prefill.brand} reel preview`} className="block w-full max-w-[320px] rounded-lg" />)}
+              <p className="mt-3 text-[15px] font-medium">{prefill.brand}</p>
+              <p className="text-[13px] text-ap-muted">Made with Gravity Pants</p>
+              <a className="mt-3 inline-block text-[14px] text-ap-blue underline-offset-2 hover:underline" href={`mailto:${prefill.replyTo}?subject=${encodeURIComponent('Changes to my reel')}`}>Want changes?</a>
+            </div>
+          )}
+          {approved ? (
+            <div className="max-w-[620px] py-2">
+              <Button asChild className="mt-2"><Link to="/directory">Browse Aimanté</Link></Button>
+            </div>
+          ) : state === 'sent' ? (
             <div className="max-w-[620px] py-10" role="status">
               <span className="grid size-11 place-items-center rounded-full bg-ap-soft-blue text-ap-blue"><Check className="size-5" strokeWidth={1.7} /></span>
               {invite ? <h2 className="mt-5 text-[28px] font-semibold">{firstName ? `Thank you, ${firstName}. ` : 'Thank you. '}Your reel is approved. We'll email you when your Aimanté page is ready.</h2> : <>
@@ -136,16 +151,6 @@ function Join() {
             </div>
           ) : (
             <>
-            {invite && prefill && (
-              <div className="mb-10">
-                {prefill.preview && (prefill.preview.type === 'video'
-                  ? <video src={prefill.preview.url} onError={() => void refreshPreview()} autoPlay muted loop playsInline className="block w-full max-w-[320px] rounded-lg" />
-                  : <img src={prefill.preview.url} onError={() => void refreshPreview()} alt={`${prefill.brand} reel preview`} className="block w-full max-w-[320px] rounded-lg" />)}
-                <p className="mt-3 text-[15px] font-medium">{prefill.brand}</p>
-                <p className="text-[13px] text-ap-muted">Made with Gravity Pants</p>
-                <a className="mt-3 inline-block text-[14px] text-ap-blue underline-offset-2 hover:underline" href={`mailto:${prefill.replyTo}?subject=${encodeURIComponent('Changes to my reel')}`}>Want changes?</a>
-              </div>
-            )}
             {collapsed && (
               <div className="mb-6 rounded-sm border border-ap-hairline bg-ap-card p-5 text-[15px]">
                 <div className="flex items-start justify-between gap-4">
