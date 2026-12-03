@@ -2,14 +2,14 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, BarChart3, Copy, Download, Loader2, Mail, Sparkles } from "lucide-react";
+import { ArrowRight, BarChart3, Copy, Download, Loader2, Mail, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PageTitle } from "@/components/admin/AdminShell";
 import { MarketingEmailSend } from "@/components/admin/MarketingEmailSend";
-import { adminMarketingSnapshot, adminDraftOutreach, adminDiagnoseMarketing, adminListOutreach, adminUpdateOutreach } from "@/lib/stillframe/admin.functions";
+import { adminMarketingSnapshot, adminDraftOutreach, adminDiagnoseMarketing, adminListOutreach, adminUpdateOutreach, adminDeleteOutreach } from "@/lib/stillframe/admin.functions";
 import { outreachInput, OUTREACH_STATUSES, OUTREACH_STATUS_LABEL, type OutreachDraft, type OutreachInput, type OutreachStatus } from "@/lib/stillframe/marketing";
 
 export const Route = createFileRoute("/_authenticated/admin/marketing")({
@@ -93,6 +93,8 @@ function InvitedBrands() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["admin", "outreach"], queryFn: () => list() });
   const m = useMutation({ mutationFn: (v: { id: string; status: OutreachStatus }) => update({ data: v }), onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "outreach"] }), onError: () => toast.error("Couldn't update. Try again.") });
+  const removeFn = useServerFn(adminDeleteOutreach);
+  const remove = useMutation({ mutationFn: (id: string) => removeFn({ data: { id } }), onSuccess: () => { toast.success("Invitation deleted."); return qc.invalidateQueries({ queryKey: ["admin", "outreach"] }); }, onError: () => toast.error("Couldn't delete. Try again.") });
   const rows = q.data ?? [];
   return <section className="mt-10 border-t border-border pt-6" aria-label="Invited brands">
     <h2 className="mb-4 text-lg font-semibold">Invited brands <span className="text-sm font-normal tabular-nums text-secondary-text">{rows.length}</span></h2>
@@ -103,7 +105,7 @@ function InvitedBrands() {
         <td>{r.offer === "aimante_preview" ? "Aimanté preview" : "Try Gravity Pants"}</td>
         <td className="tabular-nums">{new Date(r.created_at).toLocaleDateString()}</td>
         <td><select aria-label={`Status for ${r.brand}`} className="h-8 rounded border border-border bg-card px-2" value={r.status} disabled={m.isPending} onChange={(e) => m.mutate({ id: r.id, status: e.target.value as OutreachStatus })}>{OUTREACH_STATUSES.map((st) => <option key={st} value={st}>{OUTREACH_STATUS_LABEL[st]}</option>)}</select></td>
-        <td className="text-right">{r.status === "onboarded" && r.brand_slug ? <a className="text-link" href={`https://aimante.co/b/${r.brand_slug}`} target="_blank" rel="noopener noreferrer">View page</a> : <Link className="text-link" to="/admin/onboarding" search={{ outreach: r.id }}>Set up on Aimanté</Link>}</td>
+        <td className="text-right">{r.status === "onboarded" && r.brand_slug ? <a className="text-link" href={`https://aimante.co/b/${r.brand_slug}`} target="_blank" rel="noopener noreferrer">View page</a> : <Link className="text-link" to="/admin/onboarding" search={{ outreach: r.id }}>Set up on Aimanté</Link>}<Button variant="ghost" size="sm" className="ml-2" aria-label={`Delete invitation for ${r.brand}`} disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete the invitation for ${r.brand}? This can't be undone.`)) remove.mutate(r.id); }}><Trash2 className="size-4" strokeWidth={1.7} /></Button></td>
       </tr>)}
     </tbody></table></div>}
   </section>;

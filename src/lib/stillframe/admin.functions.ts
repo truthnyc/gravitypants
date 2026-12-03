@@ -143,6 +143,17 @@ export const adminUpdateOutreach = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const adminDeleteOutreach = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const { error } = await db.from("brand_outreach").delete().eq("id", data.id);
+    if (error) throw new Error("Couldn't delete this invitation.");
+    await log(db, context.userId, "marketing_outreach_delete", null, data.id);
+    return { ok: true };
+  });
+
 export const adminDiagnoseMarketing = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => marketingPeriod.parse(input))
