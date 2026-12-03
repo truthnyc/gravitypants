@@ -98,3 +98,4 @@
 - [x] Step 1: filter counts, hide empty values, on-screen autoplay, headline mood end dates; draft accepted into main, 4 headline-mood tests pass, signed-in admin settings and live Directory verified (12 per click kept). Preview only.
 - [ ] Step 2: reclassify categories in a fresh draft.
 - [ ] Step 3: migrate reel tags in a fresh draft.
+- [x] Add Awe (Dramatic family) to the master mood list and the Art & Photography selection; Calm and Timeless were already linked. Migration 0057 committed, signed-in Admin → Moods verified.
