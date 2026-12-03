@@ -244,6 +244,7 @@ function DirectorySettingsAdmin() {
           <Field label="Reels per page" hint="8 to 48."><Input aria-label="Reels per page" type="number" min={8} max={48} value={s.pageSize} onChange={num("pageSize", 8, 48)} className="w-28 nums" /></Field>
           <Field label="Pages auto-loaded on scroll" hint="0 to 5. After these, visitors click 'Load more'."><Input aria-label="Auto-load pages" type="number" min={0} max={5} value={s.autoLoadPages} onChange={num("autoLoadPages", 0, 5)} className="w-28 nums" /></Field>
         </div>
+        <Toggle label="Hide reels until a search or filter" hint="On the Directory home page, the reels under the carousel only appear once a visitor searches or picks a category, brand or mood." checked={s.hideGridUntilFilter} onChange={(hideGridUntilFilter) => setS({ ...s, hideGridUntilFilter })} />
         <Field label="Moods in the headline rotation" hint={s.headlineMoods.length ? `${s.headlineMoods.length} chosen.` : "None chosen — the headline rotates through every mood."}>
           <div className="space-y-2">
             {families.map((f) => (

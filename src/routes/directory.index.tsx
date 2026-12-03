@@ -35,7 +35,7 @@ import { parseSearch } from "@/lib/directory/parse-search";
 import { ReelNavContext, type ReelNav } from "@/components/directory/ReelPopup";
 import { useMoodCatalog } from "@/lib/directory/moods";
 import { FeaturedBand } from "@/components/directory/FeaturedBand";
-import { DEFAULT_DIRECTORY_SETTINGS, SPEED_SECONDS, activeHeadlineMoods } from "@/lib/directory/settings";
+import { DEFAULT_DIRECTORY_SETTINGS, SPEED_SECONDS, activeHeadlineMoods, gridHidden } from "@/lib/directory/settings";
 import { getDirectoryPublic } from "@/lib/directory/settings.functions";
 import { useGreeting, logGreeting } from "@/components/directory/useGreeting";
 import { rememberVisit } from "@/lib/directory/greeting";
@@ -867,6 +867,7 @@ function DirectoryPage() {
             onOpen={(r: FacetedReel) => openReel(r, featuredReels)}
           />
         )}
+        {!gridHidden(settings, filtered) && (
         <section
           id="directory-results"
           className="mx-auto max-w-[1280px] scroll-mt-32 px-6 py-14"
@@ -1046,6 +1047,7 @@ function DirectoryPage() {
             </div>
           )}
         </section>
+        )}
       </div>
       <ReelNavContext.Provider value={reelNav}>
       <ReelDetail card={open} onClose={closeReel} />
