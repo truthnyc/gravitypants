@@ -5,6 +5,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { Fragment, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { decideReelUpdate, listReelUpdates, setReelFeatured, adminSetAimanteTitle, pinAllDirectoryVideos, adminDeleteReel, adminMoveReel, adminBrandDetail, adminRenameReel, adminSaveBrand, adminSaveBrandSlug, setBrandLogo, listDirectoryBrands, listDirectoryReview, resolveReport, reviewDirectoryReel } from "@/lib/directory/directory.functions";
 import { BRAND_DESCRIPTION_MAX, BRAND_NAME_MAX, CATEGORIES, SLUG_MAX, REEL_DESCRIPTION_MAX, moodLabel, STATUS_LABEL, nearLimit, type Category } from "@/lib/directory/directory";
 import { useMoodCatalog } from "@/lib/directory/moods";
@@ -16,7 +18,7 @@ import { setSiteReelPublished } from "@/lib/stillframe/admin-reels.functions";
 import { BrandOwnership, NewBrandPage } from "@/components/admin/BrandPageAdmin";
 import { listCategories } from "@/lib/directory/categories.functions";
 import { subcategoriesFor } from "@/lib/directory/subcategories";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 export const Route = createFileRoute("/_authenticated/admin/directory")({
@@ -76,6 +78,8 @@ function ReelUpdates({ onChanged }: { onChanged: () => void }) {
 }
 
 function AdminDirectory() {
+  const [reelsOpen, setReelsOpen] = useState(true);
+  const [reelSearch, setReelSearch] = useState("");
   const list = useServerFn(listDirectoryReview);
   const review = useServerFn(reviewDirectoryReel);
   const resolve = useServerFn(resolveReport);
@@ -95,6 +99,11 @@ function AdminDirectory() {
     catch (e) { toast.error(e instanceof Error ? e.message : "That didn't work"); }
   };
   const reels: Row[] = q.data?.reels ?? [];
+  const reelWords = reelSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matchingReels = reels.filter((r) => {
+    const text = [r.brand, r.ad, r.slug, r.category, ...r.tags, ...r.moods].join(" ").toLowerCase();
+    return reelWords.every((word) => text.includes(word));
+  });
   const reports = q.data?.reports ?? [];
   const waiting = reels.filter((r) => r.status === "in_review");
   const byId = new Map(reels.map((r) => [r.id, r]));
@@ -140,12 +149,27 @@ function AdminDirectory() {
         </div>
       </section>
 
-      <section>
-        <h2 className="mb-3 text-[15px] font-semibold">All Directory reels</h2>
+      <Collapsible asChild open={reelsOpen} onOpenChange={setReelsOpen}>
+      <section aria-labelledby="all-directory-reels-heading">
+        <h2 id="all-directory-reels-heading" className="mb-3">
+          <CollapsibleTrigger asChild><Button variant="ghost" className="h-auto justify-start gap-2 px-0 py-2 text-[15px] font-semibold">
+            <ChevronDown strokeWidth={1.7} className={cn("size-4 shrink-0", !reelsOpen && "-rotate-90")} />
+            All Directory reels <span className="tabular-nums text-secondary-text">· {reels.length}</span>
+          </Button></CollapsibleTrigger>
+        </h2>
+        <CollapsibleContent forceMount className="data-[state=closed]:hidden">
+        <div className="mb-3 flex flex-wrap items-center gap-3">
+          <div className="relative w-full max-w-sm">
+            <Search strokeWidth={1.7} className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-secondary-text" />
+            <Input type="search" aria-label="Search directory reels" placeholder="Search reels" value={reelSearch} onChange={(e) => setReelSearch(e.target.value)} className="rounded-sm pl-9" />
+          </div>
+          <span role="status" className="text-[13px] tabular-nums text-secondary-text">{matchingReels.length} of {reels.length}</span>
+        </div>
+        <div className="overflow-x-auto">
         <table className="w-full text-left text-[13px]">
           <thead><tr className="text-secondary-text"><th className="py-1.5">Brand</th><th>Ad</th><th>Status</th><th /></tr></thead>
           <tbody>
-            {reels.map((r) => (
+            {matchingReels.map((r) => (
               <tr key={r.id} className="border-t">
                 <td className="py-2"><a href={`/directory/${r.slug}`} target="_blank" rel="noreferrer" className="text-link">{r.brand}</a></td>
                 <td>{r.ad}</td>
@@ -159,9 +183,13 @@ function AdminDirectory() {
                 </td>
               </tr>
             ))}
+            {!matchingReels.length && <tr className="border-t"><td colSpan={4} className="py-3 text-secondary-text">{q.isPending ? "Loading reels…" : reels.length ? "No reels match your search." : "No directory reels yet."}</td></tr>}
           </tbody>
         </table>
+        </div>
+        </CollapsibleContent>
       </section>
+      </Collapsible>
 
       <BrandAddresses />
     </div>
@@ -169,6 +197,8 @@ function AdminDirectory() {
 }
 
 function BrandAddresses() {
+  const [brandsOpen, setBrandsOpen] = useState(true);
+  const [brandSearch, setBrandSearch] = useState("");
   const list = useServerFn(listDirectoryBrands);
   const save = useServerFn(adminSaveBrandSlug);
   const qc = useQueryClient();
@@ -178,6 +208,11 @@ function BrandAddresses() {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const brands = q.data ?? [];
+  const brandWords = brandSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matchingBrands = brands.filter((b) => {
+    const text = [b.name, b.workspace, b.slug].join(" ").toLowerCase();
+    return brandWords.every((word) => text.includes(word));
+  });
   const startEdit = (id: string, slug: string) => { setEditing(id); setValue(slug); };
   const commit = async (id: string, old: string) => {
     const v = value.trim().toLowerCase();
@@ -192,16 +227,29 @@ function BrandAddresses() {
     finally { setBusy(false); setEditing(null); }
   };
   return (
-    <section>
+    <Collapsible asChild open={brandsOpen} onOpenChange={setBrandsOpen}>
+    <section aria-labelledby="brand-pages-heading">
       <div className="mb-1 flex items-center justify-between gap-3">
-        <h2 className="text-[15px] font-semibold nums">Brand pages · {brands.length}</h2>
+        <h2 id="brand-pages-heading"><CollapsibleTrigger asChild><Button variant="ghost" className="h-auto justify-start gap-2 px-0 py-2 text-[15px] font-semibold">
+          <ChevronDown strokeWidth={1.7} className={cn("size-4 shrink-0", !brandsOpen && "-rotate-90")} />
+          Brand pages <span className="tabular-nums text-secondary-text">· {brands.length}</span>
+        </Button></CollapsibleTrigger></h2>
         <NewBrandPage onCreated={() => { void qc.invalidateQueries({ queryKey: ["admin", "directory-brands"] }); void qc.invalidateQueries({ queryKey: ["admin", "brand-workspaces"] }); }} />
       </div>
+      <CollapsibleContent forceMount className="data-[state=closed]:hidden">
       <p className="mb-3 text-[13px] text-secondary-text">Every brand page, approved or not. Open Manage to edit its details, logo and reels. Changing an address keeps the old one redirecting for 12 months.</p>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <div className="relative w-full max-w-sm">
+          <Search strokeWidth={1.7} className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-secondary-text" />
+          <Input type="search" aria-label="Search brand pages" placeholder="Search brands" value={brandSearch} onChange={(e) => setBrandSearch(e.target.value)} className="rounded-sm pl-9" />
+        </div>
+        <span role="status" className="text-[13px] tabular-nums text-secondary-text">{matchingBrands.length} of {brands.length}</span>
+      </div>
+      <div className="overflow-x-auto">
       <table className="w-full text-left text-[13px]">
         <thead><tr className="text-secondary-text"><th className="py-1.5">Brand</th><th>Workspace</th><th>Address</th><th /></tr></thead>
         <tbody>
-          {brands.map((b) => (
+          {matchingBrands.map((b) => (
             <Fragment key={b.id}>
             <tr className="border-t">
               <td className="py-2 font-medium">{b.name}{!b.approved && <span className="ml-1.5 font-normal text-secondary-text">(not approved yet)</span>}</td>
@@ -226,10 +274,13 @@ function BrandAddresses() {
             {open === b.id && <tr><td colSpan={4} className="pb-4"><BrandPanel brandId={b.id} onChanged={() => void qc.invalidateQueries({ queryKey: ["admin", "directory-brands"] })} /></td></tr>}
             </Fragment>
           ))}
-          {!brands.length && <tr className="border-t"><td colSpan={4} className="py-3 text-secondary-text">No brands yet.</td></tr>}
+          {!matchingBrands.length && <tr className="border-t"><td colSpan={4} className="py-3 text-secondary-text">{q.isPending ? "Loading brands…" : brands.length ? "No brands match your search." : "No brands yet."}</td></tr>}
         </tbody>
       </table>
+      </div>
+      </CollapsibleContent>
     </section>
+    </Collapsible>
   );
 }
 

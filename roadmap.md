@@ -85,6 +85,7 @@
 - [ ] Verify live approval/cancellation and Gmail send/read-back — connected Google account reports “Mail service not enabled”; requires an active Gmail inbox. Preview only.
 
 # Directory
+- [x] Make admin All Directory reels and Brand pages collapsible with independent searches; signed-in real searches, no matches, clearing, toggles and preserved Manage state verified; five existing tests pass and preview builds without errors. Preview only.
 - [x] Preserve Directory text, brand, mood and category filters when opening stage reels; verified real search/brand/mood entry and reload, with 10 regression tests including selections beyond 240 matches. Preview only.
 - [ ] Automatically announce new /blog articles as Instagram feed posts, tagging credited photographers using verified Instagram handles — blocked: existing Meta connection lacks Instagram publishing permission and returns no linked Instagram account; requires a professional Instagram publishing connection. No posting automation enabled.
 - [x] Randomize the Directory grid per visit: seeded shuffle in directory_faceted_search (stable while paging, reshuffles each visit); verified two preview visits show different orders. Live in the database now; page code ships on next publish.
