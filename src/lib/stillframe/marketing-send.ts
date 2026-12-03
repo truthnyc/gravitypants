@@ -46,7 +46,18 @@ function header(brand: EmailBrand) {
   return `<img src="${GP_EMAIL_LOGO}" width="200" alt="Gravity Pants" style="display:block;border:0;width:200px;max-width:100%;height:auto">`;
 }
 function linkify(text: string) {
-  return esc(text).replace(/https:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" style="color:${LINK};text-decoration:underline">${u.replace(/\?.*$/, "").replace(/^https:\/\//, "")}</a>`);
+  const links = /\[([^\]\r\n]+)\]\((https:\/\/[^\s)]+)\)|https:\/\/[^\s<]+[^\s<.,;:!?)]/g;
+  let html = "", last = 0;
+  for (const match of text.matchAll(links)) {
+    const index = match.index;
+    html += esc(text.slice(last, index));
+    const label = match[1], rawUrl = match[2] ?? match[0];
+    const url = esc(rawUrl);
+    const shown = label === undefined ? rawUrl.replace(/\?.*$/, "").replace(/^https:\/\//, "") : label;
+    html += `<a href="${url}" style="color:${LINK};text-decoration:underline">${esc(shown)}</a>`;
+    last = index + match[0].length;
+  }
+  return html + esc(text.slice(last));
 }
 /** Calm letterhead HTML; body escaped, URLs linked. `previewSrc` places the preview GIF under the first paragraph. */
 export function marketingEmailHtml(body: string, brand: EmailBrand, subject = "", opts: { previewSrc?: string; mailingAddress?: string } = {}) {

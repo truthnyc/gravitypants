@@ -59,4 +59,16 @@ describe("Approved Marketing Hub sending", () => {
     expect(marketingEmailHtml("Hi <b>", "aimante")).toContain("Hi &lt;b&gt;");
     expect(marketingEmailHtml("Hi", "gravitypants")).toContain("gravity-pants-logo.png");
   });
+  it("turns bracket links into safe anchors showing their text", () => {
+    const html = marketingEmailHtml('Visit [Aimanté](https://aimante.co/?utm_source=brand_outreach&utm_medium=email).', "aimante");
+    expect(html).toContain('<a href="https://aimante.co/?utm_source=brand_outreach&amp;utm_medium=email"');
+    expect(html).toContain(">Aimanté</a>");
+    expect(html).not.toContain("[Aimanté]");
+  });
+  it("escapes bracket-link labels and keeps plain URLs linked", () => {
+    const html = marketingEmailHtml('See [<unsafe>](https://aimante.co/) and https://aimante.co/?utm_source=brand_outreach', "aimante");
+    expect(html).toContain(">&lt;unsafe&gt;</a>");
+    expect(html).toContain('href="https://aimante.co/?utm_source=brand_outreach"');
+    expect(html).toContain(">aimante.co</a>");
+  });
 });
