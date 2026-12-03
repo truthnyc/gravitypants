@@ -96,8 +96,11 @@ export function FilterBar({ value: outer, onChange: outerChange, facets, total, 
     </div>
   ); };
 
-  const panel = (seg: Seg, title: string, hint: string, body: ReactNode, k: keyof FilterValue) => {
+  const panel = (seg: Seg, title: string, hint: string, body: ReactNode, k: keyof FilterValue, allLabel: string) => {
     const width = seg === "mood" ? 620 : seg === "category" ? 540 : 400;
+    // "Show all" is the no-selection state made tappable: nothing picked in this filter means every reel shows.
+    const pickedN = k === "moods" ? pickedOf("mood").length : value[k].length;
+    const allOn = pickedN === 0;
     const inner = (
       <div role="dialog" aria-modal={narrow} aria-label={`${title} filter`} id={`dir-panel-${seg}`}
         className={cn("flex flex-col bg-ap-card text-left shadow-[var(--ap-shadow-menu)]",
@@ -108,6 +111,17 @@ export function FilterBar({ value: outer, onChange: outerChange, facets, total, 
         <div className="px-5 pt-4 pb-3">
           <h2 className="text-[17px] font-semibold text-ap-ink">{title}</h2>
           <p className="text-[13px] text-ap-muted">{hint}</p>
+        </div>
+        <div className="px-5 pb-3">
+          <button type="button" aria-pressed={allOn} onClick={() => clearSeg(seg, k)}
+            className={cn("flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[14px] transition-[background-color,color] motion-reduce:transition-none",
+              allOn ? "bg-ap-panel text-ap-ink" : "text-ap-muted hover:bg-ap-panel hover:text-ap-ink")}>
+            <span aria-hidden className={cn("grid size-4 shrink-0 place-items-center rounded-full border transition-colors motion-reduce:transition-none",
+              allOn ? "border-ap-blue bg-ap-blue text-ap-card" : "border-ap-hairline")}>
+              {allOn && <Check className="size-3" strokeWidth={2.5} />}
+            </span>
+            <span className="font-medium">{allLabel}</span>
+          </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">{body}</div>
         {footer(seg, k)}
@@ -165,11 +179,11 @@ export function FilterBar({ value: outer, onChange: outerChange, facets, total, 
       </div>
       </div>
       {open === "mood" && panel("mood", "Mood", "Pick the feelings you're after. Tap a family to pick all of it.",
-        <MoodBody families={families} selected={pickedOf("mood")} counts={facets.moods} onChange={(m) => setKind("mood", m)} />, "moods")}
+        <MoodBody families={families} selected={pickedOf("mood")} counts={facets.moods} onChange={(m) => setKind("mood", m)} />, "moods", "Show all moods")}
       {open === "category" && panel("category", "Category", "What the brand sells.",
-        <CategoryBody selected={value.categories} counts={facets.categories} narrow={narrow} onChange={(c) => set("categories", c)} />, "categories")}
+        <CategoryBody selected={value.categories} counts={facets.categories} narrow={narrow} onChange={(c) => set("categories", c)} />, "categories", "Show all categories")}
       {open === "brand" && panel("brand", "Brand", "See reels from specific brands.",
-        <BrandBody brands={brands} selected={value.brands} counts={facets.brands} onChange={(b) => set("brands", b)} />, "brands")}
+        <BrandBody brands={brands} selected={value.brands} counts={facets.brands} onChange={(b) => set("brands", b)} />, "brands", "Show all brands")}
     </div>
   );
 }
