@@ -98,7 +98,7 @@ export function FilterBar({ value: outer, onChange: outerChange, facets, total, 
 
   const panel = (seg: Seg, title: string, hint: string, body: ReactNode, k: keyof FilterValue, allLabel: string) => {
     const width = seg === "mood" ? 620 : seg === "category" ? 540 : 400;
-    // "Show all" is the no-selection state made tappable: nothing picked in this filter means every reel shows.
+    // "Show all" appears only once something is picked; tapping it clears that filter so every reel shows.
     const pickedN = k === "moods" ? pickedOf("mood").length : value[k].length;
     const allOn = pickedN === 0;
     const inner = (
@@ -112,7 +112,7 @@ export function FilterBar({ value: outer, onChange: outerChange, facets, total, 
           <h2 className="text-[17px] font-semibold text-ap-ink">{title}</h2>
           <p className="text-[13px] text-ap-muted">{hint}</p>
         </div>
-        <div className="px-5 pb-3">
+        {!allOn && <div className="px-5 pb-3">
           <button type="button" aria-pressed={allOn} onClick={() => clearSeg(seg, k)}
             className={cn("flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[14px] transition-[background-color,color] motion-reduce:transition-none",
               allOn ? "bg-ap-panel text-ap-ink" : "text-ap-muted hover:bg-ap-panel hover:text-ap-ink")}>
@@ -122,7 +122,7 @@ export function FilterBar({ value: outer, onChange: outerChange, facets, total, 
             </span>
             <span className="font-medium">{allLabel}</span>
           </button>
-        </div>
+        </div>}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">{body}</div>
         {footer(seg, k)}
       </div>
