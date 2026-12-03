@@ -160,7 +160,7 @@ function AdminDirectory() {
         </h2>
           <div className="relative min-w-40 max-w-sm flex-1">
             <Search strokeWidth={1.7} className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-secondary-text" />
-            <Input type="search" aria-label="Search directory reels" placeholder="Search reels" value={reelSearch} onChange={(e) => setReelSearch(e.target.value)} className="rounded-sm pl-9" />
+            <Input type="search" aria-label="Search directory reels" placeholder="Search reels" value={reelSearch} onChange={(e) => { setReelSearch(e.target.value); if (e.target.value.trim()) setReelsOpen(true); }} className="rounded-sm pl-9" />
           </div>
           <span role="status" className="text-[13px] tabular-nums text-secondary-text">{matchingReels.length} of {reels.length}</span>
         </div>
@@ -236,7 +236,7 @@ function BrandAddresses() {
         </Button></CollapsibleTrigger></h2>
         <div className="relative min-w-40 max-w-sm flex-1">
           <Search strokeWidth={1.7} className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-secondary-text" />
-          <Input type="search" aria-label="Search brand pages" placeholder="Search brands" value={brandSearch} onChange={(e) => setBrandSearch(e.target.value)} className="rounded-sm pl-9" />
+          <Input type="search" aria-label="Search brand pages" placeholder="Search brands" value={brandSearch} onChange={(e) => { setBrandSearch(e.target.value); if (e.target.value.trim()) setBrandsOpen(true); }} className="rounded-sm pl-9" />
         </div>
         <span role="status" className="text-[13px] tabular-nums text-secondary-text">{matchingBrands.length} of {brands.length}</span>
         <div className="ml-auto"><NewBrandPage onCreated={() => { void qc.invalidateQueries({ queryKey: ["admin", "directory-brands"] }); void qc.invalidateQueries({ queryKey: ["admin", "brand-workspaces"] }); }} /></div>
