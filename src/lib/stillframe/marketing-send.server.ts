@@ -30,3 +30,9 @@ export async function sendMarketingRaw(raw: string) {
   if (typeof result['id'] !== "string") throw new Error("Gmail did not confirm the message.");
   return result['id'];
 }
+/** Sends a raw message, optionally inside an existing Gmail thread; returns Gmail's message and thread ids. */
+export async function sendMarketingMessage(raw: string, threadId?: string) {
+  const result = await gmail("/users/me/messages/send", threadId ? { raw, threadId } : { raw });
+  if (typeof result['id'] !== "string") throw new Error("Gmail did not confirm the message.");
+  return { id: result['id'], threadId: typeof result['threadId'] === "string" ? result['threadId'] : null };
+}

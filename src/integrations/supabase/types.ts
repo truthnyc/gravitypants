@@ -301,9 +301,15 @@ export type Database = {
           contact: string
           created_at: string
           created_by: string
+          follow_up_sent_at: string | null
+          gmail_thread_id: string | null
           id: string
           notes: string
           offer: string
+          rfc_message_id: string | null
+          sent_at: string | null
+          sent_subject: string | null
+          sent_to: string | null
           status: string
           summary: string
           updated_at: string
@@ -318,9 +324,15 @@ export type Database = {
           contact?: string
           created_at?: string
           created_by: string
+          follow_up_sent_at?: string | null
+          gmail_thread_id?: string | null
           id?: string
           notes?: string
           offer?: string
+          rfc_message_id?: string | null
+          sent_at?: string | null
+          sent_subject?: string | null
+          sent_to?: string | null
           status?: string
           summary?: string
           updated_at?: string
@@ -334,9 +346,15 @@ export type Database = {
           contact?: string
           created_at?: string
           created_by?: string
+          follow_up_sent_at?: string | null
+          gmail_thread_id?: string | null
           id?: string
           notes?: string
           offer?: string
+          rfc_message_id?: string | null
+          sent_at?: string | null
+          sent_subject?: string | null
+          sent_to?: string | null
           status?: string
           summary?: string
           updated_at?: string

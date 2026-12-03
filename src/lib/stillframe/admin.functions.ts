@@ -3,8 +3,8 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { deliverSupportReply, supportReplyInput, type ReplyDelivery } from "./support-reply";
-import { marketingPeriod, outreachInput, requireMarketingAdmin, OUTREACH_STATUSES, type OutreachStatus } from "./marketing";
-import { deliverMarketingEmail, marketingSendInput } from "./marketing-send";
+import { marketingPeriod, outreachInput, outreachSettings, followUpDue, followUpSubject, OUTREACH_SETTINGS_KEY, requireMarketingAdmin, OUTREACH_STATUSES, type OutreachStatus } from "./marketing";
+import { deliverMarketingEmail, marketingRawEmail, marketingSendInput } from "./marketing-send";
 import { campaignInput, campaignApprovalInput, campaignContentUrl, checkCampaignAudience, deliverCampaign, type CampaignReview } from "./marketing-campaign";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -105,9 +105,11 @@ export const adminDraftOutreach = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     requireMarketingAdmin(await context.supabase.rpc("is_platform_admin"));
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const settings = await outreachSettingsFrom(supabaseAdmin);
+    if (!settings.senderName) throw new Error("Add your sender name first.");
     const { draftOutreach } = await import("./marketing.server");
     await log(supabaseAdmin, context.userId, "marketing_outreach_draft", null, data.brand);
-    const draft = await draftOutreach(data);
+    const draft = await draftOutreach(data, settings.senderName);
     const { data: row } = await supabaseAdmin.from("brand_outreach").insert({ brand: data.brand, website: data.website, contact: data.contact, offer: data.offer, notes: data.notes, summary: draft.summary, angle: draft.angle, created_by: context.userId }).select("id").single();
     return { ...draft, outreachId: (row?.id as string | undefined) ?? null };
   });
@@ -116,9 +118,9 @@ export const adminListOutreach = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const db = await adminDb(context);
-    const { data, error } = await db.from("brand_outreach").select("id,brand,website,contact,offer,status,summary,angle,brand_slug,created_at,updated_at").order("created_at", { ascending: false }).limit(200);
+    const { data, error } = await db.from("brand_outreach").select("id,brand,website,contact,offer,status,summary,angle,brand_slug,created_at,updated_at,sent_at,sent_subject,follow_up_sent_at,gmail_thread_id").order("created_at", { ascending: false }).limit(200);
     if (error) throw new Error("Couldn't load invited brands.");
-    return data as { id: string; brand: string; website: string; contact: string; offer: string; status: OutreachStatus; summary: string; angle: string; brand_slug: string | null; created_at: string; updated_at: string }[];
+    return data as { id: string; brand: string; website: string; contact: string; offer: string; status: OutreachStatus; summary: string; angle: string; brand_slug: string | null; created_at: string; updated_at: string; sent_at: string | null; sent_subject: string | null; follow_up_sent_at: string | null; gmail_thread_id: string | null }[];
   });
 
 export const adminGetOutreach = createServerFn({ method: "GET" })
@@ -236,14 +238,38 @@ export const adminSendCampaign = createServerFn({ method: "POST" })
     });
   });
 
+async function outreachSettingsFrom(db: any) {
+  const { data } = await db.from("site_settings").select("value").eq("key", OUTREACH_SETTINGS_KEY).maybeSingle();
+  return outreachSettings.parse(data?.value ?? {});
+}
+
+export const adminGetOutreachSettings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => outreachSettingsFrom(await adminDb(context)));
+
+export const adminSaveOutreachSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => outreachSettings.parse(input))
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const { error } = await db.from("site_settings").upsert({ key: OUTREACH_SETTINGS_KEY, value: data, updated_at: new Date().toISOString(), updated_by: context.userId });
+    if (error) throw new Error("Couldn't save sender details.");
+    await log(db, context.userId, "marketing_outreach_settings", null, null);
+    return data;
+  });
+
 export const adminSendMarketingEmail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => marketingSendInput.parse(input))
   .handler(async ({ data, context }) => {
     requireMarketingAdmin(await context.supabase.rpc("is_platform_admin"));
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { marketingSender, sendMarketingRaw } = await import("./marketing-send.server");
+    const settings = await outreachSettingsFrom(supabaseAdmin);
+    if (!settings.senderName || !settings.mailingAddress) throw new Error("Add your sender name and business mailing address before sending.");
+    const { marketingSender, sendMarketingMessage } = await import("./marketing-send.server");
     const sender = await marketingSender();
+    const messageId = `<${data.requestId}@gravitypants.com>`;
+    let threadId: string | null = null;
     return deliverMarketingEmail(data, {
       claim: async () => {
         const { error } = await supabaseAdmin.from("admin_audit_log").insert({
@@ -254,14 +280,56 @@ export const adminSendMarketingEmail = createServerFn({ method: "POST" })
         if (error) throw new Error("Couldn't record your approval. Nothing was sent.");
         return true;
       },
-      send: sendMarketingRaw,
-      finish: async (status, messageId) => {
+      send: async (raw) => { const r = await sendMarketingMessage(raw); threadId = r.threadId; return r.id; },
+      finish: async (status, gmailId) => {
         const { error } = await supabaseAdmin.from("admin_audit_log").update({
-          reason: JSON.stringify({ status, from: sender.email, subject: data.subject, messageId }),
+          reason: JSON.stringify({ status, from: sender.email, subject: data.subject, messageId: gmailId }),
         }).eq("id", data.requestId).eq("admin_user_id", context.userId).eq("action", "marketing_email_send");
+        if (status === "sent" && data.outreachId) {
+          await supabaseAdmin.from("brand_outreach").update({ status: "sent", sent_subject: data.subject, sent_to: data.to, sent_at: new Date().toISOString(), gmail_thread_id: threadId, rfc_message_id: messageId, updated_at: new Date().toISOString() }).eq("id", data.outreachId);
+        }
         if (error) throw new Error("Couldn't record the sending result.");
       },
-    });
+    }, { fromEmail: sender.email, senderName: settings.senderName, mailingAddress: settings.mailingAddress, messageId });
+  });
+
+export const adminDraftFollowUp = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const { data: row } = await db.from("brand_outreach").select("brand,contact,offer,sent_subject,sent_at,follow_up_sent_at,gmail_thread_id").eq("id", data.id).maybeSingle();
+    if (!row || !followUpDue(row)) throw new Error("This invitation isn't ready for a follow-up.");
+    const settings = await outreachSettingsFrom(db);
+    const { draftFollowUp } = await import("./marketing.server");
+    await log(db, context.userId, "marketing_followup_draft", null, data.id);
+    return { body: await draftFollowUp({ brand: row.brand, contact: row.contact, offer: row.offer, sender: settings.senderName }), subject: followUpSubject(row.sent_subject ?? "") };
+  });
+
+export const adminSendFollowUp = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), requestId: z.string().uuid(), body: z.string().trim().min(1).max(1500), approved: z.literal(true) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const settings = await outreachSettingsFrom(db);
+    if (!settings.senderName || !settings.mailingAddress) throw new Error("Add your sender name and business mailing address before sending.");
+    const { data: row } = await db.from("brand_outreach").select("offer,sent_subject,sent_to,sent_at,follow_up_sent_at,gmail_thread_id,rfc_message_id").eq("id", data.id).maybeSingle();
+    if (!row || !followUpDue(row) || !row.sent_to || !row.rfc_message_id) throw new Error("This invitation isn't ready for a follow-up.");
+    // Claim: only one follow-up per invitation, even with concurrent clicks.
+    const { data: claimed } = await db.from("brand_outreach").update({ follow_up_sent_at: new Date().toISOString() }).eq("id", data.id).is("follow_up_sent_at", null).select("id");
+    if (!claimed?.length) return { status: "blocked" as const, message: "A follow-up was already sent for this brand." };
+    const { marketingSender, sendMarketingMessage } = await import("./marketing-send.server");
+    const sender = await marketingSender();
+    const input = { requestId: data.requestId, to: row.sent_to, subject: followUpSubject(row.sent_subject ?? ""), body: data.body, brand: (row.offer === "aimante_preview" ? "aimante" : "gravitypants") as "aimante" | "gravitypants", approved: true as const };
+    try {
+      const raw = marketingRawEmail(input, { fromEmail: sender.email, senderName: settings.senderName, mailingAddress: settings.mailingAddress, inReplyTo: row.rfc_message_id, messageId: `<${data.requestId}@gravitypants.com>` });
+      await sendMarketingMessage(raw, row.gmail_thread_id ?? undefined);
+      await log(db, context.userId, "marketing_followup_send", null, data.id, "sent");
+      return { status: "sent" as const, message: `Follow-up sent to ${row.sent_to}` };
+    } catch {
+      await log(db, context.userId, "marketing_followup_send", null, data.id, "unknown");
+      return { status: "unknown" as const, message: "Sending could not be confirmed. Check Gmail Sent; it won't be retried automatically." };
+    }
   });
 export type AdminClient = Awaited<ReturnType<typeof clientRows>>[number];
 

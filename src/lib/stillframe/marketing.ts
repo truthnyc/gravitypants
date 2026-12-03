@@ -16,9 +16,24 @@ export const outreachInput = z.object({
   brand: z.string().trim().min(1, "Enter a brand name.").max(100),
   contact: z.string().trim().max(100).default(""),
   notes: z.string().trim().max(2000).default(""),
-  offer: z.enum(["try_app", "aimante_preview"]),
+  offer: z.enum(["try_app", "aimante_preview"]).default("aimante_preview"),
+  hasPreview: z.boolean().default(false),
 });
 export type OutreachInput = z.infer<typeof outreachInput>;
+export const OUTREACH_SETTINGS_KEY = "outreach_sender";
+export const outreachSettings = z.object({
+  senderName: z.string().trim().max(80).regex(/^[^\r\n<>"@]*$/, "Use a plain name.").default(""),
+  mailingAddress: z.string().trim().max(300).default(""),
+});
+export type OutreachSettings = z.infer<typeof outreachSettings>;
+/** Draft limits shown as live counters (subject in characters, bodies in words). */
+export const OUTREACH_LIMITS = { subjectChars: 50, emailWords: 100, dmWords: 50, followUpWords: 40 } as const;
+export const FOLLOW_UP_AFTER_DAYS = 4;
+/** A follow-up is offered once, for a sent invitation in a known thread at least four days old. */
+export function followUpDue(row: { sent_at: string | null; follow_up_sent_at: string | null; gmail_thread_id: string | null }, now = Date.now()) {
+  return !!row.sent_at && !row.follow_up_sent_at && !!row.gmail_thread_id && now - new Date(row.sent_at).getTime() >= FOLLOW_UP_AFTER_DAYS * 864e5;
+}
+export const followUpSubject = (subject: string) => /^re:/i.test(subject.trim()) ? subject.trim() : `Re: ${subject.trim()}`;
 export const outreachOutput = z.object({
   summary: z.string().min(1).max(1800),
   angle: z.string().min(1).max(1000),
