@@ -76,10 +76,10 @@ function Outreach() {
         <label className="flex items-center gap-2"><input type="radio" name="offer" checked={input.offer === "try_app"} onChange={() => set("offer", "try_app")} />Try Gravity Pants</label>
       </div></fieldset>
       <label className="block text-sm font-medium">A work you liked <span className="font-normal text-secondary-text">· one line</span><Input className="mt-2 bg-card" value={input.notes} maxLength={200} placeholder="e.g. The light in the Casa Morandi series" onChange={(e) => set("notes", e.target.value)} /></label>
-      <label className="block text-sm font-medium">Preview GIF or MP4 <span className="font-normal text-secondary-text">· optional, up to 3 MB</span><Input type="file" accept="image/gif,video/mp4" className="mt-2 bg-card" onChange={(e) => {
+      <label className="block text-sm font-medium">Preview image or MP4 <span className="font-normal text-secondary-text">· GIF, PNG or JPEG, optional, up to 3 MB</span><Input type="file" accept="image/gif,image/png,image/jpeg,video/mp4" className="mt-2 bg-card" onChange={(e) => {
         const file = e.target.files?.[0]; setMedia(null); setMediaError("");
         if (!file) return;
-        if (file.type !== "image/gif" && file.type !== "video/mp4") { setMediaError("Choose a GIF or MP4."); return; }
+        if (!["image/gif", "image/png", "image/jpeg", "video/mp4"].includes(file.type)) { setMediaError("Choose a GIF, PNG, JPEG or MP4."); return; }
         if (file.size > PREVIEW_MAX_BYTES) { setMediaError("That file is over 3 MB. Export a smaller one."); return; }
         const reader = new FileReader();
         reader.onload = () => { const data = String(reader.result).split(",")[1] ?? ""; setMedia({ name: file.name.replace(/["\\/\r\n]/g, "").slice(0, 120) || "preview", type: file.type as PreviewMedia["type"], data }); };

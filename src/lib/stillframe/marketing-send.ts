@@ -3,7 +3,7 @@ import { z } from "zod";
 export const PREVIEW_MAX_BYTES = 3 * 1024 * 1024;
 export const previewMedia = z.object({
   name: z.string().trim().min(1).max(120).regex(/^[^\r\n"\\/]+$/, "Rename the file without quotes or slashes."),
-  type: z.enum(["image/gif", "video/mp4"]),
+  type: z.enum(["image/gif", "image/png", "image/jpeg", "video/mp4"]),
   data: z.string().max(Math.ceil(PREVIEW_MAX_BYTES / 3) * 4 + 8).regex(/^[A-Za-z0-9+/]+={0,2}$/, "The preview file couldn't be read."),
 });
 export type PreviewMedia = z.infer<typeof previewMedia>;
@@ -61,15 +61,15 @@ export function marketingRawEmail(input: MarketingSendInput, env: EmailEnvelope 
   const b = `gp-${v.requestId}`;
   const wrap = (s: string) => s.replace(/.{1,76}/g, "$&\r\n");
   const text = `${v.body}\n\n--\n${plainFooter(env.mailingAddress)}`;
-  const gif = v.media?.type === "image/gif";
-  const html = marketingEmailHtml(v.body, v.brand, v.subject, { ...(gif ? { previewSrc: "cid:preview-media" } : {}), ...(env.mailingAddress ? { mailingAddress: env.mailingAddress } : {}) });
+  const inlineImage = v.media?.type.startsWith("image/") ?? false;
+  const html = marketingEmailHtml(v.body, v.brand, v.subject, { ...(inlineImage ? { previewSrc: "cid:preview-media" } : {}), ...(env.mailingAddress ? { mailingAddress: env.mailingAddress } : {}) });
   const alt = [`Content-Type: multipart/alternative; boundary="${b}-alt"`, "",
     `--${b}-alt`, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", wrap(base64(text)),
     `--${b}-alt`, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", wrap(base64(html)),
     `--${b}-alt--`];
-  const body = !v.media ? alt : [`Content-Type: multipart/${gif ? "related" : "mixed"}; boundary="${b}-out"`, "", `--${b}-out`, ...alt, `--${b}-out`,
+  const body = !v.media ? alt : [`Content-Type: multipart/${inlineImage ? "related" : "mixed"}; boundary="${b}-out"`, "", `--${b}-out`, ...alt, `--${b}-out`,
     `Content-Type: ${v.media.type}; name="${v.media.name}"`, "Content-Transfer-Encoding: base64",
-    ...(gif ? ["Content-ID: <preview-media>"] : []), `Content-Disposition: ${gif ? "inline" : "attachment"}; filename="${v.media.name}"`, "", wrap(v.media.data), `--${b}-out--`];
+    ...(inlineImage ? ["Content-ID: <preview-media>"] : []), `Content-Disposition: ${inlineImage ? "inline" : "attachment"}; filename="${v.media.name}"`, "", wrap(v.media.data), `--${b}-out--`];
   const from = env.fromEmail ? [`From: ${env.senderName ? `${word(senderDisplay(env.senderName, v.brand))} ` : ""}<${env.fromEmail}>`] : [];
   const thread = env.inReplyTo ? [`In-Reply-To: ${env.inReplyTo}`, `References: ${env.inReplyTo}`] : [];
   const mime = [...from, `To: ${v.to}`, `Subject: ${word(v.subject)}`, ...(env.messageId ? [`Message-ID: ${env.messageId}`] : []), ...thread, "MIME-Version: 1.0", ...body, ""].join("\r\n");

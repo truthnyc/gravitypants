@@ -13,7 +13,7 @@ export function MarketingEmailSend({ subject, body, brand = "gravitypants", outr
   const settingsFn = useServerFn(adminGetOutreachSettings);
   const settings = useQuery({ queryKey: ["admin", "outreach-settings"], queryFn: () => settingsFn() });
   const ready = !!settings.data?.senderName && !!settings.data?.mailingAddress;
-  const previewSrc = media?.type === "image/gif" ? `data:image/gif;base64,${media.data}` : undefined;
+  const previewSrc = media?.type.startsWith("image/") ? `data:${media.type};base64,${media.data}` : undefined;
   const htmlOpts = { ...(previewSrc ? { previewSrc } : {}), mailingAddress: settings.data?.mailingAddress ?? "" };
   const [provider, setProvider] = useState<"gmail" | "campaign-monitor">("gmail");
   const senderFn = useServerFn(adminMarketingSender);

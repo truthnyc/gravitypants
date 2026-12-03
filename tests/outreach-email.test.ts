@@ -26,7 +26,7 @@ describe("Brand outreach rules", () => {
   it("rejects preview files over 3 MB", () => {
     const big = "A".repeat(Math.ceil(PREVIEW_MAX_BYTES / 3) * 4 + 12);
     expect(previewMedia.safeParse({ name: "p.gif", type: "image/gif", data: big }).success).toBe(false);
-    expect(previewMedia.safeParse({ name: "p.png", type: "image/png", data: "AAAA" }).success).toBe(false);
+    expect(previewMedia.safeParse({ name: "p.webp", type: "image/webp", data: "AAAA" }).success).toBe(false);
   });
   it("sends from the first name plus brand", () => {
     expect(senderDisplay("Maya Chen", "aimante")).toBe("Maya from Aimanté");
@@ -38,6 +38,15 @@ describe("Brand outreach rules", () => {
     expect(mime).toContain("multipart/related");
     expect(mime).toContain("Content-ID: <preview-media>");
     expect(mime).toContain("In-Reply-To: <a@gravitypants.com>");
+  });
+  it("embeds PNG and JPEG images in the invitation instead of dropping them", () => {
+    for (const [name, type, data] of [["boots.png", "image/png", b64("PNG")], ["boots.jpg", "image/jpeg", b64("JPEG")]] as const) {
+      const mime = decode(marketingRawEmail({ ...base, media: { name, type, data } }));
+      expect(mime).toContain("multipart/related");
+      expect(mime).toContain(`Content-Type: ${type}; name="${name}"`);
+      expect(mime).toContain("Content-ID: <preview-media>");
+      expect(mime).toContain(`Content-Disposition: inline; filename="${name}"`);
+    }
   });
   it("adds the opt-out line and mailing address to both parts", () => {
     const mime = decode(marketingRawEmail(base, { mailingAddress: "1 Main St" }));
