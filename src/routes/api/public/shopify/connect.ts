@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { safeClaimReturn } from "@/lib/directory/reel-claim";
 import { encryptToken, exchangeAuthCode, isShopDomain, tokenExpiry, verifyOAuthHmac, verifyState } from "@/lib/shopify/shopify.server";
 
 // Shopify sends the store owner back here after they approve "Connect your store" on Brand home.
 // Trusted only after both Shopify's HMAC and our own signed state check out.
-const back = (origin: string, status: string) => Response.redirect(`${origin}/app/brand-home?shopify=${status}`, 302);
+const back = (origin: string, status: string, ret?: string | null) => Response.redirect(`${origin}${safeClaimReturn(ret) ?? "/app/brand-home"}?shopify=${status}`, 302);
 
 export const Route = createFileRoute("/api/public/shopify/connect")({
   server: {
@@ -40,10 +41,10 @@ export const Route = createFileRoute("/api/public/shopify/connect")({
             ? await supabaseAdmin.from("shopify_shops").update(fields).eq("shop_domain", shop)
             : await supabaseAdmin.from("shopify_shops").insert({ shop_domain: shop, ...fields });
           if (error) throw error;
-          return back(origin, "connected");
+          return back(origin, "connected", st.ret);
         } catch (e) {
           console.error("shopify web connect", shop, e);
-          return back(origin, "error");
+          return back(origin, "error", st.ret);
         }
       },
     },

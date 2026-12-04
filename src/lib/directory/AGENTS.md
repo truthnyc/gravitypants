@@ -31,3 +31,4 @@
 - The newsletter popup opens once per visitor, only past the `[data-newsletter-after]` end-of-grid marker or on desktop exit intent, and waits while any dialog, filter panel, Stage or focused field is open (`popupBlocked`).
 
 - Categories: `PUBLIC_CATEGORIES` (visitor lists/forms) and `ADMIN_ONLY_CATEGORIES` in `directory.ts`; old names/slugs map via `LEGACY_CATEGORY_NAMES` and `legacy-urls.ts` (301s for old category/mood links), so renamed taxonomy never breaks indexed URLs; originals are kept in `category_backup` for undo.
+- Invite approval requires the stored rights confirmation (`RIGHTS_WORDING_VERSION` in `reel-claim.ts`); claiming copies the finished preview file once per invite (unique `outreach_id`, fixed `<ws>/claimed/<outreach>.<ext>` path) and only for the invited email, so it never runs an export or touches plan allowances.

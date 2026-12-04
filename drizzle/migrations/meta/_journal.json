@@ -456,6 +456,13 @@
       "when": 1796393891312,
       "tag": "0064_project_custom_formats",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796397843815,
+      "tag": "0065_brand_reel_claims",
+      "breakpoints": true
     }
   ]
 }

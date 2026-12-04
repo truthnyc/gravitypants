@@ -100,3 +100,9 @@
 - [ ] Step 2: reclassify categories in a fresh draft.
 - [ ] Step 3: migrate reel tags in a fresh draft.
 - [x] Add Awe (Dramatic family) to the master mood list and the Art & Photography selection; Calm and Timeless were already linked. Migration 0057 committed, signed-in Admin → Moods verified.
+
+# Invited brands: reel to own Shopify store
+- [x] Rights tick box on invite approval (stored with time, wording version, email).
+- [x] After approval: add to Shopify / download or embed; copy into the brand's own account once per invite, invited email only.
+- [x] Connect store, pick own products, per-product results with retry; download and public Aimanté embed code.
+- [ ] Real end-to-end run with a live Shopify store and a real invited brand account (not tested).

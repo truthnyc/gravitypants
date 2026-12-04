@@ -125,6 +125,8 @@ import { Route as AuthenticatedAppAccountFavoritesRouteImport } from './routes/_
 import { Route as AuthenticatedAppAccountMembersRouteImport } from './routes/_authenticated/app/account_.members'
 import { Route as AuthenticatedAppAccountStatsRouteImport } from './routes/_authenticated/app/account_.stats'
 import { Route as AuthenticatedAppAdminSplatRouteImport } from './routes/_authenticated/app/admin.$'
+import { Route as AuthenticatedAppClaimIndexRouteImport } from './routes/_authenticated/app/claim.index'
+import { Route as AuthenticatedAppClaimIdRouteImport } from './routes/_authenticated/app/claim.$id'
 import { Route as AuthenticatedAppJoinWsRouteImport } from './routes/_authenticated/app/join.$ws'
 import { Route as AuthenticatedAppReelKeyRouteImport } from './routes/_authenticated/app/reel.$key'
 import { Route as AuthenticatedAppTemplatesIndexRouteImport } from './routes/_authenticated/app/templates.index'
@@ -763,6 +765,17 @@ const AuthenticatedAppAdminSplatRoute =
     path: '/admin/$',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppClaimIndexRoute =
+  AuthenticatedAppClaimIndexRouteImport.update({
+    id: '/claim/',
+    path: '/claim/',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppClaimIdRoute = AuthenticatedAppClaimIdRouteImport.update({
+  id: '/claim/$id',
+  path: '/claim/$id',
+  getParentRoute: () => AuthenticatedAppRouteRoute,
+} as any)
 const AuthenticatedAppJoinWsRoute = AuthenticatedAppJoinWsRouteImport.update({
   id: '/join/$ws',
   path: '/join/$ws',
@@ -1030,6 +1043,7 @@ export interface FileRoutesByFullPath {
   '/app/account/members': typeof AuthenticatedAppAccountMembersRoute
   '/app/account/stats': typeof AuthenticatedAppAccountStatsRoute
   '/app/admin/$': typeof AuthenticatedAppAdminSplatRoute
+  '/app/claim/$id': typeof AuthenticatedAppClaimIdRoute
   '/app/join/$ws': typeof AuthenticatedAppJoinWsRoute
   '/app/reel/$key': typeof AuthenticatedAppReelKeyRoute
   '/app/templates/$slug': typeof AuthenticatedAppTemplatesSlugRoute
@@ -1047,6 +1061,7 @@ export interface FileRoutesByFullPath {
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/admin/templates/': typeof AuthenticatedAdminTemplatesIndexRoute
+  '/app/claim/': typeof AuthenticatedAppClaimIndexRoute
   '/app/templates/': typeof AuthenticatedAppTemplatesIndexRoute
   '/admin/templates/$id/edit': typeof AuthenticatedAdminTemplatesIdEditRoute
   '/app/ad/$id/edit': typeof AuthenticatedAppAdIdEditRoute
@@ -1171,6 +1186,7 @@ export interface FileRoutesByTo {
   '/app/account/members': typeof AuthenticatedAppAccountMembersRoute
   '/app/account/stats': typeof AuthenticatedAppAccountStatsRoute
   '/app/admin/$': typeof AuthenticatedAppAdminSplatRoute
+  '/app/claim/$id': typeof AuthenticatedAppClaimIdRoute
   '/app/join/$ws': typeof AuthenticatedAppJoinWsRoute
   '/app/reel/$key': typeof AuthenticatedAppReelKeyRoute
   '/app/templates/$slug': typeof AuthenticatedAppTemplatesSlugRoute
@@ -1188,6 +1204,7 @@ export interface FileRoutesByTo {
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/admin/templates': typeof AuthenticatedAdminTemplatesIndexRoute
+  '/app/claim': typeof AuthenticatedAppClaimIndexRoute
   '/app/templates': typeof AuthenticatedAppTemplatesIndexRoute
   '/admin/templates/$id/edit': typeof AuthenticatedAdminTemplatesIdEditRoute
   '/app/ad/$id/edit': typeof AuthenticatedAppAdIdEditRoute
@@ -1317,6 +1334,7 @@ export interface FileRoutesById {
   '/_authenticated/app/account_/members': typeof AuthenticatedAppAccountMembersRoute
   '/_authenticated/app/account_/stats': typeof AuthenticatedAppAccountStatsRoute
   '/_authenticated/app/admin/$': typeof AuthenticatedAppAdminSplatRoute
+  '/_authenticated/app/claim/$id': typeof AuthenticatedAppClaimIdRoute
   '/_authenticated/app/join/$ws': typeof AuthenticatedAppJoinWsRoute
   '/_authenticated/app/reel/$key': typeof AuthenticatedAppReelKeyRoute
   '/_authenticated/app/templates/$slug': typeof AuthenticatedAppTemplatesSlugRoute
@@ -1334,6 +1352,7 @@ export interface FileRoutesById {
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/_authenticated/admin/templates/': typeof AuthenticatedAdminTemplatesIndexRoute
+  '/_authenticated/app/claim/': typeof AuthenticatedAppClaimIndexRoute
   '/_authenticated/app/templates/': typeof AuthenticatedAppTemplatesIndexRoute
   '/_authenticated/admin/templates/$id/edit': typeof AuthenticatedAdminTemplatesIdEditRoute
   '/_authenticated/app/ad/$id/edit': typeof AuthenticatedAppAdIdEditRoute
@@ -1463,6 +1482,7 @@ export interface FileRouteTypes {
     | '/app/account/members'
     | '/app/account/stats'
     | '/app/admin/$'
+    | '/app/claim/$id'
     | '/app/join/$ws'
     | '/app/reel/$key'
     | '/app/templates/$slug'
@@ -1480,6 +1500,7 @@ export interface FileRouteTypes {
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
     | '/admin/templates/'
+    | '/app/claim/'
     | '/app/templates/'
     | '/admin/templates/$id/edit'
     | '/app/ad/$id/edit'
@@ -1604,6 +1625,7 @@ export interface FileRouteTypes {
     | '/app/account/members'
     | '/app/account/stats'
     | '/app/admin/$'
+    | '/app/claim/$id'
     | '/app/join/$ws'
     | '/app/reel/$key'
     | '/app/templates/$slug'
@@ -1621,6 +1643,7 @@ export interface FileRouteTypes {
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
     | '/admin/templates'
+    | '/app/claim'
     | '/app/templates'
     | '/admin/templates/$id/edit'
     | '/app/ad/$id/edit'
@@ -1749,6 +1772,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/account_/members'
     | '/_authenticated/app/account_/stats'
     | '/_authenticated/app/admin/$'
+    | '/_authenticated/app/claim/$id'
     | '/_authenticated/app/join/$ws'
     | '/_authenticated/app/reel/$key'
     | '/_authenticated/app/templates/$slug'
@@ -1766,6 +1790,7 @@ export interface FileRouteTypes {
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
     | '/_authenticated/admin/templates/'
+    | '/_authenticated/app/claim/'
     | '/_authenticated/app/templates/'
     | '/_authenticated/admin/templates/$id/edit'
     | '/_authenticated/app/ad/$id/edit'
@@ -2679,6 +2704,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAdminSplatRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/app/claim/': {
+      id: '/_authenticated/app/claim/'
+      path: '/claim'
+      fullPath: '/app/claim/'
+      preLoaderRoute: typeof AuthenticatedAppClaimIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/app/claim/$id': {
+      id: '/_authenticated/app/claim/$id'
+      path: '/claim/$id'
+      fullPath: '/app/claim/$id'
+      preLoaderRoute: typeof AuthenticatedAppClaimIdRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/app/join/$ws': {
       id: '/_authenticated/app/join/$ws'
       path: '/join/$ws'
@@ -2970,9 +3009,11 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppAccountMembersRoute: typeof AuthenticatedAppAccountMembersRoute
   AuthenticatedAppAccountStatsRoute: typeof AuthenticatedAppAccountStatsRoute
   AuthenticatedAppAdminSplatRoute: typeof AuthenticatedAppAdminSplatRoute
+  AuthenticatedAppClaimIdRoute: typeof AuthenticatedAppClaimIdRoute
   AuthenticatedAppJoinWsRoute: typeof AuthenticatedAppJoinWsRoute
   AuthenticatedAppReelKeyRoute: typeof AuthenticatedAppReelKeyRoute
   AuthenticatedAppTemplatesSlugRoute: typeof AuthenticatedAppTemplatesSlugRoute
+  AuthenticatedAppClaimIndexRoute: typeof AuthenticatedAppClaimIndexRoute
   AuthenticatedAppTemplatesIndexRoute: typeof AuthenticatedAppTemplatesIndexRoute
   AuthenticatedAppAdIdEditRoute: typeof AuthenticatedAppAdIdEditRoute
   AuthenticatedAppAdIdExportRoute: typeof AuthenticatedAppAdIdExportRoute
@@ -3001,9 +3042,11 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppAccountMembersRoute: AuthenticatedAppAccountMembersRoute,
   AuthenticatedAppAccountStatsRoute: AuthenticatedAppAccountStatsRoute,
   AuthenticatedAppAdminSplatRoute: AuthenticatedAppAdminSplatRoute,
+  AuthenticatedAppClaimIdRoute: AuthenticatedAppClaimIdRoute,
   AuthenticatedAppJoinWsRoute: AuthenticatedAppJoinWsRoute,
   AuthenticatedAppReelKeyRoute: AuthenticatedAppReelKeyRoute,
   AuthenticatedAppTemplatesSlugRoute: AuthenticatedAppTemplatesSlugRoute,
+  AuthenticatedAppClaimIndexRoute: AuthenticatedAppClaimIndexRoute,
   AuthenticatedAppTemplatesIndexRoute: AuthenticatedAppTemplatesIndexRoute,
   AuthenticatedAppAdIdEditRoute: AuthenticatedAppAdIdEditRoute,
   AuthenticatedAppAdIdExportRoute: AuthenticatedAppAdIdExportRoute,

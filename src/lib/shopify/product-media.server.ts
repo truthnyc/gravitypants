@@ -36,13 +36,14 @@ export async function addMediaToProducts(shop: string, token: string, file: Blob
   if (!up.ok) throw new Error(`Uploading to Shopify failed (${up.status}).`);
 
   const failed: string[] = [];
+  const failedIds: string[] = [];
   for (const productId of productIds) {
     const r = await adminGraphql<Created>(shop, token, `mutation M($productId: ID!, $media: [CreateMediaInput!]!) { productCreateMedia(productId: $productId, media: $media) { mediaUserErrors { message } } }`, {
       productId,
       media: [{ mediaContentType: kind, originalSource: target.resourceUrl, alt: alt.slice(0, 500) }],
     });
     const e = r.productCreateMedia.mediaUserErrors[0];
-    if (e) failed.push(e.message);
+    if (e) { failed.push(e.message); failedIds.push(productId); }
   }
-  return { added: productIds.length - failed.length, failed };
+  return { added: productIds.length - failed.length, failed, failedIds };
 }

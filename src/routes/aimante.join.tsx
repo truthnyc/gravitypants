@@ -12,6 +12,7 @@ import { brandApplicationInput, getInvitePrefill, refreshInvitePreview, submitBr
 import { aimanteHead } from '@/lib/site/brand-site'
 import { cn } from '@/lib/utils'
 import { trackPageView } from '@/lib/site/track'
+import { RIGHTS_WORDING } from '@/lib/directory/reel-claim'
 import purlLogo from '@/assets/purl-soho-logo.png.asset.json'
 
 export const Route = createFileRoute('/aimante/join')({
@@ -49,6 +50,7 @@ function Join() {
   const [invite, setInvite] = useState<string | null>(null)
   const [prefill, setPrefill] = useState<InvitePrefill | null>(null)
   const [editing, setEditing] = useState(false)
+  const [rights, setRights] = useState(false)
   const urlToken = useRouterState({ select: (st) => new URLSearchParams(st.location.searchStr).get('invite') })
   const [checked, setChecked] = useState(false)
   const pending = !!urlToken && !checked
@@ -101,7 +103,7 @@ function Join() {
   async function submit(event: React.FormEvent) {
     event.preventDefault(); setError(null); setState('sending')
     try {
-      const parsed = brandApplicationInput.safeParse({ ...form, logo: await encodeLogo(form.logo), ...(invite ? { invite, test: isTest } : {}) })
+      const parsed = brandApplicationInput.safeParse({ ...form, logo: await encodeLogo(form.logo), ...(invite ? { invite, test: isTest, rightsConfirmed: rights } : {}) })
       if (!parsed.success) { setEditing(true); setError(parsed.error.issues[0]?.message ?? 'Check your details.'); setState('idle'); return }
       const result = await submitApplication({ data: parsed.data })
       if ('error' in result) { setError(result.error); setState('idle'); return }
@@ -149,7 +151,7 @@ function Join() {
           )}
           {approved ? (
             <div className="max-w-[620px] py-2">
-              <Button asChild className="mt-2"><Link to="/directory">Browse Aimanté</Link></Button>
+              {invite ? <ClaimActions token={invite} /> : <Button asChild className="mt-2"><Link to="/directory">Browse Aimanté</Link></Button>}
             </div>
           ) : state === 'sent' ? (
             <div className="max-w-[620px] py-10" role="status">
@@ -157,7 +159,7 @@ function Join() {
               {invite ? <h2 className="mt-5 text-[28px] font-semibold">{firstName ? `Thank you, ${firstName}. ` : 'Thank you. '}Your reel is approved. We'll email you when your Aimanté page is ready.</h2> : <>
               <h2 className="mt-5 text-[28px] font-semibold">Your application is with us.</h2>
               <p className="mt-3 text-[16px] leading-[1.5] text-ap-body">{confirmationSent ? `We sent a confirmation to ${form.email}. ` : 'Your application has been saved. '}Nothing will appear publicly until our team approves and prepares the page.</p></>}
-              <Button asChild className="mt-7"><Link to="/directory">Browse Aimanté</Link></Button>
+              {invite ? <ClaimActions token={invite} /> : <Button asChild className="mt-7"><Link to="/directory">Browse Aimanté</Link></Button>}
             </div>
           ) : (
             <>
@@ -194,9 +196,15 @@ function Join() {
               </fieldset>
               <Field wide label="Anything else?" optional><textarea className={cn(input, 'h-auto min-h-24 py-3')} maxLength={2000} value={form.message} onChange={(event) => set('message', event.target.value)} /></Field>
               <input className="hidden" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.company} onChange={(event) => set('company', event.target.value)} />
+              {invite && (
+                <label className="flex items-start gap-3 text-[14px] leading-[1.45] text-ap-body sm:col-span-2">
+                  <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-ap-blue" checked={rights} onChange={(event) => setRights(event.target.checked)} />
+                  <span>{RIGHTS_WORDING}</span>
+                </label>
+              )}
               {error && <p className="text-[14px] text-destructive sm:col-span-2" role="alert">{error}</p>}
               <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
-                <Button type="submit" size="large" data-cta="send-application" disabled={state === 'sending' || form.moods.length < 1 || (!form.logo && !invite)}>{state === 'sending' ? 'Sending…' : invite ? 'Approve my reel' : 'Send application'}</Button>
+                <Button type="submit" size="large" data-cta="send-application" disabled={state === 'sending' || form.moods.length < 1 || (!form.logo && !invite) || (!!invite && !rights)}>{state === 'sending' ? 'Sending…' : invite ? 'Approve my reel' : 'Send application'}</Button>
                 <p className="max-w-[460px] text-[13px] leading-[1.45] text-ap-muted">{invite ? "Free with a Gravity Pants account. We'll review it and email you before your page goes live." : 'Submitting does not publish your page. We review the details and contact you before it goes live.'}</p>
               </div>
             </form>
@@ -373,5 +381,19 @@ function Closing() {
       <a href="#apply" data-cta="apply-to-join" className={`${primary} mt-8`}>Apply to join →</a>
       <p className="mt-6 text-[13px] text-ap-muted">Already have reels? <Link to="/signin" className="text-ap-blue hover:underline">Sign in with your Gravity Pants account.</Link></p>
     </section>
+  )
+}
+
+/** After approval: take a copy of the reel to the brand's own store, or download/embed it. */
+function ClaimActions({ token }: { token: string }) {
+  const [base, setBase] = useState('')
+  useEffect(() => { if (/aimante\.co$/.test(window.location.hostname)) setBase('https://gravitypants.com') }, [])
+  const href = (via: string) => `${base}/app/claim?invite=${token}&via=${via}`
+  return (
+    <div className="mt-7 flex flex-col items-start gap-3">
+      <Button asChild><a href={href('shopify')} data-cta="claim-shopify">Add this reel to your Shopify store</a></Button>
+      <a href={href('download')} data-cta="claim-download" className="text-[14px] text-ap-blue underline-offset-2 hover:underline">Not on Shopify? Download or embed it</a>
+      <p className="text-[13px] text-ap-muted">Free with a Gravity Pants account. Your copy doesn't use any of your exports.</p>
+    </div>
   )
 }

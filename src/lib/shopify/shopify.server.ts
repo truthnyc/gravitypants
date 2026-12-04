@@ -169,7 +169,7 @@ export function normalizeShop(input: string): string | null {
   return isShopDomain(s) ? s : null;
 }
 
-export type ConnectState = { ws: string; uid: string; shop: string; exp: number };
+export type ConnectState = { ws: string; uid: string; shop: string; exp: number; ret?: string };
 export async function signState(st: ConnectState, secret: string) {
   const p = b64url(JSON.stringify(st));
   return `${p}.${await hmacHex(secret, `state:${p}`)}`;

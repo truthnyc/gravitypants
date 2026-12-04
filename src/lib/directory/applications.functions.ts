@@ -23,7 +23,8 @@ export const brandApplicationInput = z.object({
   logo: logoSchema,
   invite: z.string().regex(/^[a-f0-9]{24,128}$/).optional(),
   test: z.boolean().optional(),
-})
+  rightsConfirmed: z.boolean().optional(),
+}).refine((d) => !d.invite || d.rightsConfirmed === true, { message: 'Tick the box to confirm we can use these photos.', path: ['rightsConfirmed'] })
 
 export const INVITE_LINK_SECONDS = 900
 /** Fresh short-lived link to an invite's preview reel; only for a known token. Never records a visit. */
@@ -128,7 +129,8 @@ export const submitBrandApplication = createServerFn({ method: 'POST' })
     const { isTestInviteRequest } = await import('./application-limit.server')
     if (outreachId && !data.test && !isTestInviteRequest()) {
       const now = new Date().toISOString()
-      await supabaseAdmin.from('brand_outreach').update({ applied_at: now, approved_at: now, status: 'accepted', updated_at: now }).eq('id', outreachId).is('applied_at', null)
+      const { RIGHTS_WORDING_VERSION } = await import('./reel-claim')
+      await supabaseAdmin.from('brand_outreach').update({ applied_at: now, approved_at: now, status: 'accepted', updated_at: now, rights_confirmed_at: now, rights_wording_version: RIGHTS_WORDING_VERSION, rights_confirmed_email: data.email }).eq('id', outreachId).is('applied_at', null)
     }
     let confirmationSent = false
     try {

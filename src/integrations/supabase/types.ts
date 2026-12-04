@@ -322,6 +322,9 @@ export type Database = {
           replied_at: string | null
           replies_checked_at: string | null
           rfc_message_id: string | null
+          rights_confirmed_at: string | null
+          rights_confirmed_email: string | null
+          rights_wording_version: string | null
           sent_at: string | null
           sent_subject: string | null
           sent_to: string | null
@@ -360,6 +363,9 @@ export type Database = {
           replied_at?: string | null
           replies_checked_at?: string | null
           rfc_message_id?: string | null
+          rights_confirmed_at?: string | null
+          rights_confirmed_email?: string | null
+          rights_wording_version?: string | null
           sent_at?: string | null
           sent_subject?: string | null
           sent_to?: string | null
@@ -397,6 +403,9 @@ export type Database = {
           replied_at?: string | null
           replies_checked_at?: string | null
           rfc_message_id?: string | null
+          rights_confirmed_at?: string | null
+          rights_confirmed_email?: string | null
+          rights_wording_version?: string | null
           sent_at?: string | null
           sent_subject?: string | null
           sent_to?: string | null
@@ -407,6 +416,55 @@ export type Database = {
           workspace_id?: string | null
         }
         Relationships: []
+      }
+      brand_reel_claims: {
+        Row: {
+          brand: string
+          created_at: string
+          file_path: string
+          format: string | null
+          id: string
+          outreach_id: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          brand: string
+          created_at?: string
+          file_path: string
+          format?: string | null
+          id?: string
+          outreach_id: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          brand?: string
+          created_at?: string
+          file_path?: string
+          format?: string | null
+          id?: string
+          outreach_id?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brand_reel_claims_outreach_id_fkey"
+            columns: ["outreach_id"]
+            isOneToOne: true
+            referencedRelation: "brand_outreach"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brand_reel_claims_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       brand_request_limits: {
         Row: {
@@ -697,6 +755,52 @@ export type Database = {
           old_slug?: string
         }
         Relationships: []
+      }
+      claim_product_media: {
+        Row: {
+          claim_id: string
+          error: string | null
+          product_id: string
+          product_title: string | null
+          status: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claim_id: string
+          error?: string | null
+          product_id: string
+          product_title?: string | null
+          status: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          claim_id?: string
+          error?: string | null
+          product_id?: string
+          product_title?: string | null
+          status?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claim_product_media_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "brand_reel_claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claim_product_media_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       directory_brands: {
         Row: {

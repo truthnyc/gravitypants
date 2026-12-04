@@ -99,7 +99,7 @@ export const getBrandHome = createServerFn({ method: "POST" })
 
 export const startShopifyConnect = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => ws.extend({ shop: z.string().trim().min(1).max(200) }).parse(d))
+  .inputValidator((d) => ws.extend({ shop: z.string().trim().min(1).max(200), ret: z.string().max(80).optional() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertMember(context.supabase, data.workspaceId, true);
     const apiKey = process.env["SHOPIFY_API_KEY"];
@@ -110,7 +110,9 @@ export const startShopifyConnect = createServerFn({ method: "POST" })
     if (!shop) return { ok: false as const, error: "Enter your store address, like mystore.myshopify.com." };
     const u = new URL(getRequest().url);
     const origin = `${u.hostname === "localhost" ? u.protocol : "https:"}//${u.host}`;
-    const state = await signState({ ws: data.workspaceId, uid: context.userId, shop, exp: Date.now() + 10 * 60_000 }, secret);
+    const { safeClaimReturn } = await import("@/lib/directory/reel-claim");
+    const ret = safeClaimReturn(data.ret);
+    const state = await signState({ ws: data.workspaceId, uid: context.userId, shop, exp: Date.now() + 10 * 60_000, ...(ret ? { ret } : {}) }, secret);
     const q = new URLSearchParams({ client_id: apiKey, scope: WEB_SCOPES, redirect_uri: `${origin}/api/public/shopify/connect`, state });
     return { ok: true as const, url: `https://${shop}/admin/oauth/authorize?${q}` };
   });
@@ -125,7 +127,7 @@ export const disconnectShopify = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-async function shopFor(workspaceId: string) {
+export async function shopFor(workspaceId: string) {
   const apiKey = process.env["SHOPIFY_API_KEY"];
   const secret = process.env["SHOPIFY_API_SECRET"];
   const tokenKey = process.env["SHOPIFY_TOKEN_KEY"];
