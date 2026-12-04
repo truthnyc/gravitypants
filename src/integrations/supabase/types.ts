@@ -1874,6 +1874,7 @@ export type Database = {
           brand_kit_id: string | null
           created_at: string
           created_by: string | null
+          custom_formats: string[]
           deleted_at: string | null
           end_card: NonNullable<Json>
           formats: string[]
@@ -1893,6 +1894,7 @@ export type Database = {
           brand_kit_id?: string | null
           created_at?: string
           created_by?: string | null
+          custom_formats?: string[]
           deleted_at?: string | null
           end_card?: NonNullable<Json>
           formats?: string[]
@@ -1911,6 +1913,7 @@ export type Database = {
           brand_kit_id?: string | null
           created_at?: string
           created_by?: string | null
+          custom_formats?: string[]
           deleted_at?: string | null
           end_card?: NonNullable<Json>
           formats?: string[]

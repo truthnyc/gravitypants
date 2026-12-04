@@ -1,4 +1,5 @@
 import type { Format } from "./types";
+import { customFromOverrides } from "./format-settings";
 import { getWorkspaceId } from "./workspace";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -238,6 +239,7 @@ async function insertCopy(source: ProjectWithFrames, name: string, photos?: Uplo
       name,
       primary_format: source.primary_format,
       formats: source.formats,
+      custom_formats: source.custom_formats ?? customFromOverrides(source, source.frames),
       pace: source.pace,
       logo: source.logo,
       end_card: source.end_card,
@@ -334,7 +336,7 @@ export function totalSeconds(frames: Frame[]) {
 
 export type EditorDoc = { project: Project; frames: Frame[] };
 
-const PROJECT_SAVE_FIELDS = ["name", "formats", "primary_format", "pace", "logo", "end_card", "brand_kit_id"] as const;
+const PROJECT_SAVE_FIELDS = ["name", "formats", "primary_format", "custom_formats", "pace", "logo", "end_card", "brand_kit_id"] as const;
 
 /** Persists the difference between two editor snapshots (project fields, changed/new frames, removed frames). */
 export async function saveEditorDoc(prev: EditorDoc, next: EditorDoc) {
@@ -586,7 +588,7 @@ export function effectiveKit(settings: BrandKit, named: NamedBrandKit | null | u
 export type TemplateFrame = Pick<Frame, "duration_sec" | "transition_in" | "headline" | "subline" | "logo_visible" | "logo_variant" | "format_overrides"> & {
   photo: Frame["photo"];
 };
-export type TemplateSettings = Pick<Project, "formats" | "primary_format" | "pace" | "logo" | "end_card"> & {
+export type TemplateSettings = Pick<Project, "formats" | "primary_format" | "custom_formats" | "pace" | "logo" | "end_card"> & {
   brand_kit_id?: string | null;
   /** Starting title for ads made from this template; falls back to the template name. */
   ad_title?: string | null;
@@ -632,6 +634,7 @@ export function templateFromProject(p: ProjectWithFrames): TemplateSettings {
   return {
     formats: p.formats,
     primary_format: p.primary_format,
+    ...(p.custom_formats ? { custom_formats: p.custom_formats } : {}),
     pace: p.pace,
     logo: p.logo,
     end_card: p.end_card,

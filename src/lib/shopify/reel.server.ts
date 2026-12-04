@@ -58,6 +58,7 @@ export async function insertReel(admin: Admin, ws: string, reel: ProjectWithFram
       name: reel.name,
       primary_format: reel.primary_format,
       formats: reel.formats,
+      custom_formats: reel.custom_formats ?? [],
       pace: reel.pace,
       logo: reel.logo,
       end_card: reel.end_card,
@@ -75,7 +76,7 @@ export async function insertReel(admin: Admin, ws: string, reel: ProjectWithFram
 export async function replaceReel(admin: Admin, ws: string, id: string, reel: ProjectWithFrames) {
   const { error } = await admin
     .from("projects")
-    .update({ pace: reel.pace, logo: reel.logo, end_card: reel.end_card, template_id: reel.template_id ?? null, primary_format: reel.primary_format, formats: reel.formats } as never)
+    .update({ pace: reel.pace, logo: reel.logo, end_card: reel.end_card, template_id: reel.template_id ?? null, primary_format: reel.primary_format, formats: reel.formats, custom_formats: reel.custom_formats ?? [] } as never)
     .eq("id", id)
     .eq("workspace_id", ws);
   if (error) throw new Error(error.message);

@@ -13,13 +13,13 @@ import type { Format } from "@/lib/stillframe/types";
 const pill = "inline-flex h-9 min-h-0 items-center gap-2 rounded-full border border-ap-hairline bg-ap-card px-3 text-[13px] font-medium text-ap-ink hover:border-ap-muted disabled:opacity-50";
 
 /** Main-size change with re-fit, toast and 6-second Undo. `set` replaces the whole doc. */
-export function useMainSizeChange(doc: EditorDoc, set: (next: EditorDoc) => void) {
+export function useMainSizeChange(doc: EditorDoc, set: (next: EditorDoc) => void, images?: Map<string, HTMLImageElement>) {
   const { data: settings } = useBrandKit();
   return (format: Format) => {
     if (format === doc.project.primary_format) return;
     const prev = doc;
-    set(refitForMainSize(doc, format, settings?.default_logo_positions));
-    toast(`Layout re-fitted to ${sizeLabel(format)}. Text and photos kept.`, {
+    set(refitForMainSize(doc, format, settings?.default_logo_positions, images));
+    toast(`${sizeLabel(format)} is now your main size. It looks the same; other sizes adapt from it.`, {
       duration: 6000,
       action: { label: "Undo", onClick: () => set(prev) },
     });
@@ -88,8 +88,8 @@ export function BrandPill({ value, onChange, disabled }: { value: string | null;
 }
 
 /** Header right side for every ad step. Without onKit the brand choice is applied by linking the kit only. */
-export function AdPills({ doc, set, onKit, readOnly }: { doc: EditorDoc; set: (next: EditorDoc) => void; onKit?: (id: string | null) => void; readOnly?: boolean | undefined }) {
-  const change = useMainSizeChange(doc, set);
+export function AdPills({ doc, set, onKit, readOnly, images }: { doc: EditorDoc; set: (next: EditorDoc) => void; onKit?: (id: string | null) => void; readOnly?: boolean | undefined; images?: Map<string, HTMLImageElement> | undefined }) {
+  const change = useMainSizeChange(doc, set, images);
   const kit = onKit ?? ((id: string | null) => set({ ...doc, project: { ...doc.project, brand_kit_id: id, logo: { ...doc.project.logo, kit_stamp: null } } }));
   return (
     <div className="flex items-center gap-2">

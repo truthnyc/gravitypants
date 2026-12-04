@@ -37,7 +37,9 @@ import { cn } from "@/lib/utils";
 import { changeFrameLength } from "./frame-timing";
 import { frameStarts, transitionDuration } from "@/render/renderFrame";
 import { checkFit, type FitIssue } from "./fit-check";
-import { frameForFormat, projectForFormat, patchPhotoForFormat, patchTextForFormat, patchLogoForFormat, patchFrameVisual } from "@/lib/stillframe/format-settings";
+import { formatMode, frameForFormat, patchPhotoForFormat, patchTextForFormat, patchLogoForFormat, patchFrameVisual } from "@/lib/stillframe/format-settings";
+import { customizeFormat, resetFormatToAuto } from "@/lib/stillframe/main-size";
+import { resolveDoc } from "@/render/renderFrame";
 
 const NEW_HEADLINE: TextSettings = {
   text: "",
@@ -166,7 +168,6 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   useEffect(() => {
     try { localStorage.setItem(sameKey, JSON.stringify({ length: sameLength, transition: sameTransition })); } catch { /* ignore */ }
   }, [sameKey, sameLength, sameTransition]);
-  const changeMain = useMainSizeChange(doc, (next) => { setFormat(null); apply(() => next); });
   const replaceRef = useRef<HTMLInputElement>(null);
   const replaceAt = useRef(0);
   const replaceFormat = useRef<Format>(format);
@@ -212,6 +213,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     [kit?.colors, kit?.body_font, kit?.end_card],
   );
   const { images, version } = useRenderAssets(doc, brand);
+  const changeMain = useMainSizeChange(doc, (next) => { setFormat(null); apply(() => next); }, images);
   const endSeconds = endCardOf(doc.project, brand).enabled ? END_CARD_SECONDS : 0;
 
   useEffect(() => {
@@ -221,8 +223,13 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   const frames = doc.frames;
   const idx = Math.min(frameIndex, Math.max(0, frames.length - 1));
   const sourceFrame = frames[idx];
-  const frame = sourceFrame ? frameForFormat(sourceFrame, format) : undefined;
-  const displayDoc = useMemo(() => ({ project: projectForFormat(doc.project, format), frames: doc.frames.map((f) => frameForFormat(f, format)) }), [doc, format]);
+  // What this size shows: Auto sizes are adapted from the main size by the same resolver as the preview.
+  const displayDoc = useMemo(() => {
+    const r = resolveDoc(doc, format, images);
+    return { project: r.project, frames: r.frames };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, format, images, version]);
+  const frame = sourceFrame ? displayDoc.frames[idx] : undefined;
   // Font picker hover shows the font on the preview without touching the saved ad.
   const stageDoc = useMemo(() => {
     if (!fontPreview || !frame?.[fontPreview.el]) return doc;
@@ -338,6 +345,28 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   };
 
   /* ---------------- edits */
+  const mode = formatMode(doc.project, format);
+  const toastedFor = useRef<string | null>(null);
+  const resetToAuto = (f: Format) => {
+    toastedFor.current = null;
+    apply((d) => resetFormatToAuto(d, f));
+    toast(`${f} adapts automatically again.`);
+  };
+  /** Visual edits for the previewed size: an Auto size is customized first (snapshot), then edited. */
+  const applyV = (fn: (d: EditorDoc) => EditorDoc, key?: string) => {
+    const f = format;
+    const wasAuto = formatMode(doc.project, f) === "auto";
+    apply((d) => fn(formatMode(d.project, f) === "auto" ? customizeFormat(d, f, images) : d), key);
+    if (wasAuto && toastedFor.current !== f) {
+      toastedFor.current = f;
+      toast(`${f} is now customized. Changes to ${doc.project.primary_format} won't move it.`, {
+        duration: 6000,
+        action: { label: "Reset to auto", onClick: () => resetToAuto(f) },
+      });
+    }
+  };
+  const updateFrameV = (i: number, fn: (f: Frame) => Frame, key?: string) =>
+    applyV((d) => ({ ...d, frames: d.frames.map((f, j) => (j === i ? fn(f) : f)) }), key);
   const updateFrame = useCallback(
     (i: number, fn: (f: Frame) => Frame, key?: string) =>
       apply((d) => ({ ...d, frames: d.frames.map((f, j) => (j === i ? fn(f) : f)) }), key),
@@ -346,7 +375,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
 
   const updateText = (el: "headline" | "subline", patch: Partial<TextSettings>, key?: string) => {
     const base = el === "headline" ? NEW_HEADLINE : NEW_SUBLINE;
-    apply((d) => {
+    applyV((d) => {
       const target = d.frames[idx];
       if (!target) return d;
       const effective = frameForFormat(target, format);
@@ -372,7 +401,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   };
   // Drop this frame's own style: take the shared style from a frame that still uses it.
   const matchText = (el: "headline" | "subline") => {
-    apply((d) => {
+    applyV((d) => {
       const target = d.frames[idx];
       if (!target) return d;
       const donor = d.frames.find((f, j) => j !== idx && f[el] && f[el]?.same_on_all !== false);
@@ -384,9 +413,9 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   };
   const updateHeadline = (patch: Partial<TextSettings>, key?: string) => updateText("headline", patch, key);
   const updateLogo = (patch: Partial<LogoSettings>, key?: string) =>
-    apply((d) => ({ ...d, project: patchLogoForFormat(d.project, format, patch) }), key ? `${key}:${format}` : undefined);
+    applyV((d) => ({ ...d, project: patchLogoForFormat(d.project, format, patch) }), key ? `${key}:${format}` : undefined);
   const updatePhoto = (patch: Partial<PhotoSettings>, key?: string) =>
-    updateFrame(idx, (f) => patchPhotoForFormat(f, format, patch), key ? `${key}:${format}` : undefined);
+    updateFrameV(idx, (f) => patchPhotoForFormat(f, format, patch), key ? `${key}:${format}` : undefined);
 
   const sizeOf = (el: "headline" | "subline" | "logo") =>
     el === "logo" ? (displayDoc.project.logo.size_pct ?? 16) : (frame?.[el]?.size_px ?? (el === "headline" ? 108 : 48));
@@ -404,7 +433,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     if (el === "headline") return updateHeadline({ position: anchor });
     if (el === "subline")
       return updateText("subline", { position: anchor, keep_under_headline: false });
-    apply((d) => ({
+    applyV((d) => ({
       ...d,
       project: {
         ...d.project,
@@ -515,7 +544,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   };
   const pasteStyle = (at: number) => {
     if (!styleClip) return;
-    updateFrame(at, (f) => {
+    updateFrameV(at, (f) => {
       let next = patchPhotoForFormat({ ...f, transition_in: at === 0 ? f.transition_in : styleClip.transition_in }, format, styleClip.photo);
       const effective = frameForFormat(f, format);
       if (styleClip.headline && effective.headline) next = patchTextForFormat(next, format, "headline", styleClip.headline);
@@ -532,7 +561,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     setUploading(true);
     try {
       const up = await uploadMedia(file, "photo");
-      updateFrame(replaceAt.current, (f) => patchPhotoForFormat(f, replaceFormat.current, { asset_id: up.assetId, path: up.path, url: up.path, name: file.name, ...RESET_FRAMING }));
+      updateFrameV(replaceAt.current, (f) => patchPhotoForFormat(f, replaceFormat.current, { asset_id: up.assetId, path: up.path, url: up.path, name: file.name, ...RESET_FRAMING }));
     } catch {
       toast.error("That photo couldn't be added. Try again.");
     } finally {
@@ -664,9 +693,9 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     onText: updateText,
     onMatchText: matchText,
     onLogo: updateLogo,
-    onLogoVisible: (v) => updateFrame(idx, (f) => patchFrameVisual(f, format, { logo_visible: v })),
-    onLogoVariant: (v) => updateFrame(idx, (f) => patchFrameVisual(f, format, { logo_variant: v })),
-    onLogoScope: (scope) => apply((d) => ({
+    onLogoVisible: (v) => updateFrameV(idx, (f) => patchFrameVisual(f, format, { logo_visible: v })),
+    onLogoVariant: (v) => updateFrameV(idx, (f) => patchFrameVisual(f, format, { logo_variant: v })),
+    onLogoScope: (scope) => applyV((d) => ({
       ...d,
       project: patchLogoForFormat(d.project, format, { show_on: scope }),
       frames: scope === "selected"
@@ -701,7 +730,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
       if (tr) apply((d) => ({ ...d, frames: d.frames.map((f, j) => (j === 0 ? f : { ...f, transition_in: { ...tr } })) }));
     },
     onReplacePhoto: () => replacePhoto(idx),
-    onPhotoAll: (patch, key) => apply((d) => ({ ...d, frames: d.frames.map((f) => patchPhotoForFormat(f, format, patch)) }), key ? `${key}:${format}` : undefined),
+    onPhotoAll: (patch, key) => applyV((d) => ({ ...d, frames: d.frames.map((f) => patchPhotoForFormat(f, format, patch)) }), key ? `${key}:${format}` : undefined),
     onPlayFrame: () => playFrame(idx),
     onMakeLogo: (v) => void makeLogo(v),
     onFontPreview: setFontPreview,
@@ -779,20 +808,6 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
 
   if (!frame) return null;
 
-  /** Freezes the current layout for the previewed size, so later main-size edits don't move it. */
-  const fixForSize = () => {
-    apply((d) => ({
-      ...d,
-      frames: d.frames.map((f) => {
-        const r = frameForFormat(f, format);
-        const { movement: _m, movement_intensity: _i, zoom_start: _a, zoom_end: _b, pan_x: _x, pan_y: _y, ...photo } = r.photo ?? {};
-        const text = (t: TextSettings | null) => { if (!t) return t; const { animation: _an, ...rest } = t; return rest; };
-        return patchFrameVisual(f, format, { photo, headline: text(r.headline), subline: text(r.subline), logo_visible: r.logo_visible });
-      }),
-    }));
-    toast(`Layout saved for ${format}. Changes you make now apply to ${format} only.`);
-  };
-
   const formatIssues = (f: string) => fitIssues.filter((x) => x.format === f);
   const here = formatIssues(format)[0];
   const elsewhere = PREVIEW_SHAPES.filter((f) => f !== format && formatIssues(f).length);
@@ -850,11 +865,15 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     <>
       {format !== doc.project.primary_format && (
         <div role="status" className="flex max-w-[560px] flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-[8px] bg-ap-amber-soft px-3.5 py-2 text-[13px] text-ap-amber shadow-ap-soft">
-          <span className="nums">Previewing {format}. Your main size is {doc.project.primary_format}.</span>
+          <span className="nums">{mode === "auto"
+            ? `Previewing ${format}, adapted automatically from your main size ${doc.project.primary_format}.`
+            : `Previewing ${format}, customized. Changes to ${doc.project.primary_format} won't move it.`}</span>
           {!readOnly && (
             <span className="flex gap-3">
               <button type="button" className="font-semibold text-ap-blue" onClick={() => changeMain(format)}>Make main size</button>
-              <button type="button" className="font-semibold text-ap-blue" onClick={fixForSize}>Fix for this size</button>
+              {mode === "auto"
+                ? <button type="button" className="font-semibold text-ap-blue" onClick={() => applyV((d) => d)}>Customize this size</button>
+                : <button type="button" className="font-semibold text-ap-blue" onClick={() => resetToAuto(format)}>Reset to auto</button>}
             </span>
           )}
         </div>
@@ -890,7 +909,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
           <>
             <div className="space-y-1.5">
               <p className="text-[12px] font-semibold text-ap-badge">Brand kit · Format</p>
-              <AdPills doc={doc} set={(next) => { setFormat(null); apply(() => next); }} onKit={(id) => actions.onKit(id)} readOnly={readOnly} />
+              <AdPills doc={doc} images={images} set={(next) => { setFormat(null); apply(() => next); }} onKit={(id) => actions.onKit(id)} readOnly={readOnly} />
             </div>
             {!readOnly && (
               <div className="flex flex-wrap items-center gap-2 border-t border-ap-hairline pt-3">
@@ -930,7 +949,11 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
                 label: (
                   <span className="inline-flex items-center gap-1.5 nums">
                     {f}
-                    {f === doc.project.primary_format && <span className="size-1.5 rounded-full bg-ap-blue" aria-label="main size" />}
+                    {f === doc.project.primary_format
+                      ? <span className="size-1.5 rounded-full bg-ap-blue" aria-label="main size" title="Main size" />
+                      : formatMode(doc.project, f) === "custom"
+                        ? <span className="text-[9px] font-semibold uppercase text-ap-muted" title="Customized: changes to the main size won't move it">C</span>
+                        : <span className="sr-only">adapted automatically</span>}
                     {formatIssues(f).length > 0 && <span className="size-1.5 rounded-full bg-ap-amber" aria-label="has a fit problem" />}
                   </span>
                 ),

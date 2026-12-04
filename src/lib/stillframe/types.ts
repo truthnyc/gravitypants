@@ -101,6 +101,8 @@ export type TextSettings = {
   image_path?: string | null;
   /** Image width as % of frame width. */
   image_size_pct?: number;
+  /** Wrap width cap as % of frame width (set on sizes adapted automatically). */
+  max_width_pct?: number;
   /** Seconds to wait before the words appear, so the photo is seen first. */
   delay_sec?: number;
 };
@@ -126,6 +128,8 @@ export type Project = {
   name: string;
   primary_format: Format;
   formats: Format[];
+  /** Non-main sizes the user customized; other non-main sizes adapt from the main size. */
+  custom_formats?: Format[];
   pace: Pace;
   logo: LogoSettings;
   end_card: EndCard;

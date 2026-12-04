@@ -16,7 +16,7 @@ import {
 } from "@/render/renderFrame";
 import { ELEMENT_META, type ElementKey } from "./use-editor";
 import { cn } from "@/lib/utils";
-import { frameForFormat } from "@/lib/stillframe/format-settings";
+import { resolveFrameData } from "@/lib/stillframe/format-settings";
 
 type DragEl = "headline" | "subline" | "logo";
 
@@ -165,7 +165,7 @@ export function Stage({
   };
 
   const sourceFrame = doc.frames[frameIndex];
-  const frame = sourceFrame ? frameForFormat(sourceFrame, format) : undefined;
+  const frame = sourceFrame ? resolveFrameData(doc.project, sourceFrame, format) : undefined;
   const showTags = interactive && !playing && layout;
   const photoMode = interactive && !playing && (selected === "photo" || adjusting);
 

@@ -7,8 +7,9 @@ import type {
   TextSettings,
   TransitionSettings,
 } from "@/lib/stillframe/types";
-import { safeRect, type Rect } from "./formats";
-import { allFormatFrames, frameForFormat, projectForFormat, REEL_FORMATS } from "@/lib/stillframe/format-settings";
+import { FORMAT_SIZE, safeRect, type Rect } from "./formats";
+import { adaptPhoto, allFormatFrames, formatMode, projectForFormat, REEL_FORMATS, resolveFrameData } from "@/lib/stillframe/format-settings";
+import { findProblems } from "./fit";
 import { GRAVITY_PANTS_ARCH, GRAVITY_PANTS_DOT } from "@/lib/site/gravity-pants-mark";
 
 export const DEFAULT_FONT = "DM Sans";
@@ -186,7 +187,7 @@ function measure(
   const spacingPx = ((t.letter_spacing ?? 0) / 100) * fontPx;
   ctx.font = font;
   setSpacing(ctx, spacingPx);
-  const maxW = Math.min(W * 0.84, safe.w);
+  const maxW = Math.min(W * 0.84, safe.w, t.max_width_pct ? (t.max_width_pct / 100) * W : Infinity);
   const lines = wrap(ctx, t.all_caps ? (t.text ?? "").toUpperCase() : (t.text ?? ""), maxW);
   // measureText includes trailing tracking after the last glyph; drop it.
   const width = Math.min(maxW, Math.max(1, ...lines.map((l) => ctx.measureText(l).width - spacingPx)));
@@ -222,19 +223,18 @@ function logoShown(project: Project, frame: Frame, index: number, count: number)
   return true;
 }
 
-export function layoutFrame(
+/** Lays out an already-resolved frame/project for one size (no Auto adaptation here). */
+function layoutResolved(
   ctx: CanvasRenderingContext2D,
   project: Project,
-  frames: Frame[],
+  frame: Frame | undefined,
   index: number,
+  count: number,
   format: Format,
   W: number,
   H: number,
   images?: Map<string, HTMLImageElement>,
 ): FrameLayout {
-  const source = frames[index];
-  const frame = source ? frameForFormat(source, format) : undefined;
-  project = projectForFormat(project, format);
   const safe = safeRect(format, W, H);
   const result: FrameLayout = { safe, headline: null, subline: null, logo: null };
   if (!frame) return result;
@@ -292,7 +292,7 @@ export function layoutFrame(
   }
 
   const path = logoPathFor(project);
-  if (path && logoShown(project, frame, index, frames.length)) {
+  if (path && logoShown(project, frame, index, count)) {
     const img = images?.get(path);
     const w = ((project.logo.size_pct ?? 16) / 100) * W;
     const ratio = img && img.naturalWidth ? img.naturalHeight / img.naturalWidth : 1;
@@ -302,6 +302,128 @@ export function layoutFrame(
     result.logo = { ...p, w, h: lh, path };
   }
   return result;
+}
+
+export type ResolvedFrame = { project: Project; frame: Frame | undefined; layout: FrameLayout };
+
+const rowOrder = (row: number) => [row, ...[0, 1, 2].filter((r) => r !== row).sort((a, b) => Math.abs(a - row) - Math.abs(b - row))];
+const ROW = ["top", "middle", "bottom"];
+const COL = ["left", "center", "right"];
+const anchorOf = (col: number, row: number) => (row === 1 ? (col === 1 ? "center" : `middle-${COL[col]}`) : `${ROW[row]}-${COL[col]}`);
+
+/** Logo corners to try: its own, same row other side, then the other row. */
+function logoCandidates(pos: string) {
+  const { col, row } = anchorParts(pos);
+  const sides = col === 1 ? [2, 0] : [2 - col];
+  const other = row === 1 ? 0 : 2 - row;
+  return [...new Set([pos, ...sides.map((c) => anchorOf(c, row)), anchorOf(col, other), ...sides.map((c) => anchorOf(c, other))])];
+}
+
+/** Problems for an adapted layout: cut off / overlapping, inside the safe zone for 9:16. */
+export function layoutProblems(l: FrameLayout, frame: Frame | undefined, format: Format, W: number, H: number) {
+  const keepUnder = Boolean(frame?.subline?.keep_under_headline);
+  const box = (b: Box | null) => (b && format === "9:16" ? { ...b, x: b.x - l.safe.x, y: b.y - l.safe.y } : b);
+  const [w, h] = format === "9:16" ? [l.safe.w, l.safe.h] : [W, H];
+  return findProblems({ headline: box(l.headline), subline: box(l.subline), logo: box(l.logo) }, w, h)
+    .filter((t) => !(keepUnder && t === "the headline overlaps the subline"));
+}
+
+const resolveCache = new WeakMap<Project, WeakMap<Frame, Map<string, ResolvedFrame>>>();
+const fontsKey = () => (typeof document !== "undefined" && document.fonts ? `${document.fonts.size}:${document.fonts.status}` : "");
+
+/**
+ * The single resolver for drawing or checking a size. Main and Custom sizes use their own settings
+ * (unchanged); Auto sizes adapt the main size: scaled text/logo, re-centred photo subject, then a
+ * fit pass (logo corner, stack subline, headline row, shrink to 80%) keeping the first clean layout.
+ */
+export function resolveFrame(
+  ctx: CanvasRenderingContext2D,
+  project: Project,
+  frames: Frame[],
+  index: number,
+  format: Format,
+  W: number,
+  H: number,
+  images?: Map<string, HTMLImageElement>,
+): ResolvedFrame {
+  const source = frames[index];
+  const p0 = projectForFormat(project, format);
+  if (!source) return { project: p0, frame: undefined, layout: layoutResolved(ctx, p0, undefined, index, frames.length, format, W, H, images) };
+  const f0 = resolveFrameData(project, source, format);
+  if (formatMode(project, format) !== "auto") return { project: p0, frame: f0, layout: layoutResolved(ctx, p0, f0, index, frames.length, format, W, H, images) };
+
+  const key = `${format}|${W}|${H}|${index}|${frames.length}|${images?.size ?? 0}|${fontsKey()}`;
+  let byFrame = resolveCache.get(project);
+  if (!byFrame) resolveCache.set(project, (byFrame = new WeakMap()));
+  let byKey = byFrame.get(source);
+  if (!byKey) byFrame.set(source, (byKey = new Map()));
+  const hit = byKey.get(key);
+  if (hit) return hit;
+
+  const img = f0.photo?.path ? images?.get(f0.photo.path) : undefined;
+  const photo = adaptPhoto(f0.photo ?? {}, project.primary_format, format, img?.naturalWidth ? { iw: img.naturalWidth, ih: img.naturalHeight } : undefined);
+  const base: Frame = { ...f0, photo };
+  const logoPos = p0.logo.frame_positions?.[source.id]?.[format] ?? p0.logo.positions?.[format] ?? "top-right";
+  const hRow = anchorParts(base.headline?.position).row;
+  const hCol = anchorParts(base.headline?.position).col;
+  const stacks = base.subline && !base.subline.keep_under_headline ? [base.subline.keep_under_headline, true] : [base.subline?.keep_under_headline];
+  let best: ResolvedFrame | null = null;
+  let bestN = Infinity;
+  outer: for (const shrink of [1, 0.9, 0.8]) {
+    for (const row of base.headline ? rowOrder(hRow) : [hRow]) {
+      for (const stack of stacks) {
+        for (const pos of logoCandidates(logoPos)) {
+          const text = (t: TextSettings | null, extra: Partial<TextSettings>) => t && { ...t, ...extra,
+            size_px: (t.size_px ?? 0) * shrink, ...(t.mode === "image" ? { image_size_pct: (t.image_size_pct ?? 30) * shrink } : {}) };
+          const frame: Frame = { ...base,
+            headline: text(base.headline, row === hRow ? {} : { position: anchorOf(hCol, row) }),
+            subline: text(base.subline, stack === base.subline?.keep_under_headline ? {} : { keep_under_headline: Boolean(stack) }) };
+          const logo = { ...p0.logo, size_pct: (p0.logo.size_pct ?? 16) * shrink,
+            ...(pos === logoPos ? {} : { frame_positions: { ...p0.logo.frame_positions, [source.id]: { ...p0.logo.frame_positions?.[source.id], [format]: pos } } }) };
+          const proj = { ...p0, logo };
+          const layout = layoutResolved(ctx, proj, frame, index, frames.length, format, W, H, images);
+          const n = layoutProblems(layout, frame, format, W, H).length;
+          if (n < bestN) { best = { project: proj, frame, layout }; bestN = n; }
+          if (n === 0) break outer;
+        }
+      }
+    }
+  }
+  if (byKey.size > 24) byKey.clear();
+  byKey.set(key, best!);
+  return best!;
+}
+
+/** Public layout used by the stage, fit checks and export: always the resolved size. */
+export function layoutFrame(
+  ctx: CanvasRenderingContext2D,
+  project: Project,
+  frames: Frame[],
+  index: number,
+  format: Format,
+  W: number,
+  H: number,
+  images?: Map<string, HTMLImageElement>,
+): FrameLayout {
+  return resolveFrame(ctx, project, frames, index, format, W, H, images).layout;
+}
+
+/** Every frame of a size as it is drawn (Auto sizes adapted), for inspectors and Customize snapshots. */
+export function resolveDoc(
+  doc: { project: Project; frames: Frame[] },
+  format: Format,
+  images?: Map<string, HTMLImageElement>,
+  ctx?: CanvasRenderingContext2D | null,
+): { project: Project; frames: Frame[]; perFrame: ResolvedFrame[] } {
+  const { width: W, height: H } = FORMAT_SIZE[format];
+  const c = ctx ?? (typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null);
+  if (!c) {
+    const project = projectForFormat(doc.project, format);
+    const frames = doc.frames.map((f) => resolveFrameData(doc.project, f, format));
+    return { project, frames, perFrame: frames.map((frame) => ({ project, frame, layout: { safe: safeRect(format, W, H), headline: null, subline: null, logo: null } })) };
+  }
+  const perFrame = doc.frames.map((_, i) => resolveFrame(c, doc.project, doc.frames, i, format, W / 2, H / 2, images));
+  return { project: projectForFormat(doc.project, format), frames: perFrame.map((r, i) => r.frame ?? doc.frames[i]!), perFrame };
 }
 
 /* ----------------------------------------------------------------- drawing */
@@ -507,14 +629,14 @@ function drawFrame(
   images?: Map<string, HTMLImageElement>,
   completeText = false,
 ) {
-  const source = frames[j];
-  const frame = source ? frameForFormat(source, format) : undefined;
-  project = projectForFormat(project, format);
+  const resolved = resolveFrame(ctx, project, frames, j, format, W, H, images);
+  const frame = resolved.frame;
+  project = resolved.project;
   if (!frame) return;
   const span = dur(frame) + incoming(frames, j);
   drawPhoto(ctx, frame, W, H, localT / span, images);
 
-  const layout = layoutFrame(ctx, project, frames, j, format, W, H, images);
+  const layout = resolved.layout;
 
   if (layout.logo) {
     const l = project.logo;
@@ -549,6 +671,7 @@ export function renderAt(
   timeSec: number,
   { width: W, height: H, showGuides, images, brand, watermark, completeText }: RenderOptions,
 ) {
+  const source = project;
   project = projectForFormat(project, format);
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -567,7 +690,7 @@ export function renderAt(
   const t = clamp(timeSec, 0, Math.max(0, framesEnd - 0.0001));
   const i = frameIndexAt(frames, t);
   const localOf = (j: number) => t - (starts[j] ?? 0) + incoming(frames, j);
-  const layer = (j: number) => drawFrame(ctx, project, frames, j, localOf(j), format, W, H, images, completeText);
+  const layer = (j: number) => drawFrame(ctx, source, frames, j, localOf(j), format, W, H, images, completeText);
 
   const d = incoming(frames, i + 1);
   const end = (starts[i] ?? 0) + dur(frames[i]);
