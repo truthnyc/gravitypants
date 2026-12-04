@@ -6,8 +6,9 @@ import { Fragment, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { decideReelUpdate, listReelUpdates, setReelFeatured, adminSetAimanteTitle, pinAllDirectoryVideos, adminDeleteReel, adminMoveReel, adminBrandDetail, adminRenameReel, adminSaveBrand, adminSaveBrandSlug, setBrandLogo, listDirectoryBrands, listDirectoryReview, resolveReport, reviewDirectoryReel } from "@/lib/directory/directory.functions";
+import { decideReelUpdate, listReelUpdates, setReelFeatured, adminSetAimanteTitle, pinAllDirectoryVideos, adminDeleteBrand, adminDeleteReel, adminMoveReel, adminBrandDetail, adminRenameReel, adminSaveBrand, adminSaveBrandSlug, setBrandLogo, listDirectoryBrands, listDirectoryReview, resolveReport, reviewDirectoryReel } from "@/lib/directory/directory.functions";
 import { BRAND_DESCRIPTION_MAX, BRAND_NAME_MAX, CATEGORIES, SLUG_MAX, REEL_DESCRIPTION_MAX, moodLabel, STATUS_LABEL, nearLimit, type Category } from "@/lib/directory/directory";
 import { useMoodCatalog } from "@/lib/directory/moods";
 import { AdminProductsFields, useAdminReelProducts } from "@/components/directory/ReelProductsEditor";
@@ -18,7 +19,7 @@ import { setSiteReelPublished } from "@/lib/stillframe/admin-reels.functions";
 import { BrandOwnership, NewBrandPage } from "@/components/admin/BrandPageAdmin";
 import { listCategories } from "@/lib/directory/categories.functions";
 import { subcategoriesFor } from "@/lib/directory/subcategories";
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown, Search, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 export const Route = createFileRoute("/_authenticated/admin/directory")({
@@ -333,6 +334,7 @@ function BrandPanel({ brandId, onChanged }: { brandId: string; onChanged: () => 
     <div className="space-y-4 rounded-sm bg-card p-4 shadow-card">
       <BrandForm key={JSON.stringify(d.brand)} b={d.brand} onSaved={refresh} />
       <BrandOwnership brandId={brandId} onChanged={onChanged} />
+      {d.brand.status === "draft" && <DeleteDraftBrand brand={d.brand} hasLiveReels={d.reels.some((r) => r.status === "live" || r.inShowcase)} onDeleted={onChanged} />}
       <div>
         <div className="mb-2 font-semibold nums">Reels · {d.reels.length}</div>
         <div className="space-y-2">
@@ -358,6 +360,44 @@ function BrandPanel({ brandId, onChanged }: { brandId: string; onChanged: () => 
 }
 
 type Detail = Awaited<ReturnType<typeof adminBrandDetail>>;
+
+function DeleteDraftBrand({ brand, hasLiveReels, onDeleted }: { brand: Detail["brand"]; hasLiveReels: boolean; onDeleted: () => void }) {
+  const remove = useServerFn(adminDeleteBrand);
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async () => {
+    setBusy(true); setError(null);
+    try {
+      await remove({ data: { brandId: brand.id } });
+      setOpen(false);
+      toast.success("Draft brand page deleted. Invitations are unchanged.");
+      void qc.invalidateQueries({ queryKey: ["admin"] });
+      onDeleted();
+    } catch (caught) { setError(caught instanceof Error ? caught.message : "Couldn't delete this page. Try again."); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="border-t border-border pt-4">
+      <AlertDialog open={open} onOpenChange={(value) => { if (!busy) { setOpen(value); setError(null); } }}>
+        <AlertDialogTrigger asChild><Button variant="outline" size="sm" className="text-destructive" disabled={hasLiveReels}><Trash2 className="size-4" strokeWidth={1.7} />Delete draft brand page</Button></AlertDialogTrigger>
+        <AlertDialogContent className="max-w-[calc(100%-2rem)] sm:max-w-lg rounded-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {brand.name}'s draft brand page?</AlertDialogTitle>
+            <AlertDialogDescription>This permanently removes the draft brand page, its unpublished Directory listings, and its brand feed/catalogue if present. Original ads, photos, videos, website reels, accounts and invitations are kept. This cannot be undone.</AlertDialogDescription>
+          </AlertDialogHeader>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+            <Button variant="destructive" disabled={busy} onClick={() => void submit()}>{busy ? "Deleting…" : "Delete draft page"}</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      {hasLiveReels && <p className="mt-2 text-sm text-secondary-text">Move this brand's live reels to another brand before deleting the draft.</p>}
+    </div>
+  );
+}
 
 function BrandForm({ b, onSaved }: { b: Detail["brand"]; onSaved: () => void }) {
   const save = useServerFn(adminSaveBrand);

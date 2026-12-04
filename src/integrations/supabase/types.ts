@@ -2877,6 +2877,10 @@ export type Database = {
     Functions: {
       accept_invite: { Args: { _token: string }; Returns: string }
       accept_my_invites: { Args: Record<PropertyKey, never>; Returns: string }
+      admin_delete_draft_brand: {
+        Args: { _admin: string; _brand: string }
+        Returns: boolean
+      }
       admin_storage_by_workspace: {
         Args: Record<PropertyKey, never>
         Returns: {

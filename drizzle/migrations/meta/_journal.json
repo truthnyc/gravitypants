@@ -463,6 +463,13 @@
       "when": 1796397843815,
       "tag": "0065_brand_reel_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796407391563,
+      "tag": "0066_admin_delete_draft_brand",
+      "breakpoints": true
     }
   ]
 }

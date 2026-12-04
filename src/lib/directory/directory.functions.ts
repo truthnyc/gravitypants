@@ -734,6 +734,18 @@ export const setReelFeatured = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Staff-only transactional deletion; the database rechecks publication and preserves permissions. */
+export const adminDeleteBrand = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ brandId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: deleted, error } = await supabaseAdmin.rpc("admin_delete_draft_brand", { _brand: data.brandId, _admin: context.userId });
+    if (error) throw new Error(error.message);
+    return { ok: true, deleted: deleted === true };
+  });
+
 /** Admin: delete a Directory reel for good (the client's ad itself is untouched). */
 export const adminDeleteReel = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
