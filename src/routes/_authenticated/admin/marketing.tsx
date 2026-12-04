@@ -6,6 +6,7 @@ import { ArrowRight, BarChart3, RefreshCw, Copy, Download, Loader2, Mail, Pencil
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { PageTitle } from "@/components/admin/AdminShell";
 import { MarketingEmailSend } from "@/components/admin/MarketingEmailSend";
@@ -13,7 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { adminMarketingSnapshot, adminDraftOutreach, adminDiagnoseMarketing, adminListOutreach, adminUpdateOutreach, adminSaveOutreachDraft, adminDeleteOutreach, adminGetOutreachSettings, adminSaveOutreachSettings, adminDraftFollowUp, adminSendFollowUp, adminSyncOutreachReplies, adminOutreachReelUrl, adminSaveBrandDescription } from "@/lib/stillframe/admin.functions";
 import { canEditOutreach, followUpDue, RECIPIENT_TYPES, outreachInput, OUTREACH_LIMITS, OUTREACH_STATUSES, OUTREACH_STATUS_LABEL, type OutreachDraft, type OutreachDraftEdit, type OutreachInput, type OutreachStatus } from "@/lib/stillframe/marketing";
 import { PUBLIC_CATEGORIES } from "@/lib/directory/directory";
-import { PREVIEW_MAX_BYTES, wordCount, type PreviewMedia } from "@/lib/stillframe/marketing-send";
+import { ccError, splitCc, PREVIEW_MAX_BYTES, wordCount, type PreviewMedia } from "@/lib/stillframe/marketing-send";
 
 export const Route = createFileRoute("/_authenticated/admin/marketing")({
   head: () => ({ meta: [
@@ -51,7 +52,7 @@ function MarketingHub() {
 
 function Outreach() {
   const fn = useServerFn(adminDraftOutreach);
-  const [input, setInput] = useState<OutreachInput>({ website: "", brand: "", contact: "", notes: "", offer: "aimante_preview", hasPreview: false, recipientType: "brand", category: "" });
+  const [input, setInput] = useState<OutreachInput>({ website: "", brand: "", contact: "", ccNames: [], notes: "", offer: "aimante_preview", hasPreview: false, recipientType: "brand", category: "" });
   const [media, setMedia] = useState<PreviewMedia | null>(null);
   const [mediaError, setMediaError] = useState("");
   const settingsFn = useServerFn(adminGetOutreachSettings);
@@ -75,6 +76,7 @@ function Outreach() {
       <label className="block text-sm font-medium">Brand name<Input className="mt-2 bg-card" value={input.brand} maxLength={100} required onChange={(e) => set("brand", e.target.value)} /></label>
       <label className="block text-sm font-medium">Website or Instagram URL<Input className="mt-2 bg-card" value={input.website} maxLength={500} required placeholder="https://" onChange={(e) => set("website", e.target.value)} /></label>
       <label className="block text-sm font-medium">Contact name <span className="font-normal text-secondary-text">· optional</span><Input className="mt-2 bg-card" value={input.contact} maxLength={100} onChange={(e) => set("contact", e.target.value)} /></label>
+      <label className="block text-sm font-medium">Cc contact names · optional<Input aria-label="Cc contact names · optional" className="mt-2 bg-card" value={input.ccNames.join(",")} maxLength={504} onChange={(e) => setInput({ ...input, ccNames: e.target.value ? e.target.value.split(",") : [] })} /></label>
       <fieldset><legend className="mb-2 text-sm font-medium">Recipient type</legend><div className="space-y-2 text-sm">
         {RECIPIENT_TYPES.map((t) => <label key={t.id} className="flex items-center gap-2"><input type="radio" name="recipientType" checked={input.recipientType === t.id} onChange={() => set("recipientType", t.id)} />{t.label}</label>)}
       </div></fieldset>
@@ -118,7 +120,7 @@ function Outreach() {
         <MarketingEmailSend key={draft.readAt} subject={draft.subject} body={draft.email} brand={input.offer === "aimante_preview" ? "aimante" : "gravitypants"} outreachId={draft.outreachId ?? null} media={media} />
         <label className="block text-sm font-medium">DM draft<Textarea aria-label="DM draft" className="mt-2 min-h-36 bg-card leading-relaxed" value={draft.dm} maxLength={1500} onChange={(e) => setDraft({ ...draft, dm: e.target.value })} /></label>
         <Counter value={wordCount(draft.dm)} max={OUTREACH_LIMITS.dmWords} unit="words" />
-        <div className="flex flex-wrap gap-2"><Button variant="plain" size="sm" onClick={() => copy(draft.dm)}><Copy className="size-4" strokeWidth={1.7} />Copy DM</Button><Button variant="outline" size="sm" onClick={() => download("brand-invitation.txt", `Source: ${draft.source}\n\nSubject: ${draft.subject}\n\n${draft.email}\n\nDM\n${draft.dm}`)}><Download className="size-4" strokeWidth={1.7} />Download draft</Button>{draft.outreachId && <Button size="sm" disabled={save.isPending} onClick={() => save.mutate({ id: draft.outreachId!, subject: draft.subject, email: draft.email, dm: draft.dm, description: (draft.brand_description ?? "").trim() })}>{save.isPending && <Loader2 className="size-4 animate-spin" />}Save draft</Button>}</div>
+        <div className="flex flex-wrap gap-2"><Button variant="plain" size="sm" onClick={() => copy(draft.dm)}><Copy className="size-4" strokeWidth={1.7} />Copy DM</Button><Button variant="outline" size="sm" onClick={() => download("brand-invitation.txt", `Source: ${draft.source}\n\nSubject: ${draft.subject}\n\n${draft.email}\n\nDM\n${draft.dm}`)}><Download className="size-4" strokeWidth={1.7} />Download draft</Button>{draft.outreachId && <Button size="sm" disabled={save.isPending} onClick={() => { if (draft.outreachId) save.mutate({ id: draft.outreachId, subject: draft.subject, email: draft.email, dm: draft.dm, description: (draft.brand_description ?? "").trim() }); }}>{save.isPending && <Loader2 className="size-4 animate-spin" />}Save draft</Button>}</div>
         {save.error && <p role="alert" className="text-sm text-destructive">{errorMessage(save.error)}</p>}
       </div>}
     </section>
@@ -141,7 +143,7 @@ function SenderDetails() {
     <summary className="cursor-pointer text-sm font-medium">Sender details{q.data?.senderName ? <span className="font-normal text-secondary-text"> · {q.data.senderName}</span> : <span className="font-normal text-destructive"> · needed before drafting</span>}</summary>
     <form className="mt-4 grid gap-4 md:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <label className="block text-sm font-medium">Your name<Input className="mt-2" value={value.senderName} maxLength={80} placeholder="e.g. Maya Chen" onChange={(e) => setForm({ ...value, senderName: e.target.value })} /><span className="mt-1 block text-xs font-normal text-secondary-text">Emails come from “{(value.senderName.trim().split(/\s+/)[0] || "Name")} from Aimanté” and are signed with your first name.</span></label>
-      <label className="block text-sm font-medium">Business mailing address<Textarea className="mt-2 min-h-20" value={value.mailingAddress} maxLength={300} onChange={(e) => setForm({ ...value, mailingAddress: e.target.value })} /><span className="mt-1 block text-xs font-normal text-secondary-text">Shown in every email footer with a “no thanks” opt-out line.</span></label>
+      <label className="block text-sm font-medium">Business mailing address<Textarea className="mt-2 min-h-20" value={value.mailingAddress} maxLength={300} onChange={(e) => setForm({ ...value, mailingAddress: e.target.value })} /><span className="mt-1 block text-xs font-normal text-secondary-text">Shown with a “no thanks” opt-out line unless Known contact is checked for that email.</span></label>
       <div><Button type="submit" size="sm" disabled={save.isPending || !form}>{save.isPending && <Loader2 className="size-4 animate-spin" />}Save sender details</Button></div>
     </form>
   </details>;
@@ -154,16 +156,26 @@ function FollowUpDialog({ row, onClose }: { row: { id: string; brand: string }; 
   const draft = useQuery({ queryKey: ["admin", "followup", row.id], queryFn: () => draftFn({ data: { id: row.id } }), retry: false, staleTime: Infinity });
   const [body, setBody] = useState<string | null>(null);
   const text = body ?? draft.data?.body ?? "";
-  const send = useMutation({ mutationFn: () => sendFn({ data: { id: row.id, requestId, body: text, approved: true } }), onSuccess: (r) => { toast[r.status === "sent" ? "success" : "error"](r.message); void qc.invalidateQueries({ queryKey: ["admin", "outreach"] }); onClose(); }, onError: (e) => toast.error(errorMessage(e)) });
+  const [cc, setCc] = useState<string | null>(null);
+  const [knownContact, setKnownContact] = useState<boolean | null>(null);
+  const ccText = cc ?? draft.data?.cc.join(", ") ?? "";
+  const known = knownContact ?? draft.data?.knownContact ?? false;
+  const addresses = splitCc(ccText);
+  const invalidCc = ccError(addresses, draft.data?.to ?? "");
+  const send = useMutation({ mutationFn: () => sendFn({ data: { id: row.id, requestId, body: text, cc: addresses, knownContact: known, approved: true } }), onSuccess: (r) => { toast[r.status === "sent" ? "success" : "error"](r.message); void qc.invalidateQueries({ queryKey: ["admin", "outreach"] }); onClose(); }, onError: (e) => toast.error(errorMessage(e)) });
   return <Dialog open onOpenChange={(open) => { if (!open && !send.isPending) onClose(); }}>
     <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
       <DialogHeader><DialogTitle>Follow up with {row.brand}</DialogTitle><DialogDescription>Sends one reply in the same Gmail conversation. You can only follow up once.</DialogDescription></DialogHeader>
       {draft.isPending ? <p role="status" className="text-sm text-secondary-text">Drafting…</p> : draft.error ? <p role="alert" className="text-sm text-destructive">{errorMessage(draft.error)}</p> : <div className="space-y-3">
+        <p className="break-all text-sm"><span className="font-medium">To:</span> {draft.data?.to}</p>
+        <label className="block text-sm font-medium">Cc · optional<Input aria-label="Follow-up Cc · optional" className="mt-2" value={ccText} maxLength={1280} disabled={send.isPending} onChange={(e) => setCc(e.target.value)} /></label>
+        {invalidCc && <p role="alert" className="text-sm text-destructive">{invalidCc}</p>}
+        <label className="flex items-center gap-2 text-sm"><Checkbox checked={known} disabled={send.isPending} onCheckedChange={(checked) => setKnownContact(checked === true)} />Known contact</label>
         <p className="text-sm font-medium">{draft.data?.subject}</p>
         <Textarea aria-label="Follow-up draft" className="min-h-32 leading-relaxed" value={text} maxLength={1500} onChange={(e) => setBody(e.target.value)} />
         <p className={`text-xs tabular-nums ${wordCount(text) > OUTREACH_LIMITS.followUpWords ? "text-warning-text" : "text-secondary-text"}`}>{wordCount(text)} / {OUTREACH_LIMITS.followUpWords} words</p>
       </div>}
-      <DialogFooter className="gap-2"><Button variant="outline" disabled={send.isPending} onClick={onClose}>Cancel</Button><Button disabled={send.isPending || !text.trim()} onClick={() => send.mutate()}>{send.isPending && <Loader2 className="size-4 animate-spin" />}{send.isPending ? "Sending…" : "Approve & send"}</Button></DialogFooter>
+      <DialogFooter className="gap-2"><Button variant="outline" disabled={send.isPending} onClick={onClose}>Cancel</Button><Button disabled={send.isPending || !text.trim() || !!invalidCc} onClick={() => send.mutate()}>{send.isPending && <Loader2 className="size-4 animate-spin" />}{send.isPending ? "Sending…" : "Approve & send"}</Button></DialogFooter>
     </DialogContent>
   </Dialog>;
 }
@@ -226,7 +238,7 @@ function InvitedBrands() {
     <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm"><thead><tr className="text-left text-secondary-text"><th className="py-2 font-medium">Brand</th><th className="font-medium">Invitation</th><th className="font-medium">Drafted</th><th className="font-medium">Activity</th><th className="font-medium">Response</th><th className="font-medium">Reel</th><th className="font-medium">Status</th><th /></tr></thead><tbody>
       {rows.map((r) => <tr key={r.id} className="border-t border-border">
         <td className="py-2"><div className="font-medium">{r.brand}</div><a href={r.website} target="_blank" rel="noopener noreferrer" className="break-all text-xs text-link">{r.website.replace(/^https:\/\//, "")}</a></td>
-        <td>{r.offer === "aimante_preview" ? "Aimanté preview" : "Try Gravity Pants"}</td>
+        <td>{r.offer === "aimante_preview" ? "Aimanté preview" : "Try Gravity Pants"}{r.sent_to && <div className="mt-1 break-all text-xs text-secondary-text">{r.sent_to}</div>}{!!r.sent_cc.length && <div className="break-all text-xs text-secondary-text">Cc: {r.sent_cc.join(", ")}</div>}</td>
         <td className="tabular-nums">{new Date(r.created_at).toLocaleDateString()}</td>
         <td className="text-xs tabular-nums text-secondary-text">{!r.sent_at ? "Not sent" : <div className="space-y-0.5"><div>Sent {shortDate(r.sent_at)}</div>{r.opened_at ? <div className="text-foreground">Opened {r.open_count > 1 ? `${r.open_count}×` : shortDate(r.opened_at)}</div> : <div>Not opened</div>}{r.clicked_at && <div className="text-foreground">Clicked {r.click_count > 1 ? `${r.click_count}×` : shortDate(r.clicked_at)}</div>}{r.replied_at && <div className="font-medium text-foreground">Replied {shortDate(r.replied_at)}</div>}</div>}</td>
         <td className="text-xs tabular-nums text-secondary-text">{r.applied_at ? <span className="font-medium text-foreground">Applied {shortDate(r.applied_at)}</span> : r.link_clicked_at ? <span className="text-foreground">Clicked {shortDate(r.link_clicked_at)}</span> : "—"}{r.invite_token && <a className="mt-1 block text-link hover:underline" href={`https://aimante.co/join?invite=${r.invite_token}&test=1#apply`} target="_blank" rel="noopener noreferrer">Preview invite page</a>}</td>

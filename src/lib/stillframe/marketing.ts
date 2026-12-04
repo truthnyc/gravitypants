@@ -15,6 +15,7 @@ export const outreachInput = z.object({
   website: publicWebsite,
   brand: z.string().trim().min(1, "Enter a brand name.").max(100),
   contact: z.string().trim().max(100).default(""),
+  ccNames: z.array(z.string().trim().min(1).max(100)).max(5).default([]),
   notes: z.string().trim().max(2000).default(""),
   offer: z.enum(["try_app", "aimante_preview"]).default("aimante_preview"),
   hasPreview: z.boolean().default(false),
@@ -101,4 +102,10 @@ export function requireMarketingAdmin(result: { data: unknown; error: unknown })
 export function parseMarketingJson<T>(text: string, schema: z.ZodType<T>): T {
   const cleaned = text.trim().replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
   return schema.parse(JSON.parse(cleaned));
+}
+/** Only supplied contact names may be used in a multi-person greeting. */
+export function outreachGreeting(contact: string, ccNames: string[] = []) {
+  const names = [contact, ...ccNames].map((name) => name.trim().split(/\s+/)[0] ?? "").filter(Boolean);
+  const unique = [...new Set(names)];
+  return unique.length ? `Hi ${unique.length > 1 ? `${unique.slice(0, -1).join(", ")} and ${unique.at(-1)}` : unique[0]},` : "Hi,";
 }

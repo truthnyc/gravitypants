@@ -8,16 +8,29 @@ export const previewMedia = z.object({
 });
 export type PreviewMedia = z.infer<typeof previewMedia>;
 
+export const marketingAddress = z.string().refine((v) => !/[\r\n]/.test(v), "Email addresses must be one line.").pipe(z.string().trim().email().max(254));
+export const marketingCc = z.array(marketingAddress).max(5).default([]).transform((addresses) => addresses.filter((address, index) => addresses.findIndex((other) => other.toLowerCase() === address.toLowerCase()) === index));
+export const splitCc = (text: string) => text.trim() ? text.split(",").map((address) => address.trim()) : [];
+export function ccError(addresses: string[], to: string) {
+  const invalid = addresses.find((address) => !marketingAddress.safeParse(address).success);
+  if (invalid !== undefined) return `Check the Cc address: ${invalid}`;
+  if (addresses.length > 5) return "Add up to 5 Cc addresses.";
+  if (addresses.some((address) => address.toLowerCase() === to.trim().toLowerCase())) return "A Cc address must not match the To address.";
+  return "";
+}
+export const marketingFollowUpInput = z.object({ id: z.string().uuid(), requestId: z.string().uuid(), body: z.string().trim().min(1).max(1500), cc: marketingCc, knownContact: z.boolean().default(false), approved: z.literal(true) });
 export const marketingSendInput = z.object({
   requestId: z.string().uuid(),
-  to: z.string().trim().email().max(254).refine((v) => !/[\r\n]/.test(v)),
+  to: marketingAddress,
+  cc: marketingCc,
+  knownContact: z.boolean().default(false),
   subject: z.string().trim().min(1).max(200).refine((v) => !/[\r\n]/.test(v), "Subject must be one line."),
   body: z.string().trim().min(1).max(5000),
   brand: z.enum(["gravitypants", "aimante"]).default("gravitypants"),
   outreachId: z.string().uuid().optional(),
   media: previewMedia.optional(),
   approved: z.literal(true),
-});
+}).refine((v) => !v.cc.some((address) => address.toLowerCase() === v.to.toLowerCase()), { message: "A Cc address must not match the To address.", path: ["cc"] });
 export type MarketingSendInput = z.input<typeof marketingSendInput>;
 export type EmailBrand = "gravitypants" | "aimante";
 export type MarketingSendResult = { status: "sent" | "blocked" | "unknown"; message: string };
@@ -88,7 +101,7 @@ function linkify(text: string, tracking?: EmailTracking) {
   return html + esc(text.slice(last));
 }
 /** Calm letterhead HTML; body escaped, URLs linked. `previewSrc` places the preview GIF under the first paragraph. */
-export function marketingEmailHtml(body: string, brand: EmailBrand, subject = "", opts: { previewSrc?: string; mailingAddress?: string; tracking?: EmailTracking; inviteToken?: string } = {}) {
+export function marketingEmailHtml(body: string, brand: EmailBrand, subject = "", opts: { previewSrc?: string; mailingAddress?: string; tracking?: EmailTracking; inviteToken?: string; knownContact?: boolean } = {}) {
   const paras = body.trim().split(/\n\s*\n/);
   const ps = paras.map((p) => `<p style="margin:0 0 18px;font-family:${FONT};font-size:16px;line-height:1.6;color:${INK}">${linkify(p, opts.tracking).replace(/\n/g, "<br>")}</p>`);
   if (brand === "aimante" && opts.inviteToken) {
@@ -99,7 +112,7 @@ export function marketingEmailHtml(body: string, brand: EmailBrand, subject = ""
   const site = brand === "aimante" ? "aimante.co" : "gravitypants.com";
   const pixel = opts.tracking ? `<img src="${esc(`${opts.tracking.base}/api/public/outreach/open/${opts.tracking.id}.gif`)}" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px">` : "";
   const address = opts.mailingAddress?.trim() ? `<br>${esc(opts.mailingAddress.trim()).replace(/\n/g, "<br>")}` : "";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head><body style="margin:0;padding:0;background:#ffffff"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff"><tr><td align="center" style="padding:40px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="padding:0 0 32px">${header(brand)}</td></tr><tr><td>${ps.join("")}</td></tr><tr><td style="padding:24px 0 0;border-top:1px solid #E5E5EA;font-family:${FONT};font-size:12px;line-height:1.5;color:${MUTED}">${esc(OPT_OUT_LINE)}${address}<br><a href="https://${site}/?utm_source=brand_outreach&amp;utm_medium=email" style="color:${MUTED};text-decoration:none">${site}</a>${pixel}</td></tr></table></td></tr></table></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head><body style="margin:0;padding:0;background:#ffffff"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff"><tr><td align="center" style="padding:40px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="padding:0 0 32px">${header(brand)}</td></tr><tr><td>${ps.join("")}</td></tr><tr><td style="padding:24px 0 0;border-top:1px solid #E5E5EA;font-family:${FONT};font-size:12px;line-height:1.5;color:${MUTED}">${opts.knownContact ? "" : `${esc(OPT_OUT_LINE)}${address}<br>`}<a href="https://${site}/?utm_source=brand_outreach&amp;utm_medium=email" style="color:${MUTED};text-decoration:none">${site}</a>${pixel}</td></tr></table></td></tr></table></body></html>`;
 }
 export function marketingRawEmail(input: MarketingSendInput, env: EmailEnvelope = {}) {
   const v = marketingSendInput.parse(input);
@@ -108,9 +121,9 @@ export function marketingRawEmail(input: MarketingSendInput, env: EmailEnvelope 
   const invite = v.brand === "aimante" && env.inviteToken ? env.inviteToken : undefined;
   const paras = v.body.trim().split(/\n\s*\n/);
   if (invite) paras.splice(attachedParagraphIndex(paras) + 1, 0, `View & approve the reel: ${inviteUrl(invite)}`);
-  const text = `${paras.join("\n\n")}\n\n--\n${plainFooter(env.mailingAddress)}`;
+  const text = `${paras.join("\n\n")}${v.knownContact ? "" : `\n\n--\n${plainFooter(env.mailingAddress)}`}`;
   const inlineImage = v.media?.type.startsWith("image/") ?? false;
-  const html = marketingEmailHtml(v.body, v.brand, v.subject, { ...(inlineImage ? { previewSrc: "cid:preview-media" } : {}), ...(env.mailingAddress ? { mailingAddress: env.mailingAddress } : {}), ...(env.trackingId ? { tracking: { base: TRACKING_BASE, id: env.trackingId } } : {}), ...(invite ? { inviteToken: invite } : {}) });
+  const html = marketingEmailHtml(v.body, v.brand, v.subject, { knownContact: v.knownContact, ...(inlineImage ? { previewSrc: "cid:preview-media" } : {}), ...(env.mailingAddress ? { mailingAddress: env.mailingAddress } : {}), ...(env.trackingId ? { tracking: { base: TRACKING_BASE, id: env.trackingId } } : {}), ...(invite ? { inviteToken: invite } : {}) });
   const alt = [`Content-Type: multipart/alternative; boundary="${b}-alt"`, "",
     `--${b}-alt`, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", wrap(base64(text)),
     `--${b}-alt`, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", wrap(base64(html)),
@@ -120,7 +133,7 @@ export function marketingRawEmail(input: MarketingSendInput, env: EmailEnvelope 
     ...(inlineImage ? ["Content-ID: <preview-media>"] : []), `Content-Disposition: ${inlineImage ? "inline" : "attachment"}; filename="${v.media.name}"`, "", wrap(v.media.data), `--${b}-out--`];
   const from = env.fromEmail ? [`From: ${env.senderName ? `${word(senderDisplay(env.senderName, v.brand))} ` : ""}<${env.fromEmail}>`] : [];
   const thread = env.inReplyTo ? [`In-Reply-To: ${env.inReplyTo}`, `References: ${env.inReplyTo}`] : [];
-  const mime = [...from, `To: ${v.to}`, `Subject: ${word(v.subject)}`, ...(env.messageId ? [`Message-ID: ${env.messageId}`] : []), ...thread, "MIME-Version: 1.0", ...body, ""].join("\r\n");
+  const mime = [...from, `To: ${v.to}`, ...(v.cc.length ? [`Cc: ${v.cc.join(", ")}`] : []), `Subject: ${word(v.subject)}`, ...(env.messageId ? [`Message-ID: ${env.messageId}`] : []), ...thread, "MIME-Version: 1.0", ...body, ""].join("\r\n");
   return base64(mime).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 

@@ -107,3 +107,7 @@
 - [x] After approval: add to Shopify / download or embed; copy into the brand's own account once per invite, invited email only.
 - [x] Connect store, pick own products, per-product results with retry; download and public Aimanté embed code.
 - [ ] Real end-to-end run with a live Shopify store and a real invited brand account (not tested).
+
+# Outreach Cc and known contacts
+- [x] Add validated Cc recipients, approval summary, stored recipients, follow-up prefill and supplied-name greetings.
+- [x] Add per-email Known contact footer exception; 49 tests pass. Real draft generation, approval/cancel, invalid Cc, To overlap, deduplicated summary and warm/cold previews verified; stored Cc follow-up prefill and edits checked, desktop/phone screenshots reviewed. No email sent; temporary records/access removed. Preview only.

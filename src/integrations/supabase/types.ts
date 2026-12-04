@@ -313,6 +313,7 @@ export type Database = {
           gmail_thread_id: string | null
           id: string
           invite_token: string | null
+          known_contact: boolean
           link_clicked_at: string | null
           notes: string
           offer: string
@@ -326,6 +327,7 @@ export type Database = {
           rights_confirmed_email: string | null
           rights_wording_version: string | null
           sent_at: string | null
+          sent_cc: string[]
           sent_subject: string | null
           sent_to: string | null
           status: string
@@ -354,6 +356,7 @@ export type Database = {
           gmail_thread_id?: string | null
           id?: string
           invite_token?: string | null
+          known_contact?: boolean
           link_clicked_at?: string | null
           notes?: string
           offer?: string
@@ -367,6 +370,7 @@ export type Database = {
           rights_confirmed_email?: string | null
           rights_wording_version?: string | null
           sent_at?: string | null
+          sent_cc?: string[]
           sent_subject?: string | null
           sent_to?: string | null
           status?: string
@@ -394,6 +398,7 @@ export type Database = {
           gmail_thread_id?: string | null
           id?: string
           invite_token?: string | null
+          known_contact?: boolean
           link_clicked_at?: string | null
           notes?: string
           offer?: string
@@ -407,6 +412,7 @@ export type Database = {
           rights_confirmed_email?: string | null
           rights_wording_version?: string | null
           sent_at?: string | null
+          sent_cc?: string[]
           sent_subject?: string | null
           sent_to?: string | null
           status?: string

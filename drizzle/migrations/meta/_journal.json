@@ -470,6 +470,13 @@
       "when": 1796407391563,
       "tag": "0066_admin_delete_draft_brand",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796409559959,
+      "tag": "0067_outreach_cc_known_contact",
+      "breakpoints": true
     }
   ]
 }

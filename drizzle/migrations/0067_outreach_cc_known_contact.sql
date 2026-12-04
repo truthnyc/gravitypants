@@ -1,0 +1,1 @@
+ALTER TABLE public.brand_outreach ADD COLUMN sent_cc text[] NOT NULL DEFAULT '{}', ADD COLUMN known_contact boolean NOT NULL DEFAULT false;
