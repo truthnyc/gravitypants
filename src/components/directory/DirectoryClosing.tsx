@@ -8,7 +8,7 @@ export function DirectoryClosing() {
   const brands = q.data ?? [];
   return (
     <div className="mt-16">
-      <section aria-labelledby="for-brands">
+      <section aria-labelledby="for-brands" className="pt-16">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-6 px-6 py-14 md:px-10">
           <div className="max-w-[720px]">
             <h2 id="for-brands" className="text-[30px] font-semibold tracking-[-0.03em] text-ap-ink md:text-[40px]">Your brand, discovered by mood.</h2>
