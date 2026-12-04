@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/integrations/supabase/client'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useRouterState } from '@tanstack/react-router'
 import { useServerFn } from '@tanstack/react-start'
 import { Check, LayoutTemplate, Sparkles, Users, BadgeCheck } from 'lucide-react'
 import { FeaturedAdVideo } from '@/components/site/FeaturedAdVideo'
@@ -49,6 +49,9 @@ function Join() {
   const [invite, setInvite] = useState<string | null>(null)
   const [prefill, setPrefill] = useState<InvitePrefill | null>(null)
   const [editing, setEditing] = useState(false)
+  const urlToken = useRouterState({ select: (st) => new URLSearchParams(st.location.searchStr).get('invite') })
+  const [checked, setChecked] = useState(false)
+  const pending = !!urlToken && !checked
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const token = params.get('invite')
@@ -63,6 +66,7 @@ function Join() {
       setIsTest(test)
       return { test, found: await checkInvite({ data: { token, test } }) }
     })().then((r) => {
+      setChecked(true)
       if (!r) return
       const { test, found } = r
       if (!test && found?.alreadyApproved !== true) trackPageView(found ? '/join_invite' : window.location.pathname)
@@ -70,7 +74,7 @@ function Join() {
       setInvite(token); setPrefill(found)
       setForm((current) => ({ ...current, name: current.name || found.contact, email: current.email || found.email, brand: current.brand || found.brand, website: current.website || found.website, description: current.description || found.description }))
       requestAnimationFrame(() => document.getElementById('apply')?.scrollIntoView())
-    }).catch(() => trackPageView(window.location.pathname))
+    }).catch(() => { setChecked(true); trackPageView(window.location.pathname) })
   }, [checkInvite])
   const [isTest, setIsTest] = useState(false)
   const refreshFn = useServerFn(refreshInvitePreview)
@@ -110,6 +114,12 @@ function Join() {
 
   return (
     <AimanteShell>
+      {pending ? (
+        <div className="mx-auto max-w-[980px] px-5 py-24 font-ap text-ap-ink sm:px-8" aria-busy="true">
+          <p className="text-[13px] font-semibold text-ap-blue">Your free reel preview</p>
+          <p className="mt-3 text-[18px] text-ap-body">Opening your reel…</p>
+        </div>
+      ) : <>
       {!invite && <ForBrands />}
       <div id="apply" className="mx-auto max-w-[980px] scroll-mt-20 px-5 py-14 font-ap text-ap-ink sm:px-8 sm:py-20">
         {invite ? (
@@ -195,6 +205,7 @@ function Join() {
         </section>
       </div>
       {!invite && <Closing />}
+      </>}
     </AimanteShell>
   )
 }
