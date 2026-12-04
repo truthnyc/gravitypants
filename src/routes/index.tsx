@@ -854,8 +854,8 @@ function Home() {
               <div>
                 <h3>See every format while you edit</h3>
                 <p>
-                  Check your ad as a Story, square post and wide banner. The layout adjusts to each size so your words
-                  and logo stay in view.
+                  Check your ad as a Story, square post and wide banner. Design once and every other size adapts
+                  automatically, so your words and logo stay in view. Customize any size you want to fine-tune.
                 </p>
               </div>
               <FormatShapes labelled />

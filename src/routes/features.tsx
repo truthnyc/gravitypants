@@ -110,7 +110,7 @@ const groups = [
       "MP4 for ads and social posts",
       "Animated GIF for email and websites",
       "HTML5 for display ads, as a zip — HTML5 on Business and Team",
-      "Every size in one go",
+      "Every size in one go, each adapted automatically from your main size",
       "Exports made in your browser, so nothing queues",
       "Finished files kept for 30 days to download again",
     ],
