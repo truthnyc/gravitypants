@@ -5,8 +5,8 @@ const pool = Array.from({ length: 30 }, (_, i) => ({ id: `00000000-0000-0000-000
 const now = new Date("2026-10-07T12:00:00Z"); // a Wednesday
 
 describe("directory settings", () => {
-  it("defaults: 12 reels, 12 per page, auto-load 3, Featured this week", () => {
-    expect(D.count).toBe(12); expect(D.pageSize).toBe(12); expect(D.autoLoadPages).toBe(3);
+  it("defaults: 12 reels, 12 per page, auto-load 2, Featured this week", () => {
+    expect(D.count).toBe(12); expect(D.pageSize).toBe(12); expect(D.autoLoadPages).toBe(2);
     expect(D.title).toBe("Featured this week"); expect(D.comingSoon).toBe(true);
   });
   it("speed is 9 / 6 / 4 seconds per reel", () => expect(SPEED_SECONDS).toEqual({ slow: 9, normal: 6, fast: 4 }));
