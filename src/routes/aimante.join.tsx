@@ -245,6 +245,8 @@ const FAQ = [
   ['Do I need a Gravity Pants account?', 'Yes, your reels and your brand page live in the same account. Your first reel is free.'],
   ['Does it cost anything?', 'Listing is free. Paid Gravity Pants plans let you add more reels and see how your page performs.'],
   ['Can I change my moods or reels later?', 'Any time, from your brand page.'],
+  ['We sent you a free reel. What happens when I approve it?', "We review your details and email you before your page goes live. You can then add the reel to your own Shopify product pages, download the MP4, or copy embed code for your website, free and without using any exports. Sign in with the email the invitation was sent to."],
+  ['Can I use the reel on my own store?', 'Yes. After approving, choose Add this reel to your Shopify store, connect your store and pick the products. Not on Shopify? Download it or embed it on your site once it is live on Aimanté.'],
   ['Who can list a brand?', "Anyone who owns or represents it. You'll confirm that when you sign up."],
 ]
 
