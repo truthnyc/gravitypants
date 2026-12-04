@@ -98,6 +98,7 @@ export const Route = createFileRoute("/directory/")({
     category: z.string().optional(),
     brand: z.string().optional(),
     page: z.union([z.number(), z.string()]).optional(),
+    all: z.coerce.number().optional().catch(undefined),
   }),
   // Old category and mood names redirect permanently, so search engines only index current names.
   beforeLoad: ({ search }) => {
@@ -434,6 +435,22 @@ function DirectoryPage() {
         page: undefined,
       }),
     });
+  // Show all: reveal every reel (even when the grid waits for a filter) and bring the results into view.
+  const showEveryReel = (f: FilterValue) => {
+    setReadAs(null);
+    void navigate({
+      replace: true,
+      resetScroll: false,
+      search: (prev) => ({
+        ...prev,
+        ...tagParams(f.moods, kindOf),
+        category: f.categories.join(",") || undefined,
+        brand: f.brands.join(",") || undefined,
+        page: undefined,
+        all: 1,
+      }),
+    }).then(() => requestAnimationFrame(() => document.getElementById("directory-results")?.scrollIntoView({ behavior: "smooth", block: "start" })));
+  };
   const runSentence = (text: string) => {
     const t = text.trim();
     if (!t) { setReadAs(null); go(""); return; }
@@ -819,6 +836,8 @@ function DirectoryPage() {
             phoneStyle={isAim}
             value={filters}
             onChange={setFilters}
+            showingAll={search.all === 1}
+            onShowAll={showEveryReel}
             facets={facets}
             total={total}
             families={families}
@@ -880,7 +899,7 @@ function DirectoryPage() {
             onOpen={(r: FacetedReel) => openReel(r, featuredReels)}
           />
         )}
-        {!gridHidden(settings, filtered) && (
+        {!gridHidden(settings, filtered || search.all === 1) && (
         <section
           id="directory-results"
           className="mx-auto max-w-[1280px] scroll-mt-32 px-6 py-14"
@@ -1079,9 +1098,9 @@ function DirectoryPage() {
 
 function nextQuery(search: Record<string, unknown>, page: number) {
   const p = new URLSearchParams();
-  for (const k of ["q", "mood", "occasion", "season", "setting", "category", "brand"] as const) {
+  for (const k of ["q", "mood", "occasion", "season", "setting", "category", "brand", "all"] as const) {
     const v = search[k];
-    if (typeof v === "string" && v) p.set(k, v);
+    if ((typeof v === "string" && v) || typeof v === "number") p.set(k, String(v));
   }
   p.set("page", String(page));
   return p.toString();
