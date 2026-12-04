@@ -5,7 +5,8 @@ import { useServerFn } from '@tanstack/react-start'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, fmtDateTime, PageTitle, Pill } from '@/components/admin/AdminShell'
-import { approveBrandApplication, declineBrandApplication, listBrandApplications, requestBrandApplicationInfo } from '@/lib/directory/applications.functions'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
+import { approveBrandApplication, declineBrandApplication, deleteBrandApplication, listBrandApplications, requestBrandApplicationInfo } from '@/lib/directory/applications.functions'
 
 export const Route = createFileRoute('/_authenticated/admin/brand-applications')({
   head: () => ({ meta: [{ title: 'Brand requests — Gravity Pants Admin' }, { name: 'description', content: 'Review private Aimanté brand requests.' }, { property: 'og:title', content: 'Brand requests — Gravity Pants Admin' }, { property: 'og:description', content: 'Review private Aimanté brand requests.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }, { name: 'robots', content: 'noindex' }] }),
@@ -17,6 +18,7 @@ function BrandApplications() {
   const approve = useServerFn(approveBrandApplication)
   const decline = useServerFn(declineBrandApplication)
   const needsInfo = useServerFn(requestBrandApplicationInfo)
+  const remove = useServerFn(deleteBrandApplication)
   const client = useQueryClient()
   const query = useQuery({ queryKey: ['admin', 'brand-applications'], queryFn: () => list() })
   const [tab, setTab] = useState<'pending' | 'approved' | 'declined'>('pending')
@@ -35,6 +37,13 @@ function BrandApplications() {
       toast.success(kind === 'approve' ? 'Draft brand created' : kind === 'decline' ? 'Request declined' : 'Information requested')
       await refresh()
     } catch (error) { toast.error(error instanceof Error ? error.message : "That didn't work") }
+    finally { setBusy(null) }
+  }
+
+  async function del(id: string) {
+    setBusy(id)
+    try { await remove({ data: { id } }); toast.success('Request deleted'); setDetail(null); await refresh() }
+    catch (error) { toast.error(error instanceof Error ? error.message : "That didn't work") }
     finally { setBusy(null) }
   }
 
@@ -61,7 +70,8 @@ function BrandApplications() {
               <label className="block text-[13px] font-medium" htmlFor={`note-${row.id}`}>Response or internal note</label>
               <textarea id={`note-${row.id}`} value={notes[row.id] ?? ''} onChange={(event) => setNotes({ ...notes, [row.id]: event.target.value })} maxLength={1000} rows={3} className="w-full rounded-sm border border-border bg-background p-2 text-[14px]" />
               <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy === row.id || !row.category} onClick={() => void act(row.id, 'approve')}>Approve and create draft</Button><Button size="sm" variant="outline" disabled={busy === row.id || (notes[row.id]?.trim().length ?? 0) < 2} onClick={() => void act(row.id, 'info')}>Needs info</Button><Button size="sm" variant="destructive-plain" disabled={busy === row.id} onClick={() => void act(row.id, 'decline')}>Decline</Button></div>
-            </div> : <div className="mt-4 border-t border-border pt-4 text-[13px] text-secondary-text">Reviewed {fmtDateTime(row.reviewed_at)}{row.admin_note ? ` · ${row.admin_note}` : ''}{row.created_brand_id && <><br /><Link to="/admin/directory" className="text-link">Open the draft brand in Directory</Link></>}</div>}</div>}
+            </div> : <div className="mt-4 border-t border-border pt-4 text-[13px] text-secondary-text">Reviewed {fmtDateTime(row.reviewed_at)}{row.admin_note ? ` · ${row.admin_note}` : ''}{row.created_brand_id && <><br /><Link to="/admin/directory" className="text-link">Open the draft brand in Directory</Link></>}</div>}
+            <div className="mt-4 flex justify-end"><AlertDialog><AlertDialogTrigger asChild><Button size="sm" variant="destructive-plain" disabled={busy === row.id}>Delete request</Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete {row.brand}'s request?</AlertDialogTitle><AlertDialogDescription>This permanently removes the application. No email is sent, and any brand page or invitation already created stays as it is. This cannot be undone.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => void del(row.id)}>Delete request</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></div></div>}
           </div>
         </div>
       </Card>)}

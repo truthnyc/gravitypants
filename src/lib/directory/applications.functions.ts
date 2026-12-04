@@ -236,3 +236,16 @@ export const requestBrandApplicationInfo = createServerFn({ method: 'POST' })
     } catch { throw new Error('The request was marked Needs info, but the email could not be sent. Please contact the applicant directly.') }
     return { ok: true }
   })
+export const deleteBrandApplication = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context)
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server')
+    const { data: request } = await supabaseAdmin.from('brand_requests').select('brand,email,status').eq('id', data.id).maybeSingle()
+    if (!request) return { ok: true }
+    const { error } = await supabaseAdmin.from('brand_requests').delete().eq('id', data.id)
+    if (error) throw new Error('Could not delete this request.')
+    await supabaseAdmin.from('admin_audit_log').insert({ admin_user_id: context.userId, action: 'brand_request.delete', target: `brand_request:${data.id}`, reason: `${request.brand} · ${request.email} · ${request.status}` })
+    return { ok: true }
+  })
