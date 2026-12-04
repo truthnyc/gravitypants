@@ -19,12 +19,18 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const famColor = (f?: string) => (f ? MOOD_FAMILY_COLORS[f as MoodFamily] : undefined);
 const summary = (names: string[]) => (names.length >= 3 ? `${names[0]} +${names.length - 1}` : names.join(", "));
 const toggleIn = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-/** Show all is a tick box inside the open list: null = untouched, true = ticked, false = unticked. Starts untouched each time a list opens. */
+/** Show all is a tick box inside the open list: null = untouched, true = ticked, false = unticked. Starts untouched each time a list opens.
+ *  While every reel is already showing, the same box reads "Clear all" and starts ticked, so the visitor can undo it. */
 export type ShowAllDraft = boolean | null;
-export const showAllChecked = (draft: ShowAllDraft) => draft === true;
-export const toggleShowAll = (draft: ShowAllDraft): ShowAllDraft => (draft === true ? false : true);
-/** What "Show reels" does with the tick box: reveal every reel, stop revealing them, or leave things as they are. */
-export const showReelsAction = (draft: ShowAllDraft): "show-all" | "hide-all" | "none" => (draft === true ? "show-all" : draft === false ? "hide-all" : "none");
+export const showAllChecked = (draft: ShowAllDraft, active = false) => (draft === null ? active : draft);
+export const toggleShowAll = (draft: ShowAllDraft, active = false): ShowAllDraft => (showAllChecked(draft, active) ? false : true);
+/** The row's wording: reveal every reel, or clear a Show all that is already in effect. */
+export const showAllLabel = (noun: string, active: boolean) => (active ? `Clear all ${noun}` : `Show all ${noun}`);
+/** What the footer button does with the tick box: reveal every reel, clear a Show all, or leave things as they are. */
+export const showReelsAction = (draft: ShowAllDraft, active = false): "show-all" | "hide-all" | "none" => {
+  const next = showAllChecked(draft, active);
+  return next === active ? "none" : next ? "show-all" : "hide-all";
+};
 
 function useNarrow(phoneStyle: boolean) {
   const [n, setN] = useState(false);
@@ -62,7 +68,8 @@ export function FilterBar({ value: outer, onChange: outerChange, facets, total, 
   const [draftAll, setDraftAll] = useState<ShowAllDraft>(null);
   // Picking any option unticks Show all.
   const onChange = (v: FilterValue) => { setLocal(v); setDraftAll(null); outerChange(v); };
-  void outerAll;
+  // Show all in effect right now, straight from the page: the box then reads "Clear all" and starts ticked.
+  const allActive = outerAll;
   const [open, setOpen] = useState<Seg | null>(null);
   const [hover, setHover] = useState<Seg | null>(null);
   const narrow = useNarrow(phoneStyle);
@@ -100,12 +107,12 @@ export function FilterBar({ value: outer, onChange: outerChange, facets, total, 
     k === "moods" ? { ...value, moods: value.moods.filter((m) => kindOfTag(m) !== s) } : { ...value, [k]: [] };
   // Show all only ticks or unticks here (ticking clears that filter's picks); "Show reels" applies it.
   const toggleAll = (s: Seg, k: keyof FilterValue) => {
-    const nextDraft = toggleShowAll(draftAll);
+    const nextDraft = toggleShowAll(draftAll, allActive);
     if (nextDraft) { const next = cleared(s, k); setLocal(next); outerChange(next); }
     setDraftAll(nextDraft);
   };
   const showReels = () => {
-    const action = showReelsAction(draftAll);
+    const action = showReelsAction(draftAll, allActive);
     if (action !== "none" && onShowAll) onShowAll(value, action === "show-all");
     setDraftAll(null);
     close();
@@ -117,14 +124,15 @@ export function FilterBar({ value: outer, onChange: outerChange, facets, total, 
         Clear ({n})
       </button>
       <button type="button" onClick={showReels} className={cn("h-10 rounded-lg bg-ap-ink px-4 text-[14px] font-medium text-ap-card nums", narrow && "flex-1")}>
-        {total === 0 ? "No matches" : "Show reels"}
+        {total === 0 ? "No matches" : showReelsAction(draftAll, allActive) === "hide-all" ? "Clear all" : "Show reels"}
       </button>
     </div>
   ); };
 
-  const panel = (seg: Seg, title: string, hint: string, body: ReactNode, k: keyof FilterValue, allLabel: string) => {
+  const panel = (seg: Seg, title: string, hint: string, body: ReactNode, k: keyof FilterValue, allNoun: string) => {
     const width = seg === "mood" ? 620 : seg === "category" ? 540 : 400;
-    const allOn = showAllChecked(draftAll);
+    const allOn = showAllChecked(draftAll, allActive);
+    const allLabel = showAllLabel(allNoun, allActive);
     const inner = (
       <div role="dialog" aria-modal={narrow} aria-label={`${title} filter`} id={`dir-panel-${seg}`}
         className={cn("flex flex-col bg-ap-card text-left shadow-[var(--ap-shadow-menu)]",
@@ -204,11 +212,11 @@ export function FilterBar({ value: outer, onChange: outerChange, facets, total, 
       </div>
       </div>
       {open === "mood" && panel("mood", "Mood", "Pick the feelings you're after. Tap a family to pick all of it.",
-        <MoodBody families={families} selected={pickedOf("mood")} counts={facets.moods} onChange={(m) => setKind("mood", m)} />, "moods", "Show all moods")}
+        <MoodBody families={families} selected={pickedOf("mood")} counts={facets.moods} onChange={(m) => setKind("mood", m)} />, "moods", "moods")}
       {open === "category" && panel("category", "Category", "What the brand sells.",
-        <CategoryBody selected={value.categories} counts={facets.categories} narrow={narrow} onChange={(c) => set("categories", c)} />, "categories", "Show all categories")}
+        <CategoryBody selected={value.categories} counts={facets.categories} narrow={narrow} onChange={(c) => set("categories", c)} />, "categories", "categories")}
       {open === "brand" && panel("brand", "Brand", "See reels from specific brands.",
-        <BrandBody brands={brands} selected={value.brands} counts={facets.brands} onChange={(b) => set("brands", b)} />, "brands", "Show all brands")}
+        <BrandBody brands={brands} selected={value.brands} counts={facets.brands} onChange={(b) => set("brands", b)} />, "brands", "brands")}
     </div>
   );
 }

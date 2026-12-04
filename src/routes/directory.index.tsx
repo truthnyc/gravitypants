@@ -422,7 +422,7 @@ function DirectoryPage() {
   // What the last typed sentence was read as; cleared whenever filters change by hand.
   const [readAs, setReadAs] = useState<{ line: string; occasion: string | null } | null>(null);
   const setFilters = (f: FilterValue) => { setReadAs(null); applyFilters(f); };
-  const applyFilters = (f: FilterValue, q?: string) =>
+  const applyFilters = (f: FilterValue, q?: string, clearShowAll = false) =>
     void navigate({
       replace: true,
       resetScroll: false,
@@ -432,6 +432,7 @@ function DirectoryPage() {
         category: f.categories.join(",") || undefined,
         brand: f.brands.join(",") || undefined,
         ...(q !== undefined ? { q: q || undefined } : {}),
+        ...(clearShowAll ? { all: undefined } : {}),
         page: undefined,
       }),
     });
@@ -625,7 +626,8 @@ function DirectoryPage() {
     .filter((x): x is { t: Tag; n: number } => !!x && x.n > 0)
     .sort((a, b) => b.n - a.n)
     .slice(0, 3);
-  const clearAll = () => setFilters({ moods: [], categories: [], brands: [] });
+  // "Clear all" also drops a Show all, so the page goes back to the state it started in.
+  const clearAll = () => { setReadAs(null); applyFilters({ moods: [], categories: [], brands: [] }, undefined, true); };
 
   // "Featured this week": featured reels when unfiltered; while filtering, follow the setting.
   const featured = settings;
