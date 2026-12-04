@@ -11,7 +11,8 @@ import { PageTitle } from "@/components/admin/AdminShell";
 import { MarketingEmailSend } from "@/components/admin/MarketingEmailSend";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { adminMarketingSnapshot, adminDraftOutreach, adminDiagnoseMarketing, adminListOutreach, adminUpdateOutreach, adminSaveOutreachDraft, adminDeleteOutreach, adminGetOutreachSettings, adminSaveOutreachSettings, adminDraftFollowUp, adminSendFollowUp, adminSyncOutreachReplies, adminOutreachReelUrl, adminSaveBrandDescription } from "@/lib/stillframe/admin.functions";
-import { canEditOutreach, followUpDue, outreachInput, OUTREACH_LIMITS, OUTREACH_STATUSES, OUTREACH_STATUS_LABEL, type OutreachDraft, type OutreachDraftEdit, type OutreachInput, type OutreachStatus } from "@/lib/stillframe/marketing";
+import { canEditOutreach, followUpDue, RECIPIENT_TYPES, outreachInput, OUTREACH_LIMITS, OUTREACH_STATUSES, OUTREACH_STATUS_LABEL, type OutreachDraft, type OutreachDraftEdit, type OutreachInput, type OutreachStatus } from "@/lib/stillframe/marketing";
+import { PUBLIC_CATEGORIES } from "@/lib/directory/directory";
 import { PREVIEW_MAX_BYTES, wordCount, type PreviewMedia } from "@/lib/stillframe/marketing-send";
 
 export const Route = createFileRoute("/_authenticated/admin/marketing")({
@@ -50,7 +51,7 @@ function MarketingHub() {
 
 function Outreach() {
   const fn = useServerFn(adminDraftOutreach);
-  const [input, setInput] = useState<OutreachInput>({ website: "", brand: "", contact: "", notes: "", offer: "aimante_preview", hasPreview: false });
+  const [input, setInput] = useState<OutreachInput>({ website: "", brand: "", contact: "", notes: "", offer: "aimante_preview", hasPreview: false, recipientType: "brand", category: "" });
   const [media, setMedia] = useState<PreviewMedia | null>(null);
   const [mediaError, setMediaError] = useState("");
   const settingsFn = useServerFn(adminGetOutreachSettings);
@@ -74,6 +75,14 @@ function Outreach() {
       <label className="block text-sm font-medium">Brand name<Input className="mt-2 bg-card" value={input.brand} maxLength={100} required onChange={(e) => set("brand", e.target.value)} /></label>
       <label className="block text-sm font-medium">Website or Instagram URL<Input className="mt-2 bg-card" value={input.website} maxLength={500} required placeholder="https://" onChange={(e) => set("website", e.target.value)} /></label>
       <label className="block text-sm font-medium">Contact name <span className="font-normal text-secondary-text">· optional</span><Input className="mt-2 bg-card" value={input.contact} maxLength={100} onChange={(e) => set("contact", e.target.value)} /></label>
+      <fieldset><legend className="mb-2 text-sm font-medium">Recipient type</legend><div className="space-y-2 text-sm">
+        {RECIPIENT_TYPES.map((t) => <label key={t.id} className="flex items-center gap-2"><input type="radio" name="recipientType" checked={input.recipientType === t.id} onChange={() => set("recipientType", t.id)} />{t.label}</label>)}
+      </div></fieldset>
+      {input.recipientType !== "artist" && <label className="block text-sm font-medium">Aimanté category <span className="font-normal text-secondary-text">· names up to 3 live brands in it</span>
+        <select className="mt-2 h-10 w-full rounded-[4px] border border-input bg-card px-3 text-sm" value={input.category} onChange={(e) => set("category", e.target.value)}>
+          <option value="">Don't name other brands</option>
+          {PUBLIC_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select></label>}
       <fieldset><legend className="mb-2 text-sm font-medium">Invitation</legend><div className="space-y-2 text-sm">
         <label className="flex items-center gap-2"><input type="radio" name="offer" checked={input.offer === "aimante_preview"} onChange={() => set("offer", "aimante_preview")} />Offer an Aimanté preview reel <span className="text-secondary-text">· Recommended</span></label>
         <label className="flex items-center gap-2"><input type="radio" name="offer" checked={input.offer === "try_app"} onChange={() => set("offer", "try_app")} />Try Gravity Pants</label>

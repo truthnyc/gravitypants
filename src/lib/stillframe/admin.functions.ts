@@ -3,7 +3,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { deliverSupportReply, supportReplyInput, type ReplyDelivery } from "./support-reply";
-import { marketingPeriod, outreachInput, outreachSettings, outreachDraftEdit, brandDescriptionEdit, followUpDue, followUpSubject, OUTREACH_SETTINGS_KEY, requireMarketingAdmin, OUTREACH_STATUSES, type OutreachStatus } from "./marketing";
+import { marketingPeriod, outreachInput, socialProofBrands, outreachSettings, outreachDraftEdit, brandDescriptionEdit, followUpDue, followUpSubject, OUTREACH_SETTINGS_KEY, requireMarketingAdmin, OUTREACH_STATUSES, type OutreachStatus } from "./marketing";
 import { deliverMarketingEmail, marketingRawEmail, marketingSendInput } from "./marketing-send";
 import { campaignInput, campaignApprovalInput, campaignContentUrl, checkCampaignAudience, deliverCampaign, type CampaignReview } from "./marketing-campaign";
 
@@ -109,7 +109,13 @@ export const adminDraftOutreach = createServerFn({ method: "POST" })
     if (!settings.senderName) throw new Error("Add your sender name first.");
     const { draftOutreach } = await import("./marketing.server");
     await log(supabaseAdmin, context.userId, "marketing_outreach_draft", null, data.brand);
-    const draft = await draftOutreach(data, settings.senderName);
+    // Social proof: live Aimanté brands in the same category (public listings), never the recipient.
+    let peers: string[] = [];
+    if (data.category && data.recipientType !== "artist") {
+      const { data: live } = await supabaseAdmin.from("directory_brands").select("name, website_url").eq("status", "live").eq("category", data.category).order("first_approved_at", { ascending: false, nullsFirst: false }).limit(10);
+      peers = socialProofBrands(live ?? [], { brand: data.brand, website: data.website });
+    }
+    const draft = await draftOutreach(data, settings.senderName, peers);
     const { data: row, error } = await supabaseAdmin.from("brand_outreach").insert({ brand: data.brand, website: data.website, contact: data.contact, offer: data.offer, notes: data.notes, summary: draft.summary, angle: draft.angle, draft_subject: draft.subject, draft_email: draft.email, draft_dm: draft.dm, brand_description: draft.brand_description || null, created_by: context.userId }).select("id").single();
     if (error || !row) throw new Error("Couldn't save this invitation draft.");
     return { ...draft, outreachId: row.id as string };

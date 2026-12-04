@@ -38,11 +38,15 @@ export function inviteUrl(token: string) {
 const APPROVE_TEXT = "Or just reply \u2018yes\u2019.";
 /** Index of the paragraph that mentions the attached reel (button goes under it). */
 export function attachedParagraphIndex(paragraphs: string[]) {
+  // Brand invitations end with their own "Or just reply 'yes'" line: the button goes right above it.
+  const reply = paragraphs.findIndex((p) => /^or just reply/i.test(p.trim()));
+  if (reply > 0) return reply - 1;
   const i = paragraphs.findIndex((p) => /attached/i.test(p));
   return i >= 0 ? i : Math.min(2, paragraphs.length - 1);
 }
-function approveButton(href: string) {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px"><tr><td align="center" bgcolor="#0071E3" style="border-radius:8px;background:#0071E3"><a href="${esc(href)}" target="_blank" style="display:inline-block;padding:12px 20px;font-family:${FONT};font-size:16px;font-weight:500;line-height:20px;color:#ffffff;text-decoration:none;border-radius:8px">View &amp; approve my reel</a></td></tr></table><p style="margin:0 0 18px;font-family:${FONT};font-size:13px;line-height:1.5;color:${MUTED}">${esc(APPROVE_TEXT)}</p>`;
+export const endsWithReplyLine = (paragraphs: string[]) => paragraphs.some((p) => /^or just reply/i.test(p.trim()));
+function approveButton(href: string, withReply = true) {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px"><tr><td align="center" bgcolor="#0071E3" style="border-radius:8px;background:#0071E3"><a href="${esc(href)}" target="_blank" style="display:inline-block;padding:12px 20px;font-family:${FONT};font-size:16px;font-weight:500;line-height:20px;color:#ffffff;text-decoration:none;border-radius:8px">View &amp; approve the reel</a></td></tr></table>${withReply ? `<p style="margin:0 0 18px;font-family:${FONT};font-size:13px;line-height:1.5;color:${MUTED}">${esc(APPROVE_TEXT)}</p>` : `<div style="height:10px"></div>`}`;
 }
 export function trackedClickUrl(t: EmailTracking, url: string) {
   return isTrackableUrl(url) ? `${t.base}/api/public/outreach/click/${t.id}?to=${encodeURIComponent(url)}` : url;
@@ -89,7 +93,7 @@ export function marketingEmailHtml(body: string, brand: EmailBrand, subject = ""
   const ps = paras.map((p) => `<p style="margin:0 0 18px;font-family:${FONT};font-size:16px;line-height:1.6;color:${INK}">${linkify(p, opts.tracking).replace(/\n/g, "<br>")}</p>`);
   if (brand === "aimante" && opts.inviteToken) {
     const url = inviteUrl(opts.inviteToken);
-    ps.splice(attachedParagraphIndex(paras) + 1, 0, approveButton(opts.tracking ? trackedClickUrl(opts.tracking, url) : url));
+    ps.splice(attachedParagraphIndex(paras) + 1, 0, approveButton(opts.tracking ? trackedClickUrl(opts.tracking, url) : url, !endsWithReplyLine(paras)));
   }
   if (opts.previewSrc) ps.splice(1, 0, `<img src="${esc(opts.previewSrc)}" alt="Reel preview" style="max-width:320px;width:100%;height:auto;border-radius:8px;display:block;margin:16px 0">`);
   const site = brand === "aimante" ? "aimante.co" : "gravitypants.com";
@@ -103,7 +107,7 @@ export function marketingRawEmail(input: MarketingSendInput, env: EmailEnvelope 
   const wrap = (s: string) => s.replace(/.{1,76}/g, "$&\r\n");
   const invite = v.brand === "aimante" && env.inviteToken ? env.inviteToken : undefined;
   const paras = v.body.trim().split(/\n\s*\n/);
-  if (invite) paras.splice(attachedParagraphIndex(paras) + 1, 0, `Approve your reel: ${inviteUrl(invite)}`);
+  if (invite) paras.splice(attachedParagraphIndex(paras) + 1, 0, `View & approve the reel: ${inviteUrl(invite)}`);
   const text = `${paras.join("\n\n")}\n\n--\n${plainFooter(env.mailingAddress)}`;
   const inlineImage = v.media?.type.startsWith("image/") ?? false;
   const html = marketingEmailHtml(v.body, v.brand, v.subject, { ...(inlineImage ? { previewSrc: "cid:preview-media" } : {}), ...(env.mailingAddress ? { mailingAddress: env.mailingAddress } : {}), ...(env.trackingId ? { tracking: { base: TRACKING_BASE, id: env.trackingId } } : {}), ...(invite ? { inviteToken: invite } : {}) });

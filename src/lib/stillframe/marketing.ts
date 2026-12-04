@@ -18,7 +18,22 @@ export const outreachInput = z.object({
   notes: z.string().trim().max(2000).default(""),
   offer: z.enum(["try_app", "aimante_preview"]).default("aimante_preview"),
   hasPreview: z.boolean().default(false),
+  recipientType: z.enum(["brand", "artist", "nonprofit"]).default("brand"),
+  /** The recipient's Aimanté category, used to name up to 3 live peer brands as social proof. */
+  category: z.string().trim().max(60).default(""),
 });
+export const RECIPIENT_TYPES = [
+  { id: "brand", label: "Brand" },
+  { id: "artist", label: "Artist or photographer" },
+  { id: "nonprofit", label: "Nonprofit or event" },
+] as const;
+/** Peer brands named in an invitation: up to 3 live brands in the same category, never the recipient; none unless at least 2. */
+export function socialProofBrands(peers: { name: string; website_url: string | null }[], recipient: { brand: string; website: string }) {
+  const host = (u: string | null) => { try { return u ? new URL(u.startsWith("http") ? u : `https://${u}`).hostname.replace(/^www\./, "").toLowerCase() : ""; } catch { return ""; } };
+  const own = host(recipient.website), name = recipient.brand.trim().toLowerCase();
+  const list = peers.filter((p) => p.name.trim().toLowerCase() !== name && (!own || host(p.website_url) !== own)).map((p) => p.name).slice(0, 3);
+  return list.length >= 2 ? list : [];
+}
 export type OutreachInput = z.infer<typeof outreachInput>;
 export const OUTREACH_SETTINGS_KEY = "outreach_sender";
 export const outreachSettings = z.object({

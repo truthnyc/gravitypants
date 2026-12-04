@@ -100,12 +100,12 @@ describe("Approve my reel button", () => {
   });
   it("puts the button right under the attached-reel paragraph for Aimanté", () => {
     const h = htmlWithInvite(body, "aimante", "", { inviteToken: "abc123abc123abc123abc123" });
-    expect(h).toContain("View &amp; approve my reel");
-    expect(h.indexOf("attached")).toBeLessThan(h.indexOf("approve my reel"));
-    expect(h.indexOf("approve my reel")).toBeLessThan(h.indexOf("Want me to add it"));
+    expect(h).toContain("View &amp; approve the reel");
+    expect(h.indexOf("attached")).toBeLessThan(h.indexOf("approve the reel"));
+    expect(h.indexOf("approve the reel")).toBeLessThan(h.indexOf("Want me to add it"));
   });
   it("never adds the button to Gravity Pants emails", () => {
-    expect(htmlWithInvite(body, "gravitypants", "", { inviteToken: "abc123abc123abc123abc123" })).not.toContain("approve my reel");
+    expect(htmlWithInvite(body, "gravitypants", "", { inviteToken: "abc123abc123abc123abc123" })).not.toContain("approve the reel");
   });
 });
 
@@ -134,5 +134,20 @@ describe("brand description", () => {
   });
   it("onboarding never falls back to the research summary", () => {
     expect(onboardingPrefill({ brand: "X", website: "https://x.com", brand_description: null }, 300).description).toBe("");
+  });
+});
+
+import { socialProofBrands } from "../src/lib/stillframe/marketing";
+import { attachedParagraphIndex } from "../src/lib/stillframe/marketing-send";
+describe("Invitation social proof", () => {
+  const peers = [{ name: "Marsèll", website_url: "https://marsell.it" }, { name: "Agnona", website_url: null }, { name: "Aro Shoes", website_url: null }, { name: "Truth NYC", website_url: null }, { name: "Extra", website_url: null }];
+  it("names at most 3 brands and never the recipient", () => {
+    expect(socialProofBrands(peers, { brand: "marsèll", website: "https://www.marsell.it" })).toEqual(["Agnona", "Aro Shoes", "Truth NYC"]);
+  });
+  it("names none when fewer than 2 live brands remain", () => {
+    expect(socialProofBrands([peers[0]!, peers[1]!], { brand: "Agnona", website: "https://agnona.com" })).toEqual([]);
+  });
+  it("puts the approve button above the brand reply line", () => {
+    expect(attachedParagraphIndex(["Hi A,", "It's for Aimanté.", "Or just reply 'yes'."])).toBe(1);
   });
 });
