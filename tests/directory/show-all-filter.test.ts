@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { showAllChecked } from "../../src/components/directory/FilterBar";
+import { showAllChecked, showReelsAction, toggleShowAll } from "../../src/components/directory/FilterBar";
 
-describe("Directory Show all selection", () => {
-  it("is not ticked by default", () => {
-    expect(showAllChecked(0, false)).toBe(false);
+describe("Directory Show all tick box", () => {
+  it("is not ticked when a list opens", () => {
+    expect(showAllChecked(null)).toBe(false);
   });
-  it("is ticked after choosing Show all while nothing in that filter is picked", () => {
-    expect(showAllChecked(0, true)).toBe(true);
+  it("ticks on the first tap", () => {
+    expect(showAllChecked(toggleShowAll(null))).toBe(true);
   });
-  it("unticks once an option in that filter is picked", () => {
-    expect(showAllChecked(2, true)).toBe(false);
+  it("unticks on the second tap", () => {
+    expect(showAllChecked(toggleShowAll(toggleShowAll(null)))).toBe(false);
+  });
+  it("Show reels reveals every reel only when ticked", () => {
+    expect(showReelsAction(true)).toBe("show-all");
+    expect(showReelsAction(false)).toBe("hide-all");
+    expect(showReelsAction(null)).toBe("none");
   });
 });

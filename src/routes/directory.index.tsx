@@ -436,7 +436,7 @@ function DirectoryPage() {
       }),
     });
   // Show all: reveal every reel (even when the grid waits for a filter) and bring the results into view.
-  const showEveryReel = (f: FilterValue) => {
+  const showEveryReel = (f: FilterValue, on: boolean) => {
     setReadAs(null);
     void navigate({
       replace: true,
@@ -447,9 +447,9 @@ function DirectoryPage() {
         category: f.categories.join(",") || undefined,
         brand: f.brands.join(",") || undefined,
         page: undefined,
-        all: 1,
+        all: on ? 1 : undefined,
       }),
-    }).then(() => requestAnimationFrame(() => document.getElementById("directory-results")?.scrollIntoView({ behavior: "smooth", block: "start" })));
+    }).then(() => on && requestAnimationFrame(() => document.getElementById("directory-results")?.scrollIntoView({ behavior: "smooth", block: "start" })));
   };
   const runSentence = (text: string) => {
     const t = text.trim();

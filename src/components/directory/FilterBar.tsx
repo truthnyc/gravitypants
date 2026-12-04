@@ -19,8 +19,12 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const famColor = (f?: string) => (f ? MOOD_FAMILY_COLORS[f as MoodFamily] : undefined);
 const summary = (names: string[]) => (names.length >= 3 ? `${names[0]} +${names.length - 1}` : names.join(", "));
 const toggleIn = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-/** Ticked only after the visitor chose Show all, and only while nothing in that filter is picked. */
-export const showAllChecked = (pickedCount: number, showingAll: boolean) => showingAll && pickedCount === 0;
+/** Show all is a tick box inside the open list: null = untouched, true = ticked, false = unticked. Starts untouched each time a list opens. */
+export type ShowAllDraft = boolean | null;
+export const showAllChecked = (draft: ShowAllDraft) => draft === true;
+export const toggleShowAll = (draft: ShowAllDraft): ShowAllDraft => (draft === true ? false : true);
+/** What "Show reels" does with the tick box: reveal every reel, stop revealing them, or leave things as they are. */
+export const showReelsAction = (draft: ShowAllDraft): "show-all" | "hide-all" | "none" => (draft === true ? "show-all" : draft === false ? "hide-all" : "none");
 
 function useNarrow(phoneStyle: boolean) {
   const [n, setN] = useState(false);
@@ -43,7 +47,7 @@ function Mark({ text, q }: { text: string; q: string }) {
 export function FilterBar({ value: outer, onChange: outerChange, facets, total, families, brands, compact = false, phoneStyle = false, categoryLabel, kinds = { occasion: [], season: [], setting: [] }, showingAll: outerAll = false, onShowAll }: {
   /** True once the visitor chose Show all; reveals every reel even when the grid waits for a filter. */
   showingAll?: boolean;
-  onShowAll?: (v: FilterValue) => void;
+  onShowAll?: (v: FilterValue, on: boolean) => void;
   /** Occasion, Season and Setting values; `value.moods` holds every picked tag across the four kinds. */
   kinds?: Record<ExtraKind, string[]>;
   /** Shown instead of the category names when one occasion word chose several categories, e.g. "A host (3)". */
@@ -55,9 +59,10 @@ export function FilterBar({ value: outer, onChange: outerChange, facets, total, 
   const outerKey = JSON.stringify(outer);
   useEffect(() => { setLocal(outer); }, [outerKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const value = local;
-  const onChange = (v: FilterValue) => { setLocal(v); outerChange(v); };
-  const [localAll, setLocalAll] = useState(outerAll);
-  useEffect(() => { setLocalAll(outerAll); }, [outerAll]);
+  const [draftAll, setDraftAll] = useState<ShowAllDraft>(null);
+  // Picking any option unticks Show all.
+  const onChange = (v: FilterValue) => { setLocal(v); setDraftAll(null); outerChange(v); };
+  void outerAll;
   const [open, setOpen] = useState<Seg | null>(null);
   const [hover, setHover] = useState<Seg | null>(null);
   const narrow = useNarrow(phoneStyle);
@@ -93,12 +98,17 @@ export function FilterBar({ value: outer, onChange: outerChange, facets, total, 
   const clearSeg = (s: Seg, k: keyof FilterValue) => (k === "moods" ? setKind(s, []) : set(k, []));
   const cleared = (s: Seg, k: keyof FilterValue): FilterValue =>
     k === "moods" ? { ...value, moods: value.moods.filter((m) => kindOfTag(m) !== s) } : { ...value, [k]: [] };
-  // Show all clears that filter and asks the page to show every reel, then closes so the reels are visible.
-  const showAll = (s: Seg, k: keyof FilterValue) => {
-    const next = cleared(s, k);
-    setLocal(next); setLocalAll(true);
-    if (onShowAll) onShowAll(next); else outerChange(next);
-    close(false);
+  // Show all only ticks or unticks here (ticking clears that filter's picks); "Show reels" applies it.
+  const toggleAll = (s: Seg, k: keyof FilterValue) => {
+    const nextDraft = toggleShowAll(draftAll);
+    if (nextDraft) { const next = cleared(s, k); setLocal(next); outerChange(next); }
+    setDraftAll(nextDraft);
+  };
+  const showReels = () => {
+    const action = showReelsAction(draftAll);
+    if (action !== "none" && onShowAll) onShowAll(value, action === "show-all");
+    setDraftAll(null);
+    close();
   };
 
   const footer = (seg: Seg, k: keyof FilterValue) => { const n = k === "moods" ? pickedOf(seg).length : value[k].length; return (
@@ -106,7 +116,7 @@ export function FilterBar({ value: outer, onChange: outerChange, facets, total, 
       <button type="button" disabled={!n} onClick={() => clearSeg(seg, k)} className="text-[14px] font-medium text-ap-blue disabled:text-ap-muted disabled:opacity-60 nums">
         Clear ({n})
       </button>
-      <button type="button" onClick={() => close()} className={cn("h-10 rounded-lg bg-ap-ink px-4 text-[14px] font-medium text-ap-card nums", narrow && "flex-1")}>
+      <button type="button" onClick={showReels} className={cn("h-10 rounded-lg bg-ap-ink px-4 text-[14px] font-medium text-ap-card nums", narrow && "flex-1")}>
         {total === 0 ? "No matches" : "Show reels"}
       </button>
     </div>
@@ -114,8 +124,7 @@ export function FilterBar({ value: outer, onChange: outerChange, facets, total, 
 
   const panel = (seg: Seg, title: string, hint: string, body: ReactNode, k: keyof FilterValue, allLabel: string) => {
     const width = seg === "mood" ? 620 : seg === "category" ? 540 : 400;
-    const pickedN = k === "moods" ? pickedOf("mood").length : value[k].length;
-    const allOn = showAllChecked(pickedN, localAll);
+    const allOn = showAllChecked(draftAll);
     const inner = (
       <div role="dialog" aria-modal={narrow} aria-label={`${title} filter`} id={`dir-panel-${seg}`}
         className={cn("flex flex-col bg-ap-card text-left shadow-[var(--ap-shadow-menu)]",
@@ -129,7 +138,7 @@ export function FilterBar({ value: outer, onChange: outerChange, facets, total, 
         </div>
         <div className="px-5 pb-3">
           <button type="button" role="checkbox" aria-checked={allOn}
-            onClick={() => showAll(seg, k)}
+            onClick={() => toggleAll(seg, k)}
             className={cn("flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[14px] transition-[background-color,color] motion-reduce:transition-none",
               allOn ? "bg-ap-panel text-ap-ink" : "text-ap-muted hover:bg-ap-panel hover:text-ap-ink")}>
             <span aria-hidden className={cn("grid size-4 shrink-0 place-items-center rounded-full border transition-colors motion-reduce:transition-none",
@@ -165,7 +174,7 @@ export function FilterBar({ value: outer, onChange: outerChange, facets, total, 
               {!hideDivider && <span aria-hidden className="absolute top-3 bottom-3 left-0 w-px bg-ap-hairline" />}
                <Button variant="ghost" ref={segRefs[s.id]} type="button" aria-haspopup="dialog" aria-expanded={isOpen} aria-controls={`dir-panel-${s.id}`}
                 aria-label={`${s.label}: ${active ? s.names.join(", ") : s.empty}`}
-                onClick={() => setOpen(isOpen ? null : s.id)}
+                onClick={() => { setDraftAll(null); setOpen(isOpen ? null : s.id); }}
                 onMouseEnter={() => setHover(s.id)} onMouseLeave={() => setHover(null)}
                  className={cn("dir-filter-trigger flex h-full w-full items-center gap-2 rounded-[10px] px-2.5 text-left transition-[background,box-shadow] motion-reduce:transition-none sm:px-4 focus-visible:outline-2 focus-visible:outline-ap-blue",
                   isOpen ? "bg-ap-card shadow-ap-soft" : "hover:bg-ap-segment-hover", active && "pr-9 sm:pr-10")}>
