@@ -249,3 +249,17 @@ export const deleteBrandApplication = createServerFn({ method: 'POST' })
     await supabaseAdmin.from('admin_audit_log').insert({ admin_user_id: context.userId, action: 'brand_request.delete', target: `brand_request:${data.id}`, reason: `${request.brand} · ${request.email} · ${request.status}` })
     return { ok: true }
   })
+
+export const reopenBrandApplication = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context)
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server')
+    const { data: row, error } = await supabaseAdmin.from('brand_requests')
+      .update({ status: 'pending', reviewed_at: null, reviewed_by: null, needs_info_at: null })
+      .eq('id', data.id).eq('status', 'declined').select('brand').maybeSingle()
+    if (error || !row) throw new Error('Only declined requests can be moved back to pending.')
+    await supabaseAdmin.from('admin_audit_log').insert({ admin_user_id: context.userId, action: 'brand_request.reopen', target: `brand_request:${data.id}`, reason: row.brand })
+    return { ok: true }
+  })
