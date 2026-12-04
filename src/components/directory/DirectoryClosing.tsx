@@ -31,11 +31,11 @@ export function DirectoryClosing() {
               {brands.map((b) => (
                 <li key={b.id}>
                   <Link to="/directory/$slug" params={{ slug: b.slug }} className="group block">
-                    <span className="grid aspect-square place-items-center overflow-hidden rounded-[4px] bg-ap-card">
+                    <span className="grid h-20 w-20 place-items-center overflow-hidden rounded-[4px] bg-ap-card">
                       {b.logo ? <img src={b.logo} alt={`${b.name} logo`} loading="lazy" className="size-full object-contain" /> : <span className="text-[28px] font-semibold text-ap-muted">{b.name.charAt(0)}</span>}
                     </span>
-                    <span className="mt-3 block text-[16px] font-semibold leading-snug text-ap-ink group-hover:text-ap-blue">{b.name}</span>
-                    <span className="mt-1 block text-[14px] text-ap-muted">{b.category}</span>
+                    <span className="mt-3 block text-[12px] font-semibold leading-snug text-ap-ink group-hover:text-ap-blue">{b.name}</span>
+                    <span className="mt-1 block text-[9px] text-ap-muted">{b.category}</span>
                   </Link>
                 </li>
               ))}
