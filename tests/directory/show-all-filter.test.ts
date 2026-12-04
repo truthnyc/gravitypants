@@ -1,47 +1,43 @@
 import { describe, expect, it } from "vitest";
-import { showAllChecked, showAllLabel, showReelsAction, toggleShowAll } from "../../src/components/directory/FilterBar";
+import { readFileSync } from "node:fs";
+import { applyLabel, browseAllSearch, clearFiltersSearch, keepAllAfterPick, pageAction } from "../../src/lib/directory/filter-controls";
+import { gridHidden } from "../../src/lib/directory/settings";
 
-describe("Directory Show all tick box", () => {
-  it("is not ticked when a list opens", () => {
-    expect(showAllChecked(null)).toBe(false);
+const none = { picks: 0, q: "", all: false };
+
+describe("Browse all reels", () => {
+  it("is offered when nothing is picked", () => {
+    expect(pageAction(none)).toBe("browse");
   });
-  it("ticks on the first tap", () => {
-    expect(showAllChecked(toggleShowAll(null))).toBe(true);
-  });
-  it("unticks on the second tap", () => {
-    expect(showAllChecked(toggleShowAll(toggleShowAll(null)))).toBe(false);
-  });
-  it("Show reels reveals every reel only when ticked", () => {
-    expect(showReelsAction(true)).toBe("show-all");
-    // Unticking while every reel is already hidden asks for nothing, so the button leaves things alone.
-    expect(showReelsAction(false)).toBe("none");
-    expect(showReelsAction(null)).toBe("none");
+  it("sets all=1 and shows the grid in one click", () => {
+    expect(browseAllSearch.all).toBe(1);
+    expect(gridHidden({ hideGridUntilFilter: true }, browseAllSearch.all === 1)).toBe(false);
   });
 });
 
-describe("Directory Clear all after Show all", () => {
-  it("offers Clear all while every reel is showing, and the box starts ticked", () => {
-    expect(showAllLabel("categories", true)).toBe("Clear all categories");
-    expect(showAllChecked(null, true)).toBe(true);
+describe("Clear filters", () => {
+  it("is offered for any pick, search text or Browse all", () => {
+    expect(pageAction({ ...none, picks: 1 })).toBe("clear");
+    expect(pageAction({ ...none, q: "cozy" })).toBe("clear");
+    expect(pageAction({ ...none, all: true })).toBe("clear");
   });
-  it("still says Show all when nothing has been revealed", () => {
-    expect(showAllLabel("categories", false)).toBe("Show all categories");
-    expect(showAllChecked(null, false)).toBe(false);
+  it("resets every filter, the search and all", () => {
+    for (const k of ["q", "category", "brand", "mood", "occasion", "season", "setting", "all"] as const) expect(clearFiltersSearch[k]).toBeUndefined();
   });
-  it("unticks Clear all on the first tap, and re-ticks on the second", () => {
-    const unticked = toggleShowAll(null, true);
-    expect(showAllChecked(unticked, true)).toBe(false);
-    expect(showAllChecked(toggleShowAll(unticked, true), true)).toBe(true);
+});
+
+describe("Filter panels", () => {
+  it("no longer have Show all boxes", () => {
+    const src = readFileSync("src/components/directory/FilterBar.tsx", "utf8");
+    expect(src).not.toMatch(/Show all|role="checkbox"/);
   });
-  it("applying an unticked Clear all drops the Show all", () => {
-    expect(showReelsAction(toggleShowAll(null, true), true)).toBe("hide-all");
+  it("apply button pluralises and says No matches at 0", () => {
+    expect(applyLabel(14)).toBe("Show 14 reels");
+    expect(applyLabel(1)).toBe("Show 1 reel");
+    expect(applyLabel(0)).toBe("No matches");
   });
-  it("leaves things alone when the tick box was not touched", () => {
-    expect(showReelsAction(null, true)).toBe("none");
-    expect(showReelsAction(null, false)).toBe("none");
-  });
-  it("reveals every reel again if Clear all is unticked then ticked back", () => {
-    const backOn = toggleShowAll(toggleShowAll(null, true), true);
-    expect(showReelsAction(backOn, true)).toBe("none");
+  it("picking a filter after Browse all narrows the results", () => {
+    expect(keepAllAfterPick(true, 1)).toBe(false);
+    expect(keepAllAfterPick(true, 0)).toBe(true);
   });
 });

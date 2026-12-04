@@ -8,6 +8,7 @@ import { z } from "zod";
 import { keepPreviousData, useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { FilterBar, type FilterValue } from "@/components/directory/FilterBar";
+import { browseAllSearch, clearFiltersSearch, keepAllAfterPick, pageAction, reelCount } from "@/lib/directory/filter-controls";
 import { BrandLink } from "@/components/directory/BrandLink";
 import { HoverReelPreview } from "@/components/directory/HoverReelPreview";
 import { DirectoryReelHeart } from "@/components/directory/LikeSave";
@@ -421,7 +422,7 @@ function DirectoryPage() {
 
   // What the last typed sentence was read as; cleared whenever filters change by hand.
   const [readAs, setReadAs] = useState<{ line: string; occasion: string | null } | null>(null);
-  const setFilters = (f: FilterValue) => { setReadAs(null); applyFilters(f); };
+  const setFilters = (f: FilterValue) => { setReadAs(null); applyFilters(f, undefined, !keepAllAfterPick(search.all === 1, f.moods.length + f.categories.length + f.brands.length)); };
   const applyFilters = (f: FilterValue, q?: string, clearShowAll = false) =>
     void navigate({
       replace: true,
@@ -436,21 +437,11 @@ function DirectoryPage() {
         page: undefined,
       }),
     });
-  // Show all: reveal every reel (even when the grid waits for a filter) and bring the results into view.
-  const showEveryReel = (f: FilterValue, on: boolean) => {
+  // Browse all reels: reveal every reel (even when the grid waits for a filter) and bring the results into view.
+  const browseAll = () => {
     setReadAs(null);
-    void navigate({
-      replace: true,
-      resetScroll: false,
-      search: (prev) => ({
-        ...prev,
-        ...tagParams(f.moods, kindOf),
-        category: f.categories.join(",") || undefined,
-        brand: f.brands.join(",") || undefined,
-        page: undefined,
-        all: on ? 1 : undefined,
-      }),
-    }).then(() => on && requestAnimationFrame(() => document.getElementById("directory-results")?.scrollIntoView({ behavior: "smooth", block: "start" })));
+    void navigate({ replace: true, resetScroll: false, search: (prev) => ({ ...prev, ...browseAllSearch }) })
+      .then(() => requestAnimationFrame(() => document.getElementById("directory-results")?.scrollIntoView({ behavior: "smooth", block: "start" })));
   };
   const runSentence = (text: string) => {
     const t = text.trim();
@@ -627,7 +618,12 @@ function DirectoryPage() {
     .sort((a, b) => b.n - a.n)
     .slice(0, 3);
   // "Clear all" also drops a Show all, so the page goes back to the state it started in.
-  const clearAll = () => { setReadAs(null); applyFilters({ moods: [], categories: [], brands: [] }, undefined, true); };
+  const clearAll = () => {
+    setReadAs(null);
+    setValue("");
+    void navigate({ replace: true, resetScroll: false, search: (prev) => ({ ...prev, ...clearFiltersSearch }) });
+    requestAnimationFrame(() => (document.querySelector(".dir-filter-wrap button") as HTMLElement | null)?.focus());
+  };
 
   // "Featured this week": featured reels when unfiltered; while filtering, follow the setting.
   const featured = settings;
@@ -838,8 +834,6 @@ function DirectoryPage() {
             phoneStyle={isAim}
             value={filters}
             onChange={setFilters}
-            showingAll={search.all === 1}
-            onShowAll={showEveryReel}
             facets={facets}
             total={total}
             families={families}
@@ -847,6 +841,19 @@ function DirectoryPage() {
             compact={stuck}
             categoryLabel={readAs?.occasion ?? undefined}
           />
+          {(() => {
+            const action = pageAction({ picks: filters.moods.length + filters.categories.length + filters.brands.length, q, all: search.all === 1 });
+            const visible = !gridHidden(settings, filtered || search.all === 1);
+            return (
+              <div className="dir-page-filter mx-auto mt-2 flex max-w-[680px] items-center justify-center gap-2 text-[13px] sm:justify-end">
+                <span aria-live="polite" className="text-ap-muted nums">{visible ? reelCount(total) : ""}</span>
+                {visible && <span aria-hidden className="text-ap-muted">·</span>}
+                <button type="button" onClick={action === "browse" ? browseAll : clearAll} className="font-medium text-ap-blue hover:underline">
+                  {action === "browse" ? "Browse all reels" : "Clear filters"}
+                </button>
+              </div>
+            );
+          })()}
           {readAs && <p data-read-as className="mt-2 text-center text-[13px] text-ap-body" aria-live="polite">{readAs.line}</p>}
           {isAim && (
             <p className="mt-2 text-center text-[13px]">
