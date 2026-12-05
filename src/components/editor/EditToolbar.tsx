@@ -1,4 +1,4 @@
-import { clampScale, photoScale, RESET_FRAMING } from "@/lib/stillframe/framing";
+import { CENTER_FRAMING, clampScale, photoScale, RESET_FRAMING } from "@/lib/stillframe/framing";
 import { useRef, type ReactNode } from "react";
 import { ArrowLeftRight, Minus, Plus } from "lucide-react";
 import type { Frame, LogoSettings, TextSettings } from "@/lib/stillframe/types";
@@ -93,6 +93,7 @@ export function EditToolbar({ section, frame, frameIndex, logo, hasLogo, actions
           {fit === "fill" ? "Fill" : "Fit"} <ArrowLeftRight className="size-3.5" strokeWidth={1.7} />
         </button>
         <Sep />
+        <button type="button" className={btn} onClick={() => actions.onPhoto(CENTER_FRAMING)} title="Centre the photo at this scale">Center</button>
         <button type="button" className={btn} onClick={() => actions.onPhoto(RESET_FRAMING)}>Reset</button>
       </>
     );

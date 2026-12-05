@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { clampScale, isReframed, photoScale, RESET_FRAMING, SCALE_MAX, SCALE_MIN } from "@/lib/stillframe/framing";
+import { CENTER_FRAMING, clampScale, isReframed, photoScale, RESET_FRAMING, SCALE_MAX, SCALE_MIN } from "@/lib/stillframe/framing";
 import { gradientPresets, normalizeHex, photoName, photoPalette } from "@/lib/stillframe/palette";
 import { ArrowUpRight, ChevronDown, ChevronRight, Clock, Crop, Play, Image as ImageIcon, Minus, Plus, RefreshCw, Shapes, Sparkles, TextQuote, Type } from "lucide-react";
 import type { EditorDoc } from "@/lib/stillframe/data";
@@ -562,11 +562,16 @@ function PhotoPanel({
           right={<button type="button" aria-label="Scale up" className="grid size-7 place-items-center rounded-lg bg-ap-panel text-ap-ink hover:bg-ap-segment-hover" onClick={() => actions.onPhoto({ scale: clampScale(scale + 5) })}><Plus className="size-3.5" strokeWidth={1.7} /></button>}
         />
         <p className="text-[12px] leading-snug text-secondary-text">Below 100% the background shows around the photo.</p>
-        {moved && (
-          <button type="button" className="text-[12px] font-medium text-link" onClick={() => actions.onPhoto(RESET_FRAMING)}>
-            Reset framing
+        <div className="flex items-center gap-4">
+          <button type="button" className="text-[12px] font-medium text-link" onClick={() => actions.onPhoto(CENTER_FRAMING)}>
+            Center photo at {scale}%
           </button>
-        )}
+          {moved && (
+            <button type="button" className="text-[12px] font-medium text-link" onClick={() => actions.onPhoto(RESET_FRAMING)}>
+              Reset framing
+            </button>
+          )}
+        </div>
       </Field>
       </>)}
 

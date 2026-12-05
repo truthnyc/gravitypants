@@ -51,4 +51,6 @@ export function isReframed(photo: PhotoSettings | undefined): boolean {
 }
 
 /** Patch that resets framing to 100%, centred (also clears legacy fields). */
+/** Re-centres the photo while keeping its chosen scale. */
+export const CENTER_FRAMING: Partial<PhotoSettings> = { offset_x: 0, offset_y: 0, focus: { x: 0.5, y: 0.5 } };
 export const RESET_FRAMING: Partial<PhotoSettings> = { scale: 100, offset_x: 0, offset_y: 0, zoom: 1, focus: { x: 0.5, y: 0.5 } };
