@@ -22,6 +22,7 @@ import {
   DEFAULT_DIRECTORY_SETTINGS, MIN_MANUAL_PICKS, SPEED_SECONDS, mondayOf, resolveFeatured, type DirectorySettings, type FeaturedPick,
 } from "@/lib/directory/settings";
 import { cn } from "@/lib/utils";
+import { CollapsibleCard } from "@/components/admin/CollapsibleCard";
 import { HeadlineCard, greetingErrors } from "@/components/admin/HeadlineCard";
 import { getGreetingAdmin, saveGreetingConfig } from "@/lib/directory/greeting.functions";
 import { DEFAULT_GREETING, type GreetingConfig } from "@/lib/directory/greeting";
@@ -153,8 +154,7 @@ function DirectorySettingsAdmin() {
     <div className="space-y-6">
       <PageTitle title="Directory" sub="The public Directory page. Changes show as soon as you save." />
 
-      <Card className="space-y-3">
-        <h2 className="text-[17px] font-semibold">Preview</h2>
+      <CollapsibleCard title="Preview" className="space-y-3">
         <div className="overflow-hidden rounded-sm border border-border font-ap">
           <div className="origin-top-left scale-[.6]" style={{ width: "166.67%", marginBottom: "-26%" }}>
             {s.showCarousel && preview.length ? (
@@ -164,7 +164,7 @@ function DirectorySettingsAdmin() {
           </div>
         </div>
         <p className="text-[12px] text-secondary-text">Updates as you change things. Save to make it live on the site.</p>
-      </Card>
+      </CollapsibleCard>
 
       <HeadlineCard cfg={g} setCfg={setG} stats={savedG.data?.stats ?? []} families={families} brands={brands.data ?? []}
         hasReels={(c, b) => {
@@ -172,8 +172,7 @@ function DirectorySettingsAdmin() {
           return (!c || (facets.data?.categories[categorySlug(c)] ?? 0) > 0) && (!b || (!!bs && (facets.data?.brands[bs] ?? 0) > 0));
         }} />
 
-      <Card className="space-y-4">
-        <h2 className="text-[17px] font-semibold">Featured carousel</h2>
+      <CollapsibleCard title="Featured carousel" className="space-y-4">
         <Toggle label="Show the carousel" hint="Turn off to hide the reel strip on the Directory." checked={s.showCarousel} onChange={(showCarousel) => setS({ ...s, showCarousel })} />
         <Field label="Label above the carousel"><Input aria-label="Label above the carousel" value={s.title} maxLength={60} onChange={(e) => setS({ ...s, title: e.target.value })} /></Field>
         <div className="grid gap-4 sm:grid-cols-3">
@@ -212,10 +211,9 @@ function DirectorySettingsAdmin() {
         <Field label="When visitors filter" hint="Follow filters shows the top matches and changes the label to 'Featured · N matches'.">
           <div><Segmented label="When visitors filter" value={s.whenFiltering} options={[["follow", "Follow filters"], ["fixed", "Keep featured"], ["hide", "Hide"]]} onChange={(whenFiltering) => setS({ ...s, whenFiltering })} /></div>
         </Field>
-      </Card>
+      </CollapsibleCard>
 
-      <Card className="space-y-4">
-        <h2 className="text-[17px] font-semibold">Schedule</h2>
+      <CollapsibleCard title="Schedule" className="space-y-4">
         <Toggle label="Rotate weekly" hint="Start a fresh featured set every Monday." checked={s.rotateWeekly} onChange={(rotateWeekly) => setS({ ...s, rotateWeekly })} />
         {s.rotateWeekly && (
           <div className="space-y-4">
@@ -235,10 +233,9 @@ function DirectorySettingsAdmin() {
           <Field label="Show from (optional)"><Input aria-label="Show from" type="datetime-local" value={s.showFrom ?? ""} onChange={(e) => setS({ ...s, showFrom: e.target.value || null })} /></Field>
           <Field label="Until (optional)"><Input aria-label="Until" type="datetime-local" value={s.showUntil ?? ""} onChange={(e) => setS({ ...s, showUntil: e.target.value || null })} /></Field>
         </div>
-      </Card>
+      </CollapsibleCard>
 
-      <Card className="space-y-4">
-        <h2 className="text-[17px] font-semibold">Filters & results</h2>
+      <CollapsibleCard title="Filters & results" className="space-y-4">
         <p className="text-[13px] text-secondary-text">Visitors only see categories, moods and brands that have reels, each with its reel count. Empty categories are listed here as Coming soon.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Reels per page" hint="8 to 48."><Input aria-label="Reels per page" type="number" min={8} max={48} value={s.pageSize} onChange={num("pageSize", 8, 48)} className="w-28 nums" /></Field>
@@ -268,7 +265,7 @@ function DirectorySettingsAdmin() {
             )}
           </div>
         </Field>
-      </Card>
+      </CollapsibleCard>
 
       {tried && errors.length > 0 && (
         <ul role="alert" className="space-y-1 rounded-sm border border-destructive/30 bg-destructive/5 px-4 py-3 text-[14px] text-destructive">

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card } from "@/components/admin/AdminShell";
+import { CollapsibleCard } from "@/components/admin/CollapsibleCard";
 import { CATEGORIES } from "@/lib/directory/directory";
 import { MOOD_FAMILY_COLORS, type MoodFamily } from "@/lib/directory/mood-admin";
 import {
@@ -126,11 +126,7 @@ export function HeadlineCard({ cfg, setCfg, stats, families, brands, hasReels }:
   const status = camp ? campaignStatus(camp, now) : null;
 
   return (
-    <Card className="space-y-6">
-      <div>
-        <h2 className="text-[17px] font-semibold">Headline</h2>
-        <p className="text-[13px] text-secondary-text">The greeting at the top of the Directory. The first rule that matches wins, and its mood leads the rotation.</p>
-      </div>
+    <CollapsibleCard title="Headline" className="space-y-6" sub="The greeting at the top of the Directory. The first rule that matches wins, and its mood leads the rotation.">
 
       {/* a) Preview as */}
       <section className="space-y-3" aria-label="Preview as">
@@ -293,7 +289,7 @@ export function HeadlineCard({ cfg, setCfg, stats, families, brands, hasReels }:
       <EventSheet event={editing} events={cfg.events} families={families} brands={brands} onClose={() => setEditing(null)}
         onSave={(e) => { setEvent(e); setEditing(null); }}
         onDelete={(id) => { setCfg({ ...cfg, events: cfg.events.filter((x) => x.id !== id) }); setEditing(null); }} />
-    </Card>
+    </CollapsibleCard>
   );
 }
 
