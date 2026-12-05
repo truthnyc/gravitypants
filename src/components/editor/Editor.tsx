@@ -144,6 +144,9 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   // previewSize is temporary; the main size lives on the ad.
   const [previewSize, setFormat] = useState<Format | null>(null);
   const [safeZones, setSafeZones] = useState(true);
+  const [grid, setGrid] = useState(false);
+  useEffect(() => { try { setGrid(localStorage.getItem("gp-editor-grid") === "1"); } catch { /* storage unavailable */ } }, []);
+  const toggleGrid = () => setGrid((v) => { const n = !v; try { localStorage.setItem("gp-editor-grid", n ? "1" : "0"); } catch { /* ignore */ } return n; });
   const format = previewSize ?? doc.project.primary_format;
   const [time, setTime] = useState(() => restTime(initial.frames, 0));
   const [playing, setPlaying] = useState(false);
@@ -962,6 +965,10 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
             <div className="flex min-w-0 flex-1 justify-center">
               <EditToolbar section={section} frame={frame} frameIndex={idx} logo={displayDoc.project.logo} hasLogo={Boolean(doc.project.logo.path || doc.project.logo.light_path || doc.project.logo.dark_path)} actions={actions} onOpen={() => setDrawerOpen(true)} />
             </div>
+            <button type="button" aria-pressed={grid} onClick={toggleGrid} title="Grid guide (not exported)"
+              className={cn("h-8 min-h-0 shrink-0 whitespace-nowrap rounded-lg border px-3 text-[12px] font-medium", grid ? "border-ap-blue bg-ap-soft-blue text-ap-blue" : "border-ap-hairline text-ap-muted hover:text-ap-ink")}>
+              Grid
+            </button>
             {format === "9:16" && (
               <button type="button" aria-pressed={safeZones} onClick={() => setSafeZones((v) => !v)} title="Reels / TikTok safe zones"
                 className={cn("h-8 min-h-0 shrink-0 whitespace-nowrap rounded-full border px-3 text-[12px] font-medium", safeZones ? "border-ap-blue bg-ap-soft-blue text-ap-blue" : "border-ap-hairline text-ap-muted hover:text-ap-ink")}>
@@ -992,10 +999,15 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
                   onResize={resizeEl}
                   onFocus={onStageFocus}
                   onAdjustDone={() => { setAdjusting(false); setKeyframe(null); }}
-                  overlay={format === "9:16" && safeZones ? (
+                  overlay={(format === "9:16" && safeZones) || grid ? (
                     <>
-                      <div className="absolute inset-x-0 top-0 h-[14%] bg-ap-red/25" />
-                      <div className="absolute inset-x-0 bottom-0 h-[22%] bg-ap-red/25" />
+                      {format === "9:16" && safeZones && (
+                        <>
+                          <div className="absolute inset-x-0 top-0 h-[14%] bg-ap-red/25" />
+                          <div className="absolute inset-x-0 bottom-0 h-[22%] bg-ap-red/25" />
+                        </>
+                      )}
+                      {grid && <GridGuide />}
                     </>
                   ) : undefined}
                 />
@@ -1033,6 +1045,21 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
         </div>
       </EditTimeline>
       {compact && <EditRail value={drawerOpen ? section : null} onChange={pickRail} open={drawerOpen} onToggle={() => setDrawerOpen((v) => !v)} compact ownStyle={ownStyle} />}
+    </div>
+  );
+}
+
+/** Rule-of-thirds guide drawn over the edit preview only; never part of renderAt or exports. */
+function GridGuide() {
+  const line = "absolute bg-background/60 shadow-sm shadow-foreground/40";
+  return (
+    <div aria-hidden className="absolute inset-0">
+      <div className={cn(line, "inset-y-0 left-1/3 w-px")} />
+      <div className={cn(line, "inset-y-0 left-2/3 w-px")} />
+      <div className={cn(line, "inset-x-0 top-1/3 h-px")} />
+      <div className={cn(line, "inset-x-0 top-2/3 h-px")} />
+      <div className="absolute left-1/2 top-1/2 h-4 w-px -translate-x-1/2 -translate-y-1/2 bg-background/40" />
+      <div className="absolute left-1/2 top-1/2 h-px w-4 -translate-x-1/2 -translate-y-1/2 bg-background/40" />
     </div>
   );
 }
