@@ -2,7 +2,7 @@ import { TagPicker } from "@/components/directory/TagPicker";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Fragment, useState } from "react";
+import { Fragment, useId, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +31,29 @@ type Data = Awaited<ReturnType<typeof listDirectoryReview>>;
 type Row = Data["reels"][number];
 type Act = { id: string; action: "approve" | "reject" | "hide" | "review" | "edit"; reason?: string; tags?: string[]; moods?: string[]; category?: Category };
 
+/** One named block on the Directory review page: its heading opens and closes the contents, and it starts closed. */
+function Panel({ title, count, children }: { title: string; count: number; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const headingId = useId();
+  return (
+    <Collapsible asChild open={open} onOpenChange={setOpen}>
+      <section aria-labelledby={headingId}>
+        <h2 id={headingId} className="shrink-0">
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" className="h-auto justify-start gap-2 px-0 py-2 text-[15px] font-semibold">
+              <ChevronDown strokeWidth={1.7} className={cn("size-4 shrink-0", !open && "-rotate-90")} />
+              {title} <span className="tabular-nums text-secondary-text">· {count}</span>
+            </Button>
+          </CollapsibleTrigger>
+        </h2>
+        <CollapsibleContent forceMount className="data-[state=closed]:hidden">
+          <div className="mt-3">{children}</div>
+        </CollapsibleContent>
+      </section>
+    </Collapsible>
+  );
+}
+
 /** Staff review of replacement versions for live reels: current and proposed side by side. */
 function ReelUpdates({ onChanged }: { onChanged: () => void }) {
   const list = useServerFn(listReelUpdates);
@@ -51,8 +74,7 @@ function ReelUpdates({ onChanged }: { onChanged: () => void }) {
   };
   const rows = q.data ?? [];
   return (
-    <section>
-      <h2 className="mb-3 text-[15px] font-semibold nums">Reel updates · {rows.length}</h2>
+    <Panel title="Reel updates" count={rows.length}>
       {!rows.length && <p className="text-[14px] text-secondary-text">No updates waiting.</p>}
       <div className="space-y-3">
         {rows.map((r) => (
@@ -74,12 +96,12 @@ function ReelUpdates({ onChanged }: { onChanged: () => void }) {
           </div>
         ))}
       </div>
-    </section>
+    </Panel>
   );
 }
 
 function AdminDirectory() {
-  const [reelsOpen, setReelsOpen] = useState(true);
+  const [reelsOpen, setReelsOpen] = useState(false);
   const [reelSearch, setReelSearch] = useState("");
   const list = useServerFn(listDirectoryReview);
   const review = useServerFn(reviewDirectoryReel);
@@ -120,16 +142,14 @@ function AdminDirectory() {
 
       <ReelUpdates onChanged={refresh} />
 
-      <section>
-        <h2 className="mb-3 text-[15px] font-semibold nums">Waiting for review · {waiting.length}</h2>
+      <Panel title="Waiting for review" count={waiting.length}>
         <div className="space-y-3">
           {waiting.map((r) => <ReviewCard key={r.id} r={r} act={act} />)}
           {!waiting.length && <p className="text-[14px] text-secondary-text">Nothing waiting.</p>}
         </div>
-      </section>
+      </Panel>
 
-      <section>
-        <h2 className="mb-3 text-[15px] font-semibold nums">Reported · {reports.length}</h2>
+      <Panel title="Reported" count={reports.length}>
         <div className="space-y-2">
           {reports.map((x) => {
             const r = byId.get(x.reelId);
@@ -148,7 +168,7 @@ function AdminDirectory() {
           })}
           {!reports.length && <p className="text-[14px] text-secondary-text">No open reports.</p>}
         </div>
-      </section>
+      </Panel>
 
       <Collapsible asChild open={reelsOpen} onOpenChange={setReelsOpen}>
       <section aria-labelledby="all-directory-reels-heading">
@@ -198,7 +218,7 @@ function AdminDirectory() {
 }
 
 function BrandAddresses() {
-  const [brandsOpen, setBrandsOpen] = useState(true);
+  const [brandsOpen, setBrandsOpen] = useState(false);
   const [brandSearch, setBrandSearch] = useState("");
   const list = useServerFn(listDirectoryBrands);
   const save = useServerFn(adminSaveBrandSlug);

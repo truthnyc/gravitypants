@@ -111,3 +111,6 @@
 # Outreach Cc and known contacts
 - [x] Add validated Cc recipients, approval summary, stored recipients, follow-up prefill and supplied-name greetings.
 - [x] Add per-email Known contact footer exception; 49 tests pass. Real draft generation, approval/cancel, invalid Cc, To overlap, deduplicated summary and warm/cold previews verified; stored Cc follow-up prefill and edits checked, desktop/phone screenshots reviewed. No email sent; temporary records/access removed. Preview only.
+
+## Admin directory panels
+- [x] Make every Directory review section collapsible and closed by default; signed-in check confirms all five start closed and open on click. Preview only.
