@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const PREVIEW_MAX_BYTES = 3 * 1024 * 1024;
+export const PREVIEW_MAX_BYTES = 5 * 1024 * 1024;
 export const previewMedia = z.object({
   name: z.string().trim().min(1).max(120).regex(/^[^\r\n"\\/]+$/, "Rename the file without quotes or slashes."),
   type: z.enum(["image/gif", "image/png", "image/jpeg", "video/mp4"]),

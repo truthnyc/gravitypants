@@ -23,10 +23,14 @@ describe("Brand outreach rules", () => {
     expect(followUpSubject("Your light")).toBe("Re: Your light");
     expect(followUpSubject("Re: Your light")).toBe("Re: Your light");
   });
-  it("rejects preview files over 3 MB", () => {
+  it("rejects preview files over 5 MB", () => {
     const big = "A".repeat(Math.ceil(PREVIEW_MAX_BYTES / 3) * 4 + 12);
     expect(previewMedia.safeParse({ name: "p.gif", type: "image/gif", data: big }).success).toBe(false);
     expect(previewMedia.safeParse({ name: "p.webp", type: "image/webp", data: "AAAA" }).success).toBe(false);
+  });
+  it("accepts a preview file at the 5 MB limit", () => {
+    const atLimit = "A".repeat(Math.ceil(PREVIEW_MAX_BYTES / 3) * 4);
+    expect(previewMedia.safeParse({ name: "p.gif", type: "image/gif", data: atLimit }).success).toBe(true);
   });
   it("sends from the first name plus brand", () => {
     expect(senderDisplay("Maya Chen", "aimante")).toBe("Maya from Aimanté");
