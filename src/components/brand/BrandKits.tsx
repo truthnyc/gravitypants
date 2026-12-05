@@ -264,7 +264,7 @@ function KitEditor({
 
         <div className="mt-4 grid grid-cols-2 gap-3">
           <LogoSlot label="Logo" hint="For light photos" path={draft.logo_url} dark={false} onChange={(p) => set({ logo_url: p })} />
-          <LogoSlot label="Logo for dark photos" hint="Usually a white version" path={draft.logo_dark_url} dark onChange={(p) => set({ logo_dark_url: p })} />
+          <LogoSlot label="Logo for dark photos" hint="Usually a white version" path={draft.logo_dark_url} dark source={draft.logo_url} onChange={(p) => set({ logo_dark_url: p })} />
         </div>
 
         <div className="mt-4 space-y-2">
@@ -312,9 +312,25 @@ function KitEditor({
   );
 }
 
-function LogoSlot({ label, hint, path, dark, onChange }: { label: string; hint: string; path: string | null; dark: boolean; onChange: (p: string | null) => void }) {
+function LogoSlot({ label, hint, path, dark, source, onChange }: { label: string; hint: string; path: string | null; dark: boolean; source?: string | null; onChange: (p: string | null) => void }) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const makeWhite = async () => {
+    if (!source) return;
+    setBusy(true);
+    try {
+      const [{ monoLogo }, { getMediaUrl }] = await Promise.all([import("@/lib/stillframe/logo-file"), import("@/lib/stillframe/media")]);
+      const url = await getMediaUrl(source);
+      if (!url) throw new Error("no url");
+      const file = await monoLogo(url, "white", "logo-white");
+      onChange(await uploadBrandAsset(file));
+      toast("White logo made");
+    } catch {
+      toast.error("That version couldn't be made. Try uploading one instead.");
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <div>
       <button
@@ -340,6 +356,11 @@ function LogoSlot({ label, hint, path, dark, onChange }: { label: string; hint: 
           </button>
         )}
       </div>
+      {!path && source && (
+        <Button type="button" variant="outline" size="sm" className="mt-1 w-full" disabled={busy} onClick={() => void makeWhite()}>
+          {busy ? "Making…" : "Create white version"}
+        </Button>
+      )}
       <input
         ref={ref}
         type="file"
