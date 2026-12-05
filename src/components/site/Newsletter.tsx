@@ -153,14 +153,9 @@ export function NewsletterPopup() {
           {c.eyebrow}
         </span>
       )}
-      <DialogTitle className="mt-4 text-[30px] font-bold leading-[1.1] tracking-[-0.02em] text-site-ink">
+      <DialogTitle className="mt-4 text-[min(30px,calc(7.2vw-4px))] font-bold leading-[1.1] tracking-[-0.02em] text-site-ink">
         {c.line1}
-        {c.line2 && (
-          <>
-            <br />
-            <span className="text-site-primary">{c.line2}</span>
-          </>
-        )}
+        {c.line2 && <span className="text-site-primary"> {c.line2}</span>}
       </DialogTitle>
       {c.description && (
         <DialogDescription className="mt-3 max-w-[300px] text-[15px] leading-relaxed text-site-muted">

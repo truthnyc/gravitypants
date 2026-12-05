@@ -51,7 +51,7 @@ function PopupPreview({ c }: { c: NewsletterPopupContent }) {
         <span className="inline-block rounded-full bg-site-soft-blue px-2 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-site-eyebrow">{c.eyebrow}</span>
       )}
       <p className="mt-2.5 text-[20px] font-bold leading-[1.1] tracking-[-0.02em] text-site-ink">
-        {c.line1}{c.line2 && <><br /><span className="text-site-primary">{c.line2}</span></>}
+        {c.line1}{c.line2 && <span className="text-site-primary"> {c.line2}</span>}
       </p>
       {c.description && <p className="mt-2 max-w-[240px] text-[11px] leading-relaxed text-site-muted">{c.description}</p>}
       <div className="mt-5 flex flex-col gap-2">
