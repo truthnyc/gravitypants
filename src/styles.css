@@ -4391,9 +4391,15 @@ html:has(.features-page) {
   flex-shrink: 0;
   color: var(--site-primary);
 }
+/* The weekly example keeps its reel's real proportions instead of a portrait crop. */
 .examples-featured-phone .featured-ad-phone {
-  width: 250px;
-  height: 450px;
+  width: min(250px, calc(450px * var(--featured-ratio)));
+  height: auto;
+  min-height: 0;
+  aspect-ratio: var(--featured-ratio);
+}
+.examples-featured-phone .featured-ad-phone video {
+  object-fit: contain;
 }
 /* Selected homepage reels use their real ratio, not a portrait crop. */
 .home-page .featured-ad-phone {
@@ -4830,8 +4836,9 @@ html:has(.features-page) {
     height: 85px;
   }
   .examples-featured-phone .site-phone {
-    width: 190px;
-    height: 350px;
+    width: min(190px, calc(350px * var(--featured-ratio)));
+    height: auto;
+    aspect-ratio: var(--featured-ratio);
   }
   .examples-filters {
     flex-wrap: wrap;
@@ -4903,7 +4910,8 @@ html:has(.features-page) {
   }
   .examples-featured-media {
     flex: none;
-    height: 360px;
+    height: auto;
+    padding-block: 18px;
     margin: 12px;
     gap: 16px;
     border-radius: 16px;
@@ -4924,8 +4932,9 @@ html:has(.features-page) {
     width: 20px;
   }
   .examples-featured-phone .site-phone {
-    width: 170px;
-    height: 310px;
+    width: min(170px, calc(310px * var(--featured-ratio)));
+    height: auto;
+    aspect-ratio: var(--featured-ratio);
   }
   .examples-featured-phone .site-phone-copy b {
     font-size: 18px;
@@ -5147,8 +5156,9 @@ html:has(.features-page) {
     gap: 9px;
   }
   .examples-featured-phone .site-phone {
-    width: 150px;
-    height: 275px;
+    width: min(150px, calc(275px * var(--featured-ratio)));
+    height: auto;
+    aspect-ratio: var(--featured-ratio);
   }
   .examples-reel-11 {
     width: 125px;
