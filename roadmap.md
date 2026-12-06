@@ -122,3 +122,4 @@
 
 # More like this card treatment
 - [x] Give the stage page's "More like this" the same cards as the brand pages' "Discover more brands" and show 6 in both sections; browser check confirms 6 cards at 150x188 (4:5), 8px radius, cover fit on both pages, and 150 Directory tests pass. Preview only.
+- [x] Rename the stage section to "Discover more brands", match the brand page's 22px heading, and make both sections' thumbnails square; browser check confirms 6 square 150x150 cards under identical headings on both pages, 150 Directory tests pass. Preview only.

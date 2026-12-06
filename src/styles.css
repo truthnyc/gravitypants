@@ -8084,7 +8084,7 @@ p.concept-reel-notice {
   height: 100%;
   background: var(--ap-ink);
 }
-/* "More like this" cards match the brand page's "Discover more brands" cards. */
+/* The stage's "Discover more brands" cards match the brand page's section of the same name. */
 .stage-also-list {
   display: flex;
   gap: 40px;

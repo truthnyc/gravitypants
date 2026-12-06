@@ -55,7 +55,7 @@ export function AimanteBrandPage({ from, brand, reels, siteReels, more, onOpen, 
       <ul className="flex gap-10 overflow-x-auto pb-3">
         {more.slice(0, 6).map((m) => <li key={m.slug} className="w-[150px] shrink-0">
           <Link to="/directory/$slug" params={{ slug: m.slug }} search={from ? { from } : {}} className="block">
-            <div className="aspect-[4/5] overflow-hidden rounded-[8px] bg-ap-panel">{m.poster && <img src={m.poster} alt={`${m.name} reel thumbnail`} loading="lazy" className="size-full object-cover" />}</div>
+            <div className="aspect-square overflow-hidden rounded-[8px] bg-ap-panel">{m.poster && <img src={m.poster} alt={`${m.name} reel thumbnail`} loading="lazy" className="size-full object-cover" />}</div>
             <p className="mt-2 text-[14px] font-semibold">{m.name}</p><p className="mt-0.5 text-[12px] text-ap-muted">{m.category}</p>
           </Link>
         </li>)}

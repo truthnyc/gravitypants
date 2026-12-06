@@ -159,12 +159,12 @@ export function StageView({ mood, family, start, data, categories }: { mood: str
         </aside>
       </div>
 
-      <section className="stage-also mt-10" aria-label="More like this">
-        <h2 className="text-[15px] font-semibold">More like this</h2>
+      <section className="stage-also mt-10" aria-label="Discover more brands">
+        <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Discover more brands</h2>
         <ul className="stage-also-list mt-3">
           {others.map(({ r, i }) => <li key={`${r.kind}-${r.id}`}>
             <button type="button" onClick={() => go(i)} className="block w-full text-left">
-              <span className="aspect-[4/5] block overflow-hidden rounded-[8px] bg-ap-panel">{r.poster && <img src={r.poster} alt="" loading="lazy" className="size-full object-cover" />}</span>
+              <span className="aspect-square block overflow-hidden rounded-[8px] bg-ap-panel">{r.poster && <img src={r.poster} alt="" loading="lazy" className="size-full object-cover" />}</span>
               <span className="mt-2 block truncate text-[14px] font-semibold">{r.title}</span>
               <span className="mt-0.5 block truncate text-[12px] text-ap-muted">{r.brand_name}</span>
             </button>
