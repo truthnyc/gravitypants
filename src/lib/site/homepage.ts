@@ -70,6 +70,33 @@ export const DEFAULT_CONTENT: HomepageContent = { hero: DEFAULT_HERO, example: D
 
 export const photoSrc = (p: SitePhoto) => p.src ?? p.ref;
 
+/**
+ * Banner text a visitor should actually see. Any field left empty (or only spaces)
+ * is trimmed to nothing so the home page can skip it instead of showing a blank row.
+ */
+export function heroCopy(hero: HomeHero) {
+  const t = (v: string | null | undefined) => (v ?? "").trim();
+  const announcement = t(hero.announcement);
+  const announcementLink = t(hero.announcementLink);
+  const line1 = t(hero.line1);
+  const line2 = t(hero.line2);
+  const primary = t(hero.primary);
+  const secondary = t(hero.secondary);
+  return {
+    announcement,
+    announcementLink,
+    showAnnouncement: Boolean(announcement || announcementLink),
+    line1,
+    line2,
+    hasHeadline: Boolean(line1 || line2),
+    lede: t(hero.lede),
+    primary,
+    secondary,
+    showActions: Boolean(primary || secondary),
+    note: t(hero.note),
+  };
+}
+
 /** The video shown for a section: the chosen published reel, else the bundled Purl Soho reel. */
 export type FeaturedVideo = { video: string; videoWebm?: string; poster: string; format: SiteReel["format"]; label: string; chips: string[] };
 export function featuredVideo(reelId: string | null, reels: SiteReel[], photoCount: number): FeaturedVideo {

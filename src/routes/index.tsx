@@ -27,7 +27,7 @@ import { siteWatchSlugs } from "@/lib/site/watch";
 import { listSiteReels } from "@/lib/site/reels.functions";
 import { FORMAT_LABEL, ratioToFormat, type ReelFormat, type SiteReel } from "@/lib/site/reels";
 import { getHomepageContent } from "@/lib/site/homepage.functions";
-import { DEFAULT_CAROUSEL, DEFAULT_CONTENT, featuredVideo as pickVideo, photoSrc } from "@/lib/site/homepage";
+import { DEFAULT_CAROUSEL, DEFAULT_CONTENT, featuredVideo as pickVideo, heroCopy, photoSrc } from "@/lib/site/homepage";
 
 export const Route = createFileRoute("/")({
   head: ({ loaderData }) => {
@@ -643,36 +643,45 @@ function Home() {
   const examples = carousel.maxReels > 0 ? allExamples.slice(0, carousel.maxReels) : allExamples;
   const slugs = siteWatchSlugs(allReels);
   const hero = content.hero;
+  const copy = heroCopy(hero);
   const heroVideo = pickVideo(hero.reelId, allReels, 3);
   return (
     <SiteShell>
       <div className="home-page">
         <section id="top" className="home-hero home-section">
           <div className="home-hero-copy">
-            <a className="home-announcement" href="#features">
-              {hero.announcement} {hero.announcementLink && <span>{hero.announcementLink}</span>}
-            </a>
+            {copy.showAnnouncement && (
+              <a className="home-announcement" href="#features">
+                {copy.announcement} {copy.announcementLink && <span>{copy.announcementLink}</span>}
+              </a>
+            )}
             <h1>
-              {hero.line1}
-              {hero.line2 && (
+              {copy.line1}
+              {copy.line2 && (
                 <>
                   <br />
-                  <span>{hero.line2}</span>
+                  <span>{copy.line2}</span>
                 </>
               )}
-              <br />
+              {copy.hasHeadline && <br />}
               <span className="home-h1-sub">The product video maker for online stores.</span>
             </h1>
-            <p className="site-lede home-hero-lede">{hero.lede}</p>
-            <div className="home-actions">
-              <Primary cta="make-first-reel">
-                {hero.primary} <ArrowRight size={18} strokeWidth={1.7} />
-              </Primary>
-              <Secondary to="/examples" cta="see-examples">
-                <Play size={17} fill="currentColor" /> {hero.secondary}
-              </Secondary>
-            </div>
-            {hero.note && <p className="home-note">{hero.note}</p>}
+            {copy.lede && <p className="site-lede home-hero-lede">{copy.lede}</p>}
+            {copy.showActions && (
+              <div className="home-actions">
+                {copy.primary && (
+                  <Primary cta="make-first-reel">
+                    {copy.primary} <ArrowRight size={18} strokeWidth={1.7} />
+                  </Primary>
+                )}
+                {copy.secondary && (
+                  <Secondary to="/examples" cta="see-examples">
+                    <Play size={17} fill="currentColor" /> {copy.secondary}
+                  </Secondary>
+                )}
+              </div>
+            )}
+            {copy.note && <p className="home-note">{copy.note}</p>}
           </div>
           <div className="home-hero-visual" aria-hidden="true">
             {hero.photos.slice(0, 3).map((p, i) => (

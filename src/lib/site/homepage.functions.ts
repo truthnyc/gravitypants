@@ -63,9 +63,10 @@ const photo = z.object({
   ref: z.string().max(1000).refine((u) => u.startsWith(REEL_PREFIX) || u.startsWith("/") || u.startsWith("https://"), "Bad file"),
   alt: s(200),
 });
+// Every banner field may be left empty; the home page hides whichever ones are.
 const heroSchema = z.object({
-  announcement: s(120), announcementLink: s(60), line1: s(60).min(1), line2: s(60), lede: s(400), primary: s(40).min(1),
-  secondary: s(40).min(1), note: s(200), reelId: z.string().uuid().nullable(), photos: z.array(photo).length(3),
+  announcement: s(120), announcementLink: s(60), line1: s(60), line2: s(60), lede: s(400), primary: s(40),
+  secondary: s(40), note: s(200), reelId: z.string().uuid().nullable(), photos: z.array(photo).length(3),
 });
 const exampleSchema = z.object({ reelId: z.string().uuid().nullable(), title: s(120).min(1), description: s(400), photos: z.array(photo).min(1).max(3) });
 const quoteSchema = z.object({ quote: s(400).min(1), name: s(80), role: s(120), photo: photo.nullable() });
