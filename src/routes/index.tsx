@@ -720,7 +720,7 @@ function Home() {
               {carousel.heading}
             </Heading>
           </div>}
-          {carousel.visible && examples.length > 0 && <ReelCarousel
+          {carousel.visible && examples.length > 0 && (<ReelCarousel
             label="Example reels made with Gravity Pants"
             loop={carousel.loop}
             items={examples.map((ex, i) => ({
@@ -731,7 +731,7 @@ function Home() {
               watch: ex.id ? slugs.get(ex.id) : undefined,
               visit: ex.brandSlug ? { slug: ex.brandSlug, label: `About ${ex.logo ?? ex.name}` } : undefined,
             }))}
-          />}
+          />)}
           <p className="site-gallery-cta home-section">
             Prefer we make it for you?{" "}
             <Link to="/contact" search={{ topic: "brand-reel" }} data-cta="commission-reel">
