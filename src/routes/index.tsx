@@ -27,7 +27,7 @@ import { siteWatchSlugs } from "@/lib/site/watch";
 import { listSiteReels } from "@/lib/site/reels.functions";
 import { FORMAT_LABEL, ratioToFormat, type ReelFormat, type SiteReel } from "@/lib/site/reels";
 import { getHomepageContent } from "@/lib/site/homepage.functions";
-import { DEFAULT_CONTENT, featuredVideo as pickVideo, photoSrc } from "@/lib/site/homepage";
+import { DEFAULT_CAROUSEL, DEFAULT_CONTENT, featuredVideo as pickVideo, photoSrc } from "@/lib/site/homepage";
 
 export const Route = createFileRoute("/")({
   head: ({ loaderData }) => {
@@ -638,7 +638,9 @@ function FeatureArt({ art }: { art: string }) {
 }
 function Home() {
   const { reels, allReels, content } = Route.useLoaderData();
-  const examples = homeExamples(reels);
+  const carousel = content.carousel ?? DEFAULT_CAROUSEL;
+  const allExamples = homeExamples(reels);
+  const examples = carousel.maxReels > 0 ? allExamples.slice(0, carousel.maxReels) : allExamples;
   const slugs = siteWatchSlugs(allReels);
   const hero = content.hero;
   const heroVideo = pickVideo(hero.reelId, allReels, 3);
@@ -713,13 +715,14 @@ function Home() {
         </section>
         {/* Hidden until brand approvals: <section id="customers" className="home-logos home-section"><p>Brands making reels with Gravity Pants</p><div>{Array.from({ length: 6 }, (_, i) => <span key={i}>[Customer logo]</span>)}</div></section> */}
         <section id="examples" className="home-examples">
-          <div className="home-examples-top home-section">
-            <Heading wide eyebrow="Made with Gravity Pants">
-              Every one of these started as a few photos.
+          {carousel.visible && <div className="home-examples-top home-section">
+            <Heading wide eyebrow={carousel.eyebrow}>
+              {carousel.heading}
             </Heading>
-          </div>
-          <ReelCarousel
+          </div>}
+          {carousel.visible && examples.length > 0 && <ReelCarousel
             label="Example reels made with Gravity Pants"
+            loop={carousel.loop}
             items={examples.map((ex, i) => ({
               key: ex.name,
               media: (hidden) => <HomeExampleMedia example={ex} index={i} count={examples.length} hidden={hidden} />,
@@ -728,7 +731,7 @@ function Home() {
               watch: ex.id ? slugs.get(ex.id) : undefined,
               visit: ex.brandSlug ? { slug: ex.brandSlug, label: `About ${ex.logo ?? ex.name}` } : undefined,
             }))}
-          />
+          />}
           <p className="site-gallery-cta home-section">
             Prefer we make it for you?{" "}
             <Link to="/contact" search={{ topic: "brand-reel" }} data-cta="commission-reel">

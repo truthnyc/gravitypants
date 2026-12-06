@@ -7,13 +7,15 @@ import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, PageTitle } from "@/components/admin/AdminShell";
+import { PageTitle } from "@/components/admin/AdminShell";
+import { CollapsibleCard } from "@/components/admin/CollapsibleCard";
+import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { getHomepageAdmin, saveHomepageSection } from "@/lib/site/homepage.functions";
 import { listAdminReels, type AdminReel } from "@/lib/stillframe/admin-reels.functions";
 import { listSiteReels } from "@/lib/site/reels.functions";
 import type { SiteReel } from "@/lib/site/reels";
-import { DEFAULT_EXAMPLE, DEFAULT_HERO, DEFAULT_QUOTE, photoSrc, type ExampleOfWeek, type HomeHero, type HomeQuote, type SitePhoto } from "@/lib/site/homepage";
+import { DEFAULT_EXAMPLE, DEFAULT_HERO, DEFAULT_QUOTE, DEFAULT_CAROUSEL, photoSrc, type HomeCarousel, type ExampleOfWeek, type HomeHero, type HomeQuote, type SitePhoto } from "@/lib/site/homepage";
 
 export const Route = createFileRoute("/_authenticated/admin/homepage")({
   head: () => ({ meta: [
@@ -97,11 +99,12 @@ function HomepageAdmin() {
   const [hero, setHero] = useState<HomeHero>(DEFAULT_HERO);
   const [ex, setEx] = useState<ExampleOfWeek>(DEFAULT_EXAMPLE);
   const [quote, setQuote] = useState<HomeQuote>(DEFAULT_QUOTE);
+  const [carousel, setCarousel] = useState<HomeCarousel>(DEFAULT_CAROUSEL);
   const [saving, setSaving] = useState<string | null>(null);
-  useEffect(() => { if (content.data) { setHero(content.data.hero); setEx(content.data.example); setQuote(content.data.quote); } }, [content.data]);
+  useEffect(() => { if (content.data) { setHero(content.data.hero); setEx(content.data.example); setQuote(content.data.quote); setCarousel(content.data.carousel ?? DEFAULT_CAROUSEL); } }, [content.data]);
 
   const strip = (ps: SitePhoto[]) => ps.map(({ ref, alt }) => ({ ref, alt }));
-  async function run(key: "home_hero" | "example_of_week" | "home_quote", value: unknown, msg: string) {
+  async function run(key: "home_hero" | "example_of_week" | "home_quote" | "home_carousel", value: unknown, msg: string) {
     setSaving(key);
     try {
       await save({ data: { key, value } as never });
@@ -118,8 +121,7 @@ function HomepageAdmin() {
   return (
     <div className="space-y-6">
       <PageTitle title="Homepage" sub="Changes show on the live site as soon as you save." />
-      <Card className="space-y-4">
-        <h2 className="text-[17px] font-semibold">Home banner</h2>
+      <CollapsibleCard title="Home banner" className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Announcement"><Input value={hero.announcement} maxLength={120} onChange={h("announcement")} /></Field>
           <Field label="Announcement link text"><Input value={hero.announcementLink} maxLength={60} onChange={h("announcementLink")} /></Field>
@@ -138,9 +140,21 @@ function HomepageAdmin() {
           <Button disabled={saving !== null || hero.photos.length !== 3} onClick={() => run("home_hero", { ...hero, photos: strip(hero.photos) }, "Home banner saved")}>{saving === "home_hero" ? "Saving…" : "Save"}</Button>
           <Button variant="outline" disabled={saving !== null} onClick={() => run("home_hero", null, "Home banner reset")}>Reset to default</Button>
         </div>
-      </Card>
-      <Card className="space-y-4">
-        <h2 className="text-[17px] font-semibold">Example of the week</h2>
+      </CollapsibleCard>
+      <CollapsibleCard title="Reel carousel" sub="The “Made with Gravity Pants” carousel. Reels and their order come from Website reels." className="space-y-4">
+        <label className="flex items-center justify-between gap-4"><span className="text-[14px]">Show the carousel</span><Switch checked={carousel.visible} onCheckedChange={(visible) => setCarousel({ ...carousel, visible })} /></label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Small label above"><Input value={carousel.eyebrow} maxLength={60} onChange={(e) => setCarousel({ ...carousel, eyebrow: e.target.value })} /></Field>
+          <Field label="Headline"><Input value={carousel.heading} maxLength={120} onChange={(e) => setCarousel({ ...carousel, heading: e.target.value })} /></Field>
+          <Field label="Number of reels (0 = all)"><Input type="number" min={0} max={48} className="tabular-nums" value={carousel.maxReels} onChange={(e) => setCarousel({ ...carousel, maxReels: Math.max(0, Math.min(48, Math.round(Number(e.target.value) || 0))) })} /></Field>
+        </div>
+        <label className="flex items-center justify-between gap-4"><span className="text-[14px]">Loop back to the start after the last reel</span><Switch checked={carousel.loop} onCheckedChange={(loop) => setCarousel({ ...carousel, loop })} /></label>
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={saving !== null || !carousel.heading.trim()} onClick={() => run("home_carousel", carousel, "Carousel saved")}>{saving === "home_carousel" ? "Saving…" : "Save"}</Button>
+          <Button variant="outline" disabled={saving !== null} onClick={() => run("home_carousel", null, "Carousel reset")}>Reset to default</Button>
+        </div>
+      </CollapsibleCard>
+      <CollapsibleCard title="Example of the week" className="space-y-4">
         <Field label="Reel"><ReelPick value={ex.reelId} reels={list} client={client} onChange={(reelId) => setEx({ ...ex, reelId })} /></Field>
         <Field label="Title"><Input value={ex.title} maxLength={120} onChange={(e) => setEx({ ...ex, title: e.target.value })} /></Field>
         <Field label="Description"><Textarea value={ex.description} maxLength={400} rows={3} onChange={(e) => setEx({ ...ex, description: e.target.value })} /></Field>
@@ -149,9 +163,8 @@ function HomepageAdmin() {
           <Button disabled={saving !== null || !ex.photos.length} onClick={() => run("example_of_week", { ...ex, photos: strip(ex.photos) }, "Example of the week saved")}>{saving === "example_of_week" ? "Saving…" : "Save"}</Button>
           <Button variant="outline" disabled={saving !== null} onClick={() => run("example_of_week", null, "Example of the week reset")}>Reset to default</Button>
         </div>
-      </Card>
-      <Card className="space-y-4">
-        <h2 className="text-[17px] font-semibold">Customer quote</h2>
+      </CollapsibleCard>
+      <CollapsibleCard title="Customer quote" className="space-y-4">
         <Field label="The quote"><Textarea value={quote.quote} maxLength={400} rows={3} onChange={(e) => setQuote({ ...quote, quote: e.target.value })} /></Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Name"><Input value={quote.name} maxLength={80} onChange={(e) => setQuote({ ...quote, name: e.target.value })} /></Field>
@@ -183,7 +196,7 @@ function HomepageAdmin() {
           <Button disabled={saving !== null || !quote.quote.trim()} onClick={() => run("home_quote", { ...quote, photo: quote.photo ? { ref: quote.photo.ref, alt: quote.photo.alt } : null }, "Quote saved")}>{saving === "home_quote" ? "Saving…" : "Save"}</Button>
           <Button variant="outline" disabled={saving !== null} onClick={() => run("home_quote", null, "Quote reset")}>Reset to default</Button>
         </div>
-      </Card>
+      </CollapsibleCard>
     </div>
   );
 }

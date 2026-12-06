@@ -17,7 +17,9 @@ export type HomeHero = {
 };
 export type ExampleOfWeek = { reelId: string | null; title: string; description: string; photos: SitePhoto[] };
 export type HomeQuote = { quote: string; name: string; role: string; photo: SitePhoto | null };
-export type HomepageContent = { hero: HomeHero; example: ExampleOfWeek; quote: HomeQuote };
+/** Settings for the "Made with Gravity Pants" reel carousel on the home page. maxReels 0 = all. */
+export type HomeCarousel = { visible: boolean; eyebrow: string; heading: string; maxReels: number; loop: boolean };
+export type HomepageContent = { hero: HomeHero; example: ExampleOfWeek; quote: HomeQuote; carousel: HomeCarousel };
 
 const purl: SitePhoto[] = [
   { ref: photo1.url, alt: "Purl Soho Japanese Denim Cotton yarn product photo" },
@@ -44,7 +46,14 @@ export const DEFAULT_QUOTE: HomeQuote = {
   role: "Purl Soho",
   photo: null,
 };
-export const DEFAULT_CONTENT: HomepageContent = { hero: DEFAULT_HERO, example: DEFAULT_EXAMPLE, quote: DEFAULT_QUOTE };
+export const DEFAULT_CAROUSEL: HomeCarousel = {
+  visible: true,
+  eyebrow: "Made with Gravity Pants",
+  heading: "Every one of these started as a few photos.",
+  maxReels: 0,
+  loop: true,
+};
+export const DEFAULT_CONTENT: HomepageContent = { hero: DEFAULT_HERO, example: DEFAULT_EXAMPLE, quote: DEFAULT_QUOTE, carousel: DEFAULT_CAROUSEL };
 
 export const photoSrc = (p: SitePhoto) => p.src ?? p.ref;
 
