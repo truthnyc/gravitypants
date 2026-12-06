@@ -17,7 +17,7 @@ async function sign(content: HomepageContent): Promise<HomepageContent> {
   const link = (path: string) => (/^homepage\/[0-9a-zA-Z_-]+\.(png|jpe?g|webp|gif)$/.test(path) ? `/site-photo/${path.slice(9)}` : m.get(path) ?? "");
   const fix = (ps: SitePhoto[]) => ps.map((p) => (p.ref.startsWith(REEL_PREFIX) ? { ...p, src: link(p.ref.slice(REEL_PREFIX.length)) } : p)).filter((p) => p.src !== "");
   const fixOne = (p: SitePhoto | null) => (p ? fix([p])[0] ?? null : null);
-  return { hero: { ...content.hero, photos: fix(content.hero.photos) }, example: { ...content.example, photos: fix(content.example.photos) }, quote: { ...content.quote, photo: fixOne(content.quote.photo) }, carousel: content.carousel };
+  return { hero: { ...content.hero, photos: fix(content.hero.photos) }, example: { ...content.example, photos: fix(content.example.photos) }, quote: { ...content.quote, photo: fixOne(content.quote.photo) }, carousel: content.carousel, exported: content.exported };
 }
 
 function merge(rows: { key: string; value: any }[] | null): HomepageContent {
@@ -26,9 +26,11 @@ function merge(rows: { key: string; value: any }[] | null): HomepageContent {
   const example = { ...DEFAULT_CONTENT.example, ...get("example_of_week") };
   const quote = { ...DEFAULT_CONTENT.quote, ...get("home_quote") };
   const carousel = { ...DEFAULT_CONTENT.carousel, ...get("home_carousel"), speedSeconds: carouselSpeed(get("home_carousel").speedSeconds) };
+  const exported = { ...DEFAULT_CONTENT.exported, ...get("home_exported") };
+  if (!Array.isArray(exported.chips)) exported.chips = DEFAULT_CONTENT.exported.chips;
   if (!hero.photos?.length) hero.photos = DEFAULT_CONTENT.hero.photos;
   if (!example.photos?.length) example.photos = DEFAULT_CONTENT.example.photos;
-  return { hero, example, quote, carousel };
+  return { hero, example, quote, carousel, exported };
 }
 
 /** Public: home banner + Example of the week, falling back to the bundled Purl Soho content. */
@@ -71,11 +73,13 @@ const heroSchema = z.object({
 const exampleSchema = z.object({ reelId: z.string().uuid().nullable(), title: s(120).min(1), description: s(400), photos: z.array(photo).min(1).max(3) });
 const quoteSchema = z.object({ quote: s(400).min(1), name: s(80), role: s(120), photo: photo.nullable() });
 const carouselSchema = z.object({ visible: z.boolean(), eyebrow: s(60), heading: s(120).min(1), maxReels: z.number().int().min(0).max(48), loop: z.boolean(), speedSeconds: z.number().int().min(CAROUSEL_SPEED_MIN).max(CAROUSEL_SPEED_MAX) });
+const exportedSchema = z.object({ visible: z.boolean(), label: s(40), chips: z.array(s(20)).max(8), note: s(120) });
 const saveSchema = z.discriminatedUnion("key", [
   z.object({ key: z.literal("home_hero"), value: heroSchema.nullable() }),
   z.object({ key: z.literal("example_of_week"), value: exampleSchema.nullable() }),
   z.object({ key: z.literal("home_quote"), value: quoteSchema.nullable() }),
   z.object({ key: z.literal("home_carousel"), value: carouselSchema.nullable() }),
+  z.object({ key: z.literal("home_exported"), value: exportedSchema.nullable() }),
 ]);
 
 /** Admin: save a section (value null = reset to default). */

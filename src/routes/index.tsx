@@ -27,7 +27,7 @@ import { siteWatchSlugs } from "@/lib/site/watch";
 import { listSiteReels } from "@/lib/site/reels.functions";
 import { FORMAT_LABEL, ratioToFormat, type ReelFormat, type SiteReel } from "@/lib/site/reels";
 import { getHomepageContent } from "@/lib/site/homepage.functions";
-import { DEFAULT_CAROUSEL, DEFAULT_CONTENT, featuredVideo as pickVideo, heroCopy, photoSrc } from "@/lib/site/homepage";
+import { DEFAULT_CAROUSEL, DEFAULT_CONTENT, DEFAULT_EXPORTED, featuredVideo as pickVideo, heroCopy, photoSrc } from "@/lib/site/homepage";
 
 export const Route = createFileRoute("/")({
   head: ({ loaderData }) => {
@@ -639,6 +639,8 @@ function FeatureArt({ art }: { art: string }) {
 function Home() {
   const { reels, allReels, content } = Route.useLoaderData();
   const carousel = content.carousel ?? DEFAULT_CAROUSEL;
+  const exportedCard = content.exported ?? DEFAULT_EXPORTED;
+  const exportedChips = exportedCard.chips.map((c) => c.trim()).filter(Boolean);
   const allExamples = homeExamples(reels);
   const examples = carousel.maxReels > 0 ? allExamples.slice(0, carousel.maxReels) : allExamples;
   const slugs = siteWatchSlugs(allReels);
@@ -707,19 +709,13 @@ function Home() {
                 format={heroVideo.format}
               />
             </div>
-            <div className="site-card home-exported">
-              <span>Exported</span>
-              <div>
-                <span>9:16</span>
-                <span>4:5</span>
-                <span>1:1</span>
-                <span>5:4</span>
-                <span>16:9</span>
+            {exportedCard.visible && (exportedCard.label.trim() || exportedChips.length > 0 || exportedCard.note.trim()) && (
+              <div className="site-card home-exported">
+                {exportedCard.label.trim() && <span>{exportedCard.label}</span>}
+                {exportedChips.length > 0 && <div>{exportedChips.map((c, i) => <span key={i}>{c}</span>)}</div>}
+                {exportedCard.note.trim() && <b><Check size={14} strokeWidth={2} /> {exportedCard.note}</b>}
               </div>
-              <b>
-                <Check size={14} strokeWidth={2} /> MP4, GIF + HTML5 ready (HTML5 on Business and Team)
-              </b>
-            </div>
+            )}
           </div>
         </section>
         {/* Hidden until brand approvals: <section id="customers" className="home-logos home-section"><p>Brands making reels with Gravity Pants</p><div>{Array.from({ length: 6 }, (_, i) => <span key={i}>[Customer logo]</span>)}</div></section> */}

@@ -31,7 +31,9 @@ export function carouselSpeed(value: unknown): number {
   if (!Number.isFinite(n)) return CAROUSEL_SPEED_DEFAULT;
   return Math.min(CAROUSEL_SPEED_MAX, Math.max(CAROUSEL_SPEED_MIN, n));
 }
-export type HomepageContent = { hero: HomeHero; example: ExampleOfWeek; quote: HomeQuote; carousel: HomeCarousel };
+/** The small "Exported" card beside the hero phone. Empty fields are hidden. */
+export type HomeExported = { visible: boolean; label: string; chips: string[]; note: string };
+export type HomepageContent = { hero: HomeHero; example: ExampleOfWeek; quote: HomeQuote; carousel: HomeCarousel; exported: HomeExported };
 
 const purl: SitePhoto[] = [
   { ref: photo1.url, alt: "Purl Soho Japanese Denim Cotton yarn product photo" },
@@ -66,7 +68,13 @@ export const DEFAULT_CAROUSEL: HomeCarousel = {
   loop: true,
   speedSeconds: CAROUSEL_SPEED_DEFAULT,
 };
-export const DEFAULT_CONTENT: HomepageContent = { hero: DEFAULT_HERO, example: DEFAULT_EXAMPLE, quote: DEFAULT_QUOTE, carousel: DEFAULT_CAROUSEL };
+export const DEFAULT_EXPORTED: HomeExported = {
+  visible: true,
+  label: "Exported",
+  chips: ["9:16", "4:5", "1:1", "5:4", "16:9"],
+  note: "MP4, GIF + HTML5 ready (HTML5 on Business and Team)",
+};
+export const DEFAULT_CONTENT: HomepageContent = { hero: DEFAULT_HERO, example: DEFAULT_EXAMPLE, quote: DEFAULT_QUOTE, carousel: DEFAULT_CAROUSEL, exported: DEFAULT_EXPORTED };
 
 export const photoSrc = (p: SitePhoto) => p.src ?? p.ref;
 

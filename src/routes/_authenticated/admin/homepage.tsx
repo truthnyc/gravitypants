@@ -15,7 +15,7 @@ import { getHomepageAdmin, saveHomepageSection } from "@/lib/site/homepage.funct
 import { listAdminReels, type AdminReel } from "@/lib/stillframe/admin-reels.functions";
 import { listSiteReels } from "@/lib/site/reels.functions";
 import type { SiteReel } from "@/lib/site/reels";
-import { DEFAULT_EXAMPLE, DEFAULT_HERO, DEFAULT_QUOTE, DEFAULT_CAROUSEL, photoSrc, CAROUSEL_SPEED_MIN, CAROUSEL_SPEED_MAX, carouselSpeed, type HomeCarousel, type ExampleOfWeek, type HomeHero, type HomeQuote, type SitePhoto } from "@/lib/site/homepage";
+import { DEFAULT_EXAMPLE, DEFAULT_HERO, DEFAULT_QUOTE, DEFAULT_CAROUSEL, DEFAULT_EXPORTED, type HomeExported, photoSrc, CAROUSEL_SPEED_MIN, CAROUSEL_SPEED_MAX, carouselSpeed, type HomeCarousel, type ExampleOfWeek, type HomeHero, type HomeQuote, type SitePhoto } from "@/lib/site/homepage";
 
 export const Route = createFileRoute("/_authenticated/admin/homepage")({
   head: () => ({ meta: [
@@ -100,11 +100,13 @@ function HomepageAdmin() {
   const [ex, setEx] = useState<ExampleOfWeek>(DEFAULT_EXAMPLE);
   const [quote, setQuote] = useState<HomeQuote>(DEFAULT_QUOTE);
   const [carousel, setCarousel] = useState<HomeCarousel>(DEFAULT_CAROUSEL);
+  const [exported, setExported] = useState<HomeExported>(DEFAULT_EXPORTED);
+  const [chipText, setChipText] = useState(DEFAULT_EXPORTED.chips.join(", "));
   const [saving, setSaving] = useState<string | null>(null);
-  useEffect(() => { if (content.data) { setHero(content.data.hero); setEx(content.data.example); setQuote(content.data.quote); setCarousel(content.data.carousel ?? DEFAULT_CAROUSEL); } }, [content.data]);
+  useEffect(() => { if (content.data) { setHero(content.data.hero); setEx(content.data.example); setQuote(content.data.quote); setCarousel(content.data.carousel ?? DEFAULT_CAROUSEL); const x = content.data.exported ?? DEFAULT_EXPORTED; setExported(x); setChipText(x.chips.join(", ")); } }, [content.data]);
 
   const strip = (ps: SitePhoto[]) => ps.map(({ ref, alt }) => ({ ref, alt }));
-  async function run(key: "home_hero" | "example_of_week" | "home_quote" | "home_carousel", value: unknown, msg: string) {
+  async function run(key: "home_hero" | "example_of_week" | "home_quote" | "home_carousel" | "home_exported", value: unknown, msg: string) {
     setSaving(key);
     try {
       await save({ data: { key, value } as never });
@@ -139,6 +141,16 @@ function HomepageAdmin() {
         <div className="flex flex-wrap gap-2">
           <Button disabled={saving !== null || hero.photos.length !== 3} onClick={() => run("home_hero", { ...hero, photos: strip(hero.photos) }, "Home banner saved")}>{saving === "home_hero" ? "Saving…" : "Save"}</Button>
           <Button variant="outline" disabled={saving !== null} onClick={() => run("home_hero", null, "Home banner reset")}>Reset to default</Button>
+        </div>
+      </CollapsibleCard>
+      <CollapsibleCard title="Exported card" sub="The small card beside the phone in the home banner. Empty fields are hidden." className="space-y-4">
+        <label className="flex items-center justify-between gap-4"><span className="text-[14px]">Show the card</span><Switch checked={exported.visible} onCheckedChange={(visible) => setExported({ ...exported, visible })} /></label>
+        <Field label="Small label"><Input value={exported.label} maxLength={40} onChange={(e) => setExported({ ...exported, label: e.target.value })} /></Field>
+        <Field label="Tags, separated by commas (up to 8)"><Input value={chipText} onChange={(e) => setChipText(e.target.value)} /></Field>
+        <Field label="Line with the check mark"><Input value={exported.note} maxLength={120} onChange={(e) => setExported({ ...exported, note: e.target.value })} /></Field>
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={saving !== null} onClick={() => run("home_exported", { ...exported, chips: chipText.split(",").map((c) => c.trim().slice(0, 20)).filter(Boolean).slice(0, 8) }, "Exported card saved")}>{saving === "home_exported" ? "Saving…" : "Save"}</Button>
+          <Button variant="outline" disabled={saving !== null} onClick={() => run("home_exported", null, "Exported card reset")}>Reset to default</Button>
         </div>
       </CollapsibleCard>
       <CollapsibleCard title="Reel carousel" sub="The “Made with Gravity Pants” carousel. Reels and their order come from Website reels." className="space-y-4">
