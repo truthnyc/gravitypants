@@ -1035,7 +1035,10 @@ function DirectoryPage() {
                 The first reels are on their way.
               </p>
             ))}
-          {found.length > 0 && !results.isPlaceholderData && (
+          {found.length > 0 && !results.isPlaceholderData && gridLimit !== null && (
+            <div data-newsletter-after="" aria-hidden="true" />
+          )}
+          {found.length > 0 && !results.isPlaceholderData && gridLimit === null && (
             <div className="mt-10 flex flex-col items-center gap-3 text-center">
               <div
                 data-newsletter-after=""
@@ -1051,9 +1054,7 @@ function DirectoryPage() {
                   style={{ width: `${total ? (found.length / total) * 100 : 0}%` }}
                 />
               </div>
-              {gridLimit !== null && total > found.length ? (
-                <Button variant="plain" className="mt-1" onClick={browseAll}>Browse all reels</Button>
-              ) : hasMore ? (
+              {hasMore ? (
                 <>
                   <link rel="next" href={`/directory?${nextQuery(search, loadedPages + 1)}`} />
                   <a
