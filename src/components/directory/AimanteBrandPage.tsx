@@ -42,6 +42,7 @@ export function AimanteBrandPage({ from, brand, reels, siteReels, more, onOpen, 
         {brand.moods.map((m) => linkedMoods.includes(m) ? <Link key={m} to="/directory" search={{ mood: m.toLowerCase() }} className="inline-flex h-7 !min-h-0 items-center rounded-lg bg-ap-soft-blue px-3 text-[13px] font-medium text-ap-badge hover:underline">{m.toLowerCase()}</Link> : <span key={m} className="inline-flex h-7 items-center rounded-lg bg-ap-soft-blue px-3 text-[13px] font-medium text-ap-badge">{m.toLowerCase()}</span>)}
       </div>
     </header>
+    <div className="mx-auto max-w-[720px]">
     <section className="mt-8" aria-labelledby="brand-reels-title">
       <h2 id="brand-reels-title" className="mb-4 text-[22px] font-semibold tracking-[-0.02em]">Reels</h2>
       <div className="grid items-start gap-5 md:grid-cols-2">
@@ -50,6 +51,7 @@ export function AimanteBrandPage({ from, brand, reels, siteReels, more, onOpen, 
       {total === 0 && <p className="py-8 text-ap-muted">No reels yet. Check back soon.</p>}
     </section>
     <BrandProductList brandId={brand.id} />
+    </div>
     {more.length > 0 && <section className="mt-8" aria-labelledby="related-brands-title">
       <h2 id="related-brands-title" className="mb-4 text-[22px] font-semibold tracking-[-0.02em]">Discover more brands</h2>
       <ul className="flex gap-10 overflow-x-auto pb-3">
