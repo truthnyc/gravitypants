@@ -7984,6 +7984,7 @@ p.concept-reel-notice {
   min-height: calc(100dvh - 64px);
   display: flex;
   flex-direction: column;
+  justify-content: safe center;
 }
 .stage-grid {
   display: grid;
@@ -7991,15 +7992,18 @@ p.concept-reel-notice {
   align-items: center;
   align-content: center;
   gap: clamp(20px, 3.5vw, 48px);
-  flex: 1;
 }
 .stage-info {
   max-width: 340px;
   justify-self: end;
 }
-.stage-also {
-  max-width: 240px;
+.stage-products {
+  max-width: 280px;
   justify-self: start;
+  align-self: center;
+}
+.stage-also {
+  width: 100%;
 }
 .stage-center {
   position: relative;
@@ -8082,6 +8086,7 @@ p.concept-reel-notice {
 }
 .stage-also-list {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
 }
 .stage-grid > * {
@@ -8116,7 +8121,7 @@ p.concept-reel-notice {
     max-width: none;
     justify-self: stretch;
   }
-  .stage-also {
+  .stage-products {
     order: 3;
     width: 100%;
     max-width: none;

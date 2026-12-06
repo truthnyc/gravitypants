@@ -109,6 +109,7 @@ export function StageView({ mood, family, start, data, categories }: { mood: str
       </header>
 
       {!reel ? <p className="mt-16 text-center text-ap-body">No reels match this selection yet. <Link to="/directory" className="text-ap-blue hover:underline">Browse the Directory</Link></p> :
+      <>
       <div className="stage-grid mt-10">
         <section className="stage-info" aria-label="About this reel">
           <p className="text-[14px] font-semibold text-ap-blue">{reel.category}</p>
@@ -116,7 +117,6 @@ export function StageView({ mood, family, start, data, categories }: { mood: str
           <p className="mt-1 text-[15px]">by <Link to="/directory/$slug" params={{ slug: reel.brand_slug }} search={(prev) => carryFrom(prev as Record<string, unknown>)} className="font-semibold text-ap-blue hover:underline">{reel.brand_name}</Link></p>
           {d?.description && <p className="mt-3 text-[15px] leading-relaxed text-ap-body">{d.description}</p>}
           <div className="stage-mobile-details mt-4">{tags}</div>
-          {reel && <ReelProductList reelId={reel.id} className="mt-4" />}
           <div className="mt-6 flex flex-wrap items-center gap-3">
             {d?.href && <a href={aimanteHref(d.href)} target="_blank" rel="noreferrer" onClick={() => void recordBrandClick({ data: { kind: reel.kind, id: reel.id } }).catch(() => {})} className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-ap-blue px-4 text-[15px] font-medium text-ap-card hover:bg-ap-blue-hover">Visit {reel.brand_name} <ArrowUpRight className="size-4" strokeWidth={1.7} /></a>}
             <div className="stage-mobile-details">{saveControl}</div>
@@ -154,18 +154,23 @@ export function StageView({ mood, family, start, data, categories }: { mood: str
           </div>
         </div>
 
-        <aside className="stage-also" aria-label="More like this">
-          <h2 className="text-[15px] font-semibold">More like this</h2>
-          <ul className="stage-also-list mt-3">
-            {others.map(({ r, i }) => <li key={`${r.kind}-${r.id}`}>
-              <button type="button" onClick={() => go(i)} className="flex w-full items-center gap-3 text-left">
-                <span className="grid size-16 shrink-0 place-items-center overflow-hidden bg-ap-panel">{r.poster && <img src={r.poster} alt="" loading="lazy" className="max-h-full max-w-full object-contain" />}</span>
-                <span className="min-w-0"><span className="block truncate text-[14px] font-semibold">{r.title}</span><span className="block truncate text-[12px] text-ap-muted">{r.brand_name}</span></span>
-              </button>
-            </li>)}
-          </ul>
+        <aside className="stage-products" aria-label="From this reel">
+          {reel && <ReelProductList reelId={reel.id} />}
         </aside>
-      </div>}
+      </div>
+
+      <section className="stage-also mt-10" aria-label="More like this">
+        <h2 className="text-[15px] font-semibold">More like this</h2>
+        <ul className="stage-also-list mt-3">
+          {others.map(({ r, i }) => <li key={`${r.kind}-${r.id}`}>
+            <button type="button" onClick={() => go(i)} className="flex w-full items-center gap-3 text-left">
+              <span className="grid size-16 shrink-0 place-items-center overflow-hidden bg-ap-panel">{r.poster && <img src={r.poster} alt="" loading="lazy" className="max-h-full max-w-full object-contain" />}</span>
+              <span className="min-w-0"><span className="block truncate text-[14px] font-semibold">{r.title}</span><span className="block truncate text-[12px] text-ap-muted">{r.brand_name}</span></span>
+            </button>
+          </li>)}
+        </ul>
+      </section>
+      </>}
       {mapOpen && <MoodMap families={families} current={mood} currentFamily={family} returnFocus={wordBtn} onClose={() => setMapOpen(false)} />}
     </main>
   </SiteShell>;
