@@ -13,6 +13,8 @@ import { getNewsletterPopupAdmin, saveNewsletterPopup } from "@/lib/site/newslet
 import { DEFAULT_POPUP, type NewsletterPopupContent } from "@/lib/site/newsletter";
 import { photoSrc } from "@/lib/site/homepage";
 import { cn } from "@/lib/utils";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AimanteNewsletterAdmin } from "@/components/admin/AimanteNewsletterAdmin";
 
 export const Route = createFileRoute("/_authenticated/admin/newsletter")({
   head: () => ({ meta: [
@@ -87,7 +89,7 @@ function PopupPreview({ c }: { c: NewsletterPopupContent }) {
   );
 }
 
-function NewsletterAdmin() {
+function GravityPantsNewsletterAdmin() {
   const qc = useQueryClient();
   const load = useServerFn(getNewsletterPopupAdmin);
   const save = useServerFn(saveNewsletterPopup);
@@ -112,7 +114,6 @@ function NewsletterAdmin() {
   if (content.isLoading) return <p className="text-[14px] text-secondary-text">Loading…</p>;
   return (
     <div className="space-y-6">
-      <PageTitle title="Newsletter pop-up" sub="The sign-up pop-up visitors see on the site. Changes show as soon as you save." />
       <PopupPreview c={c} />
       <Card className="space-y-4">
         <h2 className="text-[17px] font-semibold">Behaviour</h2>
@@ -170,6 +171,22 @@ function NewsletterAdmin() {
         <Button disabled={saving || uploading} onClick={() => run(c, "Pop-up saved")}>{saving ? "Saving…" : "Save"}</Button>
         <Button variant="outline" disabled={saving} onClick={() => run(null, "Pop-up reset to default")}>Reset to default</Button>
       </div>
+    </div>
+  );
+}
+
+function NewsletterAdmin() {
+  return (
+    <div className="space-y-6">
+      <PageTitle title="Newsletter" sub="Manage the Gravity Pants and Aimanté sign-up pop-ups. Changes show as soon as you save." />
+      <Tabs defaultValue="gravitypants">
+        <TabsList className="h-11 w-full justify-start sm:w-auto">
+          <TabsTrigger value="gravitypants" className="h-9 px-4">Gravity Pants pop-up</TabsTrigger>
+          <TabsTrigger value="aimante" className="h-9 px-4">Aimanté pop-up</TabsTrigger>
+        </TabsList>
+        <TabsContent value="gravitypants" className="mt-5"><GravityPantsNewsletterAdmin /></TabsContent>
+        <TabsContent value="aimante" className="mt-5"><AimanteNewsletterAdmin /></TabsContent>
+      </Tabs>
     </div>
   );
 }

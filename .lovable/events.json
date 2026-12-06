@@ -1,6 +1,45 @@
 {
   "schema_version": 1,
   "events": {
+    "project.aimante_newsletter_dismissed": {
+      "event_schema_version": 1,
+      "description": "A visitor dismissed the Aimanté newsletter popup before subscribing.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
+    "project.aimante_newsletter_shown": {
+      "event_schema_version": 1,
+      "description": "The Aimanté newsletter popup was shown to a visitor.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
+    "project.aimante_newsletter_subscribed": {
+      "event_schema_version": 1,
+      "description": "A visitor successfully subscribed through an Aimanté newsletter form.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
     "project.reel_download_clicked": {
       "event_schema_version": 1,
       "description": "A visitor clicked a published reel's Download reel link (popup, Showcase or Examples).",

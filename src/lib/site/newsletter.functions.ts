@@ -1,12 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { DEFAULT_POPUP, type NewsletterPopupContent } from "./newsletter";
+import { DEFAULT_POPUP, newsletterListEnvironmentKey, type NewsletterPopupContent } from "./newsletter";
 import { REEL_PREFIX } from "./reels";
 
 const schema = z.object({
   email: z.string().trim().email().max(255),
-  source: z.enum(["popup", "footer"]),
+  source: z.enum(["popup", "footer", "aimante_popup", "aimante_footer"]),
 });
 
 // Adds a subscriber to the Campaign Monitor list. Campaign Monitor sends the
@@ -15,7 +15,7 @@ export const subscribeNewsletter = createServerFn({ method: "POST" })
   .inputValidator((data) => schema.parse(data))
   .handler(async ({ data }) => {
     const apiKey = process.env['CAMPAIGN_MONITOR_API_KEY'];
-    const listId = process.env['CAMPAIGN_MONITOR_LIST_ID'];
+    const listId = process.env[newsletterListEnvironmentKey(data.source)];
     if (!apiKey || !listId) throw new Error("Subscriptions are not set up yet.");
     const res = await fetch(`https://api.createsend.com/api/v3.3/subscribers/${encodeURIComponent(listId)}.json`, {
       method: "POST",

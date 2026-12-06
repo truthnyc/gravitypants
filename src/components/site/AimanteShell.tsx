@@ -13,6 +13,9 @@ import type { BrandSite } from "@/lib/site/brand-site";
 import { usePlanAccess } from "@/lib/stillframe/plan";
 import { peekWorkspaceId } from "@/lib/stillframe/workspace";
 import { listGuides } from "@/lib/directory/guides.functions";
+import { AimanteFooterNewsletter, AimanteNewsletterPopup } from "@/components/site/AimanteNewsletter";
+import { getAimanteNewsletterPopup } from "@/lib/site/aimante-newsletter.functions";
+import { DEFAULT_AIMANTE_NEWSLETTER, type AimanteNewsletterContent } from "@/lib/site/aimante-newsletter";
 
 /** Guides links show only once at least one guide is published. */
 function useHasGuides() {
@@ -41,8 +44,8 @@ function useSavedCount(userId: string | undefined) {
   return useQuery({
     queryKey: ["aimante-saved-count", userId],
     enabled: !!userId,
-    queryFn: async () => {
-      const sb = supabase as any;
+      queryFn: async () => {
+      const sb = supabase;
       const [a, b] = await Promise.all([
         sb.from("directory_reel_favorites").select("reel_id", { count: "exact", head: true }),
         sb.from("site_reel_favorites").select("reel_id", { count: "exact", head: true }),
@@ -218,11 +221,12 @@ export function AimanteHeader() {
   );
 }
 
-export function AimanteFooter() {
+export function AimanteFooter({ content = DEFAULT_AIMANTE_NEWSLETTER, showNewsletter = false }: { content?: AimanteNewsletterContent; showNewsletter?: boolean }) {
   const hasGuides = useHasGuides();
   return (
     <footer className="mt-auto border-t border-aimante-divider bg-ap-card font-ap">
       <div className="mx-auto grid max-w-[1280px] gap-y-4 px-4 py-8 text-[14px] leading-[1.3] text-ap-muted md:px-10 md:grid-cols-[auto_minmax(0,1fr)] md:items-center md:gap-x-8 md:gap-y-6 md:py-12">
+        {showNewsletter && <AimanteFooterNewsletter content={content} />}
         <div className="flex min-w-0 items-center gap-4">
           <Link to="/directory" aria-label="Aimanté home"><AimanteLogo footer /></Link>
           <span className="hidden whitespace-nowrap text-[14px] text-ap-muted tabular-nums md:block">© {new Date().getFullYear()} Aimanté.co. All rights reserved.</span>
@@ -244,11 +248,15 @@ export function AimanteFooter() {
 }
 
 export function AimanteShell({ children }: { children: ReactNode }) {
+  const loadNewsletter = useServerFn(getAimanteNewsletterPopup);
+  const newsletter = useQuery({ queryKey: ["aimante", "newsletter-popup"], queryFn: () => loadNewsletter(), staleTime: 5 * 60_000 });
+  const content = newsletter.data?.content ?? DEFAULT_AIMANTE_NEWSLETTER;
   return (
     <div className="flex min-h-dvh flex-col bg-site-page font-site text-site-ink">
       <AimanteHeader />
       <main className="min-h-[48dvh] flex-1">{children}</main>
-      <AimanteFooter />
+      <AimanteFooter content={content} showNewsletter={newsletter.data?.configured === true} />
+      <AimanteNewsletterPopup content={content} reel={newsletter.data?.reel ?? null} />
     </div>
   );
 }

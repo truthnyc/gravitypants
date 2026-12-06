@@ -114,3 +114,8 @@
 
 ## Admin directory panels
 - [x] Make every Directory review section collapsible and closed by default; signed-in check confirms all five start closed and open on click. Preview only.
+
+# Aimanté newsletter
+- [x] Add the once-per-visitor popup, mobile bottom sheet, compact footer signup and separate Campaign Monitor audience sources.
+- [x] Add the admin Aimanté tab, editable copy, enable switch, featured-reel override and analytics events.
+- [ ] Connect the separate Aimanté audience and verify real subscription delivery; audience creation awaits the user's choice.
