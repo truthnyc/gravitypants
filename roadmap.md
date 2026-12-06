@@ -1,4 +1,6 @@
 # Launch video correction
+## Homepage top section
+- [x] Match Directory's compact desktop height and preserve selected reel ratios; eight tests pass, real NOMOS square reel verified on desktop/tablet/phone without cropping or overflow. Smaller screens grow to fit the homepage copy.
 ## Gravity Pants logo refresh
 - [x] Replace Gravity Pants branding with the supplied Illustrator logo across shared headers, sign-in, email headers, browser icons, social covers and future export watermarks; public desktop/phone checks and 19 regression tests pass. Signed-in app check blocked by session service 503. Existing videos and screenshots retain their recorded artwork; preview only.
 ## Google Ads analytics

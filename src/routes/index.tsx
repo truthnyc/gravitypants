@@ -332,7 +332,7 @@ function BeforeAfter({
   video: string;
   videoWebm?: string | undefined;
   poster?: string | undefined;
-  format?: "916" | "169";
+  format?: ReelFormat;
   imageLabel?: string;
   /** Descriptive alt text per still, naming the product and brand. */
   alts: string[];

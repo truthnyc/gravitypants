@@ -4392,6 +4392,66 @@ html:has(.features-page) {
   width: 250px;
   height: 450px;
 }
+/* Selected homepage reels use their real ratio, not a portrait crop. */
+.home-page .featured-ad-phone {
+  width: min(340px, calc(640px * var(--featured-ratio)));
+  height: auto;
+  aspect-ratio: var(--featured-ratio);
+  padding: 0;
+}
+.home-page .featured-ad-phone video {
+  object-fit: contain;
+}
+.home-page .home-before-art .featured-ad-phone {
+  width: min(220px, calc(400px * var(--featured-ratio)));
+  height: auto;
+  aspect-ratio: var(--featured-ratio);
+}
+/* Match Directory's compact introductory band, keeping all content in view. */
+.home-page .home-hero {
+  min-height: 436px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 32px;
+  padding-block: 32px;
+}
+.home-page .home-hero-copy { gap: 11px; min-width: 0; }
+.home-page .home-announcement { font-size: 12px; line-height: 1.4; }
+.home-page .home-hero h1 { font-size: 56px; letter-spacing: 0; line-height: 1; }
+.home-page .home-hero h1 .home-h1-sub { font-size: 16px; margin-top: 10px; }
+.home-page .home-hero-lede { font-size: 14px; line-height: 1.5; }
+.home-page .home-actions { flex-wrap: wrap; gap: 10px; }
+.home-page .home-actions .home-button { height: 44px; padding-inline: 18px; font-size: 14px; }
+.home-page .home-note { font-size: 12px; }
+.home-page .home-hero-visual { height: 340px; transform: none; margin: 0; }
+.home-page .home-hero-phone { top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1; }
+.home-page .home-hero-phone .featured-ad-phone {
+  width: min(300px, calc(300px * var(--featured-ratio)));
+  height: auto;
+}
+.home-page .home-drop { width: 72px; height: 96px; }
+.home-page .home-drop-one { top: 24px; left: 0; }
+.home-page .home-drop-two { top: 230px; left: 0; }
+.home-page .home-drop-three { top: 190px; left: auto; right: 0; }
+.home-page .home-exported { top: auto; bottom: 0; left: auto; right: 0; width: 158px; padding: 8px 10px; }
+.home-page .home-exported div { flex-wrap: wrap; gap: 4px; }
+.home-page .home-exported b { font-size: 10px; white-space: normal; }
+@media (min-width: 768px) and (max-width: 1023px) {
+  .home-page .home-hero { gap: 20px; }
+  .home-page .home-hero h1 { font-size: 48px; }
+}
+@media (max-width: 767px) {
+  .home-page .home-hero { padding-block: 24px; gap: 20px; }
+  .home-page .home-hero h1 { font-size: 36px; }
+  .home-page .home-hero-copy { gap: 8px; }
+  .home-page .home-hero-lede { font-size: 14px; }
+  .home-page .home-actions { flex-direction: row; }
+  .home-page .home-actions .home-button { width: auto; flex: 1 1 auto; padding-inline: 12px; font-size: 13px; }
+  .home-page .home-hero-visual { height: 140px; flex: 0 0 140px; }
+  .home-page .home-hero-phone .featured-ad-phone { width: min(240px, calc(140px * var(--featured-ratio))); }
+  .home-page .home-drop-one { top: 10px; }
+  .home-page .home-drop-three { top: 70px; }
+  .home-page .home-before-art .featured-ad-phone { width: min(170px, calc(310px * var(--featured-ratio))); height: auto; }
+}
 @keyframes examples-still {
   0%,
   30% {
