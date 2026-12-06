@@ -15,7 +15,7 @@ import { getHomepageAdmin, saveHomepageSection } from "@/lib/site/homepage.funct
 import { listAdminReels, type AdminReel } from "@/lib/stillframe/admin-reels.functions";
 import { listSiteReels } from "@/lib/site/reels.functions";
 import type { SiteReel } from "@/lib/site/reels";
-import { DEFAULT_EXAMPLE, DEFAULT_HERO, DEFAULT_QUOTE, DEFAULT_CAROUSEL, DEFAULT_EXPORTED, type HomeExported, photoSrc, CAROUSEL_SPEED_MIN, CAROUSEL_SPEED_MAX, carouselSpeed, type HomeCarousel, type ExampleOfWeek, type HomeHero, type HomeQuote, type SitePhoto } from "@/lib/site/homepage";
+import { DEFAULT_EXAMPLE, DEFAULT_HERO, DEFAULT_QUOTE, DEFAULT_CAROUSEL, DEFAULT_EXPORTED, type HomeExported, photoSrc, CAROUSEL_SPEED_MIN, CAROUSEL_SPEED_MAX, carouselSpeed, HERO_SPACE_MIN, HERO_SPACE_MAX, heroSpace, type HomeCarousel, type ExampleOfWeek, type HomeHero, type HomeQuote, type SitePhoto } from "@/lib/site/homepage";
 
 export const Route = createFileRoute("/_authenticated/admin/homepage")({
   head: () => ({ meta: [
@@ -138,6 +138,10 @@ function HomepageAdmin() {
         <Field label="Line under the buttons"><Input value={hero.note} maxLength={200} onChange={h("note")} /></Field>
         <Field label="Reel in the phone"><ReelPick value={hero.reelId} reels={list} client={client} onChange={(reelId) => setHero({ ...hero, reelId })} /></Field>
         <Field label="The three tilted photos"><Photos photos={hero.photos} max={3} onChange={(photos) => setHero({ ...hero, photos })} /></Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Space above the banner (px)"><Input type="number" min={HERO_SPACE_MIN} max={HERO_SPACE_MAX} className="tabular-nums" value={hero.spaceTop} onChange={(e) => setHero({ ...hero, spaceTop: heroSpace(e.target.value) })} /></Field>
+          <Field label="Space below the banner (px)"><Input type="number" min={HERO_SPACE_MIN} max={HERO_SPACE_MAX} className="tabular-nums" value={hero.spaceBottom} onChange={(e) => setHero({ ...hero, spaceBottom: heroSpace(e.target.value) })} /></Field>
+        </div>
         <div className="flex flex-wrap gap-2">
           <Button disabled={saving !== null || hero.photos.length !== 3} onClick={() => run("home_hero", { ...hero, photos: strip(hero.photos) }, "Home banner saved")}>{saving === "home_hero" ? "Saving…" : "Save"}</Button>
           <Button variant="outline" disabled={saving !== null} onClick={() => run("home_hero", null, "Home banner reset")}>Reset to default</Button>

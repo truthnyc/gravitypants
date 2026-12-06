@@ -14,6 +14,8 @@ export type HomeHero = {
   line1: string; line2: string; lede: string;
   primary: string; secondary: string; note: string;
   reelId: string | null; photos: SitePhoto[];
+  /** Blank space above / below the banner, in pixels. */
+  spaceTop: number; spaceBottom: number;
 };
 export type ExampleOfWeek = { reelId: string | null; title: string; description: string; photos: SitePhoto[] };
 export type HomeQuote = { quote: string; name: string; role: string; photo: SitePhoto | null };
@@ -30,6 +32,18 @@ export function carouselSpeed(value: unknown): number {
   const n = Math.round(Number(value));
   if (!Number.isFinite(n)) return CAROUSEL_SPEED_DEFAULT;
   return Math.min(CAROUSEL_SPEED_MAX, Math.max(CAROUSEL_SPEED_MIN, n));
+}
+
+/** Blank space above and below the home banner, in pixels. The admin fields stay inside these bounds. */
+export const HERO_SPACE_MIN = 0;
+export const HERO_SPACE_MAX = 200;
+export const HERO_SPACE_DEFAULT = 32;
+
+/** Keep a stored or typed banner space inside the supported range, falling back to the default. */
+export function heroSpace(value: unknown): number {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n)) return HERO_SPACE_DEFAULT;
+  return Math.min(HERO_SPACE_MAX, Math.max(HERO_SPACE_MIN, n));
 }
 /** The small "Exported" card beside the hero phone. Empty fields are hidden. */
 export type HomeExported = { visible: boolean; label: string; chips: string[]; note: string };
@@ -48,6 +62,7 @@ export const DEFAULT_HERO: HomeHero = {
   primary: "Make your first reel", secondary: "Watch examples",
   note: "No editing experience needed. Your first reel is on us, without a watermark.",
   reelId: null, photos: purl,
+  spaceTop: HERO_SPACE_DEFAULT, spaceBottom: HERO_SPACE_DEFAULT,
 };
 export const DEFAULT_EXAMPLE: ExampleOfWeek = {
   reelId: null, title: "Japanese Denim Cotton",

@@ -27,7 +27,7 @@ import { siteWatchSlugs } from "@/lib/site/watch";
 import { listSiteReels } from "@/lib/site/reels.functions";
 import { FORMAT_LABEL, ratioToFormat, type ReelFormat, type SiteReel } from "@/lib/site/reels";
 import { getHomepageContent } from "@/lib/site/homepage.functions";
-import { DEFAULT_CAROUSEL, DEFAULT_CONTENT, DEFAULT_EXPORTED, featuredVideo as pickVideo, heroCopy, photoSrc } from "@/lib/site/homepage";
+import { DEFAULT_CAROUSEL, DEFAULT_CONTENT, DEFAULT_EXPORTED, featuredVideo as pickVideo, heroCopy, heroSpace, photoSrc } from "@/lib/site/homepage";
 
 export const Route = createFileRoute("/")({
   head: ({ loaderData }) => {
@@ -650,7 +650,11 @@ function Home() {
   return (
     <SiteShell>
       <div className="home-page">
-        <section id="top" className="home-hero home-section">
+        <section
+          id="top"
+          className="home-hero home-section"
+          style={{ paddingTop: heroSpace(hero.spaceTop), paddingBottom: heroSpace(hero.spaceBottom) }}
+        >
           <div className="home-hero-copy">
             {copy.showAnnouncement && (
               <a className="home-announcement" href="#features">

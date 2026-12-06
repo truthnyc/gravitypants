@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { CAROUSEL_SPEED_MAX, CAROUSEL_SPEED_MIN, carouselSpeed, DEFAULT_CONTENT, type HomepageContent, type SitePhoto } from "./homepage";
+import { CAROUSEL_SPEED_MAX, CAROUSEL_SPEED_MIN, carouselSpeed, DEFAULT_CONTENT, HERO_SPACE_MAX, HERO_SPACE_MIN, heroSpace, type HomepageContent, type SitePhoto } from "./homepage";
 import { REEL_PREFIX } from "./reels";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -23,6 +23,8 @@ async function sign(content: HomepageContent): Promise<HomepageContent> {
 function merge(rows: { key: string; value: any }[] | null): HomepageContent {
   const get = (k: string) => rows?.find((r) => r.key === k)?.value ?? {};
   const hero = { ...DEFAULT_CONTENT.hero, ...get("home_hero") };
+  hero.spaceTop = heroSpace(hero.spaceTop);
+  hero.spaceBottom = heroSpace(hero.spaceBottom);
   const example = { ...DEFAULT_CONTENT.example, ...get("example_of_week") };
   const quote = { ...DEFAULT_CONTENT.quote, ...get("home_quote") };
   const carousel = { ...DEFAULT_CONTENT.carousel, ...get("home_carousel"), speedSeconds: carouselSpeed(get("home_carousel").speedSeconds) };
@@ -69,6 +71,8 @@ const photo = z.object({
 const heroSchema = z.object({
   announcement: s(120), announcementLink: s(60), line1: s(60), line2: s(60), lede: s(400), primary: s(40),
   secondary: s(40), note: s(200), reelId: z.string().uuid().nullable(), photos: z.array(photo).length(3),
+  spaceTop: z.number().int().min(HERO_SPACE_MIN).max(HERO_SPACE_MAX),
+  spaceBottom: z.number().int().min(HERO_SPACE_MIN).max(HERO_SPACE_MAX),
 });
 const exampleSchema = z.object({ reelId: z.string().uuid().nullable(), title: s(120).min(1), description: s(400), photos: z.array(photo).min(1).max(3) });
 const quoteSchema = z.object({ quote: s(400).min(1), name: s(80), role: s(120), photo: photo.nullable() });
