@@ -373,6 +373,8 @@ function DirectoryPage() {
   const page = gridLimit !== null ? 1 : Math.min(Math.max(1, Math.floor(Number(search.page) || 1)), 20);
   const navigate = useNavigate({ from: "/directory/" });
   const [value, setValue] = useState(q);
+  // URL updates from our own live searches must not overwrite newer keystrokes.
+  const pendingSearches = useRef(new Set<string>());
   const [open, setOpen] = useState<DirectoryCard | null>(null);
   const [openSite, setOpenSite] = useState<SiteReel | null>(null);
   const recordOpen = useServerFn(recordDirectoryReelOpen);
@@ -389,20 +391,26 @@ function DirectoryPage() {
     return () => media.removeEventListener("change", update);
   }, [isAim]);
 
-  useEffect(() => setValue(q), [q]);
-  const go = (v: string) =>
+  useEffect(() => {
+    if (pendingSearches.current.delete(q)) return;
+    pendingSearches.current.clear();
+    setValue(q);
+  }, [q]);
+  const go = (v: string) => {
+    pendingSearches.current.add(v.trim());
     void navigate({
       replace: true,
       resetScroll: false,
       search: (prev) => ({ ...prev, q: v.trim() || undefined, page: undefined }),
     });
+  };
   // Live search, 250ms after typing stops.
   useEffect(() => {
     if (value.trim() === q) return;
     const t = setTimeout(() => go(value), 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+  }, [value, q]);
   // "/" jumps to the search field.
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
@@ -803,7 +811,7 @@ function DirectoryPage() {
               placeholder="Try “something cozy for a host”"
               aria-label="Search the Directory"
               aria-keyshortcuts="/"
-              className="dir-search-input h-full min-w-0 flex-1 bg-transparent text-[19px] outline-hidden placeholder:text-ap-muted"
+              className="dir-search-input h-full min-w-0 flex-1 bg-transparent text-[19px] outline-hidden placeholder:text-ap-muted focus-visible:shadow-none"
             />
             {value && (
               <button
