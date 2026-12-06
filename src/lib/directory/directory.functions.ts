@@ -450,13 +450,30 @@ export const getBrandPage = createServerFn({ method: "GET" })
     const siteReels = allSiteReels.filter((r) => r.brandSlug === b.slug).map((r) => ({ ...r, title: aimanteTitle(r) }));
     const { data: featured } = await pc.rpc("is_featured_brand", { _brand: b.id });
     const cards = await toCards((reels ?? []).map((r: any) => ({ id: r.id, brand_name: b.name, brand_slug: b.slug, category: b.category, tags: r.tags, moods: r.moods, formats: r.formats, template_name: r.templates?.name ?? null, featured })));
-    const { data: similar } = await pc.rpc("search_directory", { q: "", size: null });
-    const seen = new Set<string>([b.slug]);
-    const moreRows = ((similar ?? []) as any[]).filter((r) => r.category === b.category && !seen.has(r.brand_slug) && seen.add(r.brand_slug)).slice(0, 12);
-    const moreCards = await toCards(moreRows);
-    const { pickDiscoverBrands } = await import("./brand-page");
-    const { data: relatedBrands } = await pc.from("directory_brands").select("name, slug, category, moods, logo_url").eq("status", "live").neq("id", b.id).order("name");
+    const { pickDiscoverBrands, pickPrimaryReel } = await import("./brand-page");
+    const { data: relatedBrands } = await pc.from("directory_brands").select("id, name, slug, category, moods, logo_url").eq("status", "live").neq("id", b.id).order("name");
     const related = pickDiscoverBrands({ slug: b.slug, category: b.category, moods: b.moods ?? [] }, ((relatedBrands ?? []) as any[]).map((o) => ({ ...o, moods: o.moods ?? [] })), 6);
+    // Fetch one primary live Directory reel per selected brand, not a same-category search slice.
+    // Embedded limits apply per brand and keep this a single caller-scoped public read.
+    const { data: primaryBrands, error: primaryError } = related.length ? await pc.from("directory_brands")
+      .select("id, directory_reels(id, poster_url, in_showcase, published_at)")
+      .in("id", related.map((other) => other.id))
+      .eq("directory_reels.status", "live")
+      .order("in_showcase", { referencedTable: "directory_reels", ascending: false })
+      .order("published_at", { referencedTable: "directory_reels", ascending: false, nullsFirst: false })
+      .order("id", { referencedTable: "directory_reels", ascending: true })
+      .limit(1, { referencedTable: "directory_reels" }) : { data: [], error: null };
+    if (primaryError) throw new Error("Couldn't load related brand reels");
+    const primaryRows = await signPosters(((primaryBrands ?? []) as any[]).flatMap((other) =>
+      (other.directory_reels ?? []).map((r: any) => ({ ...r, brandId: other.id }))));
+    const relatedPosters = new Map(related.map((other) => {
+      const candidates = [
+        ...primaryRows.filter((r) => r.brandId === other.id).map((r) => ({ id: r.id as string, featured: !!r.in_showcase, publishedAt: r.published_at as string | null, poster: r.poster })),
+        // Published editorial website reels are featured in the Directory and stage.
+        ...allSiteReels.filter((r) => r.brandSlug === other.slug).map((r) => ({ id: r.id, featured: true, publishedAt: r.uploadDate ?? null, poster: r.poster })),
+      ];
+      return [other.slug, pickPrimaryReel(candidates)?.poster ?? null] as const;
+    }));
     // Same server search the /mood/ pages use, so a mood links only when its page has brands.
     const { data: facets } = await pc.rpc("directory_faceted_search", { q: "", f_moods: [], f_categories: [], f_brands: [], page: 1, page_size: 1 });
     const moodCounts = ((facets as any)?.moods ?? {}) as Record<string, number>;
@@ -468,7 +485,7 @@ export const getBrandPage = createServerFn({ method: "GET" })
       // Stored publish date per reel, for VideoObject uploadDate.
       reels: cards.map((c) => ({ ...c, uploadDate: ((reels ?? []) as any[]).find((r) => r.id === c.reel_id)?.published_at as string | null ?? null })),
       siteReels,
-      more: await Promise.all(related.map(async (other: any) => ({ name: other.name as string, slug: other.slug as string, category: other.category as string, poster: allSiteReels.find((r) => r.brandSlug === other.slug)?.poster ?? moreCards.find((c) => c.brand_slug === other.slug)?.poster ?? await signLogo(other.logo_url) }))),
+      more: await Promise.all(related.map(async (other: any) => ({ name: other.name as string, slug: other.slug as string, category: other.category as string, poster: relatedPosters.get(other.slug) ?? await signLogo(other.logo_url) }))),
     };
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { relatedBrandReason, relatedLabel, showBrandConceptNotice } from "../../src/lib/directory/brand-page";
+import { pickPrimaryReel, relatedBrandReason, relatedLabel, showBrandConceptNotice } from "../../src/lib/directory/brand-page";
 
 describe("Aimanté brand page rules", () => {
   it("labels related brands with their own category, never a mood", () => {
@@ -33,5 +33,24 @@ describe("Discover more brands", () => {
   it("shows six brands by default", () => {
     const many = Array.from({ length: 9 }, (_, i) => b(`b${i}`, "Home", []));
     expect(pickDiscoverBrands(cur, many).length).toBe(6);
+  });
+});
+
+describe("Related brand primary live reel", () => {
+  it("prioritizes showcase/featured status over newer unfeatured reels", () => {
+    expect(pickPrimaryReel([
+      { id: "new", featured: false, publishedAt: "2026-12-06T18:00:00Z" },
+      { id: "showcase", featured: true, publishedAt: "2026-11-01T12:00:00Z" },
+    ])?.id).toBe("showcase");
+  });
+  it("uses the newest publish date within the same featured status", () => {
+    expect(pickPrimaryReel([
+      { id: "old", featured: true, publishedAt: "2026-11-01T12:00:00Z" },
+      { id: "latest", featured: true, publishedAt: "2026-12-06T18:00:00Z" },
+      { id: "undated", featured: true, publishedAt: null },
+    ])?.id).toBe("latest");
+  });
+  it("returns no primary reel when a brand has no live reels", () => {
+    expect(pickPrimaryReel([])).toBeNull();
   });
 });

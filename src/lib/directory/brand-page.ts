@@ -10,6 +10,13 @@ export function relatedBrandReason(current: { category: string; moods: string[] 
 export function relatedLabel(other: { category: string | null | undefined }) {
   return other.category ?? "";
 }
+
+/** Primary live reel: featured first, then newest publication, with a stable id tie-break. */
+export function pickPrimaryReel<T extends { id: string; featured: boolean; publishedAt: string | null }>(reels: T[]): T | null {
+  return [...reels].sort((a, b) => Number(b.featured) - Number(a.featured)
+    || (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "")
+    || a.id.localeCompare(b.id))[0] ?? null;
+}
 /** "Discover more brands": up to `n` other brands ranked by shared moods (ties: same category, then random),
  *  then filled with same-category brands, then random brands. */
 export function pickDiscoverBrands<T extends { slug: string; category: string; moods: string[] }>(
