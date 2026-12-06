@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Card, PageTitle, Pill } from "@/components/admin/AdminShell";
+import { PageTitle, Pill } from "@/components/admin/AdminShell";
+import { CollapsibleCard } from "@/components/admin/CollapsibleCard";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteSiteReel, listAdminReels, listFeaturedClientReels, saveShowcaseOrder, saveSiteReel, type AdminReel, type FeaturedClientReel } from "@/lib/stillframe/admin-reels.functions";
 import { setReelFeatured } from "@/lib/directory/directory.functions";
@@ -303,7 +304,7 @@ function Reels() {
     <>
       <PageTitle title="Website Reels" sub="These reels show on the home page, Examples and Showcase, in this order." />
       <AddReelCard onDone={refetch} />
-      <Card className="p-0">
+      <CollapsibleCard title="Website reels" bleed>
         <ul className="divide-y divide-border">
           {items.map((it, i) => it.kind === "directory" ? (
             <li key={it.r.id} className="px-5 py-4">
@@ -354,10 +355,9 @@ function Reels() {
           ))(it.r))}
           {items.length === 0 && <li className="px-5 py-6 text-[14px] text-secondary-text">No reels yet.</li>}
         </ul>
-      </Card>
-      <section className="mt-8">
-        <h2 className="mb-3 text-[15px] font-semibold nums">Featured from the Directory · {clients.length}</h2>
-        <Card className="p-0">
+      </CollapsibleCard>
+      <div className="mt-8">
+        <CollapsibleCard title={<>Featured from the Directory · <span className="nums">{clients.length}</span></>} bleed>
           <ul className="divide-y divide-border">
             {items.map((it, i) => it.kind !== "directory" ? null : (
               <li key={it.r.id} className="flex flex-wrap items-center gap-4 px-5 py-3 text-[14px]">
@@ -371,8 +371,8 @@ function Reels() {
             ))}
             {clients.length === 0 && <li className="px-5 py-6 text-[14px] text-secondary-text">No Directory reels featured yet. Feature one from Admin → Directory.</li>}
           </ul>
-        </Card>
-      </section>
+        </CollapsibleCard>
+      </div>
     </>
   );
 }
