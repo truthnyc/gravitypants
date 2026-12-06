@@ -8084,16 +8084,25 @@ p.concept-reel-notice {
   height: 100%;
   background: var(--ap-ink);
 }
-/* The stage's "Discover more brands" cards match the brand page's section of the same name. */
+/* The stage's "Discover more brands" cards match the brand page's section of the same name:
+   a wrapped grid, 6 across on desktop, 3 on tablet, 2 on phone. */
 .stage-also-list {
-  display: flex;
-  gap: 40px;
-  overflow-x: auto;
-  padding-bottom: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 20px;
 }
 .stage-also-list li {
-  flex: none;
-  width: 150px;
+  min-width: 0;
+}
+@media (min-width: 640px) {
+  .stage-also-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .stage-also-list {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 .stage-grid > * {
   min-width: 0;

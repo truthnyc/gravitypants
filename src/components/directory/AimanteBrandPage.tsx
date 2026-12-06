@@ -54,8 +54,8 @@ export function AimanteBrandPage({ from, brand, reels, siteReels, more, onOpen, 
     </div>
     {more.length > 0 && <section className="mt-8" aria-labelledby="related-brands-title">
       <h2 id="related-brands-title" className="mb-4 text-[22px] font-semibold tracking-[-0.02em]">Discover more brands</h2>
-      <ul className="flex gap-10 overflow-x-auto pb-3">
-        {more.slice(0, 6).map((m) => <li key={m.slug} className="w-[150px] shrink-0">
+      <ul className="grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
+        {more.slice(0, 6).map((m) => <li key={m.slug} className="min-w-0">
           <Link to="/directory/$slug" params={{ slug: m.slug }} search={from ? { from } : {}} className="block">
             <div className="aspect-square overflow-hidden rounded-[8px] bg-ap-panel">{m.poster && <img src={m.poster} alt={`${m.name} reel thumbnail`} loading="lazy" className="size-full object-cover" />}</div>
             <p className="mt-2 text-[14px] font-semibold">{m.name}</p><p className="mt-0.5 text-[12px] text-ap-muted">{m.category}</p>
