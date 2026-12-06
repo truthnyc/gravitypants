@@ -2,6 +2,7 @@ import { aimanteHref } from "@/lib/directory/products";
 import { ReelProductList } from "./ReelProducts";
 import { recordBrandClick } from "@/lib/directory/brand-stats.functions";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { backToBrands, carryFrom } from "@/lib/directory/back-link";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { SiteShell } from "@/components/site/SiteShell";
@@ -112,7 +113,7 @@ export function StageView({ mood, family, start, data, categories }: { mood: str
         <section className="stage-info" aria-label="About this reel">
           <p className="text-[14px] font-semibold text-ap-blue">{reel.category}</p>
           <h2 className="mt-2 text-[28px] leading-tight font-semibold">{reel.title}</h2>
-          <p className="mt-1 text-[15px]">by <Link to="/directory/$slug" params={{ slug: reel.brand_slug }} className="font-semibold text-ap-blue hover:underline">{reel.brand_name}</Link></p>
+          <p className="mt-1 text-[15px]">by <Link to="/directory/$slug" params={{ slug: reel.brand_slug }} search={(prev) => carryFrom(prev as Record<string, unknown>)} className="font-semibold text-ap-blue hover:underline">{reel.brand_name}</Link></p>
           {d?.description && <p className="mt-3 text-[15px] leading-relaxed text-ap-body">{d.description}</p>}
           <div className="stage-mobile-details mt-4">{tags}</div>
           {reel && <ReelProductList reelId={reel.id} className="mt-4" />}
@@ -172,11 +173,8 @@ export function StageView({ mood, family, start, data, categories }: { mood: str
 
 /** Back link to the Brands page, restoring its category filter when the visitor came from one. */
 function BackToBrands({ categories }: { categories: string[] }) {
-  const cat = categories.length === 1 ? categoryFromSlug(categories[0] ?? "") : null;
-  const cls = "text-[15px] font-medium text-ap-blue hover:underline";
-  return cat
-    ? <Link to="/aimante/brands" search={{ category: categorySlug(cat) }} className={cls}>← Back to {cat}</Link>
-    : <Link to="/aimante/brands" className={cls}>← Back to brands</Link>;
+  const b = backToBrands(categories.length === 1 ? categories[0] : undefined);
+  return <Link to="/directory" search={b.search} className="text-[15px] font-medium text-ap-blue hover:underline">{b.label}</Link>;
 }
 
 /** Full-screen mood map: one ring of family nodes around "How do you want to feel?". Stage view only. */

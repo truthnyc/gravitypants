@@ -1,6 +1,7 @@
 import { aimanteHref } from "@/lib/directory/products";
 import { BrandProductList } from "./ReelProducts";
 import { Link } from "@tanstack/react-router";
+import { backToBrands } from "@/lib/directory/back-link";
 import { Play } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -53,7 +54,7 @@ export function AimanteBrandPage({ from, brand, reels, siteReels, more, onOpen, 
       <h2 id="related-brands-title" className="mb-4 text-[22px] font-semibold tracking-[-0.02em]">Discover more brands</h2>
       <ul className="flex gap-10 overflow-x-auto pb-3">
         {more.slice(0, 4).map((m) => <li key={m.slug} className="w-[150px] shrink-0">
-          <Link to="/directory/$slug" params={{ slug: m.slug }} className="block">
+          <Link to="/directory/$slug" params={{ slug: m.slug }} search={from ? { from } : {}} className="block">
             <div className="aspect-[4/5] overflow-hidden rounded-[8px] bg-ap-panel">{m.poster && <img src={m.poster} alt={`${m.name} reel thumbnail`} loading="lazy" className="size-full object-cover" />}</div>
             <p className="mt-2 text-[14px] font-semibold">{m.name}</p><p className="mt-0.5 text-[12px] text-ap-muted">{m.category}</p>
           </Link>
@@ -89,8 +90,6 @@ function BrandReelCard({ card: r, brandName }: { card: { id: string; title: stri
 
 /** Back link to the Brands page, restoring its category filter when the visitor came from one. */
 function BackToBrands({ from }: { from?: string | undefined }) {
-  const cat = from ? categoryFromSlug(from) : null;
-  return cat
-    ? <Link to="/aimante/brands" search={{ category: categorySlug(cat) }} className="min-w-0 text-[15px] text-ap-blue">← Back to {cat}</Link>
-    : <Link to="/aimante/brands" className="min-w-0 text-[15px] text-ap-blue">← Back to brands</Link>;
+  const b = backToBrands(from);
+  return <Link to="/directory" search={b.search} className="min-w-0 text-[15px] text-ap-blue">{b.label}</Link>;
 }

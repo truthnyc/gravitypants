@@ -1,3 +1,4 @@
+import { carryFrom } from "@/lib/directory/back-link";
 import { aimanteHref } from "@/lib/directory/products";
 import { ConceptReelNotice } from "@/components/directory/ConceptReelNotice";
 import { Link } from "@tanstack/react-router";
@@ -54,7 +55,7 @@ export function DirectoryGrid({ cards, q = "", onOpen }: { cards: DirectoryCard[
             <DirectoryReelHeart reelId={c.reel_id} name={`${c.brand_name} reel`} />
           </div>
           <div className="mt-3 truncate font-semibold">
-            <Link to="/directory/$slug" params={{ slug: c.brand_slug }} className="hover:text-ap-blue">{c.brand_name}</Link>
+            <Link to="/directory/$slug" params={{ slug: c.brand_slug }} search={(prev) => carryFrom(prev as Record<string, unknown>)} className="hover:text-ap-blue">{c.brand_name}</Link>
           </div>
           <div className="truncate text-[13px] text-ap-muted nums">
             {c.title ?? c.brand_name} · {c.seconds} sec
@@ -95,8 +96,8 @@ export function ReelDetail({ card, onClose }: { card: DirectoryCard | null; onCl
   return <ReelPopup title={title} onClose={onClose}><ReelPopupBody
     category={card.category} title={title} brandName={card.brand_name} href={card.website_url} onVisit={() => void recordBrandClick({ data: { kind: "directory", id: card.reel_id } }).catch(() => {})}
     reelId={card.reel_id} description={card.description} tags={[...card.moods, ...card.tags]}
-    brand={<Link to="/directory/$slug" params={{ slug: card.brand_slug }} onClick={onClose} className="font-semibold text-ap-blue hover:underline">{card.brand_name}</Link>}
-    profile={<Link to="/directory/$slug" params={{ slug: card.brand_slug }} onClick={onClose} data-cta="reel-popup-brand-page" className="reel-popup-shop">About {card.brand_name} →</Link>}
+    brand={<Link to="/directory/$slug" params={{ slug: card.brand_slug }} search={(prev) => carryFrom(prev as Record<string, unknown>)} onClick={onClose} className="font-semibold text-ap-blue hover:underline">{card.brand_name}</Link>}
+    profile={<Link to="/directory/$slug" params={{ slug: card.brand_slug }} search={(prev) => carryFrom(prev as Record<string, unknown>)} onClick={onClose} data-cta="reel-popup-brand-page" className="reel-popup-shop">About {card.brand_name} →</Link>}
     favorite={<DirectoryReelHeart inline reelId={card.reel_id} name={title} />}
     media={card.video ? <video key={card.reel_id} src={card.video} poster={card.poster ?? undefined} autoPlay loop muted playsInline /> : card.poster ? <img src={card.poster} alt={`${card.brand_name} reel thumbnail`} /> : null}
   /></ReelPopup>;
