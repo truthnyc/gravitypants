@@ -5,7 +5,7 @@ import { Play } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BrandActions } from "./BrandActions";
-import { categorySlug, ratio, type DirectoryCard } from "@/lib/directory/directory";
+import { categoryFromSlug, categorySlug, ratio, type DirectoryCard } from "@/lib/directory/directory";
 import { FORMAT_LABEL, type SiteReel } from "@/lib/site/reels";
 import { showBrandConceptNotice } from "@/lib/directory/brand-page";
 import { recordBrandClick } from "@/lib/directory/brand-stats.functions";
@@ -13,8 +13,8 @@ import { recordBrandClick } from "@/lib/directory/brand-stats.functions";
 type Brand = { id: string; name: string; slug: string; category: string; logo_url: string | null; website_url: string | null; description: string | null; moods: string[]; affiliated: boolean };
 type Related = { name: string; slug: string; poster: string | null; category: string };
 
-export function AimanteBrandPage({ brand, reels, siteReels, more, onOpen, onOpenSite, linkedMoods }: {
-  linkedMoods: string[]; brand: Brand; reels: DirectoryCard[]; siteReels: SiteReel[]; more: Related[]; onOpen: (r: DirectoryCard) => void; onOpenSite: (r: SiteReel) => void;
+export function AimanteBrandPage({ from, brand, reels, siteReels, more, onOpen, onOpenSite, linkedMoods }: {
+  from?: string | undefined; linkedMoods: string[]; brand: Brand; reels: DirectoryCard[]; siteReels: SiteReel[]; more: Related[]; onOpen: (r: DirectoryCard) => void; onOpenSite: (r: SiteReel) => void;
 }) {
   const total = reels.length + siteReels.length;
   const cards = [
@@ -24,7 +24,7 @@ export function AimanteBrandPage({ brand, reels, siteReels, more, onOpen, onOpen
   return <main className="aimante-brand-page mx-auto max-w-[1040px] px-4 pt-4 pb-10 font-ap text-ap-ink md:px-6 md:pt-6">
     <header className="mx-auto max-w-[720px]">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-        <Link to="/directory" className="min-w-0 text-[15px] text-ap-blue">← Back to the collection</Link>
+        <BackToBrands from={from} />
         <div className="aimante-brand-actions flex shrink-0 items-center gap-2"><BrandActions brandId={brand.id} name={brand.name} /></div>
       </div>
       <div className="mt-4 grid h-[80px] grid-cols-[80px_minmax(0,1fr)] gap-4 md:gap-5">
@@ -50,7 +50,7 @@ export function AimanteBrandPage({ brand, reels, siteReels, more, onOpen, onOpen
     </section>
     <BrandProductList brandId={brand.id} />
     {more.length > 0 && <section className="mt-8" aria-labelledby="related-brands-title">
-      <h2 id="related-brands-title" className="mb-4 text-[22px] font-semibold tracking-[-0.02em]">Similar brands</h2>
+      <h2 id="related-brands-title" className="mb-4 text-[22px] font-semibold tracking-[-0.02em]">Discover more brands</h2>
       <ul className="flex gap-10 overflow-x-auto pb-3">
         {more.slice(0, 4).map((m) => <li key={m.slug} className="w-[150px] shrink-0">
           <Link to="/directory/$slug" params={{ slug: m.slug }} className="block">
@@ -85,4 +85,12 @@ function BrandReelCard({ card: r, brandName }: { card: { id: string; title: stri
     <h3 className="mt-3 px-1 text-[16px] font-semibold">{r.title}</h3>
     <p className="mt-0.5 px-1 pb-1 text-[13px] text-ap-muted tabular-nums">{r.seconds} sec · {format}</p>
   </article>;
+}
+
+/** Back link to the Brands page, restoring its category filter when the visitor came from one. */
+function BackToBrands({ from }: { from?: string | undefined }) {
+  const cat = from ? categoryFromSlug(from) : null;
+  return cat
+    ? <Link to="/aimante/brands" search={{ category: categorySlug(cat) }} className="min-w-0 text-[15px] text-ap-blue">← Back to {cat}</Link>
+    : <Link to="/aimante/brands" className="min-w-0 text-[15px] text-ap-blue">← Back to brands</Link>;
 }

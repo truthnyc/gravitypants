@@ -31,6 +31,7 @@ const posterFor = (format: string | undefined) =>
 const ORIGIN = "https://gravitypants.com";
 
 export const Route = createFileRoute("/directory/$slug")({
+  validateSearch: (s: Record<string, unknown>): { from?: string } => (typeof s["from"] === "string" && s["from"] ? { from: s["from"] } : {}),
   loader: async ({ params, context }) => {
     const page = await getBrandPage({ data: { slug: params.slug } });
     if (page.redirect) throw redirect({ to: "/directory/$slug", params: { slug: page.redirect }, statusCode: 301 });
@@ -93,6 +94,7 @@ export const Route = createFileRoute("/directory/$slug")({
 
 function BrandPage() {
   const { brand, reels, siteReels, more, linkedMoods } = Route.useLoaderData();
+  const { from } = Route.useSearch();
   const [open, setOpen] = useState<DirectoryCard | null>(null);
   const [openSite, setOpenSite] = useState<SiteReel | null>(null);
   const recordOpen = useServerFn(recordDirectoryReelOpen);
@@ -117,7 +119,7 @@ function BrandPage() {
   const sizes = new Set([...reels.flatMap((r) => r.formats), ...siteReels.map((r) => r.format)]);
   const initials = brand.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   if (site === "aimante") return <SiteShell>
-    <AimanteBrandPage linkedMoods={linkedMoods} brand={brand} reels={reels} siteReels={siteReels} more={more} onOpen={openDirectoryReel} onOpenSite={openSiteReel} />
+    <AimanteBrandPage from={from} linkedMoods={linkedMoods} brand={brand} reels={reels} siteReels={siteReels} more={more} onOpen={openDirectoryReel} onOpenSite={openSiteReel} />
     <ReelNavContext.Provider value={reelNav}><ReelDetail card={open} onClose={() => setOpen(null)} />
     <SiteReelModal reel={openSite} onClose={() => setOpenSite(null)} /></ReelNavContext.Provider>
   </SiteShell>;

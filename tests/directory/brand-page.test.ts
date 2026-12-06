@@ -19,3 +19,15 @@ describe("Aimanté brand page rules", () => {
     expect(relatedBrandReason({ category: "Fashion", moods: [] }, { category: "Home", moods: [] })).toBeNull();
   });
 });
+import { pickDiscoverBrands } from "../../src/lib/directory/brand-page";
+describe("Discover more brands", () => {
+  const cur = { slug: "caffe", category: "Food & Drink", moods: ["timeless", "fresh", "luxurious"] };
+  const b = (slug: string, category: string, moods: string[]) => ({ slug, category, moods });
+  it("ranks by shared moods, then same category, then fills", () => {
+    const out = pickDiscoverBrands(cur, [
+      b("caffe", "Food & Drink", ["timeless"]), b("aesop", "Beauty", []), b("one", "Home", ["fresh"]),
+      b("two", "Home", ["fresh", "timeless"]), b("tie", "Food & Drink", ["fresh"]), b("food", "Food & Drink", []),
+    ], 4, () => 0.5);
+    expect(out.map((x) => x.slug)).toEqual(["two", "tie", "one", "food"]);
+  });
+});

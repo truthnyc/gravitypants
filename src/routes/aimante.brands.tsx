@@ -4,9 +4,10 @@ import { Search } from "lucide-react";
 import { aimanteHead } from "@/lib/site/brand-site";
 import { AimanteShell } from "@/components/site/AimanteShell";
 import { listPublicBrands } from "@/lib/directory/directory.functions";
-import { PUBLIC_CATEGORIES, CATEGORY_COVERS, categorySlug } from "@/lib/directory/directory";
+import { PUBLIC_CATEGORIES, CATEGORY_COVERS, categorySlug, categoryFromSlug } from "@/lib/directory/directory";
 
 export const Route = createFileRoute("/aimante/brands")({
+  validateSearch: (s: Record<string, unknown>): { category?: string } => (typeof s["category"] === "string" && s["category"] ? { category: s["category"] } : {}),
   loader: async () => {
     const brands = await listPublicBrands().catch(() => []);
     return { brands: brands.map((b) => ({ name: b.name, slug: b.slug, category: b.category, logo: b.logo_url })) };
@@ -21,16 +22,18 @@ const letterOf = (n: string) => { const c = n.normalize("NFKD").charAt(0).toUppe
 
 function BrandsPage() {
   const { brands } = Route.useLoaderData();
+  const { category } = Route.useSearch();
+  const activeCat = category ? categoryFromSlug(category) : null;
   const [q, setQ] = useState("");
   const used = new Set(brands.map((b) => b.category));
   const cats = PUBLIC_CATEGORIES.filter((c) => used.has(c));
   const groups = useMemo(() => {
     const t = q.trim().toLowerCase();
-    const list = brands.filter((b) => !t || b.name.toLowerCase().includes(t) || b.category.toLowerCase().includes(t));
+    const list = brands.filter((b) => !activeCat || b.category === activeCat).filter((b) => !t || b.name.toLowerCase().includes(t) || b.category.toLowerCase().includes(t));
     const m = new Map<string, typeof list>();
     for (const b of list) { const l = letterOf(b.name); m.set(l, [...(m.get(l) ?? []), b]); }
     return [...m.entries()].sort(([a], [b]) => (a === "#" ? 1 : b === "#" ? -1 : a.localeCompare(b)));
-  }, [brands, q]);
+  }, [brands, q, activeCat]);
   return (
     <AimanteShell>
       <div className="mx-auto max-w-[1280px] px-4 py-10 md:px-10 md:py-14">
@@ -70,7 +73,7 @@ function BrandsPage() {
               <ul className="mt-3 grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
                 {list.map((b) => (
                   <li key={b.slug}>
-                    <Link to="/directory/$slug" params={{ slug: b.slug }} className="flex items-center gap-3 rounded-[4px] p-2 hover:bg-ap-panel">
+                    <Link to="/directory/$slug" params={{ slug: b.slug }} search={activeCat ? { from: categorySlug(activeCat) } : {}} className="flex items-center gap-3 rounded-[4px] p-2 hover:bg-ap-panel">
                       <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-[4px] bg-ap-panel">
                         {b.logo ? <img src={b.logo} alt="" loading="lazy" className="max-h-full max-w-full object-contain p-1" /> : <span className="text-[14px] font-semibold text-ap-muted">{b.name.charAt(0)}</span>}
                       </span>

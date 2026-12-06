@@ -454,9 +454,9 @@ export const getBrandPage = createServerFn({ method: "GET" })
     const seen = new Set<string>([b.slug]);
     const moreRows = ((similar ?? []) as any[]).filter((r) => r.category === b.category && !seen.has(r.brand_slug) && seen.add(r.brand_slug)).slice(0, 12);
     const moreCards = await toCards(moreRows);
-    const { relatedBrandReason } = await import("./brand-page");
+    const { pickDiscoverBrands } = await import("./brand-page");
     const { data: relatedBrands } = await pc.from("directory_brands").select("name, slug, category, moods, logo_url").eq("status", "live").neq("id", b.id).order("name");
-    const related = (relatedBrands ?? []).map((other: any) => ({ ...other, reason: relatedBrandReason({ category: b.category, moods: b.moods ?? [] }, { category: other.category, moods: other.moods ?? [] }) })).filter((other: any) => other.reason).slice(0, 12);
+    const related = pickDiscoverBrands({ slug: b.slug, category: b.category, moods: b.moods ?? [] }, ((relatedBrands ?? []) as any[]).map((o) => ({ ...o, moods: o.moods ?? [] })), 4);
     // Same server search the /mood/ pages use, so a mood links only when its page has brands.
     const { data: facets } = await pc.rpc("directory_faceted_search", { q: "", f_moods: [], f_categories: [], f_brands: [], page: 1, page_size: 1 });
     const moodCounts = ((facets as any)?.moods ?? {}) as Record<string, number>;
