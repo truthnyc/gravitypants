@@ -21,7 +21,6 @@ const siteNav: NavItem[] = [
   { label: "How it works", to: "/how-it-works" },
   { label: "Features", to: "/features" },
   { label: "Examples", to: "/examples" },
-  { label: "Showcase", to: "/showcase" },
   ...(SHOW_DIRECTORY ? [{ label: "Directory", to: "/directory" }] : []),
   { label: "Pricing", to: "/pricing" },
 ];
@@ -29,7 +28,6 @@ const exploreNav: NavItem[] = [
   { label: "How it works", to: "/how-it-works" },
   { label: "Features", to: "/features" },
   { label: "Examples", to: "/examples" },
-  { label: "Showcase", to: "/showcase" },
   { label: "Pricing", to: "/pricing" },
   { label: "Blog", to: "/blog" },
 ];

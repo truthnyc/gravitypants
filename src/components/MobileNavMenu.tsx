@@ -33,7 +33,6 @@ const work: Item[] = [
 const explore: Item[] = [
   ...(SHOW_DIRECTORY ? [{ label: "Directory", to: "/directory" }] : []),
   { label: "Examples", to: "/examples" },
-  { label: "Showcase", to: "/showcase" },
   { label: "How it works", to: "/how-it-works" },
   { label: "Features", to: "/features" },
   { label: "Pricing", to: "/pricing" },
