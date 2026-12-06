@@ -63,6 +63,7 @@ import { Route as ForHomeDecorRouteImport } from './routes/for.home-decor'
 import { Route as ForJewelryRouteImport } from './routes/for.jewelry'
 import { Route as GalleryPatternsSplatRouteImport } from './routes/gallery-patterns.$'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as NewsletterConfirmedRouteImport } from './routes/newsletter.confirmed'
 import { Route as ProductCategorySplatRouteImport } from './routes/product-category.$'
 import { Route as ProductSplatRouteImport } from './routes/product.$'
 import { Route as ReelsIndexRouteImport } from './routes/reels.index'
@@ -135,6 +136,7 @@ import { Route as ApiPublicJobsStorageAlertsRouteImport } from './routes/api/pub
 import { Route as ApiPublicJobsSyncFeedsRouteImport } from './routes/api/public/jobs/sync-feeds'
 import { Route as ApiPublicJobsSyncProductsRouteImport } from './routes/api/public/jobs/sync-products'
 import { Route as ApiPublicMarketingCampaignIdRouteImport } from './routes/api/public/marketing-campaign.$id'
+import { Route as ApiPublicNewsletterConfirmRouteImport } from './routes/api/public/newsletter.confirm'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as ApiPublicShopifyAuthRouteImport } from './routes/api/public/shopify/auth'
 import { Route as ApiPublicShopifyConnectRouteImport } from './routes/api/public/shopify/connect'
@@ -425,6 +427,11 @@ const GalleryPatternsSplatRoute = GalleryPatternsSplatRouteImport.update({
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewsletterConfirmedRoute = NewsletterConfirmedRouteImport.update({
+  id: '/newsletter/confirmed',
+  path: '/newsletter/confirmed',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProductCategorySplatRoute = ProductCategorySplatRouteImport.update({
@@ -821,6 +828,12 @@ const ApiPublicMarketingCampaignIdRoute =
     path: '/api/public/marketing-campaign/$id',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicNewsletterConfirmRoute =
+  ApiPublicNewsletterConfirmRouteImport.update({
+    id: '/api/public/newsletter/confirm',
+    path: '/api/public/newsletter/confirm',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicPaymentsWebhookRoute =
   ApiPublicPaymentsWebhookRouteImport.update({
     id: '/api/public/payments/webhook',
@@ -980,6 +993,7 @@ export interface FileRoutesByFullPath {
   '/for/jewelry': typeof ForJewelryRoute
   '/gallery-patterns/$': typeof GalleryPatternsSplatRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/newsletter/confirmed': typeof NewsletterConfirmedRoute
   '/product-category/$': typeof ProductCategorySplatRoute
   '/product/$': typeof ProductSplatRoute
   '/reels/$slug': typeof ReelsSlugRoute
@@ -1051,6 +1065,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/sync-feeds': typeof ApiPublicJobsSyncFeedsRoute
   '/api/public/jobs/sync-products': typeof ApiPublicJobsSyncProductsRoute
   '/api/public/marketing-campaign/$id': typeof ApiPublicMarketingCampaignIdRoute
+  '/api/public/newsletter/confirm': typeof ApiPublicNewsletterConfirmRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/shopify/auth': typeof ApiPublicShopifyAuthRoute
   '/api/public/shopify/connect': typeof ApiPublicShopifyConnectRoute
@@ -1123,6 +1138,7 @@ export interface FileRoutesByTo {
   '/for/jewelry': typeof ForJewelryRoute
   '/gallery-patterns/$': typeof GalleryPatternsSplatRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/newsletter/confirmed': typeof NewsletterConfirmedRoute
   '/product-category/$': typeof ProductCategorySplatRoute
   '/product/$': typeof ProductSplatRoute
   '/reels/$slug': typeof ReelsSlugRoute
@@ -1194,6 +1210,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/sync-feeds': typeof ApiPublicJobsSyncFeedsRoute
   '/api/public/jobs/sync-products': typeof ApiPublicJobsSyncProductsRoute
   '/api/public/marketing-campaign/$id': typeof ApiPublicMarketingCampaignIdRoute
+  '/api/public/newsletter/confirm': typeof ApiPublicNewsletterConfirmRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/shopify/auth': typeof ApiPublicShopifyAuthRoute
   '/api/public/shopify/connect': typeof ApiPublicShopifyConnectRoute
@@ -1271,6 +1288,7 @@ export interface FileRoutesById {
   '/for/jewelry': typeof ForJewelryRoute
   '/gallery-patterns/$': typeof GalleryPatternsSplatRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/newsletter/confirmed': typeof NewsletterConfirmedRoute
   '/product-category/$': typeof ProductCategorySplatRoute
   '/product/$': typeof ProductSplatRoute
   '/reels/$slug': typeof ReelsSlugRoute
@@ -1342,6 +1360,7 @@ export interface FileRoutesById {
   '/api/public/jobs/sync-feeds': typeof ApiPublicJobsSyncFeedsRoute
   '/api/public/jobs/sync-products': typeof ApiPublicJobsSyncProductsRoute
   '/api/public/marketing-campaign/$id': typeof ApiPublicMarketingCampaignIdRoute
+  '/api/public/newsletter/confirm': typeof ApiPublicNewsletterConfirmRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/shopify/auth': typeof ApiPublicShopifyAuthRoute
   '/api/public/shopify/connect': typeof ApiPublicShopifyConnectRoute
@@ -1419,6 +1438,7 @@ export interface FileRouteTypes {
     | '/for/jewelry'
     | '/gallery-patterns/$'
     | '/invite/$token'
+    | '/newsletter/confirmed'
     | '/product-category/$'
     | '/product/$'
     | '/reels/$slug'
@@ -1490,6 +1510,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/sync-feeds'
     | '/api/public/jobs/sync-products'
     | '/api/public/marketing-campaign/$id'
+    | '/api/public/newsletter/confirm'
     | '/api/public/payments/webhook'
     | '/api/public/shopify/auth'
     | '/api/public/shopify/connect'
@@ -1562,6 +1583,7 @@ export interface FileRouteTypes {
     | '/for/jewelry'
     | '/gallery-patterns/$'
     | '/invite/$token'
+    | '/newsletter/confirmed'
     | '/product-category/$'
     | '/product/$'
     | '/reels/$slug'
@@ -1633,6 +1655,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/sync-feeds'
     | '/api/public/jobs/sync-products'
     | '/api/public/marketing-campaign/$id'
+    | '/api/public/newsletter/confirm'
     | '/api/public/payments/webhook'
     | '/api/public/shopify/auth'
     | '/api/public/shopify/connect'
@@ -1709,6 +1732,7 @@ export interface FileRouteTypes {
     | '/for/jewelry'
     | '/gallery-patterns/$'
     | '/invite/$token'
+    | '/newsletter/confirmed'
     | '/product-category/$'
     | '/product/$'
     | '/reels/$slug'
@@ -1780,6 +1804,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/sync-feeds'
     | '/api/public/jobs/sync-products'
     | '/api/public/marketing-campaign/$id'
+    | '/api/public/newsletter/confirm'
     | '/api/public/payments/webhook'
     | '/api/public/shopify/auth'
     | '/api/public/shopify/connect'
@@ -1853,6 +1878,7 @@ export interface RootRouteChildren {
   ForHomeDecorRoute: typeof ForHomeDecorRoute
   ForJewelryRoute: typeof ForJewelryRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  NewsletterConfirmedRoute: typeof NewsletterConfirmedRoute
   ReelsSlugRoute: typeof ReelsSlugRoute
   ShopifyWelcomeRoute: typeof ShopifyWelcomeRoute
   SitePhotoSplatRoute: typeof SitePhotoSplatRoute
@@ -1875,6 +1901,7 @@ export interface RootRouteChildren {
   ApiPublicJobsSyncFeedsRoute: typeof ApiPublicJobsSyncFeedsRoute
   ApiPublicJobsSyncProductsRoute: typeof ApiPublicJobsSyncProductsRoute
   ApiPublicMarketingCampaignIdRoute: typeof ApiPublicMarketingCampaignIdRoute
+  ApiPublicNewsletterConfirmRoute: typeof ApiPublicNewsletterConfirmRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
   ApiPublicShopifyAuthRoute: typeof ApiPublicShopifyAuthRoute
   ApiPublicShopifyConnectRoute: typeof ApiPublicShopifyConnectRoute
@@ -2268,6 +2295,13 @@ declare module '@tanstack/react-router' {
       path: '/invite/$token'
       fullPath: '/invite/$token'
       preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/newsletter/confirmed': {
+      id: '/newsletter/confirmed'
+      path: '/newsletter/confirmed'
+      fullPath: '/newsletter/confirmed'
+      preLoaderRoute: typeof NewsletterConfirmedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/product-category/$': {
@@ -2774,6 +2808,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMarketingCampaignIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/newsletter/confirm': {
+      id: '/api/public/newsletter/confirm'
+      path: '/api/public/newsletter/confirm'
+      fullPath: '/api/public/newsletter/confirm'
+      preLoaderRoute: typeof ApiPublicNewsletterConfirmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/payments/webhook': {
       id: '/api/public/payments/webhook'
       path: '/api/public/payments/webhook'
@@ -3170,6 +3211,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForHomeDecorRoute: ForHomeDecorRoute,
   ForJewelryRoute: ForJewelryRoute,
   InviteTokenRoute: InviteTokenRoute,
+  NewsletterConfirmedRoute: NewsletterConfirmedRoute,
   ReelsSlugRoute: ReelsSlugRoute,
   ShopifyWelcomeRoute: ShopifyWelcomeRoute,
   SitePhotoSplatRoute: SitePhotoSplatRoute,
@@ -3192,6 +3234,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsSyncFeedsRoute: ApiPublicJobsSyncFeedsRoute,
   ApiPublicJobsSyncProductsRoute: ApiPublicJobsSyncProductsRoute,
   ApiPublicMarketingCampaignIdRoute: ApiPublicMarketingCampaignIdRoute,
+  ApiPublicNewsletterConfirmRoute: ApiPublicNewsletterConfirmRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
   ApiPublicShopifyAuthRoute: ApiPublicShopifyAuthRoute,
   ApiPublicShopifyConnectRoute: ApiPublicShopifyConnectRoute,

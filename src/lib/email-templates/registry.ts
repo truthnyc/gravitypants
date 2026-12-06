@@ -25,6 +25,7 @@ import { template as directoryNotice } from './directory-notice'
 import { template as brandApplication } from './brand-application'
 import { template as trialSignup } from './trial-signup'
 import { template as storageWarning } from './storage-warning'
+import { template as newsletterConfirmation, aimanteTemplate as aimanteNewsletterConfirmation } from './newsletter-confirmation'
 
 /**
  * Template registry — maps template names to their React Email components.
@@ -45,4 +46,6 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'directory-notice': directoryNotice,
   'brand-application': brandApplication,
   'trial-signup': trialSignup,
+  'newsletter-confirmation': newsletterConfirmation,
+  'aimante-newsletter-confirmation': aimanteNewsletterConfirmation,
 }

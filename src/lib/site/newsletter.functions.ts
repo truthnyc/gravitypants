@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { DEFAULT_POPUP, newsletterListEnvironmentKey, type NewsletterPopupContent } from "./newsletter";
+import { DEFAULT_POPUP, type NewsletterPopupContent } from "./newsletter";
 import { REEL_PREFIX } from "./reels";
 
 const schema = z.object({
@@ -9,32 +10,29 @@ const schema = z.object({
   source: z.enum(["popup", "footer", "aimante_popup", "aimante_footer"]),
 });
 
-// Adds a subscriber to the Campaign Monitor list. Campaign Monitor sends the
-// confirmation email (confirmed opt-in list or welcome journey).
+// Send a signed, expiring confirmation first. Campaign Monitor receives the
+// subscriber only after the recipient clicks that link, because its API otherwise
+// marks new subscribers active immediately even on a confirmed opt-in list.
 export const subscribeNewsletter = createServerFn({ method: "POST" })
   .inputValidator((data) => schema.parse(data))
   .handler(async ({ data }) => {
-    const apiKey = process.env['CAMPAIGN_MONITOR_API_KEY'];
-    const listId = process.env[newsletterListEnvironmentKey(data.source)];
-    if (!apiKey || !listId) throw new Error("Subscriptions are not set up yet.");
-    const res = await fetch(`https://api.createsend.com/api/v3.3/subscribers/${encodeURIComponent(listId)}.json`, {
-      method: "POST",
-      headers: {
-        Authorization: `Basic ${btoa(`${apiKey}:x`)}`,
-        "Content-Type": "application/json",
+    const { createNewsletterConfirmation } = await import("./newsletter-confirmation.server");
+    const { token, confirmationUrl } = await createNewsletterConfirmation(
+      data.email,
+      data.source,
+      new URL(getRequest().url).origin,
+    );
+    const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+    const aimante = data.source.startsWith("aimante_");
+    const sent = await sendTemplateEmail(
+      aimante ? "aimante-newsletter-confirmation" : "newsletter-confirmation",
+      data.email,
+      {
+        templateData: { confirmationUrl, aimante },
+        idempotencyKey: `newsletter-confirmation-${token.split(".")[1]}`,
       },
-      body: JSON.stringify({
-        EmailAddress: data.email,
-        Resubscribe: true,
-        RestartSubscriptionBasedAutoresponders: true,
-        ConsentToTrack: "Yes",
-      }),
-    });
-    if (!res.ok) {
-      const body = await res.text();
-      console.error(`Campaign Monitor subscribe failed [${res.status}]: ${body}`);
-      throw new Error("We couldn't sign you up. Please try again.");
-    }
+    );
+    if (!sent.sent) throw new Error("This email address can't receive confirmation emails.");
     return { ok: true };
   });
 
