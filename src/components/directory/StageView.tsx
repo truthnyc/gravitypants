@@ -10,14 +10,14 @@ import { SiteReelHeart } from "@/components/site/SiteReelHeart";
 import { useMoodCatalog } from "@/lib/directory/moods";
 import { MOOD_FAMILY_COLORS, type MoodFamily } from "@/lib/directory/mood-admin";
 import type { FacetedReel } from "@/lib/directory/directory.functions";
-import type { DirectoryCard } from "@/lib/directory/directory";
+import { categoryFromSlug, categorySlug, type DirectoryCard } from "@/lib/directory/directory";
 import type { SiteReel } from "@/lib/site/reels";
 import { cn } from "@/lib/utils";
 
 export type StageData = { reels: FacetedReel[]; cards: DirectoryCard[]; siteReels: SiteReel[] };
 
 /** Plays the current selection one reel at a time, large. */
-export function StageView({ mood, family, start, data }: { mood: string | null; family: string | null; categories: string[]; start: string | null; data: StageData }) {
+export function StageView({ mood, family, start, data, categories }: { mood: string | null; family: string | null; categories: string[]; start: string | null; data: StageData }) {
   const { families } = useMoodCatalog();
   const list = data.reels;
   const [index, setIndex] = useState(() => Math.max(0, list.findIndex((r) => r.id === start)));
@@ -95,7 +95,7 @@ export function StageView({ mood, family, start, data }: { mood: string | null; 
 
   return <SiteShell>
     <main data-stage-view="" className="stage font-ap text-ap-ink mx-auto max-w-[1180px] px-6 pt-8 pb-16">
-      <Link to="/directory" className="text-[15px] font-medium text-ap-blue hover:underline">← Directory</Link>
+      <BackToBrands categories={categories} />
       <header className="mt-4 text-center">
         <h1 className="stage-headline font-semibold">
           <span className="text-ap-headline-muted">Show me something: </span>
@@ -153,8 +153,8 @@ export function StageView({ mood, family, start, data }: { mood: string | null; 
           </div>
         </div>
 
-        <aside className="stage-also" aria-label="Also fits">
-          <h2 className="text-[15px] font-semibold">Also fits</h2>
+        <aside className="stage-also" aria-label="More like this">
+          <h2 className="text-[15px] font-semibold">More like this</h2>
           <ul className="stage-also-list mt-3">
             {others.map(({ r, i }) => <li key={`${r.kind}-${r.id}`}>
               <button type="button" onClick={() => go(i)} className="flex w-full items-center gap-3 text-left">
@@ -168,6 +168,15 @@ export function StageView({ mood, family, start, data }: { mood: string | null; 
       {mapOpen && <MoodMap families={families} current={mood} currentFamily={family} returnFocus={wordBtn} onClose={() => setMapOpen(false)} />}
     </main>
   </SiteShell>;
+}
+
+/** Back link to the Brands page, restoring its category filter when the visitor came from one. */
+function BackToBrands({ categories }: { categories: string[] }) {
+  const cat = categories.length === 1 ? categoryFromSlug(categories[0] ?? "") : null;
+  const cls = "text-[15px] font-medium text-ap-blue hover:underline";
+  return cat
+    ? <Link to="/aimante/brands" search={{ category: categorySlug(cat) }} className={cls}>← Back to {cat}</Link>
+    : <Link to="/aimante/brands" className={cls}>← Back to brands</Link>;
 }
 
 /** Full-screen mood map: one ring of family nodes around "How do you want to feel?". Stage view only. */
