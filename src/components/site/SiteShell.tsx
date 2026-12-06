@@ -47,10 +47,14 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
   );
 }
 
-function Brand() {
+function Brand({ homeHref }: { homeHref?: string }) {
   return (
     <div>
-      <GravityPantsLogo size={28} showWordmark wordmarkSize={17} />
+      {homeHref ? (
+        <a href={homeHref} aria-label="Gravity Pants home" className="inline-flex">
+          <GravityPantsLogo size={28} showWordmark wordmarkSize={17} />
+        </a>
+      ) : <GravityPantsLogo size={28} showWordmark wordmarkSize={17} />}
       <p className="mt-3 max-w-[300px] text-[14px] leading-normal text-ap-body">Turn the photos you already have into short films for your brand.</p>
       {SOCIAL_LINKS.some((s) => s.url) && (
         <div className="mt-4 flex gap-2">
@@ -90,13 +94,13 @@ function Collapsible({ column, defaultOpen }: { column: (typeof columns)[number]
   );
 }
 
-function SiteFooter() {
+function SiteFooter({ homeHref }: { homeHref?: string }) {
   return (
     <footer className="mt-auto border-t border-ap-hairline bg-ap-panel font-ap text-ap-ink">
       <div className="mx-auto max-w-[1280px] px-6 pb-7 pt-12">
         {/* One copy of every link for all sizes, so crawlers and screen readers see each once. */}
         <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1.2fr_1fr_1fr_1.6fr]">
-          <Brand />
+          <Brand {...(homeHref ? { homeHref } : {})} />
           <div className="self-start lg:order-last"><FooterNewsletter /></div>
           <div className="hidden md:col-span-2 md:mt-3 md:grid md:grid-cols-5 md:gap-7 lg:contents">{columns.map((c) => <Column key={c.label} column={c} />)}</div>
           <div className="border-t border-ap-hairline md:hidden">{columns.map((c, i) => <Collapsible key={c.label} column={c} defaultOpen={i === 0} />)}</div>
@@ -116,8 +120,8 @@ function SiteFooter() {
   );
 }
 
-export function SiteShell({ children }: { children: ReactNode }) {
+export function SiteShell({ children, homeHref }: { children: ReactNode; homeHref?: string }) {
   const site = useBrandSite();
   if (site === "aimante") return <AimanteShell>{children}</AimanteShell>;
-  return <div className="flex min-h-dvh flex-col bg-site-page font-site text-site-ink"><SiteHeader variant="site" /><main className="min-h-[48dvh] flex-1">{children}</main><SiteFooter /><NewsletterPopup /><BrandPreviewHost /></div>;
+  return <div className="flex min-h-dvh flex-col bg-site-page font-site text-site-ink"><SiteHeader variant="site" {...(homeHref ? { homeHref } : {})} /><main className="min-h-[48dvh] flex-1">{children}</main><SiteFooter {...(homeHref ? { homeHref } : {})} /><NewsletterPopup /><BrandPreviewHost /></div>;
 }

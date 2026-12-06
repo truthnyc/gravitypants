@@ -83,7 +83,7 @@ const MenuButton = forwardRef<HTMLButtonElement, { open: boolean; onToggle: () =
 });
 
 /** One header for the marketing site and the app (the editor keeps its own). */
-export function SiteHeader({ variant }: { variant: "site" | "app" }) {
+export function SiteHeader({ variant, homeHref }: { variant: "site" | "app"; homeHref?: string }) {
   const site = useBrandSite();
   const siteSignedIn = useSignedIn();
   const signedIn = variant === "app" || siteSignedIn;
@@ -102,9 +102,15 @@ export function SiteHeader({ variant }: { variant: "site" | "app" }) {
   return (
     <header className="sticky top-0 z-50 border-b border-ap-hairline bg-ap-card/[.92] backdrop-blur-[14px] safe-top tracking-[-0.035em]">
       <div className="mx-auto flex h-[63px] max-w-[1280px] items-center gap-3 px-4 md:px-6 lg:gap-5">
-        <Link to="/" onClick={close} className="flex min-w-0 shrink-0 items-center text-ap-ink" aria-label="Gravity Pants home">
-          <GravityPantsLogo size={28} showWordmark wordmarkSize={17} />
-        </Link>
+        {homeHref ? (
+          <a href={homeHref} onClick={close} className="flex min-w-0 shrink-0 items-center text-ap-ink" aria-label="Gravity Pants home">
+            <GravityPantsLogo size={28} showWordmark wordmarkSize={17} />
+          </a>
+        ) : (
+          <Link to="/" onClick={close} className="flex min-w-0 shrink-0 items-center text-ap-ink" aria-label="Gravity Pants home">
+            <GravityPantsLogo size={28} showWordmark wordmarkSize={17} />
+          </Link>
+        )}
         {variant === "app" ? <AppBar pathname={pathname} /> : <SiteBar pathname={pathname} signedIn={signedIn} close={close} />}
         <MenuButton ref={menuButton} open={open} onToggle={() => setOpen((v) => !v)} signedIn={signedIn} />
       </div>

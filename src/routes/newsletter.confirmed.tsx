@@ -1,8 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Check, CircleAlert } from "lucide-react";
 import { z } from "zod";
 import { AimanteShell, useBrandSite } from "@/components/site/AimanteShell";
-import { AIMANTE_ORIGIN } from "@/lib/site/brand-site";
+import { AIMANTE_ORIGIN, GP_ORIGIN } from "@/lib/site/brand-site";
 import { SiteShell } from "@/components/site/SiteShell";
 import { siteHead } from "@/lib/site/seo";
 
@@ -44,12 +44,12 @@ function ConfirmationContent({ aimante, success }: { aimante: boolean; success: 
           Browse Aimanté
         </a>
       ) : (
-        <Link
-          to="/"
+        <a
+          href={GP_ORIGIN}
           className="mt-8 inline-flex h-12 items-center justify-center rounded-lg bg-site-primary px-6 text-[15px] font-semibold text-site-page"
         >
           Back to Gravity Pants
-        </Link>
+        </a>
       )}
     </main>
   );
@@ -60,5 +60,5 @@ function NewsletterConfirmedPage() {
   const brand = useBrandSite();
   const aimante = search.site === "aimante" || (search.site === undefined && brand === "aimante");
   const content = <ConfirmationContent aimante={aimante} success={search.status === "success"} />;
-  return aimante ? <AimanteShell homeHref={AIMANTE_ORIGIN}>{content}</AimanteShell> : <SiteShell>{content}</SiteShell>;
+  return aimante ? <AimanteShell homeHref={AIMANTE_ORIGIN}>{content}</AimanteShell> : <SiteShell homeHref={GP_ORIGIN}>{content}</SiteShell>;
 }
