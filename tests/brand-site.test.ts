@@ -38,6 +38,8 @@ describe("domain redirects", () => {
   it("aimante.co sends non-Aimanté pages to the same path on gravitypants.com", () => {
     expect(domainRedirect("https://aimante.co/pricing?x=1")).toBe("https://gravitypants.com/pricing?x=1");
     expect(domainRedirect("https://aimante.co/b/purl-soho")).toBeNull();
+    expect(domainRedirect("https://aimante.co/newsletter/confirmed?site=aimante&status=success")).toBeNull();
+    expect(domainRedirect("https://aimante.co/api/public/newsletter/confirm?token=test")).toBeNull();
     expect(domainRedirect("https://aimante.co/")).toBeNull();
   });
   it("gravitypants.com/directory goes to aimante.co", () => {

@@ -17,13 +17,15 @@ export const Route = createFileRoute("/api/public/newsletter/confirm")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const parsed = tokenSchema.safeParse(new URL(request.url).searchParams.get("token"));
-        if (!parsed.success) return result("gravitypants", "error");
+        const requestUrl = new URL(request.url);
+        const fallbackSite = requestUrl.hostname === "aimante.co" || requestUrl.hostname === "www.aimante.co" ? "aimante" : "gravitypants";
+        const parsed = tokenSchema.safeParse(requestUrl.searchParams.get("token"));
+        if (!parsed.success) return result(fallbackSite, "error");
         const { verifyNewsletterConfirmation, addConfirmedNewsletterSubscriber } = await import(
           "@/lib/site/newsletter-confirmation.server"
         );
         const confirmation = await verifyNewsletterConfirmation(parsed.data);
-        if (!confirmation) return result("gravitypants", "error");
+        if (!confirmation) return result(fallbackSite, "error");
         const site = confirmation.source.startsWith("aimante_") ? "aimante" : "gravitypants";
         try {
           await addConfirmedNewsletterSubscriber(confirmation.email, confirmation.source);
