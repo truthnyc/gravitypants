@@ -1314,6 +1314,55 @@
   width: 250px;
   height: 141px;
 }
+/* Home uses the Aimanté featured-band dimensions, without affecting gallery carousels. */
+#examples.home-examples {
+  min-height: 0;
+  padding-bottom: 48px;
+  gap: 24px;
+}
+#examples .home-example-track {
+  align-items: center;
+  gap: 32px;
+  padding-block: 20px;
+}
+#examples .home-example-figure {
+  --home-reel-width: 200px;
+  --home-reel-height: 200px;
+  width: var(--home-reel-width);
+  flex-basis: var(--home-reel-width);
+  margin-right: 0 !important;
+  gap: 8px;
+}
+#examples .home-example-figure:has(.home-example-video-916) {
+  --home-reel-width: 165px;
+  --home-reel-height: 293px;
+}
+#examples .home-example-figure:has(.home-example-video-45) {
+  --home-reel-width: 200px;
+  --home-reel-height: 250px;
+}
+#examples .home-example-figure:has(.home-example-video-54) {
+  --home-reel-width: 240px;
+  --home-reel-height: 192px;
+}
+#examples .home-example-figure:has(.home-example-video-169) {
+  --home-reel-width: 256px;
+  --home-reel-height: 144px;
+}
+#examples .home-example-figure:nth-child(even) {
+  padding-top: 0;
+}
+#examples .home-example-video,
+#examples .home-example-video video {
+  width: var(--home-reel-width);
+  height: var(--home-reel-height);
+}
+@media (max-width: 767px) {
+  #examples .home-example-track {
+    gap: 16px;
+    padding-inline: 16px;
+  }
+}
 @media (max-width: 767px) {
   .home-example-video.home-example-video-916 video {
     width: 190px;
