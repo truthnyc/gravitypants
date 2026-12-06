@@ -8084,10 +8084,16 @@ p.concept-reel-notice {
   height: 100%;
   background: var(--ap-ink);
 }
+/* "More like this" cards match the brand page's "Discover more brands" cards. */
 .stage-also-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px;
+  display: flex;
+  gap: 40px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+}
+.stage-also-list li {
+  flex: none;
+  width: 150px;
 }
 .stage-grid > * {
   min-width: 0;
@@ -8138,15 +8144,6 @@ p.concept-reel-notice {
   }
   .stage-center {
     justify-content: center;
-  }
-  .stage-also-list {
-    display: flex;
-    overflow-x: auto;
-    gap: 16px;
-  }
-  .stage-also-list li {
-    flex: none;
-    width: 200px;
   }
 }
 .reel-popup-stage {

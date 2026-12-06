@@ -30,4 +30,8 @@ describe("Discover more brands", () => {
     ], 4, () => 0.5);
     expect(out.map((x) => x.slug)).toEqual(["two", "tie", "one", "food"]);
   });
+  it("shows six brands by default", () => {
+    const many = Array.from({ length: 9 }, (_, i) => b(`b${i}`, "Home", []));
+    expect(pickDiscoverBrands(cur, many).length).toBe(6);
+  });
 });

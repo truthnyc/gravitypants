@@ -456,7 +456,7 @@ export const getBrandPage = createServerFn({ method: "GET" })
     const moreCards = await toCards(moreRows);
     const { pickDiscoverBrands } = await import("./brand-page");
     const { data: relatedBrands } = await pc.from("directory_brands").select("name, slug, category, moods, logo_url").eq("status", "live").neq("id", b.id).order("name");
-    const related = pickDiscoverBrands({ slug: b.slug, category: b.category, moods: b.moods ?? [] }, ((relatedBrands ?? []) as any[]).map((o) => ({ ...o, moods: o.moods ?? [] })), 4);
+    const related = pickDiscoverBrands({ slug: b.slug, category: b.category, moods: b.moods ?? [] }, ((relatedBrands ?? []) as any[]).map((o) => ({ ...o, moods: o.moods ?? [] })), 6);
     // Same server search the /mood/ pages use, so a mood links only when its page has brands.
     const { data: facets } = await pc.rpc("directory_faceted_search", { q: "", f_moods: [], f_categories: [], f_brands: [], page: 1, page_size: 1 });
     const moodCounts = ((facets as any)?.moods ?? {}) as Record<string, number>;

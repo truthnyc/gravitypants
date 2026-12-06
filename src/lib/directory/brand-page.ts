@@ -13,7 +13,7 @@ export function relatedLabel(other: { category: string | null | undefined }) {
 /** "Discover more brands": up to `n` other brands ranked by shared moods (ties: same category, then random),
  *  then filled with same-category brands, then random brands. */
 export function pickDiscoverBrands<T extends { slug: string; category: string; moods: string[] }>(
-  current: { slug: string; category: string; moods: string[] }, others: T[], n = 4, rand: () => number = Math.random,
+  current: { slug: string; category: string; moods: string[] }, others: T[], n = 6, rand: () => number = Math.random,
 ): T[] {
   const mine = new Set(current.moods.map((m) => m.toLowerCase()));
   const scored = others.filter((o) => o.slug !== current.slug).map((o) => ({

@@ -91,7 +91,7 @@ export function StageView({ mood, family, start, data, categories }: { mood: str
     {reel.kind === "site" ? <SiteReelHeart inline reelId={reel.id} name={reel.title} /> : <DirectoryReelHeart inline reelId={reel.id} name={reel.title} />}
     Save
   </span>;
-  const others = list.map((r, i) => ({ r, i })).filter((x) => x.i !== index).slice(0, 4);
+  const others = list.map((r, i) => ({ r, i })).filter((x) => x.i !== index).slice(0, 6);
   const src = reel?.video_url ?? reel?.preview_url ?? null;
 
   return <SiteShell>
@@ -163,9 +163,10 @@ export function StageView({ mood, family, start, data, categories }: { mood: str
         <h2 className="text-[15px] font-semibold">More like this</h2>
         <ul className="stage-also-list mt-3">
           {others.map(({ r, i }) => <li key={`${r.kind}-${r.id}`}>
-            <button type="button" onClick={() => go(i)} className="flex w-full items-center gap-3 text-left">
-              <span className="grid size-16 shrink-0 place-items-center overflow-hidden bg-ap-panel">{r.poster && <img src={r.poster} alt="" loading="lazy" className="max-h-full max-w-full object-contain" />}</span>
-              <span className="min-w-0"><span className="block truncate text-[14px] font-semibold">{r.title}</span><span className="block truncate text-[12px] text-ap-muted">{r.brand_name}</span></span>
+            <button type="button" onClick={() => go(i)} className="block w-full text-left">
+              <span className="aspect-[4/5] block overflow-hidden rounded-[8px] bg-ap-panel">{r.poster && <img src={r.poster} alt="" loading="lazy" className="size-full object-cover" />}</span>
+              <span className="mt-2 block truncate text-[14px] font-semibold">{r.title}</span>
+              <span className="mt-0.5 block truncate text-[12px] text-ap-muted">{r.brand_name}</span>
             </button>
           </li>)}
         </ul>

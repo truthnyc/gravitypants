@@ -119,3 +119,6 @@
 - [x] Add the once-per-visitor popup, mobile bottom sheet, compact footer signup and separate Campaign Monitor audience sources.
 - [x] Add the admin Aimanté tab, editable copy, enable switch, featured-reel override and analytics events.
 - [ ] Connect the separate Aimanté audience and verify real subscription delivery; audience creation awaits the user's choice.
+
+# More like this card treatment
+- [x] Give the stage page's "More like this" the same cards as the brand pages' "Discover more brands" and show 6 in both sections; browser check confirms 6 cards at 150x188 (4:5), 8px radius, cover fit on both pages, and 150 Directory tests pass. Preview only.
