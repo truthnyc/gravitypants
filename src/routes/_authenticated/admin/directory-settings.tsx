@@ -142,7 +142,7 @@ function DirectorySettingsAdmin() {
       await qc.invalidateQueries({ queryKey: ["admin", "directory-greeting"] });
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save"); } finally { setBusy(false); }
   }
-  const num = (k: "count" | "pageSize" | "autoLoadPages" | "filterCarouselGap" | "carouselLabelSize" | "carouselLabelGap", min: number, max: number) => (e: { target: { value: string } }) =>
+  const num = (k: "count" | "pageSize" | "autoLoadPages" | "defaultGridCount" | "filterCarouselGap" | "carouselLabelSize" | "carouselLabelGap", min: number, max: number) => (e: { target: { value: string } }) =>
     setS({ ...s, [k]: Math.min(max, Math.max(min, Math.round(Number(e.target.value) || min))) });
 
   if (saved.isLoading) return <p className="text-[14px] text-secondary-text">Loading…</p>;
@@ -238,6 +238,7 @@ function DirectorySettingsAdmin() {
       <CollapsibleCard title="Filters & results" className="space-y-4">
         <p className="text-[13px] text-secondary-text">Visitors only see categories, moods and brands that have reels, each with its reel count. Empty categories are listed here as Coming soon.</p>
         <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Default reels under the carousel" hint="0 keeps normal paging. Choose 1 to 240 to limit the default view; search, category, brand, mood or Browse all removes the limit. Hide reels still takes priority."><Input aria-label="Default reels under the carousel" type="number" min={0} max={240} value={s.defaultGridCount} onChange={num("defaultGridCount", 0, 240)} className="w-28 nums" /></Field>
           <Field label="Reels per page" hint="8 to 48."><Input aria-label="Reels per page" type="number" min={8} max={48} value={s.pageSize} onChange={num("pageSize", 8, 48)} className="w-28 nums" /></Field>
           <Field label="Pages auto-loaded on scroll" hint="0 to 5. After these, visitors click 'Load more'."><Input aria-label="Auto-load pages" type="number" min={0} max={5} value={s.autoLoadPages} onChange={num("autoLoadPages", 0, 5)} className="w-28 nums" /></Field>
         </div>

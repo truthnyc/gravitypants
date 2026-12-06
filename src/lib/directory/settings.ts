@@ -21,6 +21,7 @@ export const directorySettingsSchema = z.object({
   comingSoon: z.boolean(),
   pageSize: z.number().int().min(8).max(48),
   autoLoadPages: z.number().int().min(0).max(5),
+  defaultGridCount: z.number().int().min(0).max(240).default(0),
   hideGridUntilFilter: z.boolean().default(false),
   headlineMoods: z.preprocess(
     (v) => (Array.isArray(v) ? v.map((x) => (typeof x === "string" ? { mood: x, until: null } : x)) : v),
@@ -34,7 +35,7 @@ export const DEFAULT_DIRECTORY_SETTINGS: DirectorySettings = {
   filterCarouselGap: 24, carouselLabelSize: 13, carouselLabelGap: 16,
   ruleMoods: [], ruleCategories: [], ruleBrands: [], count: 12, speed: "normal", whenFiltering: "follow",
   rotateWeekly: false, showFrom: null, showUntil: null,
-  comingSoon: true, pageSize: 12, autoLoadPages: 2, hideGridUntilFilter: false, headlineMoods: [],
+  comingSoon: true, pageSize: 12, autoLoadPages: 2, defaultGridCount: 0, hideGridUntilFilter: false, headlineMoods: [],
 };
 export const SPEED_SECONDS: Record<DirectorySettings["speed"], number> = { slow: 9, normal: 6, fast: 4 };
 export const MIN_MANUAL_PICKS = 4;
@@ -107,4 +108,9 @@ export function resolveFeatured<T extends PoolReel>(s: DirectorySettings, picks:
 /** Whether the reel grid under the carousel is hidden: only when the setting is on and nothing is searched or filtered. */
 export function gridHidden(s: Pick<DirectorySettings, "hideGridUntilFilter">, filtered: boolean): boolean {
   return s.hideGridUntilFilter && !filtered;
+}
+
+/** Only the unfiltered home grid is capped; Browse all restores normal server paging. */
+export function defaultGridLimit(s: Pick<DirectorySettings, "defaultGridCount">, filtered: boolean, all: boolean): number | null {
+  return !filtered && !all && s.defaultGridCount > 0 ? s.defaultGridCount : null;
 }

@@ -37,7 +37,7 @@ import { ReelNavContext, type ReelNav } from "@/components/directory/ReelPopup";
 import { useMoodCatalog } from "@/lib/directory/moods";
 import { FeaturedBand } from "@/components/directory/FeaturedBand";
 import { DirectoryClosing } from "@/components/directory/DirectoryClosing";
-import { DEFAULT_DIRECTORY_SETTINGS, SPEED_SECONDS, activeHeadlineMoods, gridHidden } from "@/lib/directory/settings";
+import { DEFAULT_DIRECTORY_SETTINGS, SPEED_SECONDS, activeHeadlineMoods, defaultGridLimit, gridHidden } from "@/lib/directory/settings";
 import { getDirectoryPublic } from "@/lib/directory/settings.functions";
 import { useGreeting, logGreeting } from "@/components/directory/useGreeting";
 import { rememberVisit } from "@/lib/directory/greeting";
@@ -111,6 +111,7 @@ export const Route = createFileRoute("/directory/")({
     category: search.category,
     mood: mergeTagParams(search),
     brand: search.brand,
+    all: search.all === 1,
   }),
   loader: async ({ deps, context }) => {
     // Lookups for the carousel, brand panel and reel pop-ups; the grid itself is filtered and paged on the server.
@@ -123,7 +124,7 @@ export const Route = createFileRoute("/directory/")({
     const seed = visitSeed();
     // First page of results is server-rendered so crawlers see every card before JavaScript runs.
     const initialP = dirP
-      .then((d) => searchDirectory({ data: { q: deps.q, ...filters, page: 1, pageSize: d.settings.pageSize, seed } }))
+      .then((d) => searchDirectory({ data: { q: deps.q, ...filters, page: 1, pageSize: defaultGridLimit(d.settings, !!deps.q || filters.moods.length + filters.categories.length + filters.brands.length > 0, deps.all) ?? d.settings.pageSize, seed } }))
       .catch(() => null);
     const single =
       !deps.q && !deps.brand
@@ -156,7 +157,7 @@ export const Route = createFileRoute("/directory/")({
       settings: dir.settings,
       featuredReels: dir.featured,
       initial,
-      initialKey: `${deps.q}|${JSON.stringify(filters)}`,
+      initialKey: `${deps.q}|${JSON.stringify(filters)}|${defaultGridLimit(dir.settings, !!deps.q || filters.moods.length + filters.categories.length + filters.brands.length > 0, deps.all) ?? dir.settings.pageSize}`,
       seed,
       listing: single && listing ? { ...single, ...listing } : null,
       brandCount: brandCount(initial?.facets),
@@ -356,11 +357,9 @@ function DirectoryPage() {
     listing,
     guides,
   } = Route.useLoaderData();
-  const PAGE = settings.pageSize;
   const isAim = useBrandSite() === "aimante";
   const search = Route.useSearch();
   const q = (search.q ?? "").slice(0, 200);
-  const page = Math.min(Math.max(1, Math.floor(Number(search.page) || 1)), 20);
   const { families, kinds, kindOf, resolve, aliases } = useMoodCatalog();
   const filters: FilterValue = {
     moods: [...new Set(list(mergeTagParams(search)).map(resolve))],
@@ -368,6 +367,10 @@ function DirectoryPage() {
     brands: list(search.brand),
   };
   const fKey = JSON.stringify(filters);
+  const filtered = !!q || filters.moods.length + filters.categories.length + filters.brands.length > 0;
+  const gridLimit = defaultGridLimit(settings, filtered, search.all === 1);
+  const PAGE = gridLimit ?? settings.pageSize;
+  const page = gridLimit !== null ? 1 : Math.min(Math.max(1, Math.floor(Number(search.page) || 1)), 20);
   const navigate = useNavigate({ from: "/directory/" });
   const [value, setValue] = useState(q);
   const [open, setOpen] = useState<DirectoryCard | null>(null);
@@ -440,8 +443,11 @@ function DirectoryPage() {
   // Browse all reels: reveal every reel (even when the grid waits for a filter) and bring the results into view.
   const browseAll = () => {
     setReadAs(null);
-    void navigate({ replace: true, resetScroll: false, search: (prev) => ({ ...prev, ...browseAllSearch }) })
-      .then(() => requestAnimationFrame(() => document.getElementById("directory-results")?.scrollIntoView({ behavior: "smooth", block: "start" })));
+    const url = new URL(window.location.href);
+    url.searchParams.set("all", String(browseAllSearch.all));
+    url.searchParams.delete("page");
+    url.hash = "directory-results";
+    window.location.assign(url.href);
   };
   const runSentence = (text: string) => {
     const t = text.trim();
@@ -464,16 +470,16 @@ function DirectoryPage() {
   if (typeof window !== "undefined" && !browserSeed) browserSeed = seed;
   // A shared ?page=3 loads pages 1–3 in one request; later pages are appended one at a time.
   const startPage = useRef(page);
-  const keyRef = useRef(`${q}|${fKey}`);
-  if (keyRef.current !== `${q}|${fKey}`) {
-    keyRef.current = `${q}|${fKey}`;
+  const keyRef = useRef(`${q}|${fKey}|${PAGE}|${gridLimit}`);
+  if (keyRef.current !== `${q}|${fKey}|${PAGE}|${gridLimit}`) {
+    keyRef.current = `${q}|${fKey}|${PAGE}|${gridLimit}`;
     startPage.current = page;
   }
   const results = useInfiniteQuery({
-    queryKey: ["directory-search", q, fKey, seed],
+    queryKey: ["directory-search", q, fKey, seed, PAGE, gridLimit],
     placeholderData: keepPreviousData,
     // The loader already fetched page 1 on the server, so cards are in the first HTML.
-    ...(initial && startPage.current === 1 && initialKey === `${q}|${fKey}`
+    ...(initial && startPage.current === 1 && initialKey === `${q}|${fKey}|${PAGE}`
       ? { initialData: { pages: [initial], pageParams: [1] } }
       : {}),
     initialPageParam: startPage.current,
@@ -482,6 +488,7 @@ function DirectoryPage() {
         ? searchFn({ data: { q, ...filters, page: 1, pageSize: PAGE * pageParam, seed } })
         : searchFn({ data: { q, ...filters, page: pageParam, pageSize: PAGE, seed } }),
     getNextPageParam: (last, all) => {
+      if (gridLimit !== null) return undefined;
       const loaded = all.reduce((n, p) => n + p.reels.length, 0);
       return loaded < last.total ? startPage.current + all.length : undefined;
     },
@@ -503,7 +510,8 @@ function DirectoryPage() {
     staleTime: 60_000,
     queryFn: () => searchFn({ data: { pageSize: 1 } }),
   });
-  const found = results.data?.pages.flatMap((p) => p.reels) ?? [];
+  const loadedReels = results.data?.pages.flatMap((p) => p.reels) ?? [];
+  const found = gridLimit !== null ? loadedReels.slice(0, gridLimit) : loadedReels;
   const total = results.data?.pages[0]?.total ?? 0;
   const allFacets = everything.data?.facets;
   const hasReels = (c: string | null, b: string | null) => {
@@ -586,7 +594,6 @@ function DirectoryPage() {
     return () => io.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoLeft, hasMore, results.isFetchingNextPage, found.length]);
-  const filtered = !!q || filters.moods.length + filters.categories.length + filters.brands.length > 0;
 
   const famOf = new Map(families.flatMap((f) => f.moods.map((m) => [m, f.family] as const)));
   const tags: Tag[] = [
@@ -1044,7 +1051,9 @@ function DirectoryPage() {
                   style={{ width: `${total ? (found.length / total) * 100 : 0}%` }}
                 />
               </div>
-              {hasMore ? (
+              {gridLimit !== null && total > found.length ? (
+                <Button variant="plain" className="mt-1" onClick={browseAll}>Browse all reels</Button>
+              ) : hasMore ? (
                 <>
                   <link rel="next" href={`/directory?${nextQuery(search, loadedPages + 1)}`} />
                   <a
