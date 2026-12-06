@@ -739,7 +739,6 @@ function Home() {
               title: ex.name,
               detail: ex.detail,
               watch: ex.id ? slugs.get(ex.id) : undefined,
-              visit: ex.brandSlug ? { slug: ex.brandSlug, label: `About ${ex.logo ?? ex.name}` } : undefined,
             }))}
           />)}
           <p className="site-gallery-cta home-section">
