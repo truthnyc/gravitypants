@@ -723,6 +723,7 @@ function Home() {
           {carousel.visible && examples.length > 0 && (<ReelCarousel
             label="Example reels made with Gravity Pants"
             loop={carousel.loop}
+            speedSeconds={carousel.speedSeconds}
             items={examples.map((ex, i) => ({
               key: ex.name,
               media: (hidden) => <HomeExampleMedia example={ex} index={i} count={examples.length} hidden={hidden} />,

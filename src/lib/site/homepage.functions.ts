@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { DEFAULT_CONTENT, type HomepageContent, type SitePhoto } from "./homepage";
+import { CAROUSEL_SPEED_MAX, CAROUSEL_SPEED_MIN, carouselSpeed, DEFAULT_CONTENT, type HomepageContent, type SitePhoto } from "./homepage";
 import { REEL_PREFIX } from "./reels";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -25,7 +25,7 @@ function merge(rows: { key: string; value: any }[] | null): HomepageContent {
   const hero = { ...DEFAULT_CONTENT.hero, ...get("home_hero") };
   const example = { ...DEFAULT_CONTENT.example, ...get("example_of_week") };
   const quote = { ...DEFAULT_CONTENT.quote, ...get("home_quote") };
-  const carousel = { ...DEFAULT_CONTENT.carousel, ...get("home_carousel") };
+  const carousel = { ...DEFAULT_CONTENT.carousel, ...get("home_carousel"), speedSeconds: carouselSpeed(get("home_carousel").speedSeconds) };
   if (!hero.photos?.length) hero.photos = DEFAULT_CONTENT.hero.photos;
   if (!example.photos?.length) example.photos = DEFAULT_CONTENT.example.photos;
   return { hero, example, quote, carousel };
@@ -69,7 +69,7 @@ const heroSchema = z.object({
 });
 const exampleSchema = z.object({ reelId: z.string().uuid().nullable(), title: s(120).min(1), description: s(400), photos: z.array(photo).min(1).max(3) });
 const quoteSchema = z.object({ quote: s(400).min(1), name: s(80), role: s(120), photo: photo.nullable() });
-const carouselSchema = z.object({ visible: z.boolean(), eyebrow: s(60), heading: s(120).min(1), maxReels: z.number().int().min(0).max(48), loop: z.boolean() });
+const carouselSchema = z.object({ visible: z.boolean(), eyebrow: s(60), heading: s(120).min(1), maxReels: z.number().int().min(0).max(48), loop: z.boolean(), speedSeconds: z.number().int().min(CAROUSEL_SPEED_MIN).max(CAROUSEL_SPEED_MAX) });
 const saveSchema = z.discriminatedUnion("key", [
   z.object({ key: z.literal("home_hero"), value: heroSchema.nullable() }),
   z.object({ key: z.literal("example_of_week"), value: exampleSchema.nullable() }),

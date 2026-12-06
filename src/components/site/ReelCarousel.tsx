@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { BrandProfileLink } from "./BrandPreview";
 import { Link } from "@tanstack/react-router";
+import { CAROUSEL_SPEED_DEFAULT, carouselSpeed } from "@/lib/site/homepage";
 
 export type CarouselItem = {
   key: string;
@@ -14,13 +15,13 @@ export type CarouselItem = {
   visit?: { slug: string; label: string } | { href: string; label: string } | undefined;
 };
 
-/** The home page "Made with Gravity Pants" band: grey band, 250px figures, alternate ones lower, 70s loop that pauses on hover/focus. */
-export function ReelCarousel({ items, label, loop = true }: { items: CarouselItem[]; label: string; loop?: boolean }) {
+/** The home page "Made with Gravity Pants" band: grey band, 250px figures, alternate ones lower, a loop that pauses on hover/focus. */
+export function ReelCarousel({ items, label, loop = true, speedSeconds = CAROUSEL_SPEED_DEFAULT }: { items: CarouselItem[]; label: string; loop?: boolean; speedSeconds?: number }) {
   const looping = loop && items.length >= 5;
   const list = looping ? [...items, ...items] : items;
   return (
     <div className={`home-example-viewport${looping ? "" : " home-example-static"}`} aria-label={label}>
-      <div className="home-example-track">
+      <div className="home-example-track" style={looping ? { animationDuration: `${carouselSpeed(speedSeconds)}s` } : undefined}>
         {list.map((it, i) => {
           const hidden = i >= items.length;
           return (

@@ -15,7 +15,7 @@ import { getHomepageAdmin, saveHomepageSection } from "@/lib/site/homepage.funct
 import { listAdminReels, type AdminReel } from "@/lib/stillframe/admin-reels.functions";
 import { listSiteReels } from "@/lib/site/reels.functions";
 import type { SiteReel } from "@/lib/site/reels";
-import { DEFAULT_EXAMPLE, DEFAULT_HERO, DEFAULT_QUOTE, DEFAULT_CAROUSEL, photoSrc, type HomeCarousel, type ExampleOfWeek, type HomeHero, type HomeQuote, type SitePhoto } from "@/lib/site/homepage";
+import { DEFAULT_EXAMPLE, DEFAULT_HERO, DEFAULT_QUOTE, DEFAULT_CAROUSEL, photoSrc, CAROUSEL_SPEED_MIN, CAROUSEL_SPEED_MAX, carouselSpeed, type HomeCarousel, type ExampleOfWeek, type HomeHero, type HomeQuote, type SitePhoto } from "@/lib/site/homepage";
 
 export const Route = createFileRoute("/_authenticated/admin/homepage")({
   head: () => ({ meta: [
@@ -148,6 +148,13 @@ function HomepageAdmin() {
           <Field label="Headline"><Input value={carousel.heading} maxLength={120} onChange={(e) => setCarousel({ ...carousel, heading: e.target.value })} /></Field>
           <Field label="Number of reels (0 = all)"><Input type="number" min={0} max={48} className="tabular-nums" value={carousel.maxReels} onChange={(e) => setCarousel({ ...carousel, maxReels: Math.max(0, Math.min(48, Math.round(Number(e.target.value) || 0))) })} /></Field>
         </div>
+        <Field label={`Speed — one full trip takes ${carousel.speedSeconds} seconds`}>
+          <div className="flex items-center gap-3">
+            <span className="shrink-0 text-[12px] text-secondary-text">Faster</span>
+            <input type="range" min={CAROUSEL_SPEED_MIN} max={CAROUSEL_SPEED_MAX} step={5} value={carousel.speedSeconds} aria-label="Carousel speed in seconds per loop" className="min-w-0 flex-1 accent-[var(--primary)]" onChange={(e) => setCarousel({ ...carousel, speedSeconds: carouselSpeed(e.target.value) })} />
+            <span className="shrink-0 text-[12px] text-secondary-text">Slower</span>
+          </div>
+        </Field>
         <label className="flex items-center justify-between gap-4"><span className="text-[14px]">Loop back to the start after the last reel</span><Switch checked={carousel.loop} onCheckedChange={(loop) => setCarousel({ ...carousel, loop })} /></label>
         <div className="flex flex-wrap gap-2">
           <Button disabled={saving !== null || !carousel.heading.trim()} onClick={() => run("home_carousel", carousel, "Carousel saved")}>{saving === "home_carousel" ? "Saving…" : "Save"}</Button>

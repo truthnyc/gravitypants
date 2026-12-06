@@ -18,7 +18,19 @@ export type HomeHero = {
 export type ExampleOfWeek = { reelId: string | null; title: string; description: string; photos: SitePhoto[] };
 export type HomeQuote = { quote: string; name: string; role: string; photo: SitePhoto | null };
 /** Settings for the "Made with Gravity Pants" reel carousel on the home page. maxReels 0 = all. */
-export type HomeCarousel = { visible: boolean; eyebrow: string; heading: string; maxReels: number; loop: boolean };
+export type HomeCarousel = { visible: boolean; eyebrow: string; heading: string; maxReels: number; loop: boolean; speedSeconds: number };
+
+/** One full trip through the carousel takes this many seconds. The admin slider stays inside these bounds. */
+export const CAROUSEL_SPEED_MIN = 20;
+export const CAROUSEL_SPEED_MAX = 300;
+export const CAROUSEL_SPEED_DEFAULT = 70;
+
+/** Keep a stored or typed speed inside the supported range, falling back to the default. */
+export function carouselSpeed(value: unknown): number {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n)) return CAROUSEL_SPEED_DEFAULT;
+  return Math.min(CAROUSEL_SPEED_MAX, Math.max(CAROUSEL_SPEED_MIN, n));
+}
 export type HomepageContent = { hero: HomeHero; example: ExampleOfWeek; quote: HomeQuote; carousel: HomeCarousel };
 
 const purl: SitePhoto[] = [
@@ -52,6 +64,7 @@ export const DEFAULT_CAROUSEL: HomeCarousel = {
   heading: "Every one of these started as a few photos.",
   maxReels: 0,
   loop: true,
+  speedSeconds: CAROUSEL_SPEED_DEFAULT,
 };
 export const DEFAULT_CONTENT: HomepageContent = { hero: DEFAULT_HERO, example: DEFAULT_EXAMPLE, quote: DEFAULT_QUOTE, carousel: DEFAULT_CAROUSEL };
 
