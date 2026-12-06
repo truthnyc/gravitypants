@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, CircleAlert } from "lucide-react";
 import { z } from "zod";
 import { AimanteShell, useBrandSite } from "@/components/site/AimanteShell";
+import { AIMANTE_ORIGIN } from "@/lib/site/brand-site";
 import { SiteShell } from "@/components/site/SiteShell";
 import { siteHead } from "@/lib/site/seo";
 
@@ -35,12 +36,21 @@ function ConfirmationContent({ aimante, success }: { aimante: boolean; success: 
       </span>
       <h1 className={`mt-7 text-[36px] font-semibold tracking-[-0.03em] ${aimante ? "text-ap-ink" : "text-site-ink"}`}>{title}</h1>
       <p className={`mt-4 max-w-[500px] text-[17px] leading-[1.55] ${aimante ? "text-ap-body" : "text-site-secondary"}`}>{description}</p>
-      <Link
-        to={aimante ? "/directory" : "/"}
-        className={`mt-8 inline-flex h-12 items-center justify-center rounded-lg px-6 text-[15px] font-semibold ${aimante ? "bg-ap-blue text-ap-card hover:bg-ap-blue-hover" : "bg-site-primary text-site-page"}`}
-      >
-        {aimante ? "Browse Aimanté" : "Back to Gravity Pants"}
-      </Link>
+      {aimante ? (
+        <a
+          href={AIMANTE_ORIGIN}
+          className="mt-8 inline-flex h-12 items-center justify-center rounded-lg bg-ap-blue px-6 text-[15px] font-semibold text-ap-card hover:bg-ap-blue-hover"
+        >
+          Browse Aimanté
+        </a>
+      ) : (
+        <Link
+          to="/"
+          className="mt-8 inline-flex h-12 items-center justify-center rounded-lg bg-site-primary px-6 text-[15px] font-semibold text-site-page"
+        >
+          Back to Gravity Pants
+        </Link>
+      )}
     </main>
   );
 }
@@ -50,5 +60,5 @@ function NewsletterConfirmedPage() {
   const brand = useBrandSite();
   const aimante = search.site === "aimante" || (search.site === undefined && brand === "aimante");
   const content = <ConfirmationContent aimante={aimante} success={search.status === "success"} />;
-  return aimante ? <AimanteShell>{content}</AimanteShell> : <SiteShell>{content}</SiteShell>;
+  return aimante ? <AimanteShell homeHref={AIMANTE_ORIGIN}>{content}</AimanteShell> : <SiteShell>{content}</SiteShell>;
 }

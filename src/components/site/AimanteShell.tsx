@@ -132,7 +132,7 @@ function AccountMenu({ me }: { me: Me }) {
 }
 const navActive = { className: "!text-ap-ink font-semibold" };
 
-export function AimanteHeader() {
+export function AimanteHeader({ homeHref }: { homeHref?: string | undefined }) {
   const [open, setOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -175,7 +175,11 @@ export function AimanteHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-aimante-divider bg-ap-card font-ap">
       <div className="mx-auto grid h-[55px] max-w-[1280px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 md:h-[63px] md:px-10">
-        <Link to="/directory" onClick={close} aria-label="Aimanté home" className="min-w-0 w-fit"><AimanteLogo /></Link>
+        {homeHref ? (
+          <a href={homeHref} onClick={close} aria-label="Aimanté home" className="min-w-0 w-fit"><AimanteLogo /></a>
+        ) : (
+          <Link to="/directory" onClick={close} aria-label="Aimanté home" className="min-w-0 w-fit"><AimanteLogo /></Link>
+        )}
         <nav aria-label="Main" className="hidden shrink-0 items-center gap-7 md:flex">
           <Link to="/aimante/brands" className={navLink} activeProps={navActive}>Brands</Link>
           {hasGuides && <Link to="/aimante/guides" className={navLink} activeProps={navActive}>Guides</Link>}
@@ -221,14 +225,18 @@ export function AimanteHeader() {
   );
 }
 
-export function AimanteFooter({ content = DEFAULT_AIMANTE_NEWSLETTER, showNewsletter = false }: { content?: AimanteNewsletterContent; showNewsletter?: boolean }) {
+export function AimanteFooter({ content = DEFAULT_AIMANTE_NEWSLETTER, showNewsletter = false, homeHref }: { content?: AimanteNewsletterContent; showNewsletter?: boolean; homeHref?: string | undefined }) {
   const hasGuides = useHasGuides();
   return (
     <footer className="mt-auto border-t border-aimante-divider bg-ap-card font-ap">
       <div className="mx-auto grid max-w-[1280px] gap-y-4 px-4 py-8 text-[14px] leading-[1.3] text-ap-muted md:px-10 md:grid-cols-[auto_minmax(0,1fr)] md:items-center md:gap-x-8 md:gap-y-6 md:py-12">
         {showNewsletter && <AimanteFooterNewsletter content={content} />}
         <div className="flex min-w-0 items-center gap-4">
-          <Link to="/directory" aria-label="Aimanté home"><AimanteLogo footer /></Link>
+          {homeHref ? (
+            <a href={homeHref} aria-label="Aimanté home"><AimanteLogo footer /></a>
+          ) : (
+            <Link to="/directory" aria-label="Aimanté home"><AimanteLogo footer /></Link>
+          )}
           <span className="hidden whitespace-nowrap text-[14px] text-ap-muted tabular-nums md:block">© {new Date().getFullYear()} Aimanté.co. All rights reserved.</span>
         </div>
         <nav aria-label="Footer" className="grid min-w-0 grid-cols-2 gap-x-6 gap-y-2.5 md:flex md:flex-wrap md:items-center md:justify-end md:gap-x-5 md:gap-y-3">
@@ -247,15 +255,15 @@ export function AimanteFooter({ content = DEFAULT_AIMANTE_NEWSLETTER, showNewsle
   );
 }
 
-export function AimanteShell({ children }: { children: ReactNode }) {
+export function AimanteShell({ children, homeHref }: { children: ReactNode; homeHref?: string | undefined }) {
   const loadNewsletter = useServerFn(getAimanteNewsletterPopup);
   const newsletter = useQuery({ queryKey: ["aimante", "newsletter-popup"], queryFn: () => loadNewsletter(), staleTime: 5 * 60_000 });
   const content = newsletter.data?.content ?? DEFAULT_AIMANTE_NEWSLETTER;
   return (
     <div className="flex min-h-dvh flex-col bg-site-page font-site text-site-ink">
-      <AimanteHeader />
+      <AimanteHeader homeHref={homeHref} />
       <main className="min-h-[48dvh] flex-1">{children}</main>
-      <AimanteFooter content={content} showNewsletter={newsletter.data?.configured === true} />
+      <AimanteFooter content={content} showNewsletter={newsletter.data?.configured === true} homeHref={homeHref} />
       <AimanteNewsletterPopup content={content} reel={newsletter.data?.reel ?? null} />
     </div>
   );
