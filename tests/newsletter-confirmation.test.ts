@@ -29,10 +29,33 @@ describe("newsletter confirmation links", () => {
     const url = new URL(confirmationUrl);
     expect(url.origin).toBe("https://aimante.co");
     expect(url.pathname).toBe("/api/public/newsletter/confirm");
-    await expect(verifyNewsletterConfirmation(url.searchParams.get("token")!)).resolves.toMatchObject({
+    const token = url.searchParams.get("token");
+    expect(token).toBeTruthy();
+    if (!token) throw new Error("Missing confirmation token");
+    await expect(verifyNewsletterConfirmation(token)).resolves.toMatchObject({
       email: "person@example.com",
       source: "aimante_popup",
     });
+  });
+
+  it.each(["popup", "footer"] as const)("requires confirmation for Gravity Pants %s signups before adding them to the audience", async (source) => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { token, confirmationUrl } = await createNewsletterConfirmation(
+      "person@example.com",
+      source,
+      "https://gravitypants.com",
+    );
+    expect(new URL(confirmationUrl).origin).toBe("https://gravitypants.com");
+    expect(fetchMock).not.toHaveBeenCalled();
+    const confirmed = await verifyNewsletterConfirmation(token);
+    expect(confirmed).toMatchObject({ email: "person@example.com", source });
+    if (!confirmed) throw new Error("Gravity Pants confirmation failed");
+    await addConfirmedNewsletterSubscriber(confirmed.email, confirmed.source);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const call = fetchMock.mock.calls[0];
+    if (!call) throw new Error("Missing subscriber request");
+    expect(call[0]).toBe("https://api.createsend.com/api/v3.3/subscribers/gravity-list.json");
   });
 
   it("rejects a tampered token", async () => {
