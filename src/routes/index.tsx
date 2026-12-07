@@ -719,6 +719,7 @@ function Home() {
                 label={heroVideo.label}
                 format={heroVideo.format}
               />
+              {heroVideo.caption && <p className="featured-reel-caption nums">{heroVideo.caption}</p>}
             </div>
             {exportedCard.visible && (exportedCard.label.trim() || exportedChips.length > 0 || exportedCard.note.trim()) && (
               <div className="site-card home-exported">

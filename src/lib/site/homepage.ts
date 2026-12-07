@@ -134,13 +134,14 @@ export function heroCopy(hero: HomeHero) {
 }
 
 /** The video shown for a section: the chosen published reel, else the bundled Purl Soho reel. */
-export type FeaturedVideo = { video: string; videoWebm?: string; poster: string; format: SiteReel["format"]; label: string; chips: string[] };
+export type FeaturedVideo = { video: string; videoWebm?: string; poster: string; format: SiteReel["format"]; label: string; chips: string[]; caption: string };
 export function featuredVideo(reelId: string | null, reels: SiteReel[], photoCount: number): FeaturedVideo {
   const r = reelId ? reels.find((x) => x.id === reelId) : undefined;
-  if (!r) return { video: videoAsset.url, videoWebm: webmAsset.url, poster: posterAsset.url, format: "916", label: "Purl Soho Japanese Denim Cotton video ad", chips: [`${photoCount || 3} photos`, "7.8 sec", "9:16", "Purl Soho"] };
+  if (!r) return { video: videoAsset.url, videoWebm: webmAsset.url, poster: posterAsset.url, format: "916", label: "Purl Soho Japanese Denim Cotton video ad", chips: [`${photoCount || 3} photos`, "7.8 sec", "9:16", "Purl Soho"], caption: `Purl Soho · Japanese Denim Cotton · ${photoCount || 3} photos · 7.8 sec` };
   return {
     video: r.video, ...(r.videoWebm ? { videoWebm: r.videoWebm } : {}), poster: r.poster ?? posterAsset.url,
     format: r.format, label: `${r.brand} ${r.title} video ad`,
     chips: [`${r.photos} ${r.photos === 1 ? "photo" : "photos"}`, `${r.seconds} sec`, FORMAT_LABEL[r.format], r.brand],
+    caption: [r.brand, r.title, `${r.photos} ${r.photos === 1 ? "photo" : "photos"}`, `${r.seconds} sec`].map((x) => String(x ?? "").trim()).filter(Boolean).join(" · "),
   };
 }

@@ -4390,7 +4390,7 @@ html:has(.features-page) {
   height: 120px;
   object-fit: cover;
   border-radius: 12px;
-  animation: examples-still 9s ease-in-out infinite;
+  animation: examples-still 9s ease-in-out 1 forwards;
 }
 .examples-featured-stills img:nth-of-type(2) {
   animation-delay: 3s;
@@ -8408,3 +8408,14 @@ p.concept-reel-notice {
     transition: none;
   }
 }
+
+/* Caption under featured reels: brand, title, photo count and length. */
+.featured-reel-caption {
+  margin: 12px 0 0;
+  max-width: 320px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--site-muted, var(--muted-foreground));
+}
+.home-hero-phone { display: flex; flex-direction: column; align-items: center; }

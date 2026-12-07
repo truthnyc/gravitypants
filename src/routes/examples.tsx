@@ -338,6 +338,7 @@ function ExamplesPage() {
                   label={weekVideo.label}
                   format={weekVideo.format}
                 />
+                {weekVideo.caption && <p className="featured-reel-caption nums">{weekVideo.caption}</p>}
               </div>
             </div>
           </article>
