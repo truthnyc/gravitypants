@@ -45,6 +45,12 @@ export function heroSpace(value: unknown): number {
   if (!Number.isFinite(n)) return HERO_SPACE_DEFAULT;
   return Math.min(HERO_SPACE_MAX, Math.max(HERO_SPACE_MIN, n));
 }
+
+/** Phones use half the saved banner spacing without changing the saved values. */
+export function heroSpacing(value: unknown) {
+  const desktop = heroSpace(value);
+  return { desktop, mobile: desktop / 2 };
+}
 /** The small "Exported" card beside the hero phone. Empty fields are hidden. */
 export type HomeExported = { visible: boolean; label: string; chips: string[]; note: string };
 export type HomepageContent = { hero: HomeHero; example: ExampleOfWeek; quote: HomeQuote; carousel: HomeCarousel; exported: HomeExported };

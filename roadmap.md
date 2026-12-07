@@ -1,4 +1,6 @@
 # Launch video correction
+## Featured reel frames and phone banner spacing
+- [x] Remove screen letterboxing across featured reel displays and halve saved banner spacing on phones; real 1080×1350 weekly reel verified on desktop/phone, saved 160px spacing renders as 80px on phones, 17 homepage tests pass. Preview only.
 ## Homepage top section
 - [x] Match Directory's compact desktop height and preserve selected reel ratios; eight tests pass, real NOMOS square reel verified on desktop/tablet/phone without cropping or overflow. Smaller screens grow to fit the homepage copy.
 ## Gravity Pants logo refresh

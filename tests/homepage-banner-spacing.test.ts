@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_HERO, HERO_SPACE_DEFAULT, HERO_SPACE_MAX, HERO_SPACE_MIN, heroSpace } from "@/lib/site/homepage";
+import { DEFAULT_HERO, HERO_SPACE_DEFAULT, HERO_SPACE_MAX, HERO_SPACE_MIN, heroSpace, heroSpacing } from "@/lib/site/homepage";
 
 describe("Home banner spacing control", () => {
+  it("uses exactly half the saved spacing on phones, leaving desktop unchanged", () => {
+    expect(heroSpacing(160)).toEqual({ desktop: 160, mobile: 80 });
+    expect(heroSpacing(40)).toEqual({ desktop: 40, mobile: 20 });
+    expect(heroSpacing(33)).toEqual({ desktop: 33, mobile: 16.5 });
+    expect(heroSpacing(0)).toEqual({ desktop: 0, mobile: 0 });
+  });
   it("keeps the banner's existing 32 px band as the default", () => {
     expect(HERO_SPACE_DEFAULT).toBe(32);
     expect(DEFAULT_HERO.spaceTop).toBe(32);

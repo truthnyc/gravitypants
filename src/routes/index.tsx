@@ -1,7 +1,7 @@
 // TODO before launch: replace the reference placeholders [LOGO], [Customer logo], [Roaster name], [A customer quote about how fast they made their first reel, and what it did for their sales.], [Photo], [Customer name], [Role, Company], [X], [X] min, [X]%, [Result metric], [One-line result, e.g. how many ads they shipped for a launch], [One-line result, e.g. time saved each week], and [One-line result, e.g. lift in click-through].
 import { ReelCarousel } from "@/components/site/ReelCarousel";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { ReelVideo } from "@/components/site/ReelVideo";
 
 import { ArrowRight, ArrowUpRight, Check, Play, Sparkles } from "lucide-react";
@@ -27,7 +27,7 @@ import { siteWatchSlugs } from "@/lib/site/watch";
 import { listSiteReels } from "@/lib/site/reels.functions";
 import { FORMAT_LABEL, ratioToFormat, type ReelFormat, type SiteReel } from "@/lib/site/reels";
 import { getHomepageContent } from "@/lib/site/homepage.functions";
-import { DEFAULT_CAROUSEL, DEFAULT_CONTENT, DEFAULT_EXPORTED, featuredVideo as pickVideo, heroCopy, heroSpace, photoSrc } from "@/lib/site/homepage";
+import { DEFAULT_CAROUSEL, DEFAULT_CONTENT, DEFAULT_EXPORTED, featuredVideo as pickVideo, heroCopy, heroSpacing, photoSrc } from "@/lib/site/homepage";
 
 export const Route = createFileRoute("/")({
   head: ({ loaderData }) => {
@@ -645,6 +645,8 @@ function Home() {
   const examples = carousel.maxReels > 0 ? allExamples.slice(0, carousel.maxReels) : allExamples;
   const slugs = siteWatchSlugs(allReels);
   const hero = content.hero;
+  const topSpace = heroSpacing(hero.spaceTop);
+  const bottomSpace = heroSpacing(hero.spaceBottom);
   const copy = heroCopy(hero);
   const heroVideo = pickVideo(hero.reelId, allReels, 3);
   return (
@@ -653,7 +655,12 @@ function Home() {
         <section
           id="top"
           className="home-hero home-section"
-          style={{ paddingTop: heroSpace(hero.spaceTop), paddingBottom: heroSpace(hero.spaceBottom) }}
+          style={{
+            "--hero-space-top": `${topSpace.desktop}px`,
+            "--hero-space-bottom": `${bottomSpace.desktop}px`,
+            "--hero-space-top-mobile": `${topSpace.mobile}px`,
+            "--hero-space-bottom-mobile": `${bottomSpace.mobile}px`,
+          } as CSSProperties}
         >
           <div className="home-hero-copy">
             {copy.showAnnouncement && (
