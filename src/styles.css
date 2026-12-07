@@ -8419,3 +8419,30 @@ p.concept-reel-notice {
   color: var(--site-muted, var(--muted-foreground));
 }
 .home-hero-phone { display: flex; flex-direction: column; align-items: center; }
+/* Captions sit at the bottom of the reel's area, clear of the reel. */
+.home-hero-phone { position: absolute; }
+.home-hero-phone .featured-reel-caption {
+  position: absolute;
+  top: calc(100% + 48px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 360px;
+  margin: 0;
+}
+.examples-featured-phone {
+  position: relative;
+  align-self: stretch;
+  justify-content: center;
+  padding-bottom: 56px;
+  padding-top: 56px;
+}
+.examples-featured-phone .featured-reel-caption {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 360px;
+  margin: 0;
+}
