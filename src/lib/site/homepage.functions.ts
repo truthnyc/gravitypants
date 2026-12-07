@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { CAROUSEL_SPEED_MAX, CAROUSEL_SPEED_MIN, carouselSpeed, DEFAULT_CONTENT, HERO_SPACE_MAX, HERO_SPACE_MIN, heroSpace, type HomepageContent, type SitePhoto } from "./homepage";
+import { CAROUSEL_SPEED_MAX, CAROUSEL_SPEED_MIN, carouselSpeed, DEFAULT_CONTENT, HERO_SPACE_MAX, HERO_SPACE_MIN, heroSpace, homeBannerPhotosSchema, type HomepageContent, type SitePhoto } from "./homepage";
 import { REEL_PREFIX } from "./reels";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -70,7 +70,7 @@ const photo = z.object({
 // Every banner field may be left empty; the home page hides whichever ones are.
 const heroSchema = z.object({
   announcement: s(120), announcementLink: s(60), line1: s(60), line2: s(60), lede: s(400), primary: s(40),
-  secondary: s(40), note: s(200), reelId: z.string().uuid().nullable(), photos: z.array(photo).length(3),
+  secondary: s(40), note: s(200), reelId: z.string().uuid().nullable(), photos: homeBannerPhotosSchema,
   spaceTop: z.number().int().min(HERO_SPACE_MIN).max(HERO_SPACE_MAX),
   spaceBottom: z.number().int().min(HERO_SPACE_MIN).max(HERO_SPACE_MAX),
 });

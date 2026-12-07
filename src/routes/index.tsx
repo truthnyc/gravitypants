@@ -27,7 +27,7 @@ import { siteWatchSlugs } from "@/lib/site/watch";
 import { listSiteReels } from "@/lib/site/reels.functions";
 import { FORMAT_LABEL, ratioToFormat, type ReelFormat, type SiteReel } from "@/lib/site/reels";
 import { getHomepageContent } from "@/lib/site/homepage.functions";
-import { DEFAULT_CAROUSEL, DEFAULT_CONTENT, DEFAULT_EXPORTED, featuredVideo as pickVideo, heroCopy, heroSpacing, photoSrc } from "@/lib/site/homepage";
+import { DEFAULT_CAROUSEL, DEFAULT_CONTENT, DEFAULT_EXPORTED, HERO_PHOTOS_MAX, featuredVideo as pickVideo, heroCopy, heroSpacing, photoSrc } from "@/lib/site/homepage";
 
 export const Route = createFileRoute("/")({
   head: ({ loaderData }) => {
@@ -696,9 +696,9 @@ function Home() {
             )}
             {copy.note && <p className="home-note">{copy.note}</p>}
           </div>
-          <div className="home-hero-visual" aria-hidden="true">
-            {hero.photos.slice(0, 3).map((p, i) => (
-              <div key={i} className={`home-drop home-drop-${["one", "two", "three"][i]}`}>
+          <div className={`home-hero-visual${hero.photos.length > 3 ? " has-extra-photos" : ""}`} aria-hidden="true">
+            {hero.photos.slice(0, HERO_PHOTOS_MAX).map((p, i) => (
+              <div key={i} className={`home-drop home-drop-${["one", "two", "three", "four", "five", "six"][i]}`}>
                 <img
                   src={photoSrc(p)}
                   alt={p.alt}

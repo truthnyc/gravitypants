@@ -5,9 +5,16 @@ import videoAsset from "@/assets/site/example-of-the-week.mp4.asset.json";
 import webmAsset from "@/assets/site/example-of-the-week.webm.asset.json";
 import posterAsset from "@/assets/site/example-of-the-week-poster.webp.asset.json";
 import { FORMAT_LABEL, type SiteReel } from "./reels";
+import { z } from "zod";
 
 /** A photo is a bundled/CDN url or an uploaded `site-reels:<path>` ref; `src` is the viewable link. */
 export type SitePhoto = { ref: string; alt: string; src?: string };
+
+export const HERO_PHOTOS_MAX = 6;
+export const homeBannerPhotosSchema = z.array(z.object({
+  ref: z.string().max(1000).refine((u) => u.startsWith("site-reels:") || u.startsWith("/") || u.startsWith("https://"), "Bad file"),
+  alt: z.string().trim().max(200),
+})).min(1).max(HERO_PHOTOS_MAX);
 
 export type HomeHero = {
   announcement: string; announcementLink: string;

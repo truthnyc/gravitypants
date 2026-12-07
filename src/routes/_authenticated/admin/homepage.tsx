@@ -15,7 +15,7 @@ import { getHomepageAdmin, saveHomepageSection } from "@/lib/site/homepage.funct
 import { listAdminReels, type AdminReel } from "@/lib/stillframe/admin-reels.functions";
 import { listSiteReels } from "@/lib/site/reels.functions";
 import type { SiteReel } from "@/lib/site/reels";
-import { DEFAULT_EXAMPLE, DEFAULT_HERO, DEFAULT_QUOTE, DEFAULT_CAROUSEL, DEFAULT_EXPORTED, type HomeExported, photoSrc, CAROUSEL_SPEED_MIN, CAROUSEL_SPEED_MAX, carouselSpeed, HERO_SPACE_MIN, HERO_SPACE_MAX, heroSpace, type HomeCarousel, type ExampleOfWeek, type HomeHero, type HomeQuote, type SitePhoto } from "@/lib/site/homepage";
+import { DEFAULT_EXAMPLE, DEFAULT_HERO, DEFAULT_QUOTE, DEFAULT_CAROUSEL, DEFAULT_EXPORTED, type HomeExported, photoSrc, CAROUSEL_SPEED_MIN, CAROUSEL_SPEED_MAX, carouselSpeed, HERO_SPACE_MIN, HERO_SPACE_MAX, heroSpace, HERO_PHOTOS_MAX, type HomeCarousel, type ExampleOfWeek, type HomeHero, type HomeQuote, type SitePhoto } from "@/lib/site/homepage";
 
 export const Route = createFileRoute("/_authenticated/admin/homepage")({
   head: () => ({ meta: [
@@ -60,7 +60,7 @@ function ReelPick({ value, reels, client, onChange }: { value: string | null; re
 function Photos({ photos, max, onChange }: { photos: SitePhoto[]; max: number; onChange: (p: SitePhoto[]) => void }) {
   const [busy, setBusy] = useState<number | null>(null);
   const set = (i: number, p: Partial<SitePhoto>) => onChange(photos.map((x, j) => (j === i ? { ...x, ...p } : x)));
-  const slots = Array.from({ length: max }, (_, i) => photos[i]);
+  const slots = Array.from({ length: Math.min(max, photos.length + 1) }, (_, i) => photos[i]);
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       {slots.map((p, i) => (
@@ -68,7 +68,7 @@ function Photos({ photos, max, onChange }: { photos: SitePhoto[]; max: number; o
           <label className="relative flex aspect-[4/5] cursor-pointer items-center justify-center overflow-hidden rounded-sm bg-control-fill">
             {p ? <img src={photoSrc(p)} alt={p.alt} className="size-full object-cover" /> : <Upload className="size-5 text-secondary-text" strokeWidth={1.7} />}
             <span className="absolute bottom-2 left-2 rounded-lg bg-card/90 px-2 py-1 text-[12px] font-medium">{busy === i ? "Uploading…" : p ? "Replace" : "Add photo"}</span>
-            <input type="file" accept="image/*" className="sr-only" onChange={async (e) => {
+            <input type="file" accept="image/*" aria-label={`Photo ${i + 1}`} disabled={busy !== null} className="sr-only" onChange={async (e) => {
               const f = e.target.files?.[0]; e.target.value = "";
               if (!f) return;
               setBusy(i);
@@ -79,7 +79,7 @@ function Photos({ photos, max, onChange }: { photos: SitePhoto[]; max: number; o
             }} />
           </label>
           {p && <Input placeholder="Describe the photo" value={p.alt} maxLength={200} onChange={(e) => set(i, { alt: e.target.value })} />}
-          {p && max > 1 && photos.length > 1 && <button type="button" className="text-[13px] text-destructive" onClick={() => onChange(photos.filter((_, j) => j !== i))}>Remove</button>}
+          {p && max > 1 && photos.length > 1 && <Button type="button" variant="ghost" size="sm" disabled={busy !== null} className="text-destructive" onClick={() => onChange(photos.filter((_, j) => j !== i))}>Remove</Button>}
         </div>
       ))}
     </div>
@@ -137,13 +137,13 @@ function HomepageAdmin() {
         </div>
         <Field label="Line under the buttons"><Input value={hero.note} maxLength={200} onChange={h("note")} /></Field>
         <Field label="Reel in the phone"><ReelPick value={hero.reelId} reels={list} client={client} onChange={(reelId) => setHero({ ...hero, reelId })} /></Field>
-        <Field label="The three tilted photos"><Photos photos={hero.photos} max={3} onChange={(photos) => setHero({ ...hero, photos })} /></Field>
+        <Field label={`Tilted photos (up to ${HERO_PHOTOS_MAX})`}><Photos photos={hero.photos} max={HERO_PHOTOS_MAX} onChange={(photos) => setHero({ ...hero, photos })} /></Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Space above the banner (px)"><Input type="number" min={HERO_SPACE_MIN} max={HERO_SPACE_MAX} className="tabular-nums" value={hero.spaceTop} onChange={(e) => setHero({ ...hero, spaceTop: heroSpace(e.target.value) })} /></Field>
           <Field label="Space below the banner (px)"><Input type="number" min={HERO_SPACE_MIN} max={HERO_SPACE_MAX} className="tabular-nums" value={hero.spaceBottom} onChange={(e) => setHero({ ...hero, spaceBottom: heroSpace(e.target.value) })} /></Field>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button disabled={saving !== null || hero.photos.length !== 3} onClick={() => run("home_hero", { ...hero, photos: strip(hero.photos) }, "Home banner saved")}>{saving === "home_hero" ? "Saving…" : "Save"}</Button>
+          <Button disabled={saving !== null || !hero.photos.length || hero.photos.length > HERO_PHOTOS_MAX} onClick={() => run("home_hero", { ...hero, photos: strip(hero.photos) }, "Home banner saved")}>{saving === "home_hero" ? "Saving…" : "Save"}</Button>
           <Button variant="outline" disabled={saving !== null} onClick={() => run("home_hero", null, "Home banner reset")}>Reset to default</Button>
         </div>
       </CollapsibleCard>

@@ -4453,6 +4453,10 @@ html:has(.features-page) {
 .home-page .home-drop-one { top: 24px; left: 0; }
 .home-page .home-drop-two { top: 230px; left: 0; }
 .home-page .home-drop-three { top: 190px; left: auto; right: 0; }
+.home-page .home-drop-four { top: 24px; right: 0; animation: home-fall-two 6s cubic-bezier(0.3, 1.35, 0.55, 1) .15s 1 both; }
+.home-page .home-drop-five { top: 126px; left: 0; animation: home-fall-three 6s cubic-bezier(0.3, 1.35, 0.55, 1) .3s 1 both; }
+.home-page .home-drop-six { top: 108px; right: 0; animation: home-fall-one 6s cubic-bezier(0.3, 1.35, 0.55, 1) .45s 1 both; }
+.home-page .has-extra-photos .home-drop-three { top: 210px; }
 .home-page .home-exported { top: auto; bottom: 0; left: auto; right: 0; width: 158px; padding: 8px 10px; }
 .home-page .home-exported div { flex-wrap: wrap; gap: 4px; }
 .home-page .home-exported b { font-size: 10px; white-space: normal; }
@@ -4475,6 +4479,13 @@ html:has(.features-page) {
   .home-page .home-hero-phone .featured-ad-phone { width: min(240px, calc(140px * var(--featured-ratio))); }
   .home-page .home-drop-one { top: 10px; }
   .home-page .home-drop-three { top: 70px; }
+  .home-page .has-extra-photos .home-drop { display: block; width: 36px; height: 48px; }
+  .home-page .has-extra-photos .home-drop-one,
+  .home-page .has-extra-photos .home-drop-four { top: 0; }
+  .home-page .has-extra-photos .home-drop-five,
+  .home-page .has-extra-photos .home-drop-six { top: 46px; }
+  .home-page .has-extra-photos .home-drop-two,
+  .home-page .has-extra-photos .home-drop-three { top: 92px; }
   .home-page .home-before-art .featured-ad-phone { width: min(170px, calc(310px * var(--featured-ratio))); height: auto; }
 }
 @keyframes examples-still {
