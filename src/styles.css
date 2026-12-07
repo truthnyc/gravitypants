@@ -952,19 +952,19 @@
   top: 190px;
   left: 0px;
   background: var(--home-photo-sand);
-  animation: home-fall-one 6s cubic-bezier(0.3, 1.35, 0.55, 1) infinite;
+  animation: home-fall-one 6s cubic-bezier(0.3, 1.35, 0.55, 1) 1 forwards;
 }
 .home-drop-two {
   top: 420px;
   left: 20px;
   background: var(--home-photo-forest);
-  animation: home-fall-two 6s cubic-bezier(0.3, 1.35, 0.55, 1) infinite;
+  animation: home-fall-two 6s cubic-bezier(0.3, 1.35, 0.55, 1) 1 forwards;
 }
 .home-drop-three {
   top: 300px;
   left: 100px;
   background: var(--home-photo-brick);
-  animation: home-fall-three 6s cubic-bezier(0.3, 1.35, 0.55, 1) infinite;
+  animation: home-fall-three 6s cubic-bezier(0.3, 1.35, 0.55, 1) 1 forwards;
 }
 .home-hero-phone {
   position: absolute;
