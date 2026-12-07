@@ -861,8 +861,7 @@ function DirectoryPage() {
             const visible = !gridHidden(settings, filtered || search.all === 1);
             return (
               <div className="dir-page-filter mx-auto mt-2 flex max-w-[680px] items-center justify-center gap-2 text-[13px] sm:justify-end">
-                <span aria-live="polite" className="text-ap-muted nums">{visible ? reelCount(total) : ""}</span>
-                {visible && <span aria-hidden className="text-ap-muted">·</span>}
+                <span aria-live="polite" className="sr-only">{visible ? reelCount(total) : ""}</span>
                 <button type="button" onClick={action === "browse" ? browseAll : clearAll} className="font-medium text-ap-blue hover:underline">
                   {action === "browse" ? "Browse all reels" : "Clear filters"}
                 </button>
