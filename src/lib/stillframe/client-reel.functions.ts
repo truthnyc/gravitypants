@@ -6,7 +6,7 @@ import { movementLabel } from "./movement-label";
 import { placeholderPhotos } from "./placeholder-text";
 
 // One client reel: the final video (signed, downloadable) and each photo's movement.
-// Keys match Brand home: own:<projectId>, dir:<directoryReelId>, site:<siteReelId>.
+// Keys match Channels: own:<projectId>, dir:<directoryReelId>, site:<siteReelId>.
 
 export type ClientReelFrame = { id: string; photoUrl: string | null; seconds: number; custom: boolean; movement: string };
 export type ClientReel = { title: string; videoUrl: string | null; downloadUrl: string | null; fileName: string; frames: ClientReelFrame[]; placeholders: number[]; editId: string | null };

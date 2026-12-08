@@ -39,7 +39,7 @@ function ClaimStart() {
         <>
           <h1 className="text-[28px] font-semibold tracking-[-0.02em]">We couldn't add your reel</h1>
           <p className="mt-3 text-[16px] text-secondary-text" role="alert">{error}</p>
-          <Button asChild className="mt-6"><Link to="/app/brand-home">Go to Brand home</Link></Button>
+          <Button asChild className="mt-6"><Link to="/app/channels">Go to Channels</Link></Button>
         </>
       ) : (
         <p className="text-[18px] text-secondary-text" aria-busy="true">Adding your reel to your account…</p>

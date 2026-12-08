@@ -10,9 +10,9 @@ import { getWorkspaceId } from "@/lib/stillframe/workspace";
 export const Route = createFileRoute("/_authenticated/app/ad/$id/edit")({
   head: () => ({
     meta: [
-      { title: "Edit ad — Gravity Pants" },
-      { name: "description", content: "Edit photos, text, timing and transitions for your ad." },
-      { property: "og:title", content: "Edit ad — Gravity Pants" },
+      { title: "Edit reel — Gravity Pants" },
+      { name: "description", content: "Edit photos, text, timing and transitions for your reel." },
+      { property: "og:title", content: "Edit reel — Gravity Pants" },
       { property: "og:description", content: "Edit photos, text, timing and transitions." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -38,10 +38,10 @@ function EditPage() {
     return (
       <main className="flex h-dvh items-center justify-center px-4 sm:px-8">
         <div className="max-w-[400px] rounded-sm bg-card p-10 text-center shadow-card">
-          <h1 className="text-[22px] font-bold tracking-[-0.02em]">This ad isn't available</h1>
+          <h1 className="text-[22px] font-bold tracking-[-0.02em]">This reel isn't available</h1>
           <p className="mt-2 text-[14px] text-secondary-text">It may have been moved to the trash.</p>
           <Button asChild variant="plain" className="mt-6">
-            <Link to="/app/ads">Back to Your Ads</Link>
+            <Link to="/app/reels">Back to Reels</Link>
           </Button>
         </div>
       </main>

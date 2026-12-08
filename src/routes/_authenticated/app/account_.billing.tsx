@@ -71,7 +71,7 @@ function BillingPage() {
               : "Your plan is active and exporting is unlocked. A receipt is on its way to your inbox."}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button asChild><Link to="/app/ads">Go to Your Ads</Link></Button>
+            <Button asChild><Link to="/app/reels">Go to Reels</Link></Button>
             <Button variant="plain" onClick={() => setThanks(false)}>Close</Button>
           </div>
         </section>

@@ -68,9 +68,10 @@ export function MetaResults({ value, campaignId, onRange, onCampaign }: { value:
       {(base.isLoading || (dates && q.isLoading)) && <p className="mt-10 text-[15px] text-ap-muted">Loading your Meta results…</p>}
       {(base.isError || q.isError) && <p className="mt-10 text-[15px] text-ap-muted">Results couldn't load. Try again in a moment.</p>}
       {base.data && !base.data.connected && (
-        <p className="mt-10 rounded border border-ap-hairline bg-ap-card p-8 text-center text-[15px] text-ap-muted">
-          Connect Meta Ads on <Link to="/app/channels" className="text-ap-blue hover:underline">Channels</Link> to see results here.
-        </p>
+        <div className="mt-10 rounded border border-ap-hairline bg-ap-card p-8 text-center text-[15px] text-ap-muted">
+          Connect Meta Ads in Channels to publish reels as ads and see results here.
+          <div className="mt-4"><Button asChild><Link to="/app/channels">Connect Meta Ads</Link></Button></div>
+        </div>
       )}
 
       {r?.needsReconnect && <ReconnectBanner />}

@@ -5,7 +5,7 @@ export const RECONNECT_CODE = 190;
 
 export function friendlyMetaError(e: MetaErrorInfo): { title: string; message: string; reconnect: boolean } {
   const msg = `${e.message ?? ""} ${e.error_user_msg ?? ""}`.toLowerCase();
-  if (e.code === RECONNECT_CODE) return { title: "Meta access expired", message: "Reconnect Meta on Brand home to keep managing your ads.", reconnect: true };
+  if (e.code === RECONNECT_CODE) return { title: "Meta access expired", message: "Reconnect Meta on Channels to keep managing your ads.", reconnect: true };
   if ([4, 17, 32, 613, 80000, 80004].includes(e.code ?? -1) || msg.includes("too many calls") || msg.includes("rate limit")) {
     return { title: "Meta is busy", message: "Meta is busy, try again in a few minutes.", reconnect: false };
   }

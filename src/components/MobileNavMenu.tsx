@@ -1,3 +1,4 @@
+import { APP_NAV, appNavActive } from "@/lib/app-navigation";
 import { useMetaConnected } from "@/lib/meta/use-meta-nav";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -25,14 +26,7 @@ export function useBodyScrollLock(open: boolean) {
 }
 
 type Item = { label: string; to: string; exact?: boolean; cta?: string };
-const work: Item[] = [
-  { label: "Reels", to: "/app/reels", exact: true },
-  { label: "Brand home", to: "/app/brand-home" },
-  { label: "Channels", to: "/app/channels" },
-  { label: "Brand Kit", to: "/app/brand" },
-  { label: "Previous Exports", to: "/app/exports" },
-  { label: "Results", to: "/app/results" },
-];
+const work: Item[] = [...APP_NAV];
 const explore: Item[] = [
   ...(SHOW_DIRECTORY ? [{ label: "Directory", to: "/directory" }] : []),
   { label: "Examples", to: "/examples" },
@@ -48,7 +42,7 @@ const account: Item[] = [
   { label: "Help", to: "/help" },
 ];
 
-const active = (pathname: string, i: Item) => (i.exact ? pathname === i.to : pathname === i.to || pathname.startsWith(`${i.to}/`));
+const active = (pathname: string, i: Item) => APP_NAV.some((n) => n.to === i.to) ? appNavActive(pathname, i.to) : (i.exact ? pathname === i.to : pathname === i.to || pathname.startsWith(`${i.to}/`));
 
 function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -104,7 +98,7 @@ function SearchField({ close }: { close: () => void }) {
       onSubmit={(e) => {
         e.preventDefault();
         close();
-        void navigate({ to: "/app/ads" });
+        void navigate({ to: "/app/reels" });
       }}
     >
       <Search className="pointer-events-none absolute left-3 top-1/2 size-[18px] -translate-y-1/2 text-ap-muted" strokeWidth={1.7} aria-hidden="true" />
@@ -112,8 +106,8 @@ function SearchField({ close }: { close: () => void }) {
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search your ads"
-        aria-label="Search your ads"
+        placeholder="Search your reels"
+        aria-label="Search your reels"
         className="h-[42px] w-full rounded-[12px] bg-ap-panel pl-10 pr-3 text-[16px] text-ap-ink placeholder:text-ap-muted focus-visible:outline-none"
       />
     </form>

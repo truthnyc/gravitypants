@@ -32,7 +32,7 @@ const Email = ({ name, planName }: Props) => {
             unlocked — make as many videos and GIFs as your plan allows, starting right now.
           </Text>
           <Button style={brandButton} href="https://gravitypants.com">
-            Export Your Ads
+            Export Reels
           </Button>
           <Text style={brandFooter}>
             Gravity Pants · You're getting this because you have a Gravity Pants account.

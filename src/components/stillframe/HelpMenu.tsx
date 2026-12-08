@@ -124,7 +124,7 @@ export function ContactSupportDialog({ open, onOpenChange }: { open: boolean; on
               )}
             </div>
             <p className="text-[12px] text-secondary-text">
-              {adId ? "We'll include a link to the ad you're working on. " : ""}
+              {adId ? "We'll include a link to the reel you're working on. " : ""}
               {canUse("priority_support") ? "Priority support: we'll reply within 6 hours." : "We'll reply within 24 hours."}
             </p>
             <DialogFooter className="gap-2">

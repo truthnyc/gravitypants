@@ -59,7 +59,7 @@ function ReferralPage() {
           <figure className="mt-8 overflow-hidden rounded-sm border border-site-hairline">
             <img src={exportScreenshot.url} alt="Gravity Pants Export screen with a reel preview, export sizes and MP4 and GIF choices." width={1440} height={870} loading="lazy" className="block h-auto w-full" />
           </figure>
-          <p className="mt-4 text-[14px] leading-relaxed text-site-secondary">Finished files are in Previous exports and remain available to download for 30 days.</p>
+          <p className="mt-4 text-[14px] leading-relaxed text-site-secondary">Finished files are in Exports and remain available to download for 30 days.</p>
         </section>
 
         <section className="border-t border-site-hairline py-12 md:py-16" aria-labelledby="credit-tracking">

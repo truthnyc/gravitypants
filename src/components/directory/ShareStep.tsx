@@ -174,7 +174,7 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
       step="share"
       title={{ name: doc.project.name }}
       menu={<AdMenu doc={doc} set={saveDoc} />}
-      next={<AppButton asChild><Link to="/app/ads">Done</Link></AppButton>}
+      next={<AppButton asChild><Link to="/app/reels">Done</Link></AppButton>}
       stage={
         <>
           <StageBar label="Exported">

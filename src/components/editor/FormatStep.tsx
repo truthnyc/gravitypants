@@ -32,7 +32,7 @@ const formatBottom = (
   <StudioBottom disabled right={<span>No frames yet</span>}><EmptyStrip /></StudioBottom>
 );
 
-/** Format step for a new ad (no ad exists yet): Next creates it and opens Photos. */
+/** Format step for a new reel (no ad exists yet): Next creates it and opens Photos. */
 export function NewAdFormatStep() {
   const navigate = useNavigate();
   const create = useCreateAdFromFormat();
@@ -47,12 +47,12 @@ export function NewAdFormatStep() {
       const id = await create.mutateAsync({ format, template, kitId: kitId ?? null });
       navigate({ to: "/app/ad/$id/photos", params: { id } });
     } catch {
-      toast.error("Couldn't start your ad. Try again.");
+      toast.error("Couldn't start your reel. Try again.");
     }
   };
   return (
     <StudioShell
-      adId="" step="format" title={{ name: "New ad" }}
+      adId="" step="format" title={{ name: "New reel" }}
       next={<AppButton disabled={create.isPending} onClick={() => void next()}>{create.isPending ? "Starting…" : <>Next: Photos <ChevronRight className="size-4" strokeWidth={1.7} /></>}</AppButton>}
       panel={
         <StudioPanel step="format" title={TITLE} footer={hint(format)}>

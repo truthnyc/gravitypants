@@ -25,9 +25,9 @@ function ShareRoute() {
     return (
       <main className="ap-flow flex min-h-dvh items-center justify-center px-4">
         <div className="max-w-[400px] rounded-[24px] bg-ap-card p-10 text-center">
-          <h1 className="text-[22px] font-bold tracking-[-0.02em]">This ad isn't available</h1>
+          <h1 className="text-[22px] font-bold tracking-[-0.02em]">This reel isn't available</h1>
           <p className="mt-2 text-[14px] text-ap-muted">It may have been moved to the trash.</p>
-          <AppButton asChild variant="ghost" className="mt-6"><Link to="/app/ads">Back to Your Ads</Link></AppButton>
+          <AppButton asChild variant="ghost" className="mt-6"><Link to="/app/reels">Back to Reels</Link></AppButton>
         </div>
       </main>
     );

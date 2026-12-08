@@ -63,7 +63,7 @@ export function FontPicker(props: FontPickerProps) {
     await updateKit.mutateAsync({ custom_fonts: next });
     await registerCustomFonts(next);
     props.onChange(name, 400);
-    toast(`${name} added to your Brand Kit`);
+    toast(`${name} added to your Brand kit`);
   }} />;
 }
 

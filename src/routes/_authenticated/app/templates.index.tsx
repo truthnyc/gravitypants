@@ -51,7 +51,7 @@ function TemplatesPage() {
 
   return (
     <main className="mx-auto max-w-[1120px] px-4 pb-16 pt-6 sm:px-8 sm:pt-8">
-      <Link to="/app/ads" className="-ml-1 inline-flex h-11 items-center gap-0.5 text-[14px] text-link focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-primary">
+      <Link to="/app/reels" className="-ml-1 inline-flex h-11 items-center gap-0.5 text-[14px] text-link focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-primary">
         <ChevronLeft className="size-4" strokeWidth={1.7} /> Back
       </Link>
       <h1 className="mt-2 text-[32px] font-bold leading-tight tracking-[-0.02em] sm:text-[40px]">Pick a cut.</h1>
@@ -96,7 +96,7 @@ function TemplatesPage() {
         ) : (
           <div className="rounded-sm border border-dashed border-placeholder-border p-8 text-center">
             <p className="mx-auto max-w-[420px] text-[14px] text-secondary-text">{EMPTY}</p>
-            <Link to="/app/ads" className="mt-4 inline-flex h-11 items-center rounded-lg bg-control-fill px-4 text-[14px] font-medium lg:h-9">Go to your ads</Link>
+            <Link to="/app/reels" className="mt-4 inline-flex h-11 items-center rounded-lg bg-control-fill px-4 text-[14px] font-medium lg:h-9">Go to your reels</Link>
           </div>
         )}
       </div>

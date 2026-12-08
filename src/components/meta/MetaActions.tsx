@@ -133,7 +133,7 @@ function BudgetForm({ d, part, onDone }: { d: D; part: "budget" | "end"; onDone:
       <p className="text-[13px] text-ap-muted">{d.budget.level === "campaign" ? "This campaign shares one budget across its ad sets, so the change applies to the whole campaign." : "This budget belongs to the ad set."}</p>
       <label className={label} htmlFor="mb-amount">{daily ? "Daily budget" : "Lifetime budget"} ({d.currency})</label>
       <input id="mb-amount" type="number" min="0" step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${field} tabular-nums`} />
-      {daily && <p className={`mt-1 text-[12px] tabular-nums ${over ? "text-destructive" : "text-ap-muted"}`}>{d.maxDailyBudget == null ? "No maximum daily budget set on Brand home." : `${over ? "Above your maximum. " : ""}Maximum: ${money(d.maxDailyBudget, d.currency)} per day.`}</p>}
+      {daily && <p className={`mt-1 text-[12px] tabular-nums ${over ? "text-destructive" : "text-ap-muted"}`}>{d.maxDailyBudget == null ? "No maximum daily budget set on Channels." : `${over ? "Above your maximum. " : ""}Maximum: ${money(d.maxDailyBudget, d.currency)} per day.`}</p>}
       <p className="mt-2 text-[12px] text-ap-muted">End dates are set on each ad set, from its "⋯" menu.</p>
       <p className={`mt-3 rounded-sm p-3 text-[13px] ${big ? "bg-ap-soft-blue" : "text-ap-muted"}`}>{LEARNING}</p>
       <DialogFooter><Button onClick={go} disabled={busy || over}>Save changes</Button></DialogFooter>

@@ -1208,7 +1208,7 @@ function LogoPanel({
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-medium">{fileName ?? "No logo yet"}</span>
-            <span className="block text-[12px] text-secondary-text">{main ? (own ? "Used on this video" : `Used on this video · from ${kitName ?? "your Brand Kit"}`) : "Add a PNG, SVG, JPG or WebP"}</span>
+            <span className="block text-[12px] text-secondary-text">{main ? (own ? "Used on this video" : `Used on this video · from ${kitName ?? "your Brand kit"}`) : "Add a PNG, SVG, JPG or WebP"}</span>
           </span>
           <Button variant="primary" size="sm" onClick={() => mainInput.current?.click()}>{main ? "Replace" : "Add logo"}</Button>
         </div>
@@ -1216,8 +1216,8 @@ function LogoPanel({
         <label className="mt-3 flex items-start gap-2">
           <input type="checkbox" checked={toKit} onChange={(e) => setToKit(e.target.checked)} disabled={!kitName} className="mt-0.5 size-4 accent-[var(--ap-blue)]" />
           <span>
-            <span className="block text-[13px]">Also update my Brand Kit</span>
-            <span className="block text-[12px] text-secondary-text">{kitName ? "Off: the new logo is used on this video only." : "This ad has no Brand Kit applied."}</span>
+            <span className="block text-[13px]">Also update my Brand kit</span>
+            <span className="block text-[12px] text-secondary-text">{kitName ? "Off: the new logo is used on this video only." : "This reel has no Brand kit applied."}</span>
           </span>
         </label>
       </div>
@@ -1270,8 +1270,8 @@ function LogoPanel({
         </>
       )}
       <div className="flex items-center justify-between gap-3 border-t border-ap-hairline pt-4">
-        <p className="text-[12px] leading-snug text-ap-muted">Fonts, colours and logos for every ad live in your Brand Kit.</p>
-        <a href="/app/brand" target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-ap-blue">Open Brand Kit <ArrowUpRight className="size-3.5" strokeWidth={1.7} /></a>
+        <p className="text-[12px] leading-snug text-ap-muted">Fonts, colours and logos for every ad live in your Brand kit.</p>
+        <a href="/app/brand" target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-ap-blue">Open Brand kit <ArrowUpRight className="size-3.5" strokeWidth={1.7} /></a>
       </div>
     </>
   );

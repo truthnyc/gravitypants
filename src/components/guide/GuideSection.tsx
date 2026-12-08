@@ -13,7 +13,7 @@ export function GuideSection({ section, number, onSupport }: { section: GuideSec
     <ol role="list" className="space-y-3">{section.steps.map((step, i) => <li key={i} className="flex gap-3 text-[15px] leading-[1.7] text-ap-body"><span className="sr-only">Step {i + 1}. </span><span className="w-4 shrink-0 select-none pt-px text-right text-[13px] font-medium tabular-nums text-ap-muted" aria-hidden="true">{i + 1}.</span><span>{step}</span></li>)}</ol>
     <GuideScreenshot section={section} />
     <div className="flex gap-3 border-l-2 border-ap-blue bg-ap-soft-blue px-4 py-3.5"><Lightbulb className="mt-0.5 size-4 shrink-0 text-ap-blue" strokeWidth={1.7} aria-hidden="true" /><p className="text-[14px] leading-relaxed text-ap-body"><strong className="font-semibold text-ap-ink">Tip</strong><span className="mx-1.5" aria-hidden="true">·</span>{section.tip}</p></div>
-    {section.link && <Button asChild variant="link" data-cta={`guide-open-${section.id}`} className="mt-3 min-h-11 px-0 text-[14px] text-ap-blue"><Link to={section.link.to}>{section.link.label}<ArrowRight className="size-4" strokeWidth={1.7} /></Link></Button>}
+    {section.link && <Button asChild variant="link" data-cta={`guide-open-${section.id}`} className="mt-3 min-h-11 px-0 text-[14px] text-ap-blue"><Link to={section.link.to} search={section.link.search ?? {}}>{section.link.label}<ArrowRight className="size-4" strokeWidth={1.7} /></Link></Button>}
     {section.support && <Button onClick={onSupport} data-cta="guide-contact-support" className="mt-5 min-h-11">Contact support<ArrowRight className="size-4" strokeWidth={1.7} /></Button>}
   </section>;
 }

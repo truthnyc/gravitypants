@@ -63,7 +63,7 @@ export function BrandKitsSection() {
       <section className="rounded-sm bg-card p-6 shadow-card">
         <h2 className="text-[17px] font-semibold">Brand kits come with a paid plan</h2>
         <p className="mt-1 max-w-[520px] text-[14px] text-secondary-text">
-          Save your logos, colors and fonts as kits and put them on any ad in one tap. On the Team plan everyone in your team shares them.
+          Save your logos, colors and fonts as kits and put them on any reel in one tap. On the Team plan everyone in your team shares them.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button className="h-11 lg:h-9" onClick={() => openUpgrade("brand_kits")}><Plus strokeWidth={1.7} /> New kit</Button>
@@ -106,7 +106,7 @@ export function BrandKitsSection() {
               onDuplicate={() =>
                 save.mutate({ draft: { ...toDraft(k), name: `${k.name} copy` } }, { onSuccess: () => toast("Kit duplicated"), onError: fail })
               }
-              onDefault={() => setDefault.mutate(k.id, { onSuccess: () => toast(`New ads will start with ${k.name}`), onError: fail })}
+              onDefault={() => setDefault.mutate(k.id, { onSuccess: () => toast(`New reels will start with ${k.name}`), onError: fail })}
               onDelete={() => setDeleting(k)}
             />
           ))}

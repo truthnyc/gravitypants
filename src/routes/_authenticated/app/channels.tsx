@@ -1,3 +1,4 @@
+import { BrandReelsList } from "@/components/channels/BrandReelsList";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
@@ -34,7 +35,8 @@ function Channels() {
   const connect = useServerFn(startMetaConnect);
   const retry = async () => { setBusy(true); try { const r = await connect({ data: { workspaceId: getWorkspaceId(), origin: window.location.origin } }); if (r.ok) window.location.href = r.url; else toast.error(r.error); } catch { toast.error("Couldn't start. Try again."); } finally { setBusy(false); } };
   return <main className="mx-auto max-w-[1120px] px-4 pb-16 pt-6 sm:px-8 sm:pt-8">
-    <h1 className="mb-5 text-[22px] font-semibold">Channels</h1>
+    <h1 className="text-[22px] font-semibold">Channels</h1>
+    <p className="mb-5 mt-1 text-[14px] text-secondary-text">Connect your store, email and ad accounts, and send reels to them.</p>
     <div className="mb-5 space-y-3">
       {meta && <ResultBanner success={meta === "connected"} message={meta === "connected" ? "Meta Ads connected." : metaConnectIssue(meta, step)} step={step} onRetry={() => void retry()} busy={busy} />}
       {shopify && <ResultBanner success={shopify === "connected"} message={shopify === "connected" ? "Shopify store connected." : shopify === "expired" ? "Your Shopify sign-in expired. Connect your store again." : "Shopify didn't connect. Check your store address and try again."} onRetry={() => { document.getElementById("shopify-channel")?.scrollIntoView({ behavior: "smooth" }); document.querySelector<HTMLButtonElement>("#shopify-channel button")?.click(); }} />}
@@ -45,5 +47,6 @@ function Channels() {
       <MetaCard onStatus={setMetaConnected} />
     </div>
     <SendReelsList shopify={!!shop.data.shop} klaviyo={klaviyo.data.connected} meta={metaConnected} />
+    <BrandReelsList shop={shop.data.shop} klaviyo={klaviyo.data.connected} />
   </main>;
 }

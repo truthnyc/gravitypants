@@ -34,7 +34,7 @@ function JoinPage() {
   const enter = async () => {
     const { data: u } = await supabase.auth.getUser();
     if (u.user) rememberWorkspaceId(u.user.id, ws);
-    window.location.href = "/app/brand-home";
+    window.location.href = "/app/channels";
   };
 
   const join = async () => {
@@ -59,12 +59,12 @@ function JoinPage() {
         <section className="rounded-sm bg-card p-6 shadow-card">
           <h1 className="text-[20px] font-semibold">This link isn't active</h1>
           <p className="mt-1 text-[13px] text-secondary-text">Ask your brand's owner for a new link or an email invite.</p>
-          <Button asChild className="mt-4"><Link to="/app/ads">Go to Your Ads</Link></Button>
+          <Button asChild className="mt-4"><Link to="/app/reels">Go to Reels</Link></Button>
         </section>
       ) : info.member ? (
         <section className="rounded-sm bg-card p-6 shadow-card">
           <h1 className="text-[20px] font-semibold">You're already in {info.name}</h1>
-          <Button className="mt-4" onClick={() => void enter()}>Open Brand home</Button>
+          <Button className="mt-4" onClick={() => void enter()}>Open Channels</Button>
         </section>
       ) : (
         <form className="rounded-sm bg-card p-6 shadow-card" onSubmit={(e) => { e.preventDefault(); void join(); }}>

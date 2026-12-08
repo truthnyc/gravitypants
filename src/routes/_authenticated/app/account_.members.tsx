@@ -108,7 +108,7 @@ function MembersPage() {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user || !workspaces?.some((w) => w.id === id)) return;
     rememberWorkspaceId(auth.user.id, id);
-    window.location.href = "/app/ads";
+    window.location.href = "/app/reels";
   }
 
   async function sendInvite() {
@@ -207,7 +207,7 @@ function MembersPage() {
     const next = workspaces?.find((w) => w.id !== ws);
     if (auth.user && next) rememberWorkspaceId(auth.user.id, next.id);
     toast.success("Workspace deleted");
-    window.location.href = "/app/ads";
+    window.location.href = "/app/reels";
   }
 
   const seats = billing?.plan === "team" || billing?.plan === "team_yearly" ? 5 : 1;

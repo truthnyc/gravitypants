@@ -8,7 +8,7 @@ import { useCreateAdFromPhotos, useCreateAdFromTemplate, type Template, type Upl
 import { StartFromDialog } from "@/components/templates/TemplateDialogs";
 import { templateForExample } from "@/lib/site/example-template";
 
-/** Shared "new ad from photos" flow: optional template pick, upload, then open the editor. */
+/** Shared "new reel from photos" flow: optional template pick, upload, then open the editor. */
 export function useNewAdFromPhotos() {
   const navigate = useNavigate();
   const createAd = useCreateAdFromPhotos();
@@ -56,14 +56,14 @@ export function useNewAdFromPhotos() {
   return { startFromFiles, busy, uploads, dialog };
 }
 
-/** Header "+ New ad": same flow as the drop zone's Choose Photos. */
+/** Header "+ New reel": same flow as the drop zone's Choose Photos. */
 export function NewAdButton({ className }: { className?: string }) {
   const { startFromFiles, busy, dialog } = useNewAdFromPhotos();
   const fileInput = useRef<HTMLInputElement>(null);
   return (
     <>
       <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className={className}>
-        {busy ? "Uploading…" : "+ New ad"}
+        {busy ? "Uploading…" : "+ New reel"}
       </button>
       {dialog}
       <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ""; void startFromFiles(files); }} />
@@ -105,7 +105,7 @@ export function DropZone({ spacious = false }: { spacious?: boolean }) {
       </div>
 
       <div className="min-w-0 flex-1 py-5 lg:py-8">
-        <h2 className="text-[20px] font-bold lg:text-[28px]">New ad from photos</h2>
+        <h2 className="text-[20px] font-bold lg:text-[28px]">New reel from photos</h2>
         <p className="mt-1 hidden text-[15px] text-secondary-text lg:block">Drop photos here, or</p>
         <Button
           asChild={!busy}

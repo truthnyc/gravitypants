@@ -54,7 +54,7 @@ function AcceptInvitePage() {
         return;
       }
       rememberWorkspaceId(session.session.user.id, data as unknown as string);
-      window.location.href = "/app/ads";
+      window.location.href = "/app/reels";
     })();
     return () => {
       cancelled = true;
@@ -79,7 +79,7 @@ function AcceptInvitePage() {
               Sign out and continue
             </button>
           ) : (
-            <a href="/app/ads" className="text-[15px] font-medium text-primary">Go to your ads</a>
+            <a href="/app/reels" className="text-[15px] font-medium text-primary">Go to your reels</a>
           )}
         </>
       ) : (

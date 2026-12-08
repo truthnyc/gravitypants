@@ -69,7 +69,7 @@ function DirectoryAccount() {
         <section className="acct-card">
           <h2 className="text-[20px] font-semibold">No brand page yet</h2>
           <p className="mt-1 text-[14px] text-ap-body">Share a reel from its Share step to create your brand page in the Gravity Pants Directory.</p>
-          <AppButton asChild className="mt-4"><Link to="/app/ads">Go to Your Ads</Link></AppButton>
+          <AppButton asChild className="mt-4"><Link to="/app/reels">Go to Reels</Link></AppButton>
         </section>
       ) : (
         <>
@@ -115,7 +115,7 @@ function DirectoryAccount() {
 
         <section className="acct-card">
           <h2 className="text-[20px] font-semibold">Published reels</h2>
-          <p className="mt-1 mb-4 text-[14px] leading-[1.5] text-ap-body">Reels you shared appear on Aimanté. Our team may also feature them on the Showcase and Examples pages. To change a live reel, edit and export the ad, then submit the update. It's checked before it replaces the live version.</p>
+          <p className="mt-1 mb-4 text-[14px] leading-[1.5] text-ap-body">Reels you shared appear on Aimanté. Our team may also feature them on the Showcase and Examples pages. To change a live reel, edit and export the reel, then submit the update. It's checked before it replaces the live version.</p>
           <ul className="flex flex-col">
             {d.reels.map((r) => {
               const until = r.status === "live" && d.brand.planEndedAt ? new Date(new Date(d.brand.planEndedAt).getTime() + GRACE_DAYS * 86400000) : null;
@@ -204,7 +204,7 @@ function ReelActions({ adId, title, format, status, pending, onDone }: { adId: s
     <div className="flex flex-wrap items-center gap-1">
       {status === "live" && (
         <>
-          <AppButton asChild variant="ghost" size="sm"><Link to="/app/ad/$id/edit" params={{ id: adId }}>Edit ad</Link></AppButton>
+          <AppButton asChild variant="ghost" size="sm"><Link to="/app/ad/$id/edit" params={{ id: adId }}>Edit reel</Link></AppButton>
           {pending === "in_review"
             ? <AppButton variant="ghost" size="sm" disabled={busy} onClick={() => void run(() => cancel({ data: { adId } }), "Update cancelled.")}>Cancel update</AppButton>
             : <AppButton variant="ghost" size="sm" disabled={busy} onClick={() => void run(() => submit({ data: { adId } }), "Update sent for review. Your live reel stays up meanwhile.")}>Submit latest export</AppButton>}

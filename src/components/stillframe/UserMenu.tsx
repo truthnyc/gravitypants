@@ -80,7 +80,7 @@ export function UserMenu({ websiteMenu = false }: { websiteMenu?: boolean }) {
         </DropdownMenuLabel>
         <DropdownMenuSeparator className={sep} />
         {websiteMenu ? (
-          <DropdownMenuItem asChild className={menuItem}><Link to="/app/ads">Your Ads</Link></DropdownMenuItem>
+          <DropdownMenuItem asChild className={menuItem}><Link to="/app/reels">Reels</Link></DropdownMenuItem>
         ) : (
           workspaces && workspaces.length > 0 && (
             <>

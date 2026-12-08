@@ -198,7 +198,7 @@ export function useCreateAdFromPhotos() {
         .from("projects")
         .insert({
           workspace_id: getWorkspaceId(),
-          name: "Untitled ad",
+          name: "Untitled reel",
           primary_format: "9:16",
           formats: ["9:16"],
           pace: "standard",
@@ -777,7 +777,7 @@ export function useCreateAdFromFormat() {
         .from("projects")
         .insert({
           workspace_id: getWorkspaceId(),
-          name: "Untitled ad",
+          name: "Untitled reel",
           primary_format: format,
           formats: [format],
           pace: "standard",

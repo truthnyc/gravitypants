@@ -91,14 +91,14 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
       setImages(map);
       setFontsReady(true);
     })().catch((error) => {
-      if (alive) setFontError(error instanceof FontLoadError ? error.message : "Couldn't prepare this ad. Check your connection and retry.");
+      if (alive) setFontError(error instanceof FontLoadError ? error.message : "Couldn't prepare this reel. Check your connection and retry.");
     });
     return () => {
       alive = false;
     };
   }, [project, frames, brand, kit?.custom_fonts, fontRetry]);
 
-  // Export sizes always include the ad's main size.
+  // Export sizes always include the reel's main size.
   const mainId = sizeIdOf(project.primary_format) as SizeId;
   const [selected, setSelected] = useState<Set<SizeId>>(() => new Set([mainId]));
   useEffect(() => { setSelected((s) => (s.has(mainId) ? s : new Set([...s, mainId]))); }, [mainId]);
@@ -417,7 +417,7 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
   const nextButton = ready
     ? (SHOW_SHARE
       ? <AppButton asChild><Link to="/app/ad/$id/share" params={{ id: project.id }}>Next: Share <ChevronRight className="size-4" strokeWidth={1.7} /></Link></AppButton>
-      : <AppButton asChild><Link to="/app/ads">Done</Link></AppButton>)
+      : <AppButton asChild><Link to="/app/reels">Done</Link></AppButton>)
     : exportButton;
   const footer = ready ? undefined : (
     <ExportFooter files={files.map((file) => ({ ...file, estimatedBytes: estimateExportBytes(file.kind, file.width, file.height, seconds, file.kind === "gif" ? gFps : fps, gColors) }))} sizeNames={targets.map((t) => t.name)} formats={[mp4 && "MP4", gif && "GIF", html5 && "HTML5"].filter((v): v is string => !!v)} seconds={seconds} remaining={remainingSummary} action={null} />
@@ -451,10 +451,10 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
         </StudioBottom>
       }
       panel={
-    <StudioPanel step="export" title={ready ? "Your files are ready" : "Where will this ad play?"} footer={footer}>
+    <StudioPanel step="export" title={ready ? "Your files are ready" : "Where will this reel play?"} footer={footer}>
       {ready ? (
         <>
-          <p className="mb-4 text-[14px] leading-normal text-ap-body">Download them one by one or all together. Files stay in Previous exports for 30 days, where GIFs can also be sent to Klaviyo.</p>
+          <p className="mb-4 text-[14px] leading-normal text-ap-body">Download them one by one or all together. Files stay in Exports for 30 days, where GIFs can also be sent to Klaviyo.</p>
           <FileList files={files} state={state} />
           <div className="mt-4 flex flex-wrap gap-2">
             {doneCount > 1 && <AppButton onClick={() => { if (downloadsBlockedHere()) { toast.error(SAFARI_PREVIEW); return; } void zipAll(files, state, `${base}.zip`); }}><Download className="size-4" strokeWidth={1.7} /> Download all</AppButton>}
@@ -563,7 +563,7 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
                 ? (exportStatus?.trial ? `Your ${TRIAL.exports} Free exports are used. Choose a plan to keep exporting without a watermark.` : "Your monthly exports are used up. Move up a plan, or buy a pack of 5, 10 or 20 extra exports on the Billing page — they never expire.")
                 : planSheet === "payment_problem"
                   ? "We couldn't take your last payment. Update your card in Manage Billing to keep exporting."
-                   : `Your ${TRIAL.exports} Free exports are used. Your ads and brand kit are saved and you can keep editing — choose a plan to keep exporting without a watermark.${preferredPlan ? ` You selected ${preferredPlan} when you joined.` : ""}`}
+                   : `Your ${TRIAL.exports} Free exports are used. Your reels and brand kit are saved and you can keep editing — choose a plan to keep exporting without a watermark.${preferredPlan ? ` You selected ${preferredPlan} when you joined.` : ""}`}
             </DialogDescription>
           </DialogHeader>
           <PlanCards compact />
@@ -593,7 +593,7 @@ function MiniRender({ project, frames, brand, images, format, width, index = 0, 
   return <canvas ref={ref} width={W} height={H} className="max-w-full rounded-[2px] bg-control-fill" style={{ width, height: H / 2 }} />;
 }
 
-/** Left preview: the ad drawn by renderAt at the chosen size's shape. */
+/** Left preview: the reel drawn by renderAt at the chosen size's shape. */
 function ExportStage({ target, time, project, frames, brand, images }: { target: Target; time: number; project: Project; frames: Frame[]; brand: BrandStyle; images: Map<string, HTMLImageElement> | null }) {
   const ref = useRef<HTMLCanvasElement>(null);
   // Like the editor Stage: draw at on-screen size x pixel ratio so logos and text stay sharp on retina screens.
@@ -911,7 +911,7 @@ function FileList({ files, state }: { files: FileRow[]; state: Record<string, Jo
 type PastExport = { stamp: string; files: string[] };
 
 function PreviousExports({ projectId, workspaceId, version }: { projectId: string; workspaceId: string; version: number }) {
-  // The ad's own workspace, where exports are saved, not whichever workspace is selected.
+  // The reel's own workspace, where exports are saved, not whichever workspace is selected.
   const [items, setItems] = useState<PastExport[]>([]);
   useEffect(() => {
     let alive = true;
@@ -960,11 +960,11 @@ function PreviousExports({ projectId, workspaceId, version }: { projectId: strin
   return (
     <>
       <Button variant="ghost" data-cta="export-history" onClick={() => setHistoryOpen(true)} className="h-7 px-0 text-[13px] font-normal text-ap-muted">
-        Previous exports ({items.length})
+        Exports ({items.length})
       </Button>
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
         <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-[640px]">
-          <DialogHeader><DialogTitle>Previous exports ({items.length})</DialogTitle><DialogDescription>Kept for 30 days</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Exports ({items.length})</DialogTitle><DialogDescription>Kept for 30 days</DialogDescription></DialogHeader>
           {!items.length && <p className="text-[14px] text-ap-muted">No previous exports</p>}
           <KlaviyoDisconnect />
           <div className="space-y-3">

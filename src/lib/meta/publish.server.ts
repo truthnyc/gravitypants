@@ -84,7 +84,7 @@ export type StepResult = { status: "queued" | "done" | "failed"; payload: Publis
 /** Runs the next publish step. Progress lives in the payload so a retry resumes where it failed. */
 export async function runPublishStep(db: Db, ws: string, p: PublishPayload): Promise<StepResult> {
   const c = await context(db, ws);
-  if (!c) return { status: "failed", payload: { ...p, error: { step: p.step, title: "Meta isn't set up", message: "Choose an ad account on Brand home." } }, error: "no ad account" };
+  if (!c) return { status: "failed", payload: { ...p, error: { step: p.step, title: "Meta isn't set up", message: "Choose an ad account on Channels." } }, error: "no ad account" };
   const { data: conn } = await db.from("meta_connections").select("page_id, instagram_id, pixel_id, ad_account_currency").eq("workspace_id", ws).maybeSingle();
   const act = c.account;
   const L = <T,>(action: string, path: string, step: string, init: { method?: "GET" | "POST"; params?: Record<string, string> }, id?: string) => logged<T>(db, ws, p.userId, action, c.ctx, path, step, init, id);
@@ -138,7 +138,7 @@ export async function runPublishStep(db: Db, ws: string, p: PublishPayload): Pro
       }
       case "adset": {
         if (p.where.kind !== "new") return next({ step: "ad" });
-        if (!conn?.pixel_id) return fail(p, "adset", "No pixel chosen", "Choose a pixel on Brand home, then retry.");
+        if (!conn?.pixel_id) return fail(p, "adset", "No pixel chosen", "Choose a pixel on Channels, then retry.");
         const params: Record<string, string> = {
           campaign_id: p.campaignId!, name: `${p.where.name} — ad set`, status: "PAUSED", billing_event: "IMPRESSIONS", optimization_goal: "OFFSITE_CONVERSIONS",
           promoted_object: JSON.stringify({ pixel_id: conn.pixel_id, custom_event_type: "PURCHASE" }),

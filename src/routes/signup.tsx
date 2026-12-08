@@ -67,7 +67,7 @@ function InvitedSignUp() {
     setBusy(false);
     if (error) return setError(plainAuthError(error.message));
     sessionStorage.setItem("gravity-pants:welcome", "1");
-    window.location.href = "/app/ads?welcome=1";
+    window.location.href = "/app/reels?welcome=1";
   }
 
   if (state === "loading") return <AuthShell title="Opening your invite…" subtitle="One moment."><span /></AuthShell>;
@@ -109,7 +109,7 @@ function RegularSignUp({ redirect, plan, billing, template }: { redirect?: strin
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
-  const target = typeof window === "undefined" ? "/app/ads" : safeRedirect(redirect);
+  const target = typeof window === "undefined" ? "/app/reels" : safeRedirect(redirect);
   const choice = plan ? { plan, billing: plan === "simple" ? "monthly" as const : billing ?? "monthly" as const } : null;
 
   useEffect(() => {

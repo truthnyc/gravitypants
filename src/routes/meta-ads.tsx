@@ -33,7 +33,7 @@ const control = [
   "Set a maximum daily budget your team can't go over.",
   "Meta bills you directly. Your payment method stays on your own Meta ad account; Gravity Pants never handles your ad spend.",
   "Everything you create also appears in your Meta Ads Manager.",
-  "Disconnect any time from Brand home.",
+  "Disconnect any time from Channels.",
 ];
 const needs = [
   "A Meta business portfolio with an ad account and a payment method",
@@ -72,7 +72,7 @@ function useSignedIn() {
 function Cta() {
   const signedIn = useSignedIn();
   return signedIn
-    ? <Button asChild size="large"><Link to="/app/brand-home">Connect Meta Ads</Link></Button>
+    ? <Button asChild size="large"><Link to="/app/channels">Connect Meta Ads</Link></Button>
     : <Button asChild size="large"><a href="/signup">Start free</a></Button>;
 }
 
@@ -165,7 +165,7 @@ function MetaAdsMarketing() {
           <div className="mt-6 space-y-4 text-[16px] leading-[1.55] text-site-secondary">
             <p>When you connect, you choose exactly which ad account, Page, Instagram account and pixel Gravity Pants can use. We don't access anything else.</p>
             <p>We use that access only to create and manage the ads you ask for and to show you their results. Your connection is encrypted, and we never sell or share your data.</p>
-            <p>You can remove access at any time, from Brand home in Gravity Pants or from Business integrations in Meta Business Suite, and ask us to delete your Meta data.</p>
+            <p>You can remove access at any time, from Channels in Gravity Pants or from Business integrations in Meta Business Suite, and ask us to delete your Meta data.</p>
           </div>
           <div className="mt-6 flex flex-wrap gap-6 text-[15px]">
             <Link to="/privacy" className="text-link hover:underline">Privacy Policy</Link>

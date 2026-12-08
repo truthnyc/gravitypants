@@ -62,7 +62,7 @@ export function ExportsPage() {
             (stamps ?? []).filter((s) => !s.id).map(async (s) => {
               const { data: files } = await supabase.storage.from(MEDIA_BUCKET).list(`${root}/${pid}/${s.name}`, { limit: 100 });
               const list = (files ?? []).filter((f) => f.id).map((f) => f.name);
-              if (list.length) out.push({ projectId: pid, name: names.get(pid) ?? "Untitled ad", stamp: s.name, files: list });
+              if (list.length) out.push({ projectId: pid, name: names.get(pid) ?? "Untitled reel", stamp: s.name, files: list });
             }),
           );
         }),
@@ -89,7 +89,7 @@ export function ExportsPage() {
   const remove = async (it: Item) => {
     const published = liveAds.has(it.projectId);
     const msg = published
-      ? `Delete this export of "${it.name}"? The files are removed, but the export still counts toward your plan. This ad is live in the Directory — deleting the export won't unpublish it.`
+      ? `Delete this export of "${it.name}"? The files are removed, but the export still counts toward your plan. This reel is live in the Directory — deleting the export won't unpublish it.`
       : `Delete this export of "${it.name}"? The files are removed, but the export still counts toward your plan.`;
     if (!window.confirm(msg)) return;
     const key = `${it.projectId}/${it.stamp}`;
@@ -108,7 +108,7 @@ export function ExportsPage() {
   return (
     <main className="mx-auto max-w-[960px] space-y-5 px-4 pb-16 pt-6 sm:px-8 sm:pt-8">
       <div>
-        <h1 className="text-[22px] font-bold tracking-[-0.02em]">Previous Exports</h1>
+        <h1 className="text-[22px] font-bold tracking-[-0.02em]">Exports</h1>
         <p className="mt-1 text-[14px] text-secondary-text">Every finished export is kept for 30 days.</p>
       </div>
       {items === null ? (
@@ -118,7 +118,7 @@ export function ExportsPage() {
           <h2 className="text-[17px] font-semibold">No exports yet</h2>
           <p className="mt-1 text-[13px] text-secondary-text">Exported videos and GIFs will appear here.</p>
           <Button asChild className="mt-4">
-            <Link to="/app/ads">Go to Your Ads</Link>
+            <Link to="/app/reels">Go to Reels</Link>
           </Button>
         </section>
       ) : (

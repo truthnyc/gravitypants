@@ -141,7 +141,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   const [frameIndex, setFrameIndex] = useState(0);
   const [selected, setSelected] = useState<ElementKey>("headline");
   // Preview shape; 4:5 is a real format with its own layout rules.
-  // previewSize is temporary; the main size lives on the ad.
+  // previewSize is temporary; the main size lives on the reel.
   const [previewSize, setFormat] = useState<Format | null>(null);
   const [safeZones, setSafeZones] = useState(true);
   const [grid, setGrid] = useState(false);
@@ -181,7 +181,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   const named = kits?.find((k) => k.id === doc.project.brand_kit_id) ?? null;
   const kit = useMemo(() => (settings ? effectiveKit(settings, named) : settings), [settings, named]);
 
-  /** Puts a kit's logo, fonts and colors on the ad; null keeps the ad as it is but unlinks it. */
+  /** Puts a kit's logo, fonts and colors on the reel; null keeps the reel as it is but unlinks it. */
   const applyKit = useCallback(
     (k: NamedBrandKit | null) =>
       apply((d) => {
@@ -190,7 +190,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
         const logo = {
           ...d.project.logo,
           ...(hasLogo ? { path: k.logo_url ?? k.logo_dark_url, dark_path: k.logo_url ?? null, light_path: k.logo_dark_url ?? null } : {}),
-          // The ad's own replaced logo wins over the kit's.
+          // The reel's own replaced logo wins over the kit's.
           ...(d.project.logo.override_dark_path ? { dark_path: d.project.logo.override_dark_path, path: d.project.logo.override_dark_path } : {}),
           ...(d.project.logo.override_light_path ? { light_path: d.project.logo.override_light_path, ...(d.project.logo.override_dark_path || hasLogo ? {} : { path: d.project.logo.override_light_path }) } : {}),
           kit_stamp: k.updated_at,
@@ -205,7 +205,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     [apply],
   );
 
-  // Later edits to the chosen kit flow into this ad the next time it's open.
+  // Later edits to the chosen kit flow into this reel the next time it's open.
   useEffect(() => {
     if (readOnly || !named) return;
     if (doc.project.logo.kit_stamp !== named.updated_at) applyKit(named);
@@ -589,9 +589,9 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
           name: named.name, colors: named.colors, headline_font: named.headline_font, subline_font: named.subline_font,
           logo_url: variant === "dark" ? up.path : named.logo_url, logo_dark_url: variant === "light" ? up.path : named.logo_dark_url,
         } });
-        toast("Logo replaced on this video and saved to your Brand Kit.");
+        toast("Logo replaced on this video and saved to your Brand kit.");
       } else {
-        toast("Logo replaced on this video. Your Brand Kit is unchanged.");
+        toast("Logo replaced on this video. Your Brand kit is unchanged.");
       }
     } catch {
       toast.error("That logo couldn't be uploaded. Try again.");

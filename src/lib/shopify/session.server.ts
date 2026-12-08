@@ -76,7 +76,7 @@ export async function listTemplates(admin: Awaited<ReturnType<typeof shopFromReq
 type ShopRow = { shop_domain: string; access_token: string; refresh_token: string | null; token_expires_at: string | null; refresh_token_expires_at: string | null };
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
 
-/** Returns a function giving a usable Admin API token for this shop (stored, migrated or refreshed). Shared by the embedded app and Brand home. */
+/** Returns a function giving a usable Admin API token for this shop (stored, migrated or refreshed). Shared by the embedded app and Channels. */
 export function tokenGetter(supabaseAdmin: Admin, row: ShopRow, creds: { apiKey: string; secret: string; tokenKey: string }) {
   const { apiKey, secret, tokenKey } = creds;
   const shop = row.shop_domain;

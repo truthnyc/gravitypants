@@ -23,10 +23,10 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/app/brand")({
   head: () => ({
     meta: [
-      { title: "Brand Kit — Gravity Pants" },
-      { name: "description", content: "Keep your logos, colors and fonts in one place so every ad matches your brand." },
-      { property: "og:title", content: "Brand Kit — Gravity Pants" },
-      { property: "og:description", content: "Logos, colors and fonts that every Gravity Pants ad reuses." },
+      { title: "Brand kit — Gravity Pants" },
+      { name: "description", content: "Keep your logos, colors and fonts in one place so every reel matches your brand." },
+      { property: "og:title", content: "Brand kit — Gravity Pants" },
+      { property: "og:description", content: "Logos, colors and fonts that every Gravity Pants reel reuses." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -62,7 +62,7 @@ function Card({ title, hint, children }: { title: string; hint?: string; childre
 function BrandKitPage() {
   const { data: kit, isLoading } = useBrandKit();
   if (isLoading || !kit) {
-    return <main className="mx-auto max-w-[960px] px-4 py-6 text-[13px] text-secondary-text sm:px-8 sm:py-10">Loading your Brand Kit…</main>;
+    return <main className="mx-auto max-w-[960px] px-4 py-6 text-[13px] text-secondary-text sm:px-8 sm:py-10">Loading your Brand kit…</main>;
   }
   return <BrandKitEditor kit={kit} />;
 }
@@ -82,7 +82,7 @@ function BrandKitEditor({ kit }: { kit: BrandKit }) {
   return (
     <main className="mx-auto max-w-[960px] space-y-5 px-4 pb-16 pt-6 sm:px-8 sm:pt-8">
       <div>
-        <h1 className="text-[22px] font-bold tracking-[-0.02em]">Brand Kit</h1>
+        <h1 className="text-[22px] font-bold tracking-[-0.02em]">Brand kit</h1>
         <p className="mt-1 text-[14px] text-secondary-text">Save logos, colors and fonts as kits. New ads start with your default kit.</p>
       </div>
       <BrandKitsSection />
@@ -136,7 +136,7 @@ function PlacementCard({ kit, save }: SaveProps) {
   const positions = kit.default_logo_positions;
   const def: Record<Format, string> = { "9:16": "top-right", "4:5": "top-right", "1:1": "top-right", "16:9": "bottom-right", "5:4": "top-right" };
   return (
-    <Card title="Default logo placement" hint="Where the logo sits in each format when you start a new ad.">
+    <Card title="Default logo placement" hint="Where the logo sits in each format when you start a new reel.">
       <div className="flex flex-col gap-8 md:flex-row">
       <LogoPreview format={active} anchor={positions[active] ?? def[active]} size={size} />
       <div className="flex flex-1 flex-wrap items-end gap-x-8 gap-y-6">

@@ -40,7 +40,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <ShieldCheck className="size-4 text-primary" strokeWidth={1.7} />
             Gravity Pants Admin
           </div>
-          <Link to="/app/ads" className="inline-flex h-11 items-center gap-1 rounded-lg px-3 text-[14px] font-medium text-primary hover:bg-control-fill">
+          <Link to="/app/reels" className="inline-flex h-11 items-center gap-1 rounded-lg px-3 text-[14px] font-medium text-primary hover:bg-control-fill">
             <ChevronLeft className="size-4" strokeWidth={1.7} />
             Back to app
           </Link>

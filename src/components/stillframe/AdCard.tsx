@@ -82,7 +82,7 @@ export function AdCard({ project, dirStatus, liveUntil, onHide }: { project: Pro
               onClick: () => setTrashed.mutate({ id: project.id, trashed: false }),
             },
           }),
-        onError: () => toast("Only the person who made this ad or a team admin can delete it."),
+        onError: () => toast("Only the person who made this reel or a team admin can delete it."),
       },
     );
   }
@@ -189,12 +189,12 @@ export function AdCard({ project, dirStatus, liveUntil, onHide }: { project: Pro
       <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
         <DialogContent className="rounded-sm sm:max-w-[420px]">
           <DialogHeader>
-            <DialogTitle className="text-[17px]">Rename ad</DialogTitle>
+            <DialogTitle className="text-[17px]">Rename reel</DialogTitle>
           </DialogHeader>
           <input
             value={draftName}
             onChange={(event) => setDraftName(event.target.value)}
-            aria-label="Ad name"
+            aria-label="Reel name"
             className="h-11 w-full rounded-sm bg-control-fill px-3 text-[16px] lg:h-10 lg:text-[14px]"
           />
           <DialogFooter>

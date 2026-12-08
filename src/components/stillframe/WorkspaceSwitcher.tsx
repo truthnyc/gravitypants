@@ -63,7 +63,7 @@ export function WorkspaceSwitcher({ className }: { className?: string }) {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user || !workspaces?.some((w) => w.id === id)) return;
     rememberWorkspaceId(auth.user.id, id);
-    window.location.href = "/app/ads";
+    window.location.href = "/app/reels";
   }
 
   return (
@@ -105,7 +105,7 @@ export function WorkspaceList({ onSwitch }: { onSwitch?: () => void }) {
     if (!auth.user || !workspaces?.some((w) => w.id === id)) return;
     onSwitch?.();
     rememberWorkspaceId(auth.user.id, id);
-    window.location.href = "/app/ads";
+    window.location.href = "/app/reels";
   }
 
   return (
@@ -138,5 +138,5 @@ export async function switchWorkspace(id: string, ids: string[]) {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user || !ids.includes(id)) return;
   rememberWorkspaceId(auth.user.id, id);
-  window.location.href = "/app/ads";
+  window.location.href = "/app/reels";
 }

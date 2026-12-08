@@ -1,3 +1,4 @@
+import { APP_NAV, appNavActive } from "@/lib/app-navigation";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronDown, Menu, Search, X } from "lucide-react";
 import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
@@ -32,15 +33,7 @@ const exploreNav: NavItem[] = [
   { label: "Pricing", to: "/pricing" },
   { label: "Blog", to: "/blog" },
 ];
-const appNav: NavItem[] = [
-  { label: "Reels", to: "/app/reels", exact: true },
-  { label: "Brand home", to: "/app/brand-home" },
-  { label: "Channels", to: "/app/channels" },
-  { label: "Brand Kit", to: "/app/brand" },
-  { label: "Previous Exports", to: "/app/exports" },
-  { label: "Results", to: "/app/results" },
-  ...(SHOW_DIRECTORY ? [{ label: "Directory", to: "/directory" }] : []),
-];
+const appNav: NavItem[] = [...APP_NAV];
 
 const navLink = "rounded-lg px-2.5 py-[7px] text-[14px] text-ap-ink transition-colors hover:bg-ap-panel";
 const navActive = "bg-ap-soft-blue font-semibold text-ap-blue-strong hover:bg-ap-soft-blue";
@@ -59,6 +52,7 @@ function useSignedIn() {
 }
 
 function isActive(pathname: string, item: NavItem) {
+  if (APP_NAV.some((n) => n.to === item.to)) return appNavActive(pathname, item.to);
   return item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
 }
 
@@ -154,7 +148,7 @@ function AppBar({ pathname }: { pathname: string }) {
       <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
         <label className="relative hidden lg:block">
           <Search size={15} strokeWidth={1.7} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ap-muted" aria-hidden="true" />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search your ads" className="h-9 w-[210px] rounded-lg bg-ap-panel pl-8 pr-3 text-[14px] text-ap-ink placeholder:text-ap-muted focus-visible:outline-none" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search your reels" className="h-9 w-[210px] rounded-lg bg-ap-panel pl-8 pr-3 text-[14px] text-ap-ink placeholder:text-ap-muted focus-visible:outline-none" />
         </label>
         <div className="hidden lg:contents"><HelpMenu /><UserMenu /></div>
       </div>

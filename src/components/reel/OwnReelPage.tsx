@@ -236,7 +236,7 @@ function ActionBar({ ws, s, connections, onChange }: { ws: string; s: ReelSummar
             ? <DropdownMenuItem onSelect={() => void navigate({ to: "/app/ad/$id/export", params: { id: s.id } })}>Shopify product page</DropdownMenuItem>
             : <Disabled reason={connectNote}><DropdownMenuItem disabled>Shopify — {connectNote}</DropdownMenuItem></Disabled>}
           {connections?.klaviyo
-            ? <DropdownMenuItem onSelect={() => void navigate({ to: "/app/exports" })}>Klaviyo (GIF)</DropdownMenuItem>
+            ? <DropdownMenuItem onSelect={() => void navigate({ to: "/app/reels", search: { tab: "exports" } })}>Klaviyo (GIF)</DropdownMenuItem>
             : <Disabled reason={connectNote}><DropdownMenuItem disabled>Klaviyo — {connectNote}</DropdownMenuItem></Disabled>}
           <DropdownMenuItem onSelect={() => void navigate({ to: "/app/channels" })}>Open Channels</DropdownMenuItem>
         </DropdownMenuContent>

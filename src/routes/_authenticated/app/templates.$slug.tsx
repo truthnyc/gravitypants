@@ -70,7 +70,7 @@ function Customize() {
     return (
       <main className="mx-auto max-w-[720px] px-4 py-10 sm:px-8">
         <h1 className="text-[22px] font-bold">{t.name} comes with a paid plan</h1>
-        <p className="mt-1 text-[14px] text-secondary-text">Upgrade to use this template for your ads.</p>
+        <p className="mt-1 text-[14px] text-secondary-text">Upgrade to use this template for your reels.</p>
         <div className="mt-4 flex gap-2">
           <Button onClick={() => openUpgrade("templates")}>See plans</Button>
           <Link to="/app/templates" className="inline-flex h-10 items-center rounded-lg bg-control-fill px-4 text-[14px] font-medium">See all templates</Link>
@@ -105,7 +105,7 @@ function CustomizeTemplate({ template: t, slug, fromAd }: { template: Template; 
   const create = useCreateAdFromCustomization();
   const storageKey = userId ? `gravity-pants:customize:${userId}:${slug}` : null;
 
-  // "Make another from this kit": same text as the ad, empty photo slots for the next product.
+  // "Make another from this kit": same text as the reel, empty photo slots for the next product.
   const blank = (): Draft => {
     const frames = fromAd ? [...fromAd.frames].sort((a, b) => a.sort_order - b.sort_order) : [];
     return {
@@ -176,7 +176,7 @@ function CustomizeTemplate({ template: t, slug, fromAd }: { template: Template; 
       if (storageKey) localStorage.removeItem(storageKey);
       navigate({ to: "/app/ad/$id/edit", params: { id } });
     } catch {
-      toast.error("The ad couldn't be created. Try again.");
+      toast.error("The reel couldn't be created. Try again.");
     }
   }
 
@@ -391,7 +391,7 @@ function usePlayback(slides: TemplateSlide[], active: number): Playback {
   return { playing, toggle: () => setPlaying((p) => !p), time, total, index, key };
 }
 
-/** Drawn by renderAt with the customer's text and photos, so it matches the ad they'll get. */
+/** Drawn by renderAt with the customer's text and photos, so it matches the reel they'll get. */
 function Stage({ template, values, format, bg, pb, className }: { template: Template; values: CustomSlide[]; format: Aspect; bg: string; pb: Playback; className?: string }) {
   const project = useMemo(() => customizedProject(template, values), [template, values]);
   const time = pb.playing || pb.time > 0 ? pb.time : restTime(project.frames, pb.index);
@@ -476,13 +476,13 @@ function ManageTemplate({ template: t }: { template: Template }) {
         <Button variant="destructive-plain" className="h-11 lg:h-9" onClick={() => setConfirmDelete(true)}>
           Delete template
         </Button>
-        <p className="mt-1 text-[12px] text-secondary-text">Ads already made from this template keep working.</p>
+        <p className="mt-1 text-[12px] text-secondary-text">Reels already made from this template keep working.</p>
       </div>
 
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogTitle>Delete “{t.name}”?</AlertDialogTitle>
-          <AlertDialogDescription>This can't be undone. Ads already made from it are not affected.</AlertDialogDescription>
+          <AlertDialogDescription>This can't be undone. Reels already made from it are not affected.</AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep</AlertDialogCancel>
             <AlertDialogAction

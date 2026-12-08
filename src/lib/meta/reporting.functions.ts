@@ -104,7 +104,7 @@ export const refreshMetaReport = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { enqueueMetaJob } = await import("./sync.server");
     const { data: conn } = await supabaseAdmin.from("meta_connections").select("ad_account_id").eq("workspace_id", data.workspaceId).maybeSingle();
-    if (!conn?.ad_account_id) return { ok: false as const, error: "Choose an ad account on Brand home first." };
+    if (!conn?.ad_account_id) return { ok: false as const, error: "Choose an ad account on Channels first." };
     await enqueueMetaJob(supabaseAdmin, data.workspaceId, "import");
     await enqueueMetaJob(supabaseAdmin, data.workspaceId, "insights_sync", { days: 2 });
     return { ok: true as const };

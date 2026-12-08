@@ -67,9 +67,9 @@ function useAimanteSignOut() {
 
 const ACCOUNT_LINKS = (saved: number, stats = false, admin = false) => [
   { label: "Your brand page", to: "/app/account/directory" as const },
-  ...(stats ? [{ label: "Brand stats", to: "/app/account/stats" as const }] : []),
+  ...(stats ? [{ label: "Organic results", to: "/app/account/stats" as const }] : []),
   { label: "Saved reels", to: "/app/account/favorites" as const, count: saved },
-  { label: "Make reels on Gravity Pants ↗", href: "https://gravitypants.com/app/ads" },
+  { label: "Make reels on Gravity Pants ↗", href: "https://gravitypants.com/app/reels" },
   { label: "Account settings", to: "/app/account" as const },
   ...(admin ? [{ label: "Admin", to: "/admin" as const }] : []),
 ];
@@ -93,7 +93,7 @@ function useIsAdmin(userId: string | undefined) {
   return data?.admin === true;
 }
 
-/** Brand stats gate for site pages, where the app's sign-in gate never ran: resolve the user's workspace first. */
+/** Organic results gate for site pages, where the app's sign-in gate never ran: resolve the user's workspace first. */
 function useStatsOk(userId: string | undefined) {
   const [ws, setWs] = useState<string | null>(() => peekWorkspaceId());
   useEffect(() => {

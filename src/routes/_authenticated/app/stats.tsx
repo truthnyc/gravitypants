@@ -1,3 +1,4 @@
+import { legacyAppDestination } from "@/lib/app-navigation";
 import { useEffect, useState } from "react";
 import type React from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -14,16 +15,16 @@ import { DEFAULT_AOV, DEFAULT_CONVERSION, estimateRevenue, type StatRow } from "
 export const Route = createFileRoute("/_authenticated/app/stats")({
   head: () => ({
     meta: [
-      { title: "Brand stats — Gravity Pants" },
+      { title: "Organic results — Gravity Pants" },
       { name: "description", content: "Views, saves and website clicks for your reels, and which moods work best." },
-      { property: "og:title", content: "Brand stats — Gravity Pants" },
+      { property: "og:title", content: "Organic results — Gravity Pants" },
       { property: "og:description", content: "See which reels and moods bring shoppers to your website." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
   // Organic results now live on the Results page; the account Stats tab still renders StatsPage.
-  beforeLoad: () => { throw redirect({ to: "/app/results", search: { tab: "organic", range: "28", campaign: "", from: "", to: "" } }); },
+  beforeLoad: ({ location }) => { throw redirect({ href: legacyAppDestination(location.href), statusCode: 301, replace: true }); },
 });
 
 const RANGES = [7, 30, 90] as const;
@@ -58,7 +59,7 @@ export function StatsPage({ tabs }: { tabs?: React.ReactNode } = {}) {
       {tabs}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[32px] font-semibold tracking-[-0.035em]">Brand stats</h1>
+          <h1 className="text-[32px] font-semibold tracking-[-0.035em]">Organic results</h1>
           <p className="mt-1 text-[15px] text-ap-muted">How shoppers respond to your reels on Aimanté and Gravity Pants.</p>
         </div>
         {allowed && (
@@ -80,7 +81,7 @@ export function StatsPage({ tabs }: { tabs?: React.ReactNode } = {}) {
 
       {!isLoading && !allowed && (
         <section className="mt-10 rounded border border-ap-hairline bg-ap-card p-8 text-center">
-          <h2 className="text-[20px] font-semibold">Brand stats come with Business and Team</h2>
+          <h2 className="text-[20px] font-semibold">Organic results come with Business and Team</h2>
           <p className="mx-auto mt-2 max-w-[460px] text-[15px] text-ap-muted">See views, saves and website clicks for every reel, and which moods bring shoppers to your site.</p>
           <Button className="mt-5" onClick={() => openUpgrade("brand_stats")}>Upgrade</Button>
         </section>

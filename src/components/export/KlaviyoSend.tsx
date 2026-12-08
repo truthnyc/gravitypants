@@ -87,7 +87,7 @@ export function KlaviyoSend({
   );
 }
 
-/** Small disconnect link shown in Previous exports when connected. */
+/** Small disconnect link shown in Exports when connected. */
 export function KlaviyoDisconnect() {
   const status = useServerFn(getKlaviyoStatus);
   const disconnect = useServerFn(disconnectKlaviyo);

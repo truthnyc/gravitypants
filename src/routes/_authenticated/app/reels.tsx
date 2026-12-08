@@ -165,7 +165,7 @@ function ReelsPage() {
   );
 }
 
-/** Post-signup intent handling that used to live on Your Ads. */
+/** Post-signup intent handling that used to live on Reels. */
 function useWelcome(search: ReelsSearch) {
   const navigate = useNavigate();
   useEffect(() => {

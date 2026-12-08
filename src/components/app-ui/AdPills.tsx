@@ -81,7 +81,7 @@ export function BrandPill({ value, onChange, disabled }: { value: string | null;
           {kits?.map((k) => <DropdownMenuRadioItem key={k.id} value={k.id}>{k.name}</DropdownMenuRadioItem>)}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild><Link to="/app/brand">Manage in Brand Kit ›</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link to="/app/brand">Manage in Brand kit ›</Link></DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

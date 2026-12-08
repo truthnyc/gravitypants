@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { safeClaimReturn } from "@/lib/directory/reel-claim";
 import { encryptToken, exchangeAuthCode, isShopDomain, tokenExpiry, verifyOAuthHmac, verifyState } from "@/lib/shopify/shopify.server";
 
-// Shopify sends the store owner back here after they approve "Connect your store" on Brand home.
+// Shopify sends the store owner back here after they approve "Connect your store" on Channels.
 // Trusted only after both Shopify's HMAC and our own signed state check out.
 const back = (origin: string, status: string, ret?: string | null) => Response.redirect(`${origin}${safeClaimReturn(ret) ?? "/app/channels"}?shopify=${status}`, 302);
 

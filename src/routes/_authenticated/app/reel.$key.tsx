@@ -35,8 +35,8 @@ export const Route = createFileRoute("/_authenticated/app/reel/$key")({
 
 function BackLink() {
   return (
-    <Link to="/app/brand-home" className="mt-4 inline-flex items-center gap-1 text-[13px] text-ap-blue hover:underline">
-      <ArrowLeft size={14} strokeWidth={1.7} /> Brand home
+    <Link to="/app/reels" className="mt-4 inline-flex items-center gap-1 text-[13px] text-ap-blue hover:underline">
+      <ArrowLeft size={14} strokeWidth={1.7} /> Reels
     </Link>
   );
 }

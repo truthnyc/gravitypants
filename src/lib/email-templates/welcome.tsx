@@ -31,7 +31,7 @@ const Email = ({ name }: Props) => (
         <Text style={brandText}>
           When you're ready to export your videos and GIFs, pick a Simple or Business plan.
         </Text>
-        <Button style={brandButton} href="https://gravitypants.com/app/ads">
+        <Button style={brandButton} href="https://gravitypants.com/app/reels">
           Make Your First Ad
         </Button>
         <Text style={brandFooter}>

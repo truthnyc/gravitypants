@@ -56,7 +56,7 @@ export function AdName({ title }: { title: StepTitleInfo }) {
         <input
           key={name}
           defaultValue={name}
-          aria-label="Ad name"
+          aria-label="Reel name"
           className="min-w-0 max-w-[260px] truncate rounded-md bg-transparent px-1 text-[15px] font-semibold text-ap-ink outline-hidden focus:shadow-ap-focus"
           onBlur={(e) => { const v = e.currentTarget.value.trim(); if (v && v !== name) onRename(v); else e.currentTarget.value = name; }}
           onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { e.currentTarget.value = name; e.currentTarget.blur(); } }}
@@ -107,8 +107,8 @@ export function StepBar({ adId, current, className }: { adId: string; current: n
   );
 }
 
-/** Ad-step header: same shell as the shared site header, with ad name and step bar. */
-function StepHeader({ adId, current, title, back, pills }: { adId: string; current: number; title: StepTitleInfo; back?: { label: string; to: "/app/ads" | "/app/ad/$id/edit" } | undefined; pills?: ReactNode }) {
+/** Ad-step header: same shell as the shared site header, with reel name and step bar. */
+function StepHeader({ adId, current, title, back, pills }: { adId: string; current: number; title: StepTitleInfo; back?: { label: string; to: "/app/reels" | "/app/ad/$id/edit" } | undefined; pills?: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -121,8 +121,8 @@ function StepHeader({ adId, current, title, back, pills }: { adId: string; curre
       <header className="sticky top-0 z-50 border-b border-ap-hairline bg-ap-card/[.92] backdrop-blur-[14px] safe-top">
         <div className="relative mx-auto flex h-[63px] max-w-[1280px] items-center gap-3 px-4 md:px-6 lg:gap-4">
           <Link to="/" aria-label="Gravity Pants home" className="hidden shrink-0 lg:flex"><GravityPantsLogo size={28} showWordmark wordmarkSize={17} /></Link>
-          <Link to={back?.to ?? "/app/ads"} params={{ id: adId }} className="flex min-h-0 shrink-0 items-center text-[14px] text-ap-blue hover:text-ap-blue-hover">
-            <ChevronLeft className="size-4" strokeWidth={1.7} /> {back?.label ?? "Your Ads"}
+          <Link to={back?.to ?? "/app/reels"} params={{ id: adId }} className="flex min-h-0 shrink-0 items-center text-[14px] text-ap-blue hover:text-ap-blue-hover">
+            <ChevronLeft className="size-4" strokeWidth={1.7} /> {back?.label ?? "Reels"}
           </Link>
           <AdName title={title} />
           <div className="flex-1" />
@@ -152,7 +152,7 @@ export function StepShell({ adId, step, left, children, banner, back, title, cla
   left: ReactNode;
   children: ReactNode;
   banner?: ReactNode;
-  back?: { label: string; to: "/app/ads" | "/app/ad/$id/edit" };
+  back?: { label: string; to: "/app/reels" | "/app/ad/$id/edit" };
   title: StepTitleInfo;
   className?: string;
 }) {
@@ -275,7 +275,7 @@ export function ReelCard({
           <input
             key={name}
             defaultValue={name}
-            aria-label="Ad name"
+            aria-label="Reel name"
             className="-mx-1 w-full rounded-md bg-transparent px-1 text-[18px] font-semibold outline-hidden focus:shadow-ap-focus"
             onBlur={(e) => { const v = e.currentTarget.value.trim(); if (v && v !== name) onRename(v); else e.currentTarget.value = name; }}
             onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { e.currentTarget.value = name; e.currentTarget.blur(); } }}

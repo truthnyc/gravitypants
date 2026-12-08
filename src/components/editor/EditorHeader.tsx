@@ -36,8 +36,8 @@ export function EditorHeader({
   return (
     <header className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 bg-card px-2 hairline-b safe-top lg:h-[60px] lg:grid-cols-[1fr_auto_1fr] lg:gap-4 lg:px-4">
       <div className="flex min-w-0 items-center gap-2">
-        <Button asChild variant="ghost" size="icon" aria-label="Back to Your Ads">
-          <Link to="/app/ads">
+        <Button asChild variant="ghost" size="icon" aria-label="Back to Reels">
+          <Link to="/app/reels">
             <LayoutGrid className="hidden lg:block" strokeWidth={1.7} /><ChevronLeft className="lg:hidden" strokeWidth={1.7} />
           </Link>
         </Button>
@@ -46,7 +46,7 @@ export function EditorHeader({
           <input
             autoFocus
             defaultValue={name}
-            aria-label="Ad name"
+            aria-label="Reel name"
             className="h-11 min-w-0 flex-1 rounded-sm border bg-card px-2 text-[16px] font-semibold lg:h-8 lg:w-56 lg:flex-none lg:text-[15px]"
             onBlur={(e) => {
               const v = e.currentTarget.value.trim();
@@ -73,7 +73,7 @@ export function EditorHeader({
       </div>
 
       <nav className="hidden h-8 items-center rounded-lg bg-control-fill p-0.5 text-[13px] font-medium lg:flex" aria-label="Steps">
-        <Link to="/app/ads" className="flex h-7 items-center gap-1.5 rounded-lg px-3 text-secondary-text">
+        <Link to="/app/reels" className="flex h-7 items-center gap-1.5 rounded-lg px-3 text-secondary-text">
           <span className="flex size-4 items-center justify-center rounded-full bg-toggle-on text-primary-foreground">
             <Check className="size-2.5" strokeWidth={2.5} />
           </span>

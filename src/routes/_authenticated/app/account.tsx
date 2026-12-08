@@ -147,7 +147,7 @@ function AccountPage() {
         </div>
       </Card>
 
-      <Card danger title="Delete account" hint="Removes your ads, photos, Brand Kit and exported files for good. Your Directory reels are hidden and your brand page is taken down.">
+      <Card danger title="Delete account" hint="Removes your reels, photos, Brand kit and exported files for good. Your Directory reels are hidden and your brand page is taken down.">
         <Button variant="destructive-plain" onClick={() => { setTyped(""); setConfirmOpen(true); }}>Delete Account…</Button>
       </Card>
 

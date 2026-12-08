@@ -43,7 +43,7 @@ export function withUtm(link: string, campaignName: string, reelId: string): str
 
 /** A new campaign's budget must be positive and no more than the owner's cap. */
 export function budgetProblem(daily: number, max: number | null): string | null {
-  if (max == null) return "The account owner needs to set a maximum daily budget on Brand home first.";
+  if (max == null) return "The account owner needs to set a maximum daily budget on Channels first.";
   if (!Number.isFinite(daily) || daily <= 0) return "Enter a daily budget above zero.";
   if (daily > max) return `The daily budget can't be more than the maximum of ${max.toFixed(2)}.`;
   return null;

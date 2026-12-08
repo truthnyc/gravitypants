@@ -36,8 +36,8 @@ export function StudioTopBar({ adId, step, title, undo, menu, next }: { adId: st
   return (
     <header className="relative z-40 flex h-14 shrink-0 items-center gap-2 border-b border-ap-hairline bg-ap-card px-3 safe-top md:px-4">
       <Link to="/" aria-label="Gravity Pants home" className="hidden shrink-0 sm:flex"><GravityPantsLogo size={26} /></Link>
-      <Link to="/app/ads" className="flex min-h-0 shrink-0 items-center text-[14px] text-ap-blue hover:text-ap-blue-hover">
-        <ChevronLeft className="size-4" strokeWidth={1.7} /> <span className="hidden sm:inline">Your Ads</span>
+      <Link to="/app/reels" className="flex min-h-0 shrink-0 items-center text-[14px] text-ap-blue hover:text-ap-blue-hover">
+        <ChevronLeft className="size-4" strokeWidth={1.7} /> <span className="hidden sm:inline">Reels</span>
       </Link>
       <span className="hidden text-ap-faint sm:inline" aria-hidden>·</span>
       <AdName title={title} />
@@ -257,7 +257,7 @@ export function StudioShell({ adId, step, title, undo, menu, next, banner, panel
   );
 }
 
-/** The ⋯ menu shared by every step: Brand kit, Format and Previous exports (Help is added by the top bar). */
+/** The ⋯ menu shared by every step: Brand kit, Format and Exports (Help is added by the top bar). */
 export function AdMenu({ doc, set, readOnly, exports, extra }: { doc: EditorDoc; set: (next: EditorDoc) => void; readOnly?: boolean | undefined; exports?: ReactNode; extra?: ReactNode }) {
   return (
     <>
@@ -268,8 +268,8 @@ export function AdMenu({ doc, set, readOnly, exports, extra }: { doc: EditorDoc;
       {extra}
       <PublishToGravityPants projectId={doc.project.id} />
       <div className="flex items-center justify-between border-t border-ap-hairline pt-3 text-[13px] text-ap-muted">
-        Previous exports
-        {exports ?? <Link to="/app/exports" className="text-ap-blue hover:text-ap-blue-hover">See the list</Link>}
+        Exports
+        {exports ?? <Link to="/app/reels" search={{ tab: "exports" }} className="text-ap-blue hover:text-ap-blue-hover">See the list</Link>}
       </div>
     </>
   );

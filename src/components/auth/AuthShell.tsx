@@ -7,7 +7,7 @@ import { ArrowLeft, X } from "lucide-react";
 import { lovable } from "@/integrations/lovable";
 import { oauthReturnPath } from "@/lib/oauth-return-path";
 
-export function safeRedirect(r: unknown, fallback = "/app/ads"): string {
+export function safeRedirect(r: unknown, fallback = "/app/reels"): string {
   return oauthReturnPath(r, fallback);
 }
 

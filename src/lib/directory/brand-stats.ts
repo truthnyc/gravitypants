@@ -1,4 +1,4 @@
-/** Pure helpers for the Brand stats dashboard (shared by server and tests). */
+/** Pure helpers for the Organic results dashboard (shared by server and tests). */
 export const STATS_TIERS = ["business", "team"] as const;
 
 export function statsAllowed(tier: string | null | undefined, admin = false): boolean {

@@ -31,7 +31,7 @@ function SignIn() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [keepSignedIn, setKeepSignedIn] = useState(true);
-  const target = typeof window === "undefined" ? "/app/ads" : safeRedirect(redirect, aim ? "/directory" : "/app/ads");
+  const target = typeof window === "undefined" ? "/app/reels" : safeRedirect(redirect, aim ? "/directory" : "/app/reels");
 
   // Already signed in (or returning from Google): go on.
   useEffect(() => {

@@ -93,7 +93,7 @@ export const startPublish = createServerFn({ method: "POST" })
     const r = await roles(context.supabase, supabaseAdmin, data.workspaceId, context.userId);
     if (!r.canPublish) return { ok: false as const, error: "Only account owners and admins can publish." };
     const { data: conn } = await supabaseAdmin.from("meta_connections").select("ad_account_id, page_id, pixel_id, max_daily_budget").eq("workspace_id", data.workspaceId).maybeSingle();
-    if (!conn?.ad_account_id || !conn.page_id) return { ok: false as const, error: "Choose an ad account and Page on Brand home first." };
+    if (!conn?.ad_account_id || !conn.page_id) return { ok: false as const, error: "Choose an ad account and Page on Channels first." };
     const reelId = data.key.split(":")[1]!;
     let w: PublishPayload["where"];
     if (data.where.kind === "existing") {
@@ -102,7 +102,7 @@ export const startPublish = createServerFn({ method: "POST" })
       const { data: camp } = await supabaseAdmin.from("meta_objects").select("name").eq("workspace_id", data.workspaceId).eq("level", "campaign").eq("meta_id", set.parent_meta_id).maybeSingle();
       w = { kind: "existing", adsetId: data.where.adsetId, campaignId: set.parent_meta_id, campaignName: camp?.name ?? "campaign" };
     } else {
-      if (!conn.pixel_id) return { ok: false as const, error: "A new sales campaign needs a pixel. Choose one on Brand home." };
+      if (!conn.pixel_id) return { ok: false as const, error: "A new sales campaign needs a pixel. Choose one on Channels." };
       const problem = budgetProblem(data.where.dailyBudget, conn.max_daily_budget == null ? null : Number(conn.max_daily_budget));
       if (problem) return { ok: false as const, error: problem };
       if (data.where.endDate && data.where.endDate < data.where.startDate) return { ok: false as const, error: "The end date must be after the start date." };
@@ -182,12 +182,12 @@ export const goLive = createServerFn({ method: "POST" })
     const { data: conn } = await db.from("meta_connections").select("max_daily_budget, ad_account_currency").eq("workspace_id", data.workspaceId).maybeSingle();
     const budget = camp?.daily_budget_cents ?? set?.daily_budget_cents;
     if (budget != null && conn?.max_daily_budget != null && fromMinorUnits(Number(budget), conn.ad_account_currency ?? "USD") > Number(conn.max_daily_budget)) {
-      return { ok: false as const, error: "This campaign's daily budget is above your maximum. Lower it in Meta or raise the maximum on Brand home." };
+      return { ok: false as const, error: "This campaign's daily budget is above your maximum. Lower it in Meta or raise the maximum on Channels." };
     }
     const { context: metaContext } = await import("./sync.server");
     const { logged } = await import("./publish.server");
     const c = await metaContext(db, data.workspaceId);
-    if (!c) return { ok: false as const, error: "Choose an ad account on Brand home first." };
+    if (!c) return { ok: false as const, error: "Choose an ad account on Channels first." };
     try {
       for (const [level, row] of [["campaign", camp], ["adset", set], ["ad", adRow]] as const) {
         if (!row || row.status === "ACTIVE") continue;

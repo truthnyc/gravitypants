@@ -1,20 +1,15 @@
+import { useEffect, useRef } from "react";
+import { useMe } from "@/lib/stillframe/account";
+import { resultsTab, resultsTabKey, resultsSearchSchema } from "@/lib/app-navigation";
+import { Button } from "@/components/ui/button";
 import { createFileRoute } from "@tanstack/react-router";
-import { fallback, zodValidator } from "@tanstack/zod-adapter";
-import { z } from "zod";
+import { zodValidator } from "@tanstack/zod-adapter";
 import { MetaResults } from "@/components/results/MetaResults";
 import { OrganicResults } from "@/components/results/OrganicResults";
 import type { RangeValue } from "@/components/results/ResultsBits";
 
-const search = z.object({
-  tab: fallback(z.string(), "organic").default("organic"),
-  range: fallback(z.string(), "28").default("28"),
-  campaign: fallback(z.string(), "").default(""),
-  from: fallback(z.string(), "").default(""),
-  to: fallback(z.string(), "").default(""),
-});
-
 export const Route = createFileRoute("/_authenticated/app/results")({
-  validateSearch: zodValidator(search),
+  validateSearch: zodValidator(resultsSearchSchema),
   head: () => ({
     meta: [
       { title: "Results — Gravity Pants" },
@@ -34,7 +29,22 @@ const TABS = [{ id: "organic", label: "Organic" }, { id: "meta", label: "Meta ad
 function ResultsPage() {
   const s = Route.useSearch();
   const navigate = Route.useNavigate();
-  const tab = s.tab === "meta" ? "meta" : "organic";
+  const tab = resultsTab(s.tab);
+  const { data: me } = useMe();
+  const restored = useRef<string | null>(null);
+  useEffect(() => {
+    if (!me || restored.current === me.id) return;
+    restored.current = me.id;
+    if (!s.tab) {
+      let saved = "organic";
+      try { saved = resultsTab(localStorage.getItem(resultsTabKey(me.id))); } catch { /* Storage can be unavailable. */ }
+      void navigate({ search: (p) => ({ ...p, tab: saved }), replace: true });
+    }
+  }, [me, navigate, s.tab]);
+  useEffect(() => {
+    if (!me || !s.tab) return;
+    try { localStorage.setItem(resultsTabKey(me.id), resultsTab(s.tab)); } catch { /* Keep navigation usable without storage. */ }
+  }, [me, s.tab]);
   const value: RangeValue = { range: ["7", "28", "90", "custom"].includes(s.range) ? s.range : "28", from: s.from, to: s.to };
   const setRange = (v: RangeValue) => {
     const today = new Date().toISOString().slice(0, 10);
@@ -47,8 +57,8 @@ function ResultsPage() {
       <p className="mt-1 text-[15px] text-ap-muted">How your reels perform, from Aimanté and your product pages to Facebook and Instagram ads.</p>
       <div role="tablist" aria-label="Results" className="mt-6 flex gap-1 border-b border-ap-hairline">
         {TABS.map((t) => (
-          <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} onClick={() => void navigate({ search: (p) => ({ ...p, tab: t.id }) })}
-            className={`-mb-px border-b-2 px-3 py-2 text-[14px] ${tab === t.id ? "border-ap-blue font-semibold text-ap-ink" : "border-transparent text-ap-muted hover:text-ap-ink"}`}>{t.label}</button>
+          <Button key={t.id} variant="ghost" role="tab" type="button" aria-selected={tab === t.id} onClick={() => void navigate({ search: (p) => ({ ...p, tab: t.id }) })}
+            className={`-mb-px border-b-2 px-3 py-2 text-[14px] ${tab === t.id ? "border-ap-blue font-semibold text-ap-ink" : "border-transparent text-ap-muted hover:text-ap-ink"}`}>{t.label}</Button>
         ))}
       </div>
       {tab === "meta"

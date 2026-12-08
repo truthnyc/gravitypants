@@ -35,7 +35,7 @@ const startChoices = (r: Read): Choices => ({
   mustSay: "",
 });
 
-/** New ad screen: paste a product link, check what was understood, get three drafts (each its own template, with the chosen brand kit), pick one. */
+/** New reel screen: paste a product link, check what was understood, get three drafts (each its own template, with the chosen brand kit), pick one. */
 export function FromLink({ format, kitId }: { format: Format; kitId: string | null }) {
   const read = useServerFn(readProductForDrafts);
   const write = useServerFn(writeDraftsFromBrief);
@@ -92,7 +92,7 @@ export function FromLink({ format, kitId }: { format: Format; kitId: string | nu
         slides: d.slides.map((s) => ({ photo: { ...result.photos[s.photo]!, url: null }, headline: s.headline, subline: s.subline })),
       });
       navigate({ to: "/app/ad/$id/edit", params: { id } });
-    } catch { toast.error("Couldn't start your ad. Try again."); }
+    } catch { toast.error("Couldn't start your reel. Try again."); }
   };
 
   const set = (patch: Partial<Choices>) => setChoices((c) => (c ? { ...c, ...patch } : c));

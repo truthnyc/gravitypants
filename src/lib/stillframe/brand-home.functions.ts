@@ -3,7 +3,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-// Brand home: one place where a client sees every reel tied to their workspace
+// Channels: one place where a client sees every reel tied to their workspace
 // (their own ads, reels staff made for their brand, their live Aimanté reels) and
 // sends files to Klaviyo (existing klaviyo.functions) and their own Shopify store.
 
@@ -29,22 +29,24 @@ export function storageRef(ref: string | null | undefined): { bucket: "media" | 
 
 export const getBrandHome = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => ws.parse(d))
+  .inputValidator((d) => ws.extend({ brandOnly: z.boolean().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
     await assertMember(sb, data.workspaceId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const root = `${data.workspaceId}/exports`;
 
-    // Own ads: latest export of each ad (files listed from storage, like Previous Exports).
-    const { data: dirs } = await sb.storage.from("media").list(root, { limit: 500 });
+    // Own ads: latest export of each ad (files listed from storage, like Exports).
+    const { data: dirs } = data.brandOnly ? { data: [] } : await sb.storage.from("media").list(root, { limit: 500 });
     const ids = (dirs ?? []).filter((d) => !d.id).map((d) => d.name);
-    const { data: projects } = ids.length
+    const { data: projects } = data.brandOnly
+      ? await sb.from("projects").select("id,name,thumbnail_url,deleted_at").eq("workspace_id", data.workspaceId).is("deleted_at", null)
+      : ids.length
       ? await sb.from("projects").select("id,name,thumbnail_url,deleted_at").in("id", ids)
       : { data: [] as { id: string; name: string; thumbnail_url: string | null; deleted_at: string | null }[] };
     const own: HomeReel[] = [];
     await Promise.all(
-      (projects ?? []).filter((p) => !p.deleted_at).map(async (p) => {
+      (projects ?? []).filter((p) => !data.brandOnly && !p.deleted_at).map(async (p) => {
         const { data: stamps } = await sb.storage.from("media").list(`${root}/${p.id}`, { limit: 100 });
         const sorted = (stamps ?? []).filter((s) => !s.id).map((s) => s.name).sort().reverse();
         // Read the newest few export folders at once instead of one after another.
@@ -61,7 +63,7 @@ export const getBrandHome = createServerFn({ method: "POST" })
         if (hit) {
           const { stamp, list } = hit;
           own.push({
-            key: `own:${p.id}`, title: p.name || "Untitled ad", origin: "own", live: false, posterUrl: null, posterRef: p.thumbnail_url, previewUrl: null, updated: stamp, editId: p.id,
+            key: `own:${p.id}`, title: p.name || "Untitled reel", origin: "own", live: false, posterUrl: null, posterRef: p.thumbnail_url, previewUrl: null, updated: stamp, editId: p.id,
             files: list.map((name) => ({ name, kind: kindOf(name), source: { type: "export" as const, projectId: p.id, stamp } })),
           });
         }
@@ -78,7 +80,7 @@ export const getBrandHome = createServerFn({ method: "POST" })
       const { data: s } = await supabaseAdmin.storage.from(r.bucket).createSignedUrl(r.path, 3600);
       return s?.signedUrl ?? null;
     };
-    const ownIds = new Set(own.map((o) => o.editId));
+    const ownIds = new Set(data.brandOnly ? (projects ?? []).map((p) => p.id) : own.map((o) => o.editId));
     const others: HomeReel[] = [];
     if (brandIds.length) {
       const [{ data: dr }, { data: sr }] = await Promise.all([

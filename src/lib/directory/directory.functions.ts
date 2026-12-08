@@ -287,7 +287,7 @@ export const saveReelMoods = createServerFn({ method: "POST" })
     return { ok: true, moods };
   });
 
-/** Directory status per ad for Your Ads. */
+/** Directory status per ad for Reels. */
 export const getAdStatuses = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ workspaceId: z.string().uuid() }).parse(d))
@@ -583,7 +583,7 @@ export const reviewDirectoryReel = createServerFn({ method: "POST" })
         const page = `${SITE}/directory/${o.slug}`;
         await sendDirectoryEmail(o.email, `dir-${data.action}-${data.id}-${Date.now()}`, data.action === "approve"
           ? { subject: "Your reel is live in the Directory", heading: "Your reel is live in the Directory", paragraphs: [`People can now find ${o.name}'s reel in Gravity Pants search and on your brand page. New reels you share from now on go live straight away.`], buttonLabel: "See your reel", buttonUrl: `${page}?reel=${data.id}`, secondaryLabel: "Open your brand page", secondaryUrl: page }
-          : { subject: "Your reel wasn't added to the Directory", heading: "Your reel needs a change", paragraphs: [`We couldn't add ${o.name}'s reel to the Directory yet.`, `Reason: ${data.reason}`, "Make the change and share it again from the Share step."], buttonLabel: "Open Your Ads", buttonUrl: `${SITE}/app/ads` });
+          : { subject: "Your reel wasn't added to the Directory", heading: "Your reel needs a change", paragraphs: [`We couldn't add ${o.name}'s reel to the Directory yet.`, `Reason: ${data.reason}`, "Make the change and share it again from the Share step."], buttonLabel: "Open Reels", buttonUrl: `${SITE}/app/reels` });
       }
     }
     return { ok: true };

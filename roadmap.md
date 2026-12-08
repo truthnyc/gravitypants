@@ -151,3 +151,8 @@
 - [x] Matching cards, collapsed Meta summary and inline return banners.
 - [x] Searchable 20-row Send reels list and updated Channels navigation.
 - [x] Verified dialogs, connected summary, attention fix, budget rejection, search and 20/25-row paging with temporary fixtures on desktop/phone; 44 tests pass and preview is clean. Live provider authorization/sends were not performed.
+
+# Signed-in navigation restructure
+- [x] Four shared navigation items, active reel state, permanent legacy redirect declarations preserving query/hash; browser checked all five URLs.
+- [x] Updated reel wording/help links, retained brand reel sending and per-user Results tab; desktop/phone checked, four titles verified, 79 tests pass.
+- [ ] Live Meta authorization and publish-to-campaign check: blocked by no Meta connection in the checked workspace; callback destination and publishing/reporting regression tests pass.
