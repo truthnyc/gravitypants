@@ -9,6 +9,7 @@ import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { getClientReel } from "@/lib/stillframe/client-reel.functions";
 import { PublishToMeta } from "@/components/meta/PublishToMeta";
 import { PlaceholderWarning } from "@/components/reel/PlaceholderWarning";
+import { SendToChannels } from "@/components/reel/SendToChannels";
 
 const reelQuery = (key: string) =>
   queryOptions({ queryKey: ["client-reel", key], queryFn: () => getClientReel({ data: { workspaceId: getWorkspaceId(), key } }), staleTime: 30 * 60_000 });
@@ -89,6 +90,10 @@ function BrandReelPage({ reelKey: key }: { reelKey: string }) {
             ))}
           </ol>
         </details>
+      </div>
+      <div className="mt-8 flex flex-wrap items-center gap-2" aria-label="Send this reel">
+        <h2 className="mr-2 text-[15px] font-semibold">Send</h2>
+        <SendToChannels reel={{ kind: "brand", reelKey: key, name: reel.title }} />
       </div>
       <PublishToMeta reelKey={key} title={reel.title} hasVideo={!!reel.videoUrl} />
     </main>

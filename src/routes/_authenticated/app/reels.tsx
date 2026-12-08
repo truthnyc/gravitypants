@@ -17,14 +17,19 @@ import { StatusBadge } from "@/components/app-ui/StatusBadge";
 import { MetaStatusBadge } from "@/components/meta/StatusBadge";
 import { ExportsPage } from "@/components/reels/ExportsList";
 import { TrialUnlocked } from "@/components/reels/Onboarding";
-import { CHANNEL_OPTIONS, DATE_OPTIONS, FORMAT_OPTIONS, SORT_OPTIONS, STATUS_OPTIONS, approxTotal, formatSeconds, reelsSearchSchema, splitList, toggleIn, type ReelsSearch } from "@/lib/reels/query";
+import { ShopifyPicker } from "@/components/channels/ShopifyPicker";
+import { useReelConnections } from "@/components/reel/SendToChannels";
+import { getReelExports } from "@/lib/reels/reel-page.functions";
+import { getBrandHome, type HomeFile, type HomeReel } from "@/lib/stillframe/brand-home.functions";
+import { SOURCE_OPTIONS, pickBulkExport, sourceScope } from "@/lib/reels/bulk-send";
+import { CHANNEL_OPTIONS, DATE_OPTIONS, FORMAT_OPTIONS, SORT_OPTIONS, STATUS_OPTIONS, approxTotal, formatSeconds, reelsSearchSchema, joinList, splitList, toggleIn, type ReelsSearch } from "@/lib/reels/query";
 import { getReelSummary } from "@/lib/reels/reel-page.functions";
 import { summaryKey } from "@/components/reel/OwnReelPage";
 import { bulkReels, listCollections, listReels, reelDownloads, saveCollection, saveView, type ReelRow } from "@/lib/reels/reels.functions";
 
 export const Route = createFileRoute("/_authenticated/app/reels")({
   validateSearch: zodValidator(reelsSearchSchema),
-  search: { middlewares: [stripSearchParams({ tab: "all", q: "", status: "", format: "", channel: "", tags: "", date: "", from: "", to: "", sort: "newest", view: "", collection: "", archived: "" }) as never] },
+  search: { middlewares: [stripSearchParams({ tab: "all", q: "", status: "", format: "", channel: "", tags: "", date: "", from: "", to: "", sort: "newest", view: "", collection: "", archived: "", source: "" }) as never] },
   head: () => ({
     meta: [
       { title: "Reels — Gravity Pants" },
@@ -39,7 +44,7 @@ export const Route = createFileRoute("/_authenticated/app/reels")({
 });
 
 const VIEW_KEY = "gp:reels-view";
-const FILTER_KEYS = ["q", "status", "format", "channel", "tags", "date", "from", "to", "sort", "archived", "collection"] as const;
+const FILTER_KEYS = ["q", "status", "format", "channel", "tags", "date", "from", "to", "sort", "archived", "collection", "source"] as const;
 const when = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
 function ReelsPage() {
@@ -64,17 +69,26 @@ function ReelsPage() {
   useEffect(() => { if (text === search.q) return; const t = window.setTimeout(() => set({ q: text }), 250); return () => window.clearTimeout(t); }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filterKey = Object.fromEntries(FILTER_KEYS.map((k) => [k, search[k]]));
+  const scope = sourceScope(splitList(search.source).filter((x) => SOURCE_OPTIONS.some((o) => o.id === x)));
+  const listSearch = scope.ownOnAimanteOnly ? { ...filterKey, status: joinList([...splitList(search.status), "aimante"]) } : filterKey;
   const list = useServerFn(listReels);
   const reels = useInfiniteQuery({
-    queryKey: ["reels", ws, filterKey],
-    queryFn: ({ pageParam }) => list({ data: { workspaceId: ws, search: filterKey, cursor: pageParam } }),
+    queryKey: ["reels", ws, listSearch],
+    enabled: scope.own,
+    queryFn: ({ pageParam }) => list({ data: { workspaceId: ws, search: listSearch, cursor: pageParam } }),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next,
     staleTime: 30_000,
   });
   const rows = useMemo(() => reels.data?.pages.flatMap((p) => p.rows) ?? [], [reels.data]);
   const total = reels.data?.pages[0]?.total ?? null;
-  const unfiltered = !search.q && !search.status && !search.format && !search.channel && !search.tags && !search.date && !search.collection && search.archived !== "1";
+  const unfiltered = !search.q && !search.status && !search.format && !search.channel && !search.tags && !search.date && !search.collection && !search.source && search.archived !== "1";
+  // Brand reels (made by Gravity Pants or live on Aimanté) sit apart from the keyset-paged own list; only title search and Source apply.
+  const brandOnlyFilters = !search.status && !search.format && !search.channel && !search.tags && !search.date && !search.collection && search.archived !== "1";
+  const homeFn = useServerFn(getBrandHome);
+  const brandReels = useQuery({ queryKey: ["reels-brand", ws], queryFn: () => homeFn({ data: { workspaceId: ws, brandOnly: true } }), staleTime: 5 * 60_000, enabled: brandOnlyFilters && scope.origins.length > 0 });
+  const brandRows = (brandReels.data?.reels ?? []).filter((r) => r.origin !== "own" && (scope.origins as string[]).includes(r.origin) && (!search.q || r.title.toLowerCase().includes(search.q.trim().toLowerCase())));
+  const shopify = useReelConnections().data?.shopify ?? null;
   const few = unfiltered && reels.isSuccess && rows.length < 3;
   const empty = few && rows.length === 0;
 
@@ -151,7 +165,8 @@ function ReelsPage() {
                 <span className="tabular-nums">{approxTotal(total)}</span>
                 {rows.length > 0 && <label className="flex items-center gap-2"><input type="checkbox" checked={rows.length > 0 && rows.every((r) => selected.has(r.id))} onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())} />Select all on this page</label>}
               </div>
-              {reels.isLoading ? <Skeletons view={view} /> : reels.isError ? (
+              {brandOnlyFilters && brandRows.length > 0 && <BrandSection reels={brandRows} />}
+              {!scope.own ? (brandRows.length === 0 && !brandReels.isLoading ? <p className="mt-6 text-[15px] text-secondary-text">No reels match these filters.</p> : null) : reels.isLoading ? <Skeletons view={view} /> : reels.isError ? (
                 <p role="alert" className="mt-6 text-[15px]">Your reels couldn't load. <button type="button" className="text-link" onClick={() => void reels.refetch()}>Try again</button></p>
               ) : rows.length === 0 ? (
                 <p className="mt-6 text-[15px] text-secondary-text">{unfiltered ? "No reels yet. Drop in a few photos to make your first." : "No reels match these filters."}</p>
@@ -160,7 +175,7 @@ function ReelsPage() {
               )}
             </div>
           </div>
-          {selected.size > 0 && <BulkBar ids={[...selected]} ws={ws} collections={meta.data?.collections ?? []} archived={search.archived === "1"} onDone={() => { setSelected(new Set()); refreshAll(); }} onClear={() => setSelected(new Set())} />}
+          {selected.size > 0 && <BulkBar ids={[...selected]} names={new Map(rows.map((r) => [r.id, r.name]))} shopify={shopify} ws={ws} collections={meta.data?.collections ?? []} archived={search.archived === "1"} onDone={() => { setSelected(new Set()); refreshAll(); }} onClear={() => setSelected(new Set())} />}
         </>
       )}
     </main>
@@ -192,10 +207,11 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 function Filters({ search, set }: { search: ReelsSearch; set: (p: Partial<ReelsSearch>) => void }) {
   const [tag, setTag] = useState("");
-  const groups: { key: "status" | "format" | "channel"; label: string; opts: { id: string; label: string }[] }[] = [
+  const groups: { key: "status" | "format" | "channel" | "source"; label: string; opts: { id: string; label: string }[] }[] = [
     { key: "status", label: "Status", opts: STATUS_OPTIONS.map((o) => ({ ...o })) },
     { key: "format", label: "Format", opts: FORMAT_OPTIONS.map((f) => ({ id: f, label: f })) },
     { key: "channel", label: "Channel", opts: CHANNEL_OPTIONS.map((o) => ({ ...o })) },
+    { key: "source", label: "Source", opts: SOURCE_OPTIONS.map((o) => ({ ...o })) },
   ];
   return (
     <div className="mt-3 flex flex-col gap-2">
@@ -395,10 +411,25 @@ function ReelListRow({ list, r, checked, toggle }: { list: string; r: ReelRow; c
   );
 }
 
-function BulkBar({ ids, ws, collections, archived, onDone, onClear }: { ids: string[]; ws: string; collections: { id: string; name: string }[]; archived: boolean; onDone: () => void; onClear: () => void }) {
+function BulkBar({ ids, names, shopify, ws, collections, archived, onDone, onClear }: { ids: string[]; names: Map<string, string>; shopify: string | null; ws: string; collections: { id: string; name: string }[]; archived: boolean; onDone: () => void; onClear: () => void }) {
   const bulk = useServerFn(bulkReels);
   const dl = useServerFn(reelDownloads);
   const [menu, setMenu] = useState(false);
+  const exportsFn = useServerFn(getReelExports);
+  const [picking, setPicking] = useState(false);
+  const [shop, setShop] = useState<{ files: { label: string; file: HomeFile }[]; skipped: string[] } | null>(null);
+  const sendShopify = async () => {
+    setPicking(true);
+    try {
+      const picked = await Promise.all(ids.slice(0, 40).map(async (id) => ({ id, f: pickBulkExport(await exportsFn({ data: { workspaceId: ws, id } }).catch(() => [])) })));
+      const label = (id: string) => names.get(id) ?? "Untitled reel";
+      const files = picked.flatMap(({ id, f }) => f ? [{ label: label(id), file: { name: f.name, kind: f.kind === "gif" ? "gif" as const : "mp4" as const, source: { type: "export" as const, projectId: id, stamp: f.stamp } } }] : []);
+      const skipped = picked.filter((p) => !p.f).map((p) => label(p.id));
+      if (ids.length > 40) toast(`Sending the first 40 of ${ids.length} reels.`);
+      if (!files.length) toast.error(`None of these reels have a saved export yet${skipped.length ? ` (${skipped.length} skipped)` : ""}.`);
+      else setShop({ files, skipped });
+    } finally { setPicking(false); }
+  };
   type BulkInput = { action: "archive" | "unarchive" | "collect" | "uncollect" | "tag"; collectionId?: string; tag?: string };
   const run = (data: BulkInput, msg: string) =>
     void bulk({ data: { workspaceId: ws, ids, ...data } }).then(() => { toast.success(msg); onDone(); }).catch((e: Error) => toast.error(e.message));
@@ -414,7 +445,10 @@ function BulkBar({ ids, ws, collections, archived, onDone, onClear }: { ids: str
         </ul>}
       </div>
       <button type="button" className={btn} onClick={() => { const t = window.prompt("Tag to add"); if (t?.trim()) run({ action: "tag", tag: t.trim() }, "Tag added"); }}><Tag size={16} strokeWidth={1.7} />Add tag</button>
-      <button type="button" className={btn} title="Open a reel's export screen to add it to a Shopify product page" onClick={() => toast("To send to Shopify, open the reel's export and choose a product page.")}>Send to Shopify</button>
+      {shopify
+        ? <button type="button" className={btn} disabled={picking} onClick={() => void sendShopify()}>{picking ? "Finding exports…" : "Send to Shopify"}</button>
+        : <Link to="/app/channels" className={btn} title="Connect Shopify in Channels first">Send to Shopify</Link>}
+      {shop && <ShopifyPicker files={shop.files} skipped={shop.skipped} onClose={() => setShop(null)} />}
       <button type="button" className={btn} onClick={() => void dl({ data: { workspaceId: ws, ids: ids.slice(0, 40) } }).then((files) => {
         if (!files.length) { toast.error("None of these reels have a saved export yet."); return; }
         files.forEach((f, i) => window.setTimeout(() => { const a = document.createElement("a"); a.href = f.url; a.download = f.name; a.click(); }, i * 400));
@@ -435,5 +469,26 @@ function ReelPlaceholder({ name, small = false }: { name: string; small?: boolea
       <span className={small ? "text-[16px] font-semibold text-secondary-text" : "text-[40px] font-semibold leading-none text-secondary-text"}>{initial}</span>
       {!small && <span className="line-clamp-2 text-[13px] text-secondary-text">{name}</span>}
     </div>
+  );
+}
+
+function BrandSection({ reels }: { reels: HomeReel[] }) {
+  return (
+    <section className="mt-5" aria-labelledby="brand-reels-heading">
+      <h2 id="brand-reels-heading" className="text-[17px] font-semibold">From Gravity Pants &amp; Aimanté</h2>
+      <ul className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4 min-[1000px]:grid-cols-5 min-[1400px]:grid-cols-6">
+        {reels.map((r) => (
+          <li key={r.key}>
+            <Link to="/app/reel/$key" params={{ key: r.key }} search={{ list: "", tab: "" }} className="block">
+              <div className="aspect-[4/5] overflow-hidden rounded-sm bg-ap-panel">
+                {r.posterUrl ? <img src={r.posterUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <ReelPlaceholder name={r.title} />}
+              </div>
+              <h3 className="mt-2 truncate text-[15px] font-semibold">{r.title}</h3>
+              <p className="text-[13px] text-secondary-text">{r.origin === "staff" ? "Made by Gravity Pants" : "On Aimanté"}</p>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

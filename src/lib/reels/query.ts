@@ -34,7 +34,7 @@ export const reelsSearchSchema = z.object({
   q: list, status: list, format: list, channel: list, tags: list,
   date: list, from: list, to: list,
   sort: fallback(z.string(), "newest").default("newest"),
-  view: list, collection: list,
+  view: list, collection: list, source: list,
   archived: fallback(z.string(), "").default(""),
   welcome: z.coerce.string().optional(), template: z.coerce.string().optional(),
   plan: z.coerce.string().optional(), billing: z.coerce.string().optional(),

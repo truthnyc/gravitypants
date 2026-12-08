@@ -6,16 +6,16 @@ import { useServerFn } from "@tanstack/react-start";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Download, MoreHorizontal, Pencil, Play, Send, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Download, MoreHorizontal, Pencil, Play, X } from "lucide-react";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { StatusBadge } from "@/components/app-ui/StatusBadge";
 import { MetaStatusBadge } from "@/components/meta/StatusBadge";
 import { PublishToMeta, Previews } from "@/components/meta/PublishToMeta";
 import { MetaActions } from "@/components/meta/MetaActions";
 import { PlaceholderWarning } from "@/components/reel/PlaceholderWarning";
+import { SendToChannels } from "@/components/reel/SendToChannels";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { syncedText } from "@/components/results/ResultsBits";
 import { listReels, bulkReels, type ReelRow } from "@/lib/reels/reels.functions";
 import { getReelChannels, getReelConnections, getReelExports, getReelFrames, getReelResults, getReelSummary, signReelDownload, signReelPlayback, updateReelInfo, type ReelSummary } from "@/lib/reels/reel-page.functions";
@@ -206,10 +206,6 @@ function useDownload(ws: string, id: string) {
   return (path: string) => void sign({ data: { workspaceId: ws, id, path } }).then(({ url, name }) => { const a = document.createElement("a"); a.href = url; a.download = name; a.click(); }).catch((e: Error) => toast.error(e.message));
 }
 
-function Disabled({ reason, children }: { reason: string; children: React.ReactNode }) {
-  return <TooltipProvider delayDuration={150}><Tooltip><TooltipTrigger asChild><span className="block cursor-not-allowed opacity-50">{children}</span></TooltipTrigger><TooltipContent>{reason}</TooltipContent></Tooltip></TooltipProvider>;
-}
-
 function ActionBar({ ws, s, connections, onChange }: { ws: string; s: ReelSummary; connections: Conn; onChange: () => void }) {
   const [open, setOpen] = useState(false);
   const files = useExports(ws, s.id, open);
@@ -218,7 +214,6 @@ function ActionBar({ ws, s, connections, onChange }: { ws: string; s: ReelSummar
   const navigate = useNavigate();
   const choices = downloadChoices(files.data ?? []);
   const btn = "inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[14px] font-medium";
-  const connectNote = "Connect in Channels";
   return (
     <div className="flex flex-wrap items-center gap-2">
       <DropdownMenu onOpenChange={setOpen}>
@@ -229,18 +224,7 @@ function ActionBar({ ws, s, connections, onChange }: { ws: string; s: ReelSummar
             : <DropdownMenuItem onSelect={() => void navigate({ to: "/app/ad/$id/export", params: { id: s.id } })}>No video yet — export it</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>
-      <DropdownMenu>
-        <DropdownMenuTrigger className={btn}><Send size={16} strokeWidth={1.7} />Send<ChevronDown size={14} strokeWidth={1.7} /></DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          {connections?.shopify
-            ? <DropdownMenuItem onSelect={() => void navigate({ to: "/app/ad/$id/export", params: { id: s.id } })}>Shopify product page</DropdownMenuItem>
-            : <Disabled reason={connectNote}><DropdownMenuItem disabled>Shopify — {connectNote}</DropdownMenuItem></Disabled>}
-          {connections?.klaviyo
-            ? <DropdownMenuItem onSelect={() => void navigate({ to: "/app/reels", search: { tab: "exports" } })}>Klaviyo (GIF)</DropdownMenuItem>
-            : <Disabled reason={connectNote}><DropdownMenuItem disabled>Klaviyo — {connectNote}</DropdownMenuItem></Disabled>}
-          <DropdownMenuItem onSelect={() => void navigate({ to: "/app/channels" })}>Open Channels</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <SendToChannels reel={{ kind: "own", id: s.id, name: s.name }} />
       <a href="#publish-to-meta" onClick={(e) => { e.preventDefault(); document.getElementById("publish-to-meta")?.scrollIntoView({ behavior: "smooth" }); }} className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-[14px] font-medium text-primary-foreground">Publish to Meta</a>
       <DropdownMenu>
         <DropdownMenuTrigger aria-label="More actions" className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-ap-panel"><MoreHorizontal size={18} strokeWidth={1.7} /></DropdownMenuTrigger>
