@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { instagramForPage, isAllowedOrigin, metaDeletionStatusUrl, metaDialogUrl, onlyOne, type MetaAssets } from "@/lib/meta/meta";
-import { parseSignedRequest, signMetaState, verifyMetaState, encryptMetaToken, decryptMetaToken } from "@/lib/meta/meta.server";
+import { decryptMetaToken, encryptMetaToken, exchangeMetaCode, parseSignedRequest, signMetaState, verifyMetaState } from "@/lib/meta/meta.server";
 
 describe("meta connect", () => {
   it("only sends codes to our own sites", () => {
@@ -15,6 +15,24 @@ describe("meta connect", () => {
     expect(u.searchParams.get("config_id")).toBe("2");
     expect(u.searchParams.get("redirect_uri")).toBe("https://gravitypants.com/api/public/meta/callback");
     expect(u.searchParams.has("client_secret")).toBe(false);
+  });
+  it("sends code exchange credentials in the POST body, never in the address", async () => {
+    let seen: { url: string; method: string; body: string } | null = null;
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      seen = { url: String(input), method: init?.method ?? "GET", body: String(init?.body ?? "") };
+      return new Response(JSON.stringify({ access_token: "tok" }), { status: 200, headers: { "content-type": "application/json" } });
+    }) as typeof fetch;
+    try {
+      expect(await exchangeMetaCode("the-code", "https://gravitypants.com/api/public/meta/callback", { appId: "1", secret: "s3cret" })).toBe("tok");
+    } finally {
+      globalThis.fetch = original;
+    }
+    expect(seen?.url).toBe("https://graph.facebook.com/v26.0/oauth/access_token");
+    expect(seen?.url).not.toContain("s3cret");
+    expect(seen?.method).toBe("POST");
+    expect(seen?.body).toContain("client_secret=s3cret");
+    expect(seen?.body).toContain("code=the-code");
   });
   it("returns a canonical deletion status URL with the exact confirmation code", () => {
     const code = "123e4567-e89b-42d3-a456-426614174000";

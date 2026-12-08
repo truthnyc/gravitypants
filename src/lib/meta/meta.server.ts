@@ -85,9 +85,14 @@ async function graph<T>(path: string, token: string, params: Record<string, stri
 }
 
 export async function exchangeMetaCode(code: string, redirectUri: string, env: { appId: string; secret: string }) {
-  const url = new URL(`${GRAPH}/oauth/access_token`);
-  url.search = new URLSearchParams({ client_id: env.appId, client_secret: env.secret, redirect_uri: redirectUri, code }).toString();
-  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  // Credentials travel in the POST body so the app secret never appears in a request address.
+  const body = new URLSearchParams({ client_id: env.appId, client_secret: env.secret, redirect_uri: redirectUri, code });
+  const res = await fetch(`${GRAPH}/oauth/access_token`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: body.toString(),
+    signal: AbortSignal.timeout(15000),
+  });
   if (!res.ok) {
     console.error(`Meta code exchange failed [${res.status}]: ${(await res.text()).slice(0, 500)}`);
     throw new Error("Meta code exchange failed");
