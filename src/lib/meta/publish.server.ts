@@ -9,13 +9,13 @@ const VIDEO_TIMEOUT_MS = 20 * 60_000;
 
 /** Signed (1 hour) address of the reel's newest MP4, checked against the workspace. */
 /** MP4 names in an own ad's newest export that has any MP4. */
-export async function ownExportMp4s(db: Db, workspaceId: string, id: string): Promise<{ root: string; names: string[] } | null> {
+export async function ownExportMp4s(db: Db, workspaceId: string, id: string): Promise<{ root: string; names: string[]; exportedAt: string | null } | null> {
   const root = `${workspaceId}/exports/${id}`;
   const { data: stamps } = await db.storage.from("media").list(root, { limit: 100 });
   for (const s of ((stamps ?? []) as any[]).filter((x) => !x.id).map((x) => x.name).sort().reverse()) {
     const { data: files } = await db.storage.from("media").list(`${root}/${s}`, { limit: 100 });
-    const names = ((files ?? []) as any[]).filter((f) => f.id && /\.mp4$/i.test(f.name)).map((f) => f.name as string);
-    if (names.length) return { root: `${root}/${s}`, names };
+    const mp4 = ((files ?? []) as any[]).filter((f) => f.id && /\.mp4$/i.test(f.name));
+    if (mp4.length) return { root: `${root}/${s}`, names: mp4.map((f) => f.name as string), exportedAt: (mp4[0].created_at as string | undefined) ?? null };
   }
   return null;
 }
@@ -133,7 +133,7 @@ export async function runPublishStep(db: Db, ws: string, p: PublishPayload): Pro
         const daily = toMinorUnits(p.where.dailyBudget, conn?.ad_account_currency ?? "USD");
         const params = { name: p.where.name, objective: "OUTCOME_SALES", special_ad_categories: "[]", status: "PAUSED", daily_budget: String(daily), bid_strategy: "LOWEST_COST_WITHOUT_CAP" };
         const r = await L<{ id: string }>("create_campaign", `/${act}/campaigns`, "campaign", { method: "POST", params });
-        await saveObject(db, ws, p.reelId, "campaign", r.id, null, p.where.name, { ...params, daily_budget: daily, start_time: p.where.startDate, end_time: p.where.endDate });
+        await saveObject(db, ws, p.reelId, "campaign", r.id, null, p.where.name, { ...params, daily_budget: daily, start_time: p.where.startDate });
         return next({ step: "adset", campaignId: r.id });
       }
       case "adset": {

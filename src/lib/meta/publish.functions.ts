@@ -74,7 +74,7 @@ export const getReelMeta = createServerFn({ method: "POST" })
       currency,
       shopUrl: shop?.shop_domain ? `https://${shop.shop_domain}` : null,
       adsets, ads, job,
-      videos: ex?.names ?? [], defaultVideo: ex ? pickVideoFile(ex.names) : null,
+      videos: ex?.names ?? [], exportedAt: ex?.exportedAt ?? null, defaultVideo: ex ? pickVideoFile(ex.names) : null,
       placeholders, editId: kind === "own" ? rid : null,
     };
   });

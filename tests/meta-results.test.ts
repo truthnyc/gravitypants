@@ -45,3 +45,13 @@ describe("placeholder text check", () => {
     expect(placeholderPhotos([{ headline: { text: "Spring linen" } }, { headline: { text: "Your headline" } }, { subline: { text: "A short line" } }])).toEqual([2, 3]);
   });
 });
+
+import { videoFileLabel as vfl } from "@/lib/meta/publish";
+describe("picked video label", () => {
+  it("names shape, size and export date", () => {
+    expect(vfl("reel_1080x1350.mp4", "2026-12-06T10:00:00Z")).toBe("4:5 vertical · 1080×1350 · exported Dec 6");
+  });
+  it("omits the date when unknown", () => {
+    expect(vfl("reel_1080x1920.mp4", null)).toBe("9:16 vertical · 1080×1920");
+  });
+});

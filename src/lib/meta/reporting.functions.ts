@@ -90,6 +90,7 @@ export const getMetaReport = createServerFn({ method: "POST" })
       hasObjects: objs.length > 0 || rows.length > 0,
       totals: withRatios(totals),
       daily,
+      goLiveAdId: pausedAd ? (pausedAd.meta_id as string) : null,
       goLiveKey: pausedAd ? links.get(pausedAd.reel_id as string)!.key : null,
       tree: data.campaignId ? tree.filter((t) => t.id === data.campaignId) : tree,
     };

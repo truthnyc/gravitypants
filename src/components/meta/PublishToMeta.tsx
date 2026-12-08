@@ -11,7 +11,7 @@ import { MetaActions } from "./MetaActions";
 import { MetaStatusBadge } from "./StatusBadge";
 import { PlaceholderWarning } from "@/components/reel/PlaceholderWarning";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
-import { budgetProblem, META_CTAS, PROGRESS, videoLabel, withUtm, type MetaCta } from "@/lib/meta/publish";
+import { budgetProblem, META_CTAS, PROGRESS, videoLabel, videoFileLabel, withUtm, type MetaCta } from "@/lib/meta/publish";
 import { confirmPublish, getCreativePreviews, getReelMeta, goLive, retryPublish, startPublish } from "@/lib/meta/publish.functions";
 
 const POPULAR = ["US", "GB", "CA", "AU", "DE", "FR"];
@@ -213,7 +213,7 @@ function Wizard({ m, reelKey, title, onClose }: { m: M; reelKey: string; title: 
             <PlaceholderWarning photos={m.placeholders} editId={m.editId} />
             <div className="rounded bg-ap-panel px-3 py-2 text-[13px]">
               <span className="text-secondary-text">Video: </span>
-              <span className="font-medium tabular-nums">{video ? videoLabel(video) : "This reel's MP4"}</span>
+              <span className="font-medium tabular-nums">{video ? videoFileLabel(video, m.exportedAt) : "This reel's MP4"}</span>
               {m.videos.length > 1 && !pickVideo && <button type="button" onClick={() => setPickVideo(true)} className="ml-2 text-ap-blue hover:underline">Change</button>}
               {pickVideo && (
                 <select aria-label="Video file" className={field} value={video ?? ""} onChange={(e) => { setVideo(e.target.value); setPickVideo(false); }}>

@@ -7,6 +7,8 @@ import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "rec
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tooltip as Tip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { goLive } from "@/lib/meta/publish.functions";
 import { getMetaReport, refreshMetaReport } from "@/lib/meta/reporting.functions";
 import { rangeDates, type Metrics, type TreeNode } from "@/lib/meta/reporting";
 import { getMetaActivity, type MetaActivity } from "@/lib/meta/manage.functions";
@@ -92,8 +94,8 @@ export function MetaResults({ value, campaignId, onRange, onCampaign }: { value:
                   <h2 className="text-[20px] font-semibold">No spend yet. Your ads are paused.</h2>
                   <p className="mt-2 text-[15px] text-ap-muted">Numbers appear the morning after your ad starts.</p>
                   <div className="mt-5 flex justify-center">
-                    <PermissionGate allowed={r.isOwner && !!r.goLiveKey} reason={r.isOwner ? "No paused ad with a reel to start." : ownerOnly("make ads live")}>
-                      {r.goLiveKey ? <Button asChild><Link to="/app/reel/$key" params={{ key: r.goLiveKey }}>Go live</Link></Button> : <Button>Go live</Button>}
+                    <PermissionGate allowed={r.isOwner && !!r.goLiveAdId} reason={r.isOwner ? "No paused ad with a reel to start." : ownerOnly("make ads live")}>
+                      <GoLiveButton adId={r.goLiveAdId} onDone={changed} />
                     </PermissionGate>
                   </div>
                 </section>
@@ -238,5 +240,35 @@ function ActivityItem({ a }: { a: MetaActivity }) {
       </div>
       {a.error && <p className={`mt-0.5 ${a.resolved ? "text-ap-muted" : "text-destructive"}`}>{a.error}</p>}
     </li>
+  );
+}
+
+function GoLiveButton({ adId, onDone }: { adId: string | null; onDone: () => void }) {
+  const live = useServerFn(goLive);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  return (
+    <>
+      <Button disabled={!adId} onClick={() => setOpen(true)}>Go live</Button>
+      {done && <p role="status" className="mt-3 text-[14px] text-ap-ink">Your ad is live. Meta starts delivery after review.</p>}
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Make this ad live?</AlertDialogTitle>
+            <AlertDialogDescription>Meta will start spending once it approves the ad.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction disabled={busy || !adId} onClick={async (e) => {
+              e.preventDefault(); if (!adId) return; setBusy(true);
+              const r = await live({ data: { workspaceId: getWorkspaceId(), adId } }).catch(() => ({ ok: false as const, error: "Couldn't reach Meta. Try again." }));
+              setBusy(false);
+              if (r.ok) { toast.success("Your ad is live. Meta starts delivery after review."); setDone(true); setOpen(false); onDone(); } else toast.error(r.error);
+            }}>Go live</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

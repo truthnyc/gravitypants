@@ -125,4 +125,13 @@ export function pickVideoFile(names: string[]): string | null {
   return mp4[0] ?? null;
 }
 
+/** "4:5 vertical · 1080×1350 · exported Dec 6" so several exports can be told apart. */
+export function videoFileLabel(name: string, exportedAt: string | null): string {
+  const r = videoRatio(name); const m = /_(\d+)x(\d+)\.mp4$/i.exec(name);
+  const shape = r === "4:5" || r === "9:16" ? `${r} vertical` : r === "1:1" ? "1:1 square" : null;
+  const parts = [shape, m ? `${m[1]}×${m[2]}` : name];
+  if (exportedAt && !Number.isNaN(Date.parse(exportedAt))) parts.push(`exported ${new Date(exportedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}`);
+  return parts.filter(Boolean).join(" · ");
+}
+
 export const videoLabel = (name: string) => { const r = videoRatio(name); const m = /_(\d+)x(\d+)\.mp4$/i.exec(name); return r && m ? `${r === "other" ? "" : `${r} · `}${m[1]}×${m[2]} MP4` : name; };
