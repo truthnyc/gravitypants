@@ -1589,6 +1589,69 @@ export type Database = {
         }
         Relationships: []
       }
+      meta_connections: {
+        Row: {
+          ad_account_id: string | null
+          ad_account_name: string | null
+          assets: NonNullable<Json>
+          connected_at: string
+          connected_by: string | null
+          instagram_id: string | null
+          instagram_name: string | null
+          meta_user_id: string | null
+          meta_user_name: string | null
+          page_id: string | null
+          page_name: string | null
+          pixel_id: string | null
+          token_enc: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad_account_id?: string | null
+          ad_account_name?: string | null
+          assets?: NonNullable<Json>
+          connected_at?: string
+          connected_by?: string | null
+          instagram_id?: string | null
+          instagram_name?: string | null
+          meta_user_id?: string | null
+          meta_user_name?: string | null
+          page_id?: string | null
+          page_name?: string | null
+          pixel_id?: string | null
+          token_enc: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          ad_account_id?: string | null
+          ad_account_name?: string | null
+          assets?: NonNullable<Json>
+          connected_at?: string
+          connected_by?: string | null
+          instagram_id?: string | null
+          instagram_name?: string | null
+          meta_user_id?: string | null
+          meta_user_name?: string | null
+          page_id?: string | null
+          page_name?: string | null
+          pixel_id?: string | null
+          token_enc?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_connections_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mood_aliases: {
         Row: {
           alias: string

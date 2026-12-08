@@ -11,10 +11,11 @@ import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { getMediaUrl } from "@/lib/stillframe/media";
 import { getKlaviyoStatus } from "@/lib/stillframe/klaviyo.functions";
 import { KlaviyoDisconnect, KlaviyoSend } from "@/components/export/KlaviyoSend";
+import { MetaCard } from "@/components/meta/MetaCard";
 import { disconnectShopify, getBrandHome, searchShopifyProducts, sendToShopify, startShopifyConnect, type HomeFile, type HomeReel } from "@/lib/stillframe/brand-home.functions";
 
 export const Route = createFileRoute("/_authenticated/app/brand-home")({
-  validateSearch: z.object({ shopify: z.enum(["connected", "error", "expired"]).optional() }),
+  validateSearch: z.object({ shopify: z.enum(["connected", "error", "expired"]).optional(), meta: z.enum(["connected", "error", "expired", "cancelled"]).optional() }),
   head: () => ({
     meta: [
       { title: "Brand home — Gravity Pants" },
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/app/brand-home")({
 const ORIGIN: Record<HomeReel["origin"], string> = { own: "Your ad", staff: "Made by Gravity Pants", live: "On Aimanté" };
 
 function BrandHome() {
-  const { shopify } = Route.useSearch();
+  const { shopify, meta } = Route.useSearch();
   const load = useServerFn(getBrandHome);
   const klaviyoStatus = useServerFn(getKlaviyoStatus);
   const [home, setHome] = useState<Awaited<ReturnType<typeof getBrandHome>> | null>(null);
@@ -45,6 +46,9 @@ function BrandHome() {
     if (shopify === "connected") toast.success("Shopify store connected");
     if (shopify === "error") toast.error("Shopify didn't connect. Try again.");
     if (shopify === "expired") toast.error("That took too long. Connect Shopify again.");
+    if (meta === "connected") toast.success("Meta Ads connected");
+    if (meta === "error") toast.error("Meta didn't connect. Try again.");
+    if (meta === "expired") toast.error("That took too long. Connect Meta again.");
   }, []);
 
   return (
@@ -61,6 +65,7 @@ function BrandHome() {
           <div className="mt-2"><KlaviyoDisconnect /></div>
         </section>
         <ShopifyCard shop={home?.shop ?? null} configured={home?.configured ?? true} loading={!home} onChange={() => void refresh()} />
+        <MetaCard />
       </div>
 
       {home === null ? (

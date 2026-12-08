@@ -1,0 +1,81 @@
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { getWorkspaceId } from "@/lib/stillframe/workspace";
+import { disconnectMeta, getMetaStatus, selectMetaAssets, startMetaConnect } from "@/lib/meta/meta.functions";
+
+type Status = Awaited<ReturnType<typeof getMetaStatus>>;
+const selectCls = "h-9 w-full rounded-sm border border-border bg-background px-2 text-[13px]";
+
+export function MetaCard() {
+  const status = useServerFn(getMetaStatus);
+  const start = useServerFn(startMetaConnect);
+  const save = useServerFn(selectMetaAssets);
+  const disconnect = useServerFn(disconnectMeta);
+  const [s, setS] = useState<Status | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sel, setSel] = useState({ adAccountId: "", pageId: "", instagramId: "", pixelId: "" });
+  const refresh = () => status({ data: { workspaceId: getWorkspaceId() } }).then((r) => {
+    setS(r);
+    if (r.connected) setSel({ adAccountId: r.selected.adAccountId ?? "", pageId: r.selected.pageId ?? "", instagramId: r.selected.instagramId ?? "", pixelId: r.selected.pixelId ?? "" });
+  }).catch(() => setS(null));
+  useEffect(() => { void refresh(); }, []);
+
+  const connect = async () => {
+    setBusy(true);
+    try {
+      const r = await start({ data: { workspaceId: getWorkspaceId(), origin: window.location.origin } });
+      if (!r.ok) { toast.error(r.error); setBusy(false); return; }
+      window.location.href = r.url;
+    } catch { toast.error("Couldn't start. Try again."); setBusy(false); }
+  };
+  const onSave = async () => {
+    setBusy(true);
+    const n = (v: string) => v || null;
+    const r = await save({ data: { workspaceId: getWorkspaceId(), adAccountId: n(sel.adAccountId), pageId: n(sel.pageId), instagramId: n(sel.instagramId), pixelId: n(sel.pixelId) } }).catch(() => ({ ok: false as const, error: "Couldn't save. Try again." }));
+    setBusy(false);
+    if (r.ok) { toast.success("Meta accounts saved"); void refresh(); } else toast.error(r.error);
+  };
+
+  return (
+    <section className="rounded-sm bg-card p-4 shadow-card sm:col-span-2">
+      <h2 className="text-[15px] font-semibold">Meta Ads</h2>
+      {s === null ? null : !s.configured ? (
+        <p className="mt-1 text-[13px] text-secondary-text">Meta connection isn't available yet.</p>
+      ) : !s.connected ? (
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[13px] text-secondary-text">Connect your Facebook and Instagram ad account to run your reels as ads.</p>
+          <Button data-cta="brand-home-meta-connect" disabled={busy} onClick={() => void connect()}>Connect Meta Ads</Button>
+        </div>
+      ) : (
+        <div className="mt-1 space-y-3">
+          <p className="text-[13px] text-secondary-text">
+            Connected{s.userName ? <> as <span className="text-ap-ink">{s.userName}</span></> : null}.{" "}
+            <button className="text-ap-blue hover:underline" onClick={() => void connect()}>Reconnect</button>{" · "}
+            <button className="text-ap-blue hover:underline" onClick={() => void disconnect({ data: { workspaceId: getWorkspaceId() } }).then(() => { toast.success("Meta disconnected"); void refresh(); })}>Disconnect</button>
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Pick label="Ad account" value={sel.adAccountId} onChange={(v) => setSel({ ...sel, adAccountId: v, pixelId: "" })} options={s.assets.adAccounts.map((a) => ({ id: a.id, name: a.currency ? `${a.name} (${a.currency})` : a.name }))} />
+            <Pick label="Facebook Page" value={sel.pageId} onChange={(v) => setSel({ ...sel, pageId: v, instagramId: "" })} options={s.assets.pages} />
+            <Pick label="Instagram account" value={sel.instagramId} onChange={(v) => setSel({ ...sel, instagramId: v })} options={s.assets.instagram.filter((i) => !sel.pageId || i.pageId === sel.pageId)} />
+            <Pick label="Pixel" value={sel.pixelId} onChange={(v) => setSel({ ...sel, pixelId: v })} options={s.assets.pixels.filter((p) => !sel.adAccountId || p.adAccountId === sel.adAccountId)} />
+          </div>
+          <div className="flex justify-end"><Button disabled={busy} onClick={() => void onSave()}>Save</Button></div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Pick({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { id: string; name: string }[] }) {
+  return (
+    <label className="block text-[13px] font-medium">
+      {label}
+      <select className={`${selectCls} mt-1`} value={value} onChange={(e) => onChange(e.target.value)} disabled={options.length === 0}>
+        <option value="">{options.length === 0 ? "None shared" : "Choose…"}</option>
+        {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+      </select>
+    </label>
+  );
+}

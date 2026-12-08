@@ -136,6 +136,9 @@ import { Route as ApiPublicJobsStorageAlertsRouteImport } from './routes/api/pub
 import { Route as ApiPublicJobsSyncFeedsRouteImport } from './routes/api/public/jobs/sync-feeds'
 import { Route as ApiPublicJobsSyncProductsRouteImport } from './routes/api/public/jobs/sync-products'
 import { Route as ApiPublicMarketingCampaignIdRouteImport } from './routes/api/public/marketing-campaign.$id'
+import { Route as ApiPublicMetaCallbackRouteImport } from './routes/api/public/meta/callback'
+import { Route as ApiPublicMetaDeauthorizeRouteImport } from './routes/api/public/meta/deauthorize'
+import { Route as ApiPublicMetaDeletionRouteImport } from './routes/api/public/meta/deletion'
 import { Route as ApiPublicNewsletterConfirmRouteImport } from './routes/api/public/newsletter.confirm'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as ApiPublicShopifyAuthRouteImport } from './routes/api/public/shopify/auth'
@@ -828,6 +831,22 @@ const ApiPublicMarketingCampaignIdRoute =
     path: '/api/public/marketing-campaign/$id',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMetaCallbackRoute = ApiPublicMetaCallbackRouteImport.update({
+  id: '/api/public/meta/callback',
+  path: '/api/public/meta/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMetaDeauthorizeRoute =
+  ApiPublicMetaDeauthorizeRouteImport.update({
+    id: '/api/public/meta/deauthorize',
+    path: '/api/public/meta/deauthorize',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMetaDeletionRoute = ApiPublicMetaDeletionRouteImport.update({
+  id: '/api/public/meta/deletion',
+  path: '/api/public/meta/deletion',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicNewsletterConfirmRoute =
   ApiPublicNewsletterConfirmRouteImport.update({
     id: '/api/public/newsletter/confirm',
@@ -1065,6 +1084,9 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/sync-feeds': typeof ApiPublicJobsSyncFeedsRoute
   '/api/public/jobs/sync-products': typeof ApiPublicJobsSyncProductsRoute
   '/api/public/marketing-campaign/$id': typeof ApiPublicMarketingCampaignIdRoute
+  '/api/public/meta/callback': typeof ApiPublicMetaCallbackRoute
+  '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
+  '/api/public/meta/deletion': typeof ApiPublicMetaDeletionRoute
   '/api/public/newsletter/confirm': typeof ApiPublicNewsletterConfirmRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/shopify/auth': typeof ApiPublicShopifyAuthRoute
@@ -1210,6 +1232,9 @@ export interface FileRoutesByTo {
   '/api/public/jobs/sync-feeds': typeof ApiPublicJobsSyncFeedsRoute
   '/api/public/jobs/sync-products': typeof ApiPublicJobsSyncProductsRoute
   '/api/public/marketing-campaign/$id': typeof ApiPublicMarketingCampaignIdRoute
+  '/api/public/meta/callback': typeof ApiPublicMetaCallbackRoute
+  '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
+  '/api/public/meta/deletion': typeof ApiPublicMetaDeletionRoute
   '/api/public/newsletter/confirm': typeof ApiPublicNewsletterConfirmRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/shopify/auth': typeof ApiPublicShopifyAuthRoute
@@ -1360,6 +1385,9 @@ export interface FileRoutesById {
   '/api/public/jobs/sync-feeds': typeof ApiPublicJobsSyncFeedsRoute
   '/api/public/jobs/sync-products': typeof ApiPublicJobsSyncProductsRoute
   '/api/public/marketing-campaign/$id': typeof ApiPublicMarketingCampaignIdRoute
+  '/api/public/meta/callback': typeof ApiPublicMetaCallbackRoute
+  '/api/public/meta/deauthorize': typeof ApiPublicMetaDeauthorizeRoute
+  '/api/public/meta/deletion': typeof ApiPublicMetaDeletionRoute
   '/api/public/newsletter/confirm': typeof ApiPublicNewsletterConfirmRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/shopify/auth': typeof ApiPublicShopifyAuthRoute
@@ -1510,6 +1538,9 @@ export interface FileRouteTypes {
     | '/api/public/jobs/sync-feeds'
     | '/api/public/jobs/sync-products'
     | '/api/public/marketing-campaign/$id'
+    | '/api/public/meta/callback'
+    | '/api/public/meta/deauthorize'
+    | '/api/public/meta/deletion'
     | '/api/public/newsletter/confirm'
     | '/api/public/payments/webhook'
     | '/api/public/shopify/auth'
@@ -1655,6 +1686,9 @@ export interface FileRouteTypes {
     | '/api/public/jobs/sync-feeds'
     | '/api/public/jobs/sync-products'
     | '/api/public/marketing-campaign/$id'
+    | '/api/public/meta/callback'
+    | '/api/public/meta/deauthorize'
+    | '/api/public/meta/deletion'
     | '/api/public/newsletter/confirm'
     | '/api/public/payments/webhook'
     | '/api/public/shopify/auth'
@@ -1804,6 +1838,9 @@ export interface FileRouteTypes {
     | '/api/public/jobs/sync-feeds'
     | '/api/public/jobs/sync-products'
     | '/api/public/marketing-campaign/$id'
+    | '/api/public/meta/callback'
+    | '/api/public/meta/deauthorize'
+    | '/api/public/meta/deletion'
     | '/api/public/newsletter/confirm'
     | '/api/public/payments/webhook'
     | '/api/public/shopify/auth'
@@ -1901,6 +1938,9 @@ export interface RootRouteChildren {
   ApiPublicJobsSyncFeedsRoute: typeof ApiPublicJobsSyncFeedsRoute
   ApiPublicJobsSyncProductsRoute: typeof ApiPublicJobsSyncProductsRoute
   ApiPublicMarketingCampaignIdRoute: typeof ApiPublicMarketingCampaignIdRoute
+  ApiPublicMetaCallbackRoute: typeof ApiPublicMetaCallbackRoute
+  ApiPublicMetaDeauthorizeRoute: typeof ApiPublicMetaDeauthorizeRoute
+  ApiPublicMetaDeletionRoute: typeof ApiPublicMetaDeletionRoute
   ApiPublicNewsletterConfirmRoute: typeof ApiPublicNewsletterConfirmRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
   ApiPublicShopifyAuthRoute: typeof ApiPublicShopifyAuthRoute
@@ -2808,6 +2848,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMarketingCampaignIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/meta/callback': {
+      id: '/api/public/meta/callback'
+      path: '/api/public/meta/callback'
+      fullPath: '/api/public/meta/callback'
+      preLoaderRoute: typeof ApiPublicMetaCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/meta/deauthorize': {
+      id: '/api/public/meta/deauthorize'
+      path: '/api/public/meta/deauthorize'
+      fullPath: '/api/public/meta/deauthorize'
+      preLoaderRoute: typeof ApiPublicMetaDeauthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/meta/deletion': {
+      id: '/api/public/meta/deletion'
+      path: '/api/public/meta/deletion'
+      fullPath: '/api/public/meta/deletion'
+      preLoaderRoute: typeof ApiPublicMetaDeletionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/newsletter/confirm': {
       id: '/api/public/newsletter/confirm'
       path: '/api/public/newsletter/confirm'
@@ -3234,6 +3295,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsSyncFeedsRoute: ApiPublicJobsSyncFeedsRoute,
   ApiPublicJobsSyncProductsRoute: ApiPublicJobsSyncProductsRoute,
   ApiPublicMarketingCampaignIdRoute: ApiPublicMarketingCampaignIdRoute,
+  ApiPublicMetaCallbackRoute: ApiPublicMetaCallbackRoute,
+  ApiPublicMetaDeauthorizeRoute: ApiPublicMetaDeauthorizeRoute,
+  ApiPublicMetaDeletionRoute: ApiPublicMetaDeletionRoute,
   ApiPublicNewsletterConfirmRoute: ApiPublicNewsletterConfirmRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
   ApiPublicShopifyAuthRoute: ApiPublicShopifyAuthRoute,
