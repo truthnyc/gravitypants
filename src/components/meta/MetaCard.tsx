@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
+import { instagramForPage } from "@/lib/meta/meta";
 import { disconnectMeta, getMetaStatus, selectMetaAssets, startMetaConnect } from "@/lib/meta/meta.functions";
 
 type Status = Awaited<ReturnType<typeof getMetaStatus>>;
@@ -58,7 +59,7 @@ export function MetaCard() {
           <div className="grid gap-3 sm:grid-cols-2">
             <Pick label="Ad account" value={sel.adAccountId} onChange={(v) => setSel({ ...sel, adAccountId: v, pixelId: "" })} options={s.assets.adAccounts.map((a) => ({ id: a.id, name: a.currency ? `${a.name} (${a.currency})` : a.name }))} />
             <Pick label="Facebook Page" value={sel.pageId} onChange={(v) => setSel({ ...sel, pageId: v, instagramId: "" })} options={s.assets.pages} />
-            <Pick label="Instagram account" value={sel.instagramId} onChange={(v) => setSel({ ...sel, instagramId: v })} options={s.assets.instagram.filter((i) => !sel.pageId || i.pageId === sel.pageId)} />
+            <Pick label="Instagram account" value={sel.instagramId} onChange={(v) => setSel({ ...sel, instagramId: v })} options={instagramForPage(s.assets, sel.pageId)} emptyLabel="No Instagram account linked to this Page" />
             <Pick label="Pixel" value={sel.pixelId} onChange={(v) => setSel({ ...sel, pixelId: v })} options={s.assets.pixels.filter((p) => !sel.adAccountId || p.adAccountId === sel.adAccountId)} />
           </div>
           <div className="flex justify-end"><Button disabled={busy} onClick={() => void onSave()}>Save</Button></div>
@@ -68,12 +69,12 @@ export function MetaCard() {
   );
 }
 
-function Pick({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { id: string; name: string }[] }) {
+function Pick({ label, value, onChange, options, emptyLabel = "None shared" }: { label: string; value: string; onChange: (v: string) => void; options: { id: string; name: string }[]; emptyLabel?: string }) {
   return (
     <label className="block text-[13px] font-medium">
       {label}
       <select className={`${selectCls} mt-1`} value={value} onChange={(e) => onChange(e.target.value)} disabled={options.length === 0}>
-        <option value="">{options.length === 0 ? "None shared" : "Choose…"}</option>
+        <option value="">{options.length === 0 ? emptyLabel : "Choose…"}</option>
         {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
       </select>
     </label>

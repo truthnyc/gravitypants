@@ -26,6 +26,7 @@ import { Route as Html5AdsRouteImport } from './routes/html5-ads'
 import { Route as InstagramReelsFromPhotosRouteImport } from './routes/instagram-reels-from-photos'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as MetaDeletionRouteImport } from './routes/meta-deletion'
+import { Route as MetaDeletionStatusRouteImport } from './routes/meta-deletion-status'
 import { Route as PhotoToVideoRouteImport } from './routes/photo-to-video'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -244,6 +245,11 @@ const McpRoute = McpRouteImport.update({
 const MetaDeletionRoute = MetaDeletionRouteImport.update({
   id: '/meta-deletion',
   path: '/meta-deletion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MetaDeletionStatusRoute = MetaDeletionStatusRouteImport.update({
+  id: '/meta-deletion-status',
+  path: '/meta-deletion-status',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PhotoToVideoRoute = PhotoToVideoRouteImport.update({
@@ -983,6 +989,7 @@ export interface FileRoutesByFullPath {
   '/instagram-reels-from-photos': typeof InstagramReelsFromPhotosRoute
   '/mcp': typeof McpRoute
   '/meta-deletion': typeof MetaDeletionRoute
+  '/meta-deletion-status': typeof MetaDeletionStatusRoute
   '/photo-to-video': typeof PhotoToVideoRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -1134,6 +1141,7 @@ export interface FileRoutesByTo {
   '/instagram-reels-from-photos': typeof InstagramReelsFromPhotosRoute
   '/mcp': typeof McpRoute
   '/meta-deletion': typeof MetaDeletionRoute
+  '/meta-deletion-status': typeof MetaDeletionStatusRoute
   '/photo-to-video': typeof PhotoToVideoRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -1286,6 +1294,7 @@ export interface FileRoutesById {
   '/instagram-reels-from-photos': typeof InstagramReelsFromPhotosRoute
   '/mcp': typeof McpRoute
   '/meta-deletion': typeof MetaDeletionRoute
+  '/meta-deletion-status': typeof MetaDeletionStatusRoute
   '/photo-to-video': typeof PhotoToVideoRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -1440,6 +1449,7 @@ export interface FileRouteTypes {
     | '/instagram-reels-from-photos'
     | '/mcp'
     | '/meta-deletion'
+    | '/meta-deletion-status'
     | '/photo-to-video'
     | '/pricing'
     | '/privacy'
@@ -1591,6 +1601,7 @@ export interface FileRouteTypes {
     | '/instagram-reels-from-photos'
     | '/mcp'
     | '/meta-deletion'
+    | '/meta-deletion-status'
     | '/photo-to-video'
     | '/pricing'
     | '/privacy'
@@ -1742,6 +1753,7 @@ export interface FileRouteTypes {
     | '/instagram-reels-from-photos'
     | '/mcp'
     | '/meta-deletion'
+    | '/meta-deletion-status'
     | '/photo-to-video'
     | '/pricing'
     | '/privacy'
@@ -1896,6 +1908,7 @@ export interface RootRouteChildren {
   InstagramReelsFromPhotosRoute: typeof InstagramReelsFromPhotosRoute
   McpRoute: typeof McpRoute
   MetaDeletionRoute: typeof MetaDeletionRoute
+  MetaDeletionStatusRoute: typeof MetaDeletionStatusRoute
   PhotoToVideoRoute: typeof PhotoToVideoRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -2089,6 +2102,13 @@ declare module '@tanstack/react-router' {
       path: '/meta-deletion'
       fullPath: '/meta-deletion'
       preLoaderRoute: typeof MetaDeletionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/meta-deletion-status': {
+      id: '/meta-deletion-status'
+      path: '/meta-deletion-status'
+      fullPath: '/meta-deletion-status'
+      preLoaderRoute: typeof MetaDeletionStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/photo-to-video': {
@@ -3260,6 +3280,7 @@ const rootRouteChildren: RootRouteChildren = {
   InstagramReelsFromPhotosRoute: InstagramReelsFromPhotosRoute,
   McpRoute: McpRoute,
   MetaDeletionRoute: MetaDeletionRoute,
+  MetaDeletionStatusRoute: MetaDeletionStatusRoute,
   PhotoToVideoRoute: PhotoToVideoRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAllowedOrigin, metaDeletionStatusUrl, metaDialogUrl, onlyOne } from "@/lib/meta/meta";
+import { instagramForPage, isAllowedOrigin, metaDeletionStatusUrl, metaDialogUrl, onlyOne, type MetaAssets } from "@/lib/meta/meta";
 import { parseSignedRequest, signMetaState, verifyMetaState, encryptMetaToken, decryptMetaToken } from "@/lib/meta/meta.server";
 
 describe("meta connect", () => {
@@ -17,9 +17,19 @@ describe("meta connect", () => {
     const code = "123e4567-e89b-42d3-a456-426614174000";
     const u = new URL(metaDeletionStatusUrl(code));
     expect(u.origin).toBe("https://gravitypants.com");
-    expect(u.pathname).toBe("/meta-deletion");
+    expect(u.pathname).toBe("/meta-deletion-status");
     expect(u.searchParams.get("code")).toBe(code);
     expect(u.searchParams.has("utm_source")).toBe(false);
+  });
+  it("allows a shared Page with no linked Instagram identity", () => {
+    const assets: MetaAssets = { adAccounts: [], pages: [{ id: "12", name: "Brand" }], instagram: [], pixels: [] };
+    expect(instagramForPage(assets, "12")).toEqual([]);
+    expect(onlyOne(instagramForPage(assets, "12"))).toBeNull();
+  });
+  it("does not borrow another Page's Instagram identity", () => {
+    const assets: MetaAssets = { adAccounts: [], pages: [], instagram: [{ id: "34", name: "Brand", pageId: "12" }], pixels: [] };
+    expect(instagramForPage(assets, "99")).toEqual([]);
+    expect(instagramForPage(assets, "12").map((account) => account.id)).toEqual(["34"]);
   });
   it("rejects tampered and expired state", async () => {
     const t = await signMetaState({ ws: "w", uid: "u", origin: "https://gravitypants.com", exp: Date.now() + 1000 }, "k");

@@ -12,6 +12,7 @@ Paste these exactly, without `utm_source` or any other tracking parameters:
 - Valid OAuth Redirect URI: `https://gravitypants.com/api/public/meta/callback`
 - Deauthorize Callback URL: `https://gravitypants.com/api/public/meta/deauthorize`
 - Data Deletion Request URL: `https://gravitypants.com/api/public/meta/deletion`
+- Data Deletion Status: `https://gravitypants.com/meta-deletion-status` (the callback adds the confirmation code).
 
 The deletion callback returns JSON containing a `url` and `confirmation_code`. The URL opens a public status page where the code can be checked; no Facebook profile or workspace details are shown.
 
@@ -22,7 +23,7 @@ The Facebook Login for Business configuration identified by `META_CONFIG_ID` and
 | Permission | Ready-to-paste justification | What the screencast must show |
 | --- | --- | --- |
 | `ads_read` | Gravity Pants reads only the ad accounts that a brand explicitly shares during Facebook Login for Business. The app uses each account's name, currency and status to populate the Ad account selector on Brand Home so the brand can save the account it intends to use. This submission does not claim campaign performance reporting. | Connect, then show the real shared ad accounts appearing in the Ad account selector. Save and reload the selection. |
-| `business_management` | Gravity Pants uses the business integration system user to access business-owned assets that the brand explicitly selects during Facebook Login for Business. The app stores only the selected asset identifiers and display names needed for the Brand Home asset selectors. It does not provide business management or editing tools. | Show the selected business portfolio in the Meta dialog and the resulting shared business assets in Brand Home. |
+| `business_management` | Gravity Pants uses the business integration system user to access business-owned assets that the brand explicitly shares during Facebook Login for Business. The app stores the shared asset list and saved choices needed for the Brand Home asset selectors, with the access token encrypted. It does not provide business management or editing tools. | Show the selected business portfolio in the Meta dialog and the resulting shared business assets in Brand Home. |
 | `pages_show_list` | Gravity Pants reads the Facebook Pages the brand explicitly shares so the brand can choose the Page identity for its future ads. Only the Page ID and name are shown in the Facebook Page selector on Brand Home. | Show the real shared Pages in the selector, save a Page and reload Brand Home. |
 | `instagram_basic` | Gravity Pants reads the Page-linked Instagram professional account ID and username from each shared Facebook Page. This populates the Instagram account selector so a brand can save the Instagram identity associated with its chosen Page. The app does not read organic posts, comments or messages and does not publish organic Instagram content. | Show a Page-linked Instagram account appearing in the selector and save the choice. |
 

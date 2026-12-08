@@ -498,6 +498,13 @@
       "when": 1796748834596,
       "tag": "0070_fix_meta_deletion_workspace_receipt",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1796749749665,
+      "tag": "0071_extend_meta_deletion_review_status",
+      "breakpoints": true
     }
   ]
 }

@@ -12,13 +12,13 @@ export const getMetaDeletionStatus = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await supabaseAdmin
       .from("meta_deletion_requests")
-      .select("requested_at, completed_at")
-      .eq("code", data.code)
+      .select("status, requested_at, completed_at")
+      .eq("confirmation_code", data.code)
       .maybeSingle();
     if (error) {
       console.error("Meta deletion status lookup failed", error.message);
       throw new Error("The deletion status couldn't be loaded. Try again.");
     }
     if (!row) return { found: false as const };
-    return { found: true as const, requestedAt: row.requested_at, completedAt: row.completed_at };
+    return { found: true as const, status: row.status, requestedAt: row.requested_at, completedAt: row.completed_at };
   });

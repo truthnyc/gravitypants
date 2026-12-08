@@ -1656,20 +1656,29 @@ export type Database = {
         Row: {
           code: string
           completed_at: string
+          confirmation_code: string | null
+          meta_user_id: string | null
           requested_at: string
+          status: string
           workspace_id: string | null
         }
         ComputedFields: never
         Insert: {
           code?: string
           completed_at?: string
+          confirmation_code?: string | null
+          meta_user_id?: string | null
           requested_at?: string
+          status?: string
           workspace_id?: string | null
         }
         Update: {
           code?: string
           completed_at?: string
+          confirmation_code?: string | null
+          meta_user_id?: string | null
           requested_at?: string
+          status?: string
           workspace_id?: string | null
         }
         Relationships: []

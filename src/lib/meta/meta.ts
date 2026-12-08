@@ -1,7 +1,7 @@
 // Pure Meta Ads connection rules (browser- and server-safe).
 export const META_GRAPH_VERSION = "v21.0";
 export const META_CALLBACK_PATH = "/api/public/meta/callback";
-export const META_DELETION_STATUS_PATH = "/meta-deletion";
+export const META_DELETION_STATUS_PATH = "/meta-deletion-status";
 
 /** Canonical status URL sent to Meta; tracking parameters must never be added. */
 export const metaDeletionStatusUrl = (code: string) => `https://gravitypants.com${META_DELETION_STATUS_PATH}?code=${encodeURIComponent(code)}`;
@@ -28,6 +28,9 @@ export type MetaAssets = {
   instagram: { id: string; name: string; pageId: string }[];
   pixels: { id: string; name: string; adAccountId: string }[];
 };
+
+/** Instagram is optional; only show identities linked to the chosen shared Page. */
+export const instagramForPage = (assets: MetaAssets, pageId: string) => assets.instagram.filter((account) => !pageId || account.pageId === pageId);
 
 /** Picks the asset automatically when the brand shared exactly one. */
 export const onlyOne = <T extends { id: string }>(list: T[]): T | null => (list.length === 1 ? list[0] ?? null : null);

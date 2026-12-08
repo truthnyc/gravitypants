@@ -1,8 +1,13 @@
+# Meta review follow-up
+- [x] Update December privacy disclosures for Meta connections and the site's existing analytics; identify publishing/reporting as future uses.
+- [x] Extend private deletion receipts and expose the requested status URL while preserving old links; signed callback and public desktop/phone read-back verified.
+- [x] Make empty Instagram choices clear and nonblocking; signed-in Save/reload succeeds without Instagram, 15 Meta tests pass and missing-code/privacy navigation verified. New page changes await publishing.
+
 # Meta App Review corrections
 - [x] Add an atomic Meta data-deletion receipt and a working public confirmation-code status lookup without exposing account details.
 - [x] Align privacy instructions and the App Review checklist with the working connection/asset pickers; use canonical dashboard URLs and include Instagram access. First review omits ad publishing and engagement permissions.
 - [x] Verify the signed deletion callback JSON, real connection removal, status form/read-back, invalid codes, public pages, six tests and desktop/phone layout; temporary records removed and build healthy.
-- [ ] Publish and run the live Meta sign-in/App Review submission — awaiting explicit publishing approval and the user's Meta dashboard/test-business steps.
+- [ ] Run live Meta sign-in/App Review submission — the previous version was published; awaiting the user's Meta dashboard/test-business steps. This follow-up needs publishing before its hosted checks.
 
 # Launch video correction
 ## Featured reel frames and phone banner spacing
