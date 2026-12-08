@@ -1,4 +1,5 @@
 # Meta Ads
 - Meta Ads: per-workspace `meta_connections` (service-only, AES-GCM token via META_TOKEN_ENCRYPTION_KEY) in `src/lib/meta`; Facebook Login for Business uses META_CONFIG_ID with signed workspace-bound state, and asset choices are limited to what the brand shared, so tokens never reach the browser.
-- The Meta code exchange posts its credentials in the request body, so the app secret never appears in a request address that a server or proxy log could record.
+- The Meta code exchange posts its credentials in the request body with the same fixed redirect as the dialog, so the app secret never appears in a request address that a server or proxy log could record.
+- META_TOKEN_ENCRYPTION_KEY is 64 hex characters decoded to 32 AES bytes; v2 ciphertext uses those bytes directly while v1 stays decryptable through its legacy SHA-256 derivation. Optional client-business/permission lookups are logged, saved as pending, and retried by health checks without blocking an active connection.
 - Meta deletion callbacks use service-only atomic `complete_meta_deletion` receipts and `/meta-deletion-status?code=…`; the old `/meta-deletion` path redirects with its code preserved. Public lookups project only status/dates, never Meta user or workspace details, so private receipts cannot expose identity; dashboard URLs stay tracking-free.

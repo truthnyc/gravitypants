@@ -1,4 +1,31 @@
 // Pure Meta Ads connection rules (browser- and server-safe).
+import { z } from "zod";
+
+export const metaConnectSearchSchema = z.object({
+  meta: z.enum(["connected", "error", "expired", "cancelled", "missing_permissions"]).optional(),
+  step: z.string().regex(/^[a-z_]+$/).max(40).optional(),
+});
+export type MetaConnectSearch = z.infer<typeof metaConnectSearchSchema>;
+
+/** Safe, short callback diagnostics; provider responses and credentials stay in server logs. */
+export function metaConnectIssue(meta: string, step?: string) {
+  if (meta === "cancelled") return "Meta connection was cancelled before it finished.";
+  if (meta === "missing_permissions") return "Meta didn't share the permissions needed to finish connecting.";
+  if (meta === "expired") return "Your Meta sign-in expired. Start again.";
+  const reasons: Record<string, string> = {
+    configuration: "Meta connection isn't configured correctly.",
+    state: "Your Meta sign-in could not be verified. Start again.",
+    request: "Meta returned an incomplete sign-in response.",
+    workspace: "Your workspace access changed before Meta finished connecting.",
+    token_exchange: "Meta couldn't verify the app credentials or sign-in code.",
+    identity: "Meta approved the connection, but your Meta profile couldn't be read.",
+    discovery: "Meta approved the connection, but your shared accounts couldn't be read.",
+    encryption: "Meta approved the connection, but the access token couldn't be protected.",
+    save: "Meta approved the connection, but it couldn't be saved.",
+  };
+  return (step ? reasons[step] : undefined) ?? "Meta didn't connect. Try again.";
+}
+
 /** Single Graph API version for the login dialog and every Meta call. */
 export const META_API_VERSION = "v26.0";
 export const META_CALLBACK_PATH = "/api/public/meta/callback";

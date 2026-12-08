@@ -1594,15 +1594,19 @@ export type Database = {
           ad_account_id: string | null
           ad_account_name: string | null
           assets: NonNullable<Json>
+          client_business_id: string | null
           connected_at: string
           connected_by: string | null
+          health_checked_at: string | null
           instagram_id: string | null
           instagram_name: string | null
           meta_user_id: string | null
           meta_user_name: string | null
           page_id: string | null
           page_name: string | null
+          permissions: Json | null
           pixel_id: string | null
+          status: string
           token_enc: string
           updated_at: string
           workspace_id: string
@@ -1612,15 +1616,19 @@ export type Database = {
           ad_account_id?: string | null
           ad_account_name?: string | null
           assets?: NonNullable<Json>
+          client_business_id?: string | null
           connected_at?: string
           connected_by?: string | null
+          health_checked_at?: string | null
           instagram_id?: string | null
           instagram_name?: string | null
           meta_user_id?: string | null
           meta_user_name?: string | null
           page_id?: string | null
           page_name?: string | null
+          permissions?: Json | null
           pixel_id?: string | null
+          status?: string
           token_enc: string
           updated_at?: string
           workspace_id: string
@@ -1629,15 +1637,19 @@ export type Database = {
           ad_account_id?: string | null
           ad_account_name?: string | null
           assets?: NonNullable<Json>
+          client_business_id?: string | null
           connected_at?: string
           connected_by?: string | null
+          health_checked_at?: string | null
           instagram_id?: string | null
           instagram_name?: string | null
           meta_user_id?: string | null
           meta_user_name?: string | null
           page_id?: string | null
           page_name?: string | null
+          permissions?: Json | null
           pixel_id?: string | null
+          status?: string
           token_enc?: string
           updated_at?: string
           workspace_id?: string

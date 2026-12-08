@@ -1,3 +1,10 @@
+# Meta connection diagnostics
+- [x] Record the failed token-exchange response without exposing credentials; keep the dialog and exchange redirect identical.
+- [x] Save active connections despite optional business/permission lookup failures and retry those fields during health checks.
+- [x] Require a 32-byte decoded token key and show step-specific Meta errors with Try again on Brand home.
+- [x] Run 17 Meta regression tests and verify callback errors, token_exchange redirects, retry, and Brand home recovery on desktop/phone; build healthy.
+- [ ] Correct Meta's rejected app-secret setting, publish, and rerun the real hosted sign-in; awaiting the user's Meta dashboard value.
+
 # Meta review follow-up
 - [x] Update December privacy disclosures for Meta connections and the site's existing analytics; identify publishing/reporting as future uses.
 - [x] Extend private deletion receipts and expose the requested status URL while preserving old links; signed callback and public desktop/phone read-back verified.

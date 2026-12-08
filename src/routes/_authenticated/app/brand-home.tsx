@@ -12,10 +12,11 @@ import { getMediaUrl } from "@/lib/stillframe/media";
 import { getKlaviyoStatus } from "@/lib/stillframe/klaviyo.functions";
 import { KlaviyoDisconnect, KlaviyoSend } from "@/components/export/KlaviyoSend";
 import { MetaCard } from "@/components/meta/MetaCard";
+import { metaConnectSearchSchema } from "@/lib/meta/meta";
 import { disconnectShopify, getBrandHome, searchShopifyProducts, sendToShopify, startShopifyConnect, type HomeFile, type HomeReel } from "@/lib/stillframe/brand-home.functions";
 
 export const Route = createFileRoute("/_authenticated/app/brand-home")({
-  validateSearch: z.object({ shopify: z.enum(["connected", "error", "expired"]).optional(), meta: z.enum(["connected", "error", "expired", "cancelled"]).optional() }),
+  validateSearch: z.object({ shopify: z.enum(["connected", "error", "expired"]).optional() }).extend(metaConnectSearchSchema.shape),
   head: () => ({
     meta: [
       { title: "Brand home — Gravity Pants" },
@@ -32,7 +33,7 @@ export const Route = createFileRoute("/_authenticated/app/brand-home")({
 const ORIGIN: Record<HomeReel["origin"], string> = { own: "Your ad", staff: "Made by Gravity Pants", live: "On Aimanté" };
 
 function BrandHome() {
-  const { shopify, meta } = Route.useSearch();
+  const { shopify, meta, step } = Route.useSearch();
   const load = useServerFn(getBrandHome);
   const klaviyoStatus = useServerFn(getKlaviyoStatus);
   const [home, setHome] = useState<Awaited<ReturnType<typeof getBrandHome>> | null>(null);
@@ -65,7 +66,7 @@ function BrandHome() {
           <div className="mt-2"><KlaviyoDisconnect /></div>
         </section>
         <ShopifyCard shop={home?.shop ?? null} configured={home?.configured ?? true} loading={!home} onChange={() => void refresh()} />
-        <MetaCard />
+        <MetaCard result={{ ...(meta ? { meta } : {}), ...(step ? { step } : {}) }} />
       </div>
 
       {home === null ? (

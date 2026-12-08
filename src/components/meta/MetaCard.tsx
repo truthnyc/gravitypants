@@ -3,13 +3,13 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
-import { instagramForPage } from "@/lib/meta/meta";
+import { instagramForPage, metaConnectIssue, type MetaConnectSearch } from "@/lib/meta/meta";
 import { disconnectMeta, getMetaStatus, selectMetaAssets, startMetaConnect } from "@/lib/meta/meta.functions";
 
 type Status = Awaited<ReturnType<typeof getMetaStatus>>;
 const selectCls = "h-9 w-full rounded-sm border border-border bg-background px-2 text-[13px]";
 
-export function MetaCard() {
+export function MetaCard({ result }: { result?: MetaConnectSearch }) {
   const status = useServerFn(getMetaStatus);
   const start = useServerFn(startMetaConnect);
   const save = useServerFn(selectMetaAssets);
@@ -17,6 +17,7 @@ export function MetaCard() {
   const [s, setS] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
   const [sel, setSel] = useState({ adAccountId: "", pageId: "", instagramId: "", pixelId: "" });
+  const issue = result?.meta && result.meta !== "connected" ? metaConnectIssue(result.meta, result.step) : null;
   const refresh = () => status({ data: { workspaceId: getWorkspaceId() } }).then((r) => {
     setS(r);
     if (r.connected) setSel({ adAccountId: r.selected.adAccountId ?? "", pageId: r.selected.pageId ?? "", instagramId: r.selected.instagramId ?? "", pixelId: r.selected.pixelId ?? "" });
@@ -42,12 +43,19 @@ export function MetaCard() {
   return (
     <section className="rounded-sm bg-card p-4 shadow-card sm:col-span-2">
       <h2 className="text-[15px] font-semibold">Meta Ads</h2>
+      {issue ? (
+        <div role="alert" className="mt-3 rounded-sm border border-destructive/20 bg-destructive/5 p-3">
+          <p className="text-[13px] text-destructive">{issue}</p>
+          {result?.step ? <p className="mt-1 text-[12px] text-secondary-text">Step: {result.step}</p> : null}
+          <Button className="mt-3" size="sm" variant="outline" disabled={busy} onClick={() => void connect()}>Try again</Button>
+        </div>
+      ) : null}
       {s === null ? null : !s.configured ? (
         <p className="mt-1 text-[13px] text-secondary-text">Meta connection isn't available yet.</p>
       ) : !s.connected ? (
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
           <p className="text-[13px] text-secondary-text">Connect your Facebook and Instagram accounts to choose the assets you want to use for ads.</p>
-          <Button data-cta="brand-home-meta-connect" disabled={busy} onClick={() => void connect()}>Connect Meta Ads</Button>
+          {!issue ? <Button data-cta="brand-home-meta-connect" disabled={busy} onClick={() => void connect()}>Connect Meta Ads</Button> : null}
         </div>
       ) : (
         <div className="mt-1 space-y-3">

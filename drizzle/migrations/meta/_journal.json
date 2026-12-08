@@ -505,6 +505,13 @@
       "when": 1796749749665,
       "tag": "0071_extend_meta_deletion_review_status",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796756097007,
+      "tag": "0072_add_meta_connection_health",
+      "breakpoints": true
     }
   ]
 }

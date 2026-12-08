@@ -15,15 +15,36 @@ export const getMetaStatus = createServerFn({ method: "POST" })
   .inputValidator((d) => ws.parse(d))
   .handler(async ({ data, context }) => {
     await assertMember(context.supabase, data.workspaceId);
-    const { metaEnv } = await import("./meta.server");
-    const configured = metaEnv() !== null;
+    const { checkMetaHealth, decryptMetaToken, metaEnv, MetaStepError } = await import("./meta.server");
+    const env = metaEnv();
+    const configured = env !== null;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row } = await supabaseAdmin
       .from("meta_connections")
-      .select("meta_user_name, assets, ad_account_id, page_id, instagram_id, pixel_id, connected_at")
+      .select("meta_user_name, assets, ad_account_id, page_id, instagram_id, pixel_id, connected_at, token_enc, client_business_id, permissions, health_checked_at")
       .eq("workspace_id", data.workspaceId)
       .maybeSingle();
     if (!row) return { configured, connected: false as const };
+
+    // A missing optional lookup is retried at most once every 15 minutes, never blocking the card.
+    const checkedAt = row.health_checked_at ? Date.parse(row.health_checked_at) : 0;
+    const needsHealth = (!row.client_business_id || row.permissions === null) && Date.now() - checkedAt > 15 * 60_000;
+    if (env && needsHealth) {
+      try {
+        const token = await decryptMetaToken(row.token_enc, env.tokenKey);
+        const health = await checkMetaHealth(token);
+        const { error } = await supabaseAdmin.from("meta_connections").update({
+          status: "active",
+          client_business_id: health.clientBusinessId ?? row.client_business_id,
+          permissions: (health.permissions ?? row.permissions) as never,
+          health_checked_at: health.checkedAt,
+        }).eq("workspace_id", data.workspaceId);
+        if (error) console.error("Meta health result save failed", error.message);
+      } catch (error) {
+        if (!(error instanceof MetaStepError)) console.error("Meta health check failed", error instanceof Error ? error.message : "Unknown error");
+      }
+    }
+
     return {
       configured,
       connected: true as const,

@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { instagramForPage, isAllowedOrigin, metaDeletionStatusUrl, metaDialogUrl, onlyOne, type MetaAssets } from "@/lib/meta/meta";
-import { decryptMetaToken, encryptMetaToken, exchangeMetaCode, parseSignedRequest, signMetaState, verifyMetaState } from "@/lib/meta/meta.server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { instagramForPage, isAllowedOrigin, META_REDIRECT_URI, metaConnectIssue, metaDeletionStatusUrl, metaDialogUrl, onlyOne, type MetaAssets } from "@/lib/meta/meta";
+import { decodeMetaTokenKey, decryptMetaToken, discoverAssets, encryptMetaToken, exchangeMetaCode, parseSignedRequest, signMetaState, verifyMetaState } from "@/lib/meta/meta.server";
+
+const testKey = "01".repeat(32);
+afterEach(() => vi.restoreAllMocks());
 
 describe("meta connect", () => {
   it("only sends codes to our own sites", () => {
@@ -9,30 +12,62 @@ describe("meta connect", () => {
     expect(isAllowedOrigin("https://evil.com")).toBe(false);
     expect(isAllowedOrigin("https://gravitypants.com.evil.com")).toBe(false);
   });
-  it("uses the login configuration", () => {
+  it("uses the login configuration and the fixed callback", () => {
     const u = new URL(metaDialogUrl({ appId: "1", configId: "2", state: "s" }));
     expect(u.pathname).toBe("/v26.0/dialog/oauth");
     expect(u.searchParams.get("config_id")).toBe("2");
+    expect(u.searchParams.get("redirect_uri")).toBe(META_REDIRECT_URI);
     expect(u.searchParams.get("redirect_uri")).toBe("https://gravitypants.com/api/public/meta/callback");
     expect(u.searchParams.has("client_secret")).toBe(false);
   });
-  it("sends code exchange credentials in the POST body, never in the address", async () => {
+  it("posts all exchange fields with a byte-identical redirect and no credentials in the address", async () => {
     let seen: { url: string; method: string; body: string } | null = null;
-    const original = globalThis.fetch;
-    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
       seen = { url: String(input), method: init?.method ?? "GET", body: String(init?.body ?? "") };
       return new Response(JSON.stringify({ access_token: "tok" }), { status: 200, headers: { "content-type": "application/json" } });
-    }) as typeof fetch;
-    try {
-      expect(await exchangeMetaCode("the-code", "https://gravitypants.com/api/public/meta/callback", { appId: "1", secret: "s3cret" })).toBe("tok");
-    } finally {
-      globalThis.fetch = original;
-    }
+    }));
+    expect(await exchangeMetaCode("the-code", { appId: "1", secret: "s3cret" })).toBe("tok");
     expect(seen?.url).toBe("https://graph.facebook.com/v26.0/oauth/access_token");
     expect(seen?.url).not.toContain("s3cret");
     expect(seen?.method).toBe("POST");
-    expect(seen?.body).toContain("client_secret=s3cret");
-    expect(seen?.body).toContain("code=the-code");
+    const body = new URLSearchParams(seen?.body ?? "");
+    expect(body.get("client_id")).toBe("1");
+    expect(body.get("client_secret")).toBe("s3cret");
+    expect(body.get("code")).toBe("the-code");
+    expect(body.get("redirect_uri")).toBe(META_REDIRECT_URI);
+    expect(body.get("redirect_uri")).toBe(new URL(metaDialogUrl({ appId: "1", configId: "2", state: "s" })).searchParams.get("redirect_uri"));
+    vi.unstubAllGlobals();
+  });
+  it("requires exactly 32 decoded key bytes and encrypts new tokens with that key", async () => {
+    expect(decodeMetaTokenKey(testKey)).toHaveLength(32);
+    expect(() => decodeMetaTokenKey("abcd")).toThrow("64 hexadecimal characters (32 decoded bytes)");
+    expect(() => decodeMetaTokenKey("g".repeat(64))).toThrow("64 hexadecimal characters");
+    const encrypted = await encryptMetaToken("tok", testKey);
+    expect(encrypted.startsWith("v2:")).toBe(true);
+    expect(await decryptMetaToken(encrypted, testKey)).toBe("tok");
+  });
+  it("keeps discovery successful when business and permission lookups fail", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith("/me") && url.searchParams.get("fields") === "id,name") return Response.json({ id: "42", name: "Brand" });
+      if (url.pathname.endsWith("/me/adaccounts") || url.pathname.endsWith("/me/accounts")) return Response.json({ data: [] });
+      return Response.json({ error: { message: "Unsupported lookup", type: "OAuthException", code: 100, error_subcode: 33 } }, { status: 400 });
+    }));
+    const result = await discoverAssets("tok");
+    expect(result.me.id).toBe("42");
+    expect(result.assets).toEqual({ adAccounts: [], pages: [], instagram: [], pixels: [] });
+    expect(result.health.clientBusinessId).toBeNull();
+    expect(result.health.permissions).toBeNull();
+    expect(log.mock.calls.some(([step]) => String(step).includes("client_business_id"))).toBe(true);
+    expect(log.mock.calls.some(([step]) => String(step).includes("permissions"))).toBe(true);
+    expect(log.mock.calls.flat().join(" ")).not.toContain("tok");
+    vi.unstubAllGlobals();
+  });
+  it("explains callback failures without exposing provider responses", () => {
+    expect(metaConnectIssue("error", "token_exchange")).toContain("app credentials");
+    expect(metaConnectIssue("cancelled")).toContain("cancelled");
+    expect(metaConnectIssue("missing_permissions")).toContain("permissions");
   });
   it("returns a canonical deletion status URL with the exact confirmation code", () => {
     const code = "123e4567-e89b-42d3-a456-426614174000";
@@ -66,8 +101,7 @@ describe("meta connect", () => {
     expect(await parseSignedRequest(`${sig}.${payload}`, "sec")).toBe("42");
     expect(await parseSignedRequest(`${sig}.${payload}`, "bad")).toBeNull();
   });
-  it("round-trips tokens and auto-picks a single asset", async () => {
-    expect(await decryptMetaToken(await encryptMetaToken("tok", "key"), "key")).toBe("tok");
+  it("auto-picks only a single asset", () => {
     expect(onlyOne([{ id: "a" }])?.id).toBe("a");
     expect(onlyOne([{ id: "a" }, { id: "b" }])).toBeNull();
   });
