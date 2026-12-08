@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { getMetaReport, refreshMetaReport } from "@/lib/meta/reporting.functions";
 import type { Metrics, TreeNode } from "@/lib/meta/reporting";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
+import { MetaStatusBadge } from "@/components/meta/PublishToMeta";
 
 export const Route = createFileRoute("/_authenticated/app/meta-ads")({
   head: () => ({
@@ -168,10 +169,9 @@ function Kpi({ label, value }: { label: string; value: string }) {
   );
 }
 
-const STATUS: Record<string, string> = { ACTIVE: "bg-ap-soft-blue text-ap-blue-strong" };
 function Status({ s }: { s: string | null }) {
   if (!s) return null;
-  return <span className={`ml-2 rounded-lg px-1.5 py-0.5 text-[11px] font-medium ${STATUS[s] ?? "bg-ap-panel text-ap-muted"}`}>{s.replace(/_/g, " ").toLowerCase()}</span>;
+  return <span className="ml-2"><MetaStatusBadge status={s} /></span>;
 }
 
 function Row({ node, depth, fmt, hasPixel }: { node: TreeNode; depth: number; fmt: (n: number | null, k: "money" | "int" | "pct" | "x") => string; hasPixel: boolean }) {

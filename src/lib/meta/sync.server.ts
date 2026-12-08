@@ -1,16 +1,22 @@
 // Server-only Meta Ads import + insights sync, driven by the meta_jobs queue.
 import { META_API_VERSION } from "./meta";
-import { appSecretProof, decryptMetaToken, graphResponse, metaEnv, MetaStepError } from "./meta.server";
+import { appSecretProof, decryptMetaToken, metaEnv, MetaStepError, providerError, type MetaProviderError } from "./meta.server";
 import { actionValue, businessUsagePercent, dayInZone, MAX_META_JOB_ATTEMPTS, retryDelayMinutes, USAGE_LIMIT_PERCENT, type MetaAction } from "./reporting";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const GRAPH = `https://graph.facebook.com/${META_API_VERSION}`;
 type Db = any;
 export class MetaThrottled extends Error {}
+/** A Graph error with Meta's own explanation kept for display (never tokens). */
+export class MetaApiError extends MetaStepError {
+  constructor(step: string, readonly provider: MetaProviderError, readonly httpStatus: number) {
+    super(step, provider.message ?? `Meta request failed (${httpStatus})`);
+  }
+}
 
-type Ctx = { token: string; secret: string };
+export type Ctx = { token: string; secret: string };
 
-async function call<T>(ctx: Ctx, pathOrUrl: string, step: string, init?: { method?: "GET" | "POST"; params?: Record<string, string> }): Promise<T> {
+export async function call<T>(ctx: Ctx, pathOrUrl: string, step: string, init?: { method?: "GET" | "POST"; params?: Record<string, string> }): Promise<T> {
   const url = new URL(pathOrUrl.startsWith("http") ? pathOrUrl : `${GRAPH}${pathOrUrl}`);
   const params = { ...(init?.params ?? {}), access_token: ctx.token, appsecret_proof: await appSecretProof(ctx.token, ctx.secret) };
   const method = init?.method ?? "GET";
@@ -26,7 +32,11 @@ async function call<T>(ctx: Ctx, pathOrUrl: string, step: string, init?: { metho
     throw new MetaStepError(step, "Meta could not be reached");
   }
   const usage = businessUsagePercent(res.headers.get("x-business-use-case-usage"));
-  await graphResponse(res, step);
+  if (!res.ok) {
+    const provider = providerError(await res.text());
+    console.error(`Meta ${step} failed`, JSON.stringify({ httpStatus: res.status, error: provider }));
+    throw new MetaApiError(step, provider, res.status);
+  }
   const body = (await res.json()) as T;
   if (usage > USAGE_LIMIT_PERCENT) throw new MetaThrottled(`Meta usage at ${usage}%`);
   return body;
@@ -45,7 +55,7 @@ async function pages<T>(ctx: Ctx, path: string, step: string, params: Record<str
   return out;
 }
 
-async function context(db: Db, workspaceId: string) {
+export async function context(db: Db, workspaceId: string) {
   const env = metaEnv();
   if (!env) throw new Error("Meta is not configured");
   const { data: c } = await db.from("meta_connections").select("token_enc, ad_account_id, pixel_id, ad_account_timezone").eq("workspace_id", workspaceId).maybeSingle();
@@ -148,7 +158,10 @@ export async function runMetaWorker(db: Db, limit = 3) {
         if (next) await finish({ status: "queued", payload: next.requeue, attempts: job.attempts - 1, run_after: new Date(Date.now() + next.afterSeconds * 1000).toISOString() });
         else await finish({ status: "done", last_error: null });
       } else {
-        await finish({ status: "failed", last_error: "Publishing is not available yet" });
+        const { runPublishStep } = await import("./publish.server");
+        const next = await runPublishStep(db, job.workspace_id, job.payload as never);
+        if (next.status === "queued") await finish({ status: "queued", payload: next.payload, attempts: 0, run_after: new Date(Date.now() + (next.afterSeconds ?? 0) * 1000).toISOString(), last_error: null });
+        else await finish({ status: next.status, payload: next.payload, last_error: next.error ?? null });
       }
       results.push({ id: job.id, outcome: "ok" });
     } catch (error) {

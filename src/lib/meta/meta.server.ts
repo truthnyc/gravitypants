@@ -103,7 +103,7 @@ export async function parseSignedRequest(signed: string, secret: string): Promis
   }
 }
 
-type MetaProviderError = {
+export type MetaProviderError = {
   message?: string;
   type?: string;
   code?: number;
@@ -115,7 +115,7 @@ type MetaProviderError = {
 };
 
 /** Keep provider diagnostics, but never echo a response's token or other unexpected fields. */
-function providerError(body: string): MetaProviderError {
+export function providerError(body: string): MetaProviderError {
   try {
     const parsed = JSON.parse(body) as { error?: MetaProviderError };
     const e = parsed.error ?? {};

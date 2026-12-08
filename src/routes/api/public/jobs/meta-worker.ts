@@ -11,6 +11,8 @@ export const Route = createFileRoute("/api/public/jobs/meta-worker")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { runMetaWorker } = await import("@/lib/meta/sync.server");
         const results = await runMetaWorker(supabaseAdmin);
+        const { refreshReviewAds } = await import("@/lib/meta/publish.server");
+        await refreshReviewAds(supabaseAdmin).catch((e: unknown) => console.error("Meta review refresh failed", e instanceof Error ? e.message : "Unknown error"));
         return Response.json({ ran: results.length });
       },
     },

@@ -4,6 +4,7 @@ import { ArrowLeft, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { getClientReel } from "@/lib/stillframe/client-reel.functions";
+import { PublishToMeta } from "@/components/meta/PublishToMeta";
 
 const reelQuery = (key: string) =>
   queryOptions({ queryKey: ["client-reel", key], queryFn: () => getClientReel({ data: { workspaceId: getWorkspaceId(), key } }), staleTime: 30 * 60_000 });
@@ -74,6 +75,7 @@ function ReelPage() {
           </ol>
         </section>
       </div>
+      <PublishToMeta reelKey={key} title={reel.title} hasVideo={!!reel.videoUrl} />
     </main>
   );
 }

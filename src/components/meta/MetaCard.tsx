@@ -75,8 +75,12 @@ export function MetaCard({ result }: { result?: MetaConnectSearch }) {
             <Pick label="Pixel" value={sel.pixelId} onChange={(v) => setSel({ ...sel, pixelId: v })} options={s.assets.pixels.filter((p) => !sel.adAccountId || p.adAccountId === sel.adAccountId)} />
             <label className="block text-[13px] font-medium">
               Maximum daily budget{currency ? ` (${currency})` : ""}
-              <input type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="e.g. 20" className={`${selectCls} mt-1 tabular-nums`} value={sel.budget} onChange={(e) => setSel({ ...sel, budget: e.target.value })} />
-              <span className="mt-1 block text-[12px] font-normal text-secondary-text">The most Gravity Pants may spend per day on ads you publish.</span>
+              {s.isOwner ? (
+                <input type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="e.g. 20" className={`${selectCls} mt-1 tabular-nums`} value={sel.budget} onChange={(e) => setSel({ ...sel, budget: e.target.value })} />
+              ) : (
+                <span className="mt-1 block text-[14px] font-normal tabular-nums">{sel.budget ? `${Number(sel.budget).toFixed(2)}${currency ? ` ${currency}` : ""}` : "Not set"}</span>
+              )}
+              <span className="mt-1 block text-[12px] font-normal text-secondary-text">{s.isOwner ? "The most Gravity Pants may spend per day on ads you publish." : "Only the account owner can change this."}</span>
             </label>
           </div>
           <div className="flex justify-end"><Button disabled={busy} onClick={() => void onSave()}>Save</Button></div>

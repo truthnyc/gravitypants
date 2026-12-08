@@ -25,6 +25,8 @@ export const getMetaStatus = createServerFn({ method: "POST" })
       .eq("workspace_id", data.workspaceId)
       .maybeSingle();
     if (!row) return { configured, connected: false as const };
+    const { data: wsRow } = await supabaseAdmin.from("workspaces").select("owner_id").eq("id", data.workspaceId).maybeSingle();
+    const isOwner = wsRow?.owner_id === context.userId;
 
     // A missing optional lookup is retried at most once every 15 minutes, never blocking the card.
     const checkedAt = row.health_checked_at ? Date.parse(row.health_checked_at) : 0;
@@ -48,6 +50,7 @@ export const getMetaStatus = createServerFn({ method: "POST" })
     return {
       configured,
       connected: true as const,
+      isOwner,
       userName: row.meta_user_name,
       connectedAt: row.connected_at,
       assets: row.assets as unknown as MetaAssets,
@@ -75,8 +78,11 @@ export const selectMetaAssets = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertMember(context.supabase, data.workspaceId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin.from("meta_connections").select("assets").eq("workspace_id", data.workspaceId).maybeSingle();
+    const { data: row } = await supabaseAdmin.from("meta_connections").select("assets, max_daily_budget").eq("workspace_id", data.workspaceId).maybeSingle();
     if (!row) return { ok: false as const, error: "Connect Meta first." };
+    // Only the workspace owner may change the spending cap; everyone else keeps the saved value.
+    const { data: wsRow } = await supabaseAdmin.from("workspaces").select("owner_id").eq("id", data.workspaceId).maybeSingle();
+    const budget = wsRow?.owner_id === context.userId ? data.maxDailyBudget ?? null : row.max_daily_budget;
     const a = row.assets as unknown as MetaAssets;
     // Only assets the brand actually shared with us can be chosen.
     const acc = data.adAccountId ? a.adAccounts.find((x) => x.id === data.adAccountId) : null;
@@ -89,7 +95,7 @@ export const selectMetaAssets = createServerFn({ method: "POST" })
       page_id: page?.id ?? null, page_name: page?.name ?? null,
       instagram_id: ig?.id ?? null, instagram_name: ig?.name ?? null,
       pixel_id: px?.id ?? null,
-      max_daily_budget: data.maxDailyBudget ?? null,
+      max_daily_budget: budget,
     }).eq("workspace_id", data.workspaceId);
     if (error) throw new Error("Couldn't save your choice.");
     if (acc) {
