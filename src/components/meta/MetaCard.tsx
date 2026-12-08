@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { instagramForPage, metaConnectIssue, type MetaConnectSearch } from "@/lib/meta/meta";
+import { ReconnectBanner } from "./ReconnectBanner";
 import { disconnectMeta, getMetaStatus, selectMetaAssets, startMetaConnect } from "@/lib/meta/meta.functions";
 
 type Status = Awaited<ReturnType<typeof getMetaStatus>>;
@@ -47,6 +48,7 @@ export function MetaCard({ result }: { result?: MetaConnectSearch }) {
   return (
     <section className="rounded-sm bg-card p-4 shadow-card sm:col-span-2">
       <h2 className="text-[15px] font-semibold">Meta Ads</h2>
+      {s?.connected && s.needsReconnect ? <ReconnectBanner onReconnect={() => void connect()} busy={busy} /> : null}
       {issue ? (
         <div role="alert" className="mt-3 rounded-sm border border-destructive/20 bg-destructive/5 p-3">
           <p className="text-[13px] text-destructive">{issue}</p>

@@ -29,10 +29,11 @@ export const getMetaReport = createServerFn({ method: "POST" })
     await member(context.supabase, data.workspaceId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: conn } = await supabaseAdmin.from("meta_connections")
-      .select("ad_account_id, ad_account_name, ad_account_currency, ad_account_timezone, pixel_id, last_synced_at")
+      .select("ad_account_id, ad_account_name, ad_account_currency, ad_account_timezone, pixel_id, last_synced_at, status")
       .eq("workspace_id", data.workspaceId).maybeSingle();
     if (!conn) return { connected: false as const };
     const { data: canManage } = await context.supabase.rpc("is_workspace_admin", { _ws: data.workspaceId });
+    const { data: wsRow } = await supabaseAdmin.from("workspaces").select("owner_id").eq("id", data.workspaceId).maybeSingle();
     const tz = conn.ad_account_timezone ?? "UTC";
     const until = data.until ?? dayInZone(tz, 0);
     const since = data.since ?? dayInZone(tz, 6);
@@ -71,6 +72,8 @@ export const getMetaReport = createServerFn({ method: "POST" })
       lastSyncedAt: conn.last_synced_at,
       syncing: (jobs ?? []).length > 0,
       canRefresh: !!canManage,
+      isOwner: wsRow?.owner_id === context.userId,
+      needsReconnect: conn.status === "needs_reconnect",
       since, until,
       campaigns: objs.filter((o) => o.level === "campaign").map((o) => ({ id: o.meta_id, name: o.name ?? o.meta_id })).sort((a, b) => a.name.localeCompare(b.name)),
       hasObjects: objs.length > 0 || rows.length > 0,

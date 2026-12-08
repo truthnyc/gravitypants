@@ -12,10 +12,11 @@ export type PublishWhere =
   | { kind: "new"; name: string; countries: string[]; dailyBudget: number; startDate: string; endDate: string | null };
 export type PublishAd = { message: string; headline: string; cta: MetaCta; link: string };
 
-export type PublishStep = "upload" | "processing" | "creative" | "review" | "campaign" | "adset" | "ad" | "done";
+export type PublishStep = "upload" | "processing" | "creative" | "review" | "campaign" | "adset" | "ad" | "swap" | "done";
+export type PublishMode = "publish" | "swap" | "copy" | "new_ad";
 export type PublishPayload = {
   key: string; reelId: string; title: string; userId: string;
-  where: PublishWhere; ad: PublishAd; step: PublishStep; confirmed?: boolean;
+  where: PublishWhere; ad: PublishAd; step: PublishStep; confirmed?: boolean; mode?: PublishMode; targetAdId?: string;
   videoId?: string; videoStartedAt?: string; imageUrl?: string; creativeId?: string;
   campaignId?: string; adsetId?: string; adId?: string;
   error?: { step: PublishStep; title: string; message: string } | null;
@@ -26,7 +27,7 @@ export const PROGRESS: Array<{ label: string; steps: PublishStep[] }> = [
   { label: "Uploading video", steps: ["upload"] },
   { label: "Processing", steps: ["processing", "creative", "review"] },
   { label: "Creating campaign", steps: ["campaign", "adset"] },
-  { label: "Creating ad", steps: ["ad"] },
+  { label: "Creating ad", steps: ["ad", "swap"] },
   { label: "Done", steps: ["done"] },
 ];
 

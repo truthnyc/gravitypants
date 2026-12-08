@@ -1,5 +1,6 @@
 // Server-only Publish to Meta: resumable steps run by the meta_jobs worker. Everything is created PAUSED.
 import { call, context, MetaApiError, MetaThrottled, type Ctx } from "./sync.server";
+import { friendlyMetaError } from "./errors";
 import { toMinorUnits, withUtm, type PublishPayload, type PublishStep } from "./publish";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -34,8 +35,8 @@ export async function reelVideoUrl(db: Db, workspaceId: string, key: string): Pr
 }
 
 /** Calls Meta and records the request (never the token) and response in meta_action_log. */
-export async function logged<T>(db: Db, ws: string, userId: string | null, action: string, ctx: Ctx, path: string, step: string, init: { method?: "GET" | "POST"; params?: Record<string, string> }, objectId?: string): Promise<T> {
-  const request = { path, method: init.method ?? "GET", params: init.params ?? {} };
+export async function logged<T>(db: Db, ws: string, userId: string | null, action: string, ctx: Ctx, path: string, step: string, init: { method?: "GET" | "POST"; params?: Record<string, string> }, objectId?: string, change?: { field: string; from: unknown; to: unknown; level?: string; name?: string | null }): Promise<T> {
+  const request = { path, method: init.method ?? "GET", params: init.params ?? {}, ...(change ? { change } : {}) };
   try {
     const res = await call<T>(ctx, path, step, init);
     await db.from("meta_action_log").insert({ workspace_id: ws, user_id: userId, action, meta_object_id: objectId ?? (res as any)?.id ?? null, request, response: res as any, success: true });
@@ -43,12 +44,30 @@ export async function logged<T>(db: Db, ws: string, userId: string | null, actio
   } catch (e) {
     const response = e instanceof MetaApiError ? { error: e.provider, httpStatus: e.httpStatus } : { error: { message: e instanceof Error ? e.message : "Unknown error" } };
     await db.from("meta_action_log").insert({ workspace_id: ws, user_id: userId, action, meta_object_id: objectId ?? null, request, response, success: false });
+    if (e instanceof MetaApiError && e.provider.code === 190) await markReconnect(db, ws);
     throw e;
   }
 }
 
 async function saveObject(db: Db, ws: string, reelId: string, level: string, metaId: string, parent: string | null, name: string, raw: Record<string, unknown>) {
   await db.from("meta_objects").upsert({ workspace_id: ws, reel_id: reelId, level, meta_id: metaId, parent_meta_id: parent, name, status: level === "video" || level === "creative" ? null : "PAUSED", effective_status: level === "video" || level === "creative" ? null : "PAUSED", daily_budget_cents: (raw["daily_budget"] as number | undefined) ?? null, end_time: (raw["end_time"] as string | undefined) ?? null, raw, synced_at: new Date().toISOString() }, { onConflict: "workspace_id,level,meta_id" });
+}
+
+export async function markReconnect(db: Db, ws: string) {
+  await db.from("meta_connections").update({ status: "needs_reconnect" }).eq("workspace_id", ws);
+}
+
+/** Reads the object back from Meta and stores its current state. */
+export async function refetchObject(db: Db, ws: string, ctx: Ctx, level: string, metaId: string) {
+  const r = await call<Record<string, unknown>>(ctx, `/${metaId}`, "refetch", { params: { fields: level === "ad" ? "status,effective_status,ad_review_feedback,issues_info,creative{id}" : "status,effective_status,daily_budget,lifetime_budget,end_time" } }).catch(() => null);
+  if (!r) return null;
+  const { data: row } = await db.from("meta_objects").select("raw").eq("workspace_id", ws).eq("level", level).eq("meta_id", metaId).maybeSingle();
+  await db.from("meta_objects").update({
+    status: r["status"] ?? null, effective_status: r["effective_status"] ?? null,
+    ...(level !== "ad" ? { daily_budget_cents: r["daily_budget"] == null ? null : Number(r["daily_budget"]), end_time: r["end_time"] ?? null } : {}),
+    raw: { ...((row?.raw as object) ?? {}), ...r }, synced_at: new Date().toISOString(),
+  }).eq("workspace_id", ws).eq("level", level).eq("meta_id", metaId);
+  return r;
 }
 
 export type StepResult = { status: "queued" | "done" | "failed"; payload: PublishPayload; afterSeconds?: number; error?: string };
@@ -92,6 +111,8 @@ export async function runPublishStep(db: Db, ws: string, p: PublishPayload): Pro
         const spec: Record<string, unknown> = { page_id: conn?.page_id, video_data, ...(conn?.instagram_id ? { instagram_user_id: conn.instagram_id } : {}) };
         const r = await L<{ id: string }>("create_creative", `/${act}/adcreatives`, "creative", { method: "POST", params: { name, object_story_spec: JSON.stringify(spec) } });
         await saveObject(db, ws, p.reelId, "creative", r.id, null, name, { id: r.id });
+        if (p.mode === "swap" || p.mode === "copy") return next({ step: "swap", creativeId: r.id });
+        if (p.mode === "new_ad") return next({ step: "ad", creativeId: r.id });
         // The draft creative exists: stop here until the brand presses "Create as paused".
         return { status: "done", payload: { ...p, step: "review", creativeId: r.id, error: null } };
       }
@@ -126,13 +147,22 @@ export async function runPublishStep(db: Db, ws: string, p: PublishPayload): Pro
         await saveObject(db, ws, p.reelId, "ad", r.id, adsetId, name, { creative: { id: p.creativeId } });
         return { status: "done", payload: { ...p, step: "done", adId: r.id, ...(p.where.kind === "existing" ? { adsetId, campaignId: p.where.campaignId } : {}), error: null } };
       }
+      case "swap": {
+        const r = await L<{ success?: boolean }>(p.mode === "copy" ? "edit_copy" : "swap_video", `/${p.targetAdId}`, "swap", { method: "POST", params: { creative: JSON.stringify({ creative_id: p.creativeId }) } }, p.targetAdId);
+        void r;
+        if (p.mode === "swap") await db.from("meta_objects").update({ reel_id: p.reelId }).eq("workspace_id", ws).eq("level", "ad").eq("meta_id", p.targetAdId);
+        await refetchObject(db, ws, c.ctx, "ad", p.targetAdId!);
+        return { status: "done", payload: { ...p, step: "done", adId: p.targetAdId!, error: null } };
+      }
       default:
         return { status: "done", payload: p };
     }
   } catch (e) {
     if (e instanceof MetaThrottled) throw e;
     if (e instanceof MetaApiError) {
-      return fail(p, p.step, e.provider.error_user_title || "Meta didn't accept this step", e.provider.error_user_msg || e.provider.message || "Try again in a moment.");
+      const f = friendlyMetaError(e.provider);
+      if (f.reconnect) await markReconnect(db, ws);
+      return fail(p, p.step, f.title, f.message);
     }
     return fail(p, p.step, "Something went wrong", e instanceof Error ? e.message.slice(0, 300) : "Try again in a moment.");
   }

@@ -1,0 +1,2 @@
+ALTER TABLE public.meta_connections DROP CONSTRAINT IF EXISTS meta_connections_status_check;
+ALTER TABLE public.meta_connections ADD CONSTRAINT meta_connections_status_check CHECK (status IN ('active', 'error', 'needs_reconnect'));

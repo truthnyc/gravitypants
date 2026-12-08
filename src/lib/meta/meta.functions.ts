@@ -21,7 +21,7 @@ export const getMetaStatus = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row } = await supabaseAdmin
       .from("meta_connections")
-      .select("meta_user_name, assets, ad_account_id, page_id, instagram_id, pixel_id, max_daily_budget, connected_at, token_enc, client_business_id, permissions, health_checked_at")
+      .select("meta_user_name, assets, ad_account_id, page_id, instagram_id, pixel_id, max_daily_budget, connected_at, token_enc, client_business_id, permissions, health_checked_at, status")
       .eq("workspace_id", data.workspaceId)
       .maybeSingle();
     if (!row) return { configured, connected: false as const };
@@ -36,7 +36,7 @@ export const getMetaStatus = createServerFn({ method: "POST" })
         const token = await decryptMetaToken(row.token_enc, env.tokenKey);
         const health = await checkMetaHealth(token);
         const { error } = await supabaseAdmin.from("meta_connections").update({
-          status: "active",
+          ...(row.status === "needs_reconnect" ? {} : { status: "active" }),
           client_business_id: health.clientBusinessId ?? row.client_business_id,
           permissions: (health.permissions ?? row.permissions) as never,
           health_checked_at: health.checkedAt,
@@ -51,6 +51,7 @@ export const getMetaStatus = createServerFn({ method: "POST" })
       configured,
       connected: true as const,
       isOwner,
+      needsReconnect: row.status === "needs_reconnect",
       userName: row.meta_user_name,
       connectedAt: row.connected_at,
       assets: row.assets as unknown as MetaAssets,

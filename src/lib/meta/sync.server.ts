@@ -173,6 +173,7 @@ export async function runMetaWorker(db: Db, limit = 3) {
       } else {
         await finish({ status: "queued", last_error: msg, run_after: new Date(Date.now() + retryDelayMinutes(job.attempts) * 60_000).toISOString() });
       }
+      if (error instanceof MetaApiError && error.provider.code === 190) await db.from("meta_connections").update({ status: "needs_reconnect" }).eq("workspace_id", job.workspace_id);
       console.error("Meta job failed", JSON.stringify({ job: job.id, type: job.job_type, attempts: job.attempts, error: msg }));
       results.push({ id: job.id, outcome: "error" });
     }

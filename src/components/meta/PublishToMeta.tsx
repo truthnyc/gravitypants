@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { MetaActions } from "./MetaActions";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { budgetProblem, META_CTAS, PROGRESS, statusBadge, withUtm, type MetaCta } from "@/lib/meta/publish";
 import { confirmPublish, getCreativePreviews, getReelMeta, goLive, retryPublish, startPublish } from "@/lib/meta/publish.functions";
@@ -53,7 +54,7 @@ export function PublishToMeta({ reelKey, title, hasVideo }: { reelKey: string; t
       </div>
       {job && active && job.payload.step !== "done" && <Progress job={job} canPublish={m.canPublish} onChange={refresh} onReopen={() => setOpen(true)} />}
       {m.ads.length === 0 && !active && <p className="mt-1 text-[13px] text-secondary-text">Create a paused Facebook and Instagram ad from this reel.</p>}
-      {m.ads.map((a) => <AdRow key={a.id} ad={a} isOwner={m.isOwner} currency={m.currency} onChange={refresh} />)}
+      {m.ads.map((a) => <AdRow key={a.id} ad={a} isOwner={m.isOwner} canManage={m.canPublish} currency={m.currency} onChange={refresh} />)}
 
       <Dialog open={needsExport} onOpenChange={setNeedsExport}>
         <DialogContent>
@@ -97,7 +98,7 @@ function Progress({ job, canPublish, onChange, onReopen }: { job: NonNullable<M[
   );
 }
 
-function AdRow({ ad, isOwner, currency, onChange }: { ad: M["ads"][number]; isOwner: boolean; currency: string; onChange: () => void }) {
+function AdRow({ ad, isOwner, canManage, currency, onChange }: { ad: M["ads"][number]; isOwner: boolean; canManage: boolean; currency: string; onChange: () => void }) {
   const live = useServerFn(goLive);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -109,6 +110,7 @@ function AdRow({ ad, isOwner, currency, onChange }: { ad: M["ads"][number]; isOw
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[14px] font-medium">{ad.name}</span>
         <MetaStatusBadge status={ad.effectiveStatus} />
+        <MetaActions level="ad" id={ad.id} name={ad.name ?? "Ad"} status={ad.effectiveStatus} isOwner={isOwner} canManage={canManage} onChange={onChange} />
         {isOwner && paused && <Button size="sm" className="ml-auto" onClick={() => setConfirm(true)}>Go live</Button>}
       </div>
       {ad.reason && <p className="mt-1 text-[13px] text-secondary-text">{ad.reason}</p>}

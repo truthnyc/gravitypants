@@ -533,6 +533,13 @@
       "when": 1796757647193,
       "tag": "0075_meta_connection_account_details",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796758736527,
+      "tag": "0076_meta_connection_needs_reconnect",
+      "breakpoints": true
     }
   ]
 }

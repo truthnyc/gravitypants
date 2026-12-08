@@ -10,6 +10,9 @@ import { getMetaReport, refreshMetaReport } from "@/lib/meta/reporting.functions
 import type { Metrics, TreeNode } from "@/lib/meta/reporting";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { MetaStatusBadge } from "@/components/meta/PublishToMeta";
+import { MetaActions } from "@/components/meta/MetaActions";
+import { ReconnectBanner } from "@/components/meta/ReconnectBanner";
+import { getMetaActivity } from "@/lib/meta/manage.functions";
 
 export const Route = createFileRoute("/_authenticated/app/meta-ads")({
   head: () => ({
@@ -52,6 +55,7 @@ function MetaAdsPage() {
     return Math.round(n).toLocaleString();
   };
 
+  const changed = () => { void qc.invalidateQueries({ queryKey: ["meta-report"] }); void qc.invalidateQueries({ queryKey: ["meta-report-base"] }); void qc.invalidateQueries({ queryKey: ["meta-activity"] }); };
   const onRefresh = async () => {
     setBusy(true);
     try {
@@ -95,6 +99,7 @@ function MetaAdsPage() {
         </p>
       )}
 
+      {r?.needsReconnect && <ReconnectBanner />}
       {r && (
         <>
           <div className="mt-4 flex flex-wrap items-center gap-3 text-[13px] text-ap-muted">
@@ -149,9 +154,10 @@ function MetaAdsPage() {
                       {["Spend", "Impr.", "Reach", "Clicks", "CTR", "CPC", "CPM", "Purch.", "Value", "ROAS"].map((h) => <th key={h} className="px-3 py-2 text-right font-medium">{h}</th>)}
                     </tr>
                   </thead>
-                  <tbody>{r.tree.map((n) => <Row key={n.id} node={n} depth={0} fmt={fmt} hasPixel={r.hasPixel} />)}</tbody>
+                  <tbody>{r.tree.map((n) => <Row key={n.id} node={n} depth={0} fmt={fmt} hasPixel={r.hasPixel} isOwner={r.isOwner} canManage={r.canRefresh} onChange={changed} />)}</tbody>
                 </table>
               </section>
+              <Activity />
             </>
           )}
         </>
@@ -174,7 +180,9 @@ function Status({ s }: { s: string | null }) {
   return <span className="ml-2"><MetaStatusBadge status={s} /></span>;
 }
 
-function Row({ node, depth, fmt, hasPixel }: { node: TreeNode; depth: number; fmt: (n: number | null, k: "money" | "int" | "pct" | "x") => string; hasPixel: boolean }) {
+type RowProps = { node: TreeNode; depth: number; fmt: (n: number | null, k: "money" | "int" | "pct" | "x") => string; hasPixel: boolean; isOwner: boolean; canManage: boolean; onChange: () => void };
+function Row(props: RowProps) {
+  const { node, depth, fmt, hasPixel } = props;
   const [open, setOpen] = useState(false);
   const m: Metrics = node.metrics;
   const cells: Array<[number | null, "money" | "int" | "pct" | "x", boolean?]> = [
@@ -193,11 +201,40 @@ function Row({ node, depth, fmt, hasPixel }: { node: TreeNode; depth: number; fm
             ) : <span className="mr-1 inline-block size-6" />}
             <span className={depth === 0 ? "font-medium" : ""}>{node.name}</span>
             <Status s={node.status} />
+            <MetaActions level={node.level} id={node.id} name={node.name} status={node.status} isOwner={props.isOwner} canManage={props.canManage} onChange={props.onChange} />
           </span>
         </td>
         {cells.map(([v, k, needsPixel], i) => <td key={i} className="px-3 py-2 text-right">{needsPixel && !hasPixel ? "—" : fmt(v, k)}</td>)}
       </tr>
-      {open && node.children.map((c) => <Row key={c.id} node={c} depth={depth + 1} fmt={fmt} hasPixel={hasPixel} />)}
+      {open && node.children.map((c) => <Row key={c.id} {...props} node={c} depth={depth + 1} />)}
     </Fragment>
+  );
+}
+
+function Activity() {
+  const load = useServerFn(getMetaActivity);
+  const q = useQuery({ queryKey: ["meta-activity", getWorkspaceId()], queryFn: () => load({ data: { workspaceId: getWorkspaceId() } }), refetchInterval: 30_000 });
+  const rows = q.data ?? [];
+  return (
+    <section className="mt-6 rounded border border-ap-hairline bg-ap-card p-4" aria-labelledby="meta-activity">
+      <h2 id="meta-activity" className="text-[15px] font-semibold">Activity</h2>
+      {q.isLoading ? <p className="mt-2 text-[13px] text-ap-muted">Loading…</p> : rows.length === 0 ? <p className="mt-2 text-[13px] text-ap-muted">No changes yet.</p> : (
+        <ul className="mt-2 divide-y divide-ap-hairline">
+          {rows.map((a) => (
+            <li key={a.id} className="py-2 text-[13px]">
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <span className="font-medium">{a.who}</span>
+                <span className="capitalize">{a.action}</span>
+                {a.target && <span className="text-ap-muted">{a.target}</span>}
+                {a.from != null && <span className="tabular-nums">{a.from} → {a.to}</span>}
+                <span className={a.success ? "text-ap-muted" : "text-destructive"}>{a.success ? "Done" : "Failed"}</span>
+                <time className="ml-auto tabular-nums text-ap-muted" dateTime={a.at}>{new Date(a.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time>
+              </div>
+              {a.error && <p className="mt-0.5 text-destructive">{a.error}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
