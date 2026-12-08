@@ -106,6 +106,6 @@ export function hasOwnBudget(o: { daily_budget?: unknown; lifetime_budget?: unkn
 export function resolveBudget(camp: Record<string, any>, set: Record<string, any>, ids: { campaignId: string; adsetId: string }) {
   const useCamp = hasOwnBudget(camp);
   const src = useCamp ? camp : set;
-  const kind: "daily" | "lifetime" = Number(src.daily_budget ?? 0) > 0 ? "daily" : "lifetime";
-  return { level: useCamp ? ("campaign" as const) : ("adset" as const), id: useCamp ? ids.campaignId : ids.adsetId, kind, minor: Number((kind === "daily" ? src.daily_budget : src.lifetime_budget) ?? 0), endTime: (set["end_time"] as string | undefined) ?? null };
+  const kind: "daily" | "lifetime" = Number(src["daily_budget"] ?? 0) > 0 ? "daily" : "lifetime";
+  return { level: useCamp ? ("campaign" as const) : ("adset" as const), id: useCamp ? ids.campaignId : ids.adsetId, kind, minor: Number((kind === "daily" ? src["daily_budget"] : src["lifetime_budget"]) ?? 0), endTime: (set["end_time"] as string | undefined) ?? null };
 }
