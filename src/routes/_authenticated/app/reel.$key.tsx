@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft, ChevronDown, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { getClientReel } from "@/lib/stillframe/client-reel.functions";
@@ -57,15 +57,18 @@ function ReelPage() {
             </Button>
           )}
         </div>
-        <section>
-          <h2 className="text-[15px] font-semibold">Photo movements</h2>
+        <details className="group">
+          <summary className="flex cursor-pointer list-none items-center justify-between text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
+            Photo movements
+            <ChevronDown strokeWidth={1.7} className="h-4 w-4 text-secondary-text transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
           <p className="mt-1 text-[13px] text-secondary-text tabular-nums">
             {reel.frames.length === 0 ? "Movement details aren't available for this reel." : `${reel.frames.length} photo${reel.frames.length === 1 ? "" : "s"}, ${custom} with a custom movement.`}
           </p>
           <ol className="mt-3 space-y-2">
             {reel.frames.map((f, i) => (
               <li key={f.id} className="flex items-center gap-3 rounded-sm bg-card p-2 shadow-card">
-                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-sm bg-ap-panel">{f.photoUrl && <img src={f.photoUrl} alt="" className="h-full w-full object-cover" />}</div>
+                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-sm bg-ap-panel">{f.photoUrl && <img src={f.photoUrl} alt="" loading="lazy" className="h-full w-full object-cover" />}</div>
                 <div className="min-w-0 flex-1">
                   <p className="text-[13px] font-medium tabular-nums">Photo {i + 1} · {f.seconds.toFixed(1)} sec</p>
                   <p className={`text-[13px] ${f.custom ? "text-ap-blue" : "text-secondary-text"}`}>{f.movement}</p>
@@ -73,7 +76,7 @@ function ReelPage() {
               </li>
             ))}
           </ol>
-        </section>
+        </details>
       </div>
       <PublishToMeta reelKey={key} title={reel.title} hasVideo={!!reel.videoUrl} />
     </main>

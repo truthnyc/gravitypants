@@ -47,15 +47,23 @@ export const getBrandHome = createServerFn({ method: "POST" })
       (projects ?? []).filter((p) => !p.deleted_at).map(async (p) => {
         const { data: stamps } = await sb.storage.from("media").list(`${root}/${p.id}`, { limit: 100 });
         const sorted = (stamps ?? []).filter((s) => !s.id).map((s) => s.name).sort().reverse();
-        for (const stamp of sorted) {
+        // Read the newest few export folders at once instead of one after another.
+        const lists = await Promise.all(sorted.slice(0, 5).map(async (stamp) => {
+          const { data: files } = await sb.storage.from("media").list(`${root}/${p.id}/${stamp}`, { limit: 100 });
+          return { stamp, list: (files ?? []).filter((f) => f.id).map((f) => f.name) };
+        }));
+        let hit = lists.find((l) => l.list.length);
+        for (const stamp of hit ? [] : sorted.slice(5)) {
           const { data: files } = await sb.storage.from("media").list(`${root}/${p.id}/${stamp}`, { limit: 100 });
           const list = (files ?? []).filter((f) => f.id).map((f) => f.name);
-          if (!list.length) continue;
+          if (list.length) { hit = { stamp, list }; break; }
+        }
+        if (hit) {
+          const { stamp, list } = hit;
           own.push({
             key: `own:${p.id}`, title: p.name || "Untitled ad", origin: "own", live: false, posterUrl: null, posterRef: p.thumbnail_url, previewUrl: null, updated: stamp, editId: p.id,
             files: list.map((name) => ({ name, kind: kindOf(name), source: { type: "export" as const, projectId: p.id, stamp } })),
           });
-          break;
         }
       }),
     );
@@ -77,18 +85,22 @@ export const getBrandHome = createServerFn({ method: "POST" })
         supabaseAdmin.from("directory_reels").select("id,ad_id,display_title,title,poster_url,video_url,status,updated_at").in("brand_id", brandIds).eq("status", "live"),
         supabaseAdmin.from("site_reels").select("id,display_title,title,poster_url,video_url,updated_at").in("brand_id", brandIds).eq("published", true),
       ]);
+      const dirRows = await Promise.all((dr ?? []).filter((r) => !ownIds.has(r.ad_id)).map(async (r) => ({ r, poster: await sign(r.poster_url), video: await sign(r.video_url) })));
+      const siteRows = await Promise.all((sr ?? []).map(async (r) => ({ r, poster: await sign(r.poster_url), video: await sign(r.video_url) })));
       for (const r of dr ?? []) {
         if (ownIds.has(r.ad_id)) {
           const o = own.find((x) => x.editId === r.ad_id);
           if (o) o.live = true;
           continue;
         }
-        const name = `${(r.display_title || r.title || "reel").replace(/[^\w -]+/g, "").trim() || "reel"}.mp4`;
-        others.push({ key: `dir:${r.id}`, title: r.display_title || r.title || "Untitled reel", origin: "live", live: true, posterUrl: await sign(r.poster_url), posterRef: null, previewUrl: await sign(r.video_url), updated: r.updated_at, editId: null, files: r.video_url ? [{ name, kind: "mp4", source: { type: "directory", reelId: r.id } }] : [] });
       }
-      for (const r of sr ?? []) {
+      for (const { r, poster, video } of dirRows) {
         const name = `${(r.display_title || r.title || "reel").replace(/[^\w -]+/g, "").trim() || "reel"}.mp4`;
-        others.push({ key: `site:${r.id}`, title: r.display_title || r.title, origin: "staff", live: true, posterUrl: await sign(r.poster_url), posterRef: null, previewUrl: await sign(r.video_url), updated: r.updated_at, editId: null, files: storageRef(r.video_url) ? [{ name, kind: "mp4", source: { type: "site", reelId: r.id } }] : [] });
+        others.push({ key: `dir:${r.id}`, title: r.display_title || r.title || "Untitled reel", origin: "live", live: true, posterUrl: poster, posterRef: null, previewUrl: video, updated: r.updated_at, editId: null, files: r.video_url ? [{ name, kind: "mp4", source: { type: "directory", reelId: r.id } }] : [] });
+      }
+      for (const { r, poster, video } of siteRows) {
+        const name = `${(r.display_title || r.title || "reel").replace(/[^\w -]+/g, "").trim() || "reel"}.mp4`;
+        others.push({ key: `site:${r.id}`, title: r.display_title || r.title, origin: "staff", live: true, posterUrl: poster, posterRef: null, previewUrl: video, updated: r.updated_at, editId: null, files: storageRef(r.video_url) ? [{ name, kind: "mp4", source: { type: "site", reelId: r.id } }] : [] });
       }
     }
     own.sort((a, b) => ((a.updated ?? "") < (b.updated ?? "") ? 1 : -1));

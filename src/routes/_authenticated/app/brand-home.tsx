@@ -131,7 +131,7 @@ function ReelRow({ reel, shop, klaviyo, onKlaviyo }: { reel: HomeReel; shop: str
   return (
     <section className="flex gap-4 rounded-sm bg-card p-4 shadow-card">
       <div className="h-[96px] w-[72px] shrink-0 overflow-hidden rounded-sm bg-ap-panel">
-        {poster ? <img src={poster} alt="" className="h-full w-full object-cover" /> : reel.previewUrl ? <video src={reel.previewUrl} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : null}
+        {poster ? <img src={poster} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : reel.previewUrl ? <video src={reel.previewUrl} muted playsInline preload="none" className="h-full w-full object-cover" /> : null}
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
