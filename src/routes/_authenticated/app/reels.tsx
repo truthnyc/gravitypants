@@ -22,7 +22,7 @@ import { bulkReels, listCollections, listReels, reelDownloads, saveCollection, s
 
 export const Route = createFileRoute("/_authenticated/app/reels")({
   validateSearch: zodValidator(reelsSearchSchema),
-  search: { middlewares: [stripSearchParams({ tab: "all", q: "", status: "", format: "", channel: "", tags: "", date: "", from: "", to: "", sort: "newest", view: "", collection: "", archived: "" })] },
+  search: { middlewares: [stripSearchParams({ tab: "all", q: "", status: "", format: "", channel: "", tags: "", date: "", from: "", to: "", sort: "newest", view: "", collection: "", archived: "" }) as never] },
   head: () => ({
     meta: [
       { title: "Reels — Gravity Pants" },
