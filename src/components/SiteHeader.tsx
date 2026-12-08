@@ -37,8 +37,7 @@ const appNav: NavItem[] = [
   { label: "Brand home", to: "/app/brand-home" },
   { label: "Brand Kit", to: "/app/brand" },
   { label: "Previous Exports", to: "/app/exports" },
-  { label: "Brand stats", to: "/app/stats" },
-  { label: "Meta Ads", to: "/app/meta-ads" },
+  { label: "Results", to: "/app/results" },
   ...(SHOW_DIRECTORY ? [{ label: "Directory", to: "/directory" }] : []),
 ];
 
@@ -144,7 +143,7 @@ function AppBar({ pathname }: { pathname: string }) {
   const { query, setQuery } = useSearch();
   const { data: access, canUse } = usePlanAccess();
   const metaConnected = useMetaConnected(true);
-  const navItems = appNav.filter((i) => (i.label !== "Brand stats" || (!!access && canUse("brand_stats"))) && (i.label !== "Meta Ads" || metaConnected));
+  const navItems = appNav.filter((i) => (i.label !== "Results" || (!!access && canUse("brand_stats")) || metaConnected));
   return (
     <>
       <div className="hidden min-w-0 md:block"><WorkspaceSwitcher /></div>

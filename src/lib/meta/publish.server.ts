@@ -1,26 +1,35 @@
 // Server-only Publish to Meta: resumable steps run by the meta_jobs worker. Everything is created PAUSED.
 import { call, context, MetaApiError, MetaThrottled, type Ctx } from "./sync.server";
 import { friendlyMetaError } from "./errors";
-import { META_FIELDS, toMinorUnits, withUtm, type PublishPayload, type PublishStep } from "./publish";
+import { META_FIELDS, pickVideoFile, toMinorUnits, withUtm, type PublishPayload, type PublishStep } from "./publish";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Db = any;
 const VIDEO_TIMEOUT_MS = 20 * 60_000;
 
 /** Signed (1 hour) address of the reel's newest MP4, checked against the workspace. */
-export async function reelVideoUrl(db: Db, workspaceId: string, key: string): Promise<string | null> {
+/** MP4 names in an own ad's newest export that has any MP4. */
+export async function ownExportMp4s(db: Db, workspaceId: string, id: string): Promise<{ root: string; names: string[] } | null> {
+  const root = `${workspaceId}/exports/${id}`;
+  const { data: stamps } = await db.storage.from("media").list(root, { limit: 100 });
+  for (const s of ((stamps ?? []) as any[]).filter((x) => !x.id).map((x) => x.name).sort().reverse()) {
+    const { data: files } = await db.storage.from("media").list(`${root}/${s}`, { limit: 100 });
+    const names = ((files ?? []) as any[]).filter((f) => f.id && /\.mp4$/i.test(f.name)).map((f) => f.name as string);
+    if (names.length) return { root: `${root}/${s}`, names };
+  }
+  return null;
+}
+
+/** Signed link to the reel's MP4; own ads use the chosen file when it is in the newest export, otherwise 4:5 → 9:16 → 1:1. */
+export async function reelVideoUrl(db: Db, workspaceId: string, key: string, fileName?: string): Promise<string | null> {
   const [kind, id] = key.split(":") as ["own" | "dir" | "site", string];
   if (kind === "own") {
     const { data: p } = await db.from("projects").select("workspace_id, deleted_at").eq("id", id).maybeSingle();
     if (!p || p.deleted_at || p.workspace_id !== workspaceId) return null;
-    const root = `${workspaceId}/exports/${id}`;
-    const { data: stamps } = await db.storage.from("media").list(root, { limit: 100 });
-    for (const s of ((stamps ?? []) as any[]).filter((x) => !x.id).map((x) => x.name).sort().reverse()) {
-      const { data: files } = await db.storage.from("media").list(`${root}/${s}`, { limit: 100 });
-      const mp4 = ((files ?? []) as any[]).find((f) => f.id && /\.mp4$/i.test(f.name));
-      if (mp4) return (await db.storage.from("media").createSignedUrl(`${root}/${s}/${mp4.name}`, 3600)).data?.signedUrl ?? null;
-    }
-    return null;
+    const ex = await ownExportMp4s(db, workspaceId, id);
+    if (!ex) return null;
+    const name = fileName && ex.names.includes(fileName) ? fileName : pickVideoFile(ex.names);
+    return name ? (await db.storage.from("media").createSignedUrl(`${ex.root}/${name}`, 3600)).data?.signedUrl ?? null : null;
   }
   const { data: r } = kind === "dir"
     ? await db.from("directory_reels").select("brand_id, video_url").eq("id", id).eq("status", "live").maybeSingle()
@@ -84,7 +93,7 @@ export async function runPublishStep(db: Db, ws: string, p: PublishPayload): Pro
   try {
     switch (p.step) {
       case "upload": {
-        const fileUrl = await reelVideoUrl(db, ws, p.key);
+        const fileUrl = await reelVideoUrl(db, ws, p.key, p.videoFile);
         if (!fileUrl) return fail(p, "upload", "No MP4 yet", "Export this reel as an MP4 first.");
         const r = await L<{ id: string }>("upload_video", `/${act}/advideos`, "upload", { method: "POST", params: { file_url: fileUrl, name } });
         await saveObject(db, ws, p.reelId, "video", r.id, null, name, { id: r.id });

@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { budgetProblem, fromMinorUnits, statusReason, type PublishPayload } from "./publish";
+import { budgetProblem, fromMinorUnits, pickVideoFile, statusReason, type PublishPayload } from "./publish";
+import { placeholderPhotos } from "@/lib/stillframe/placeholder-text";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const base = z.object({ workspaceId: z.string().uuid() });
@@ -51,6 +52,18 @@ export const getReelMeta = createServerFn({ method: "POST" })
         startTime: (set?.raw?.start_time as string | undefined) ?? null, endTime: (set?.end_time ?? set?.raw?.end_time ?? null) as string | null,
       };
     });
+    // Video choices (own ads list every MP4 of the newest export) and the reel page's placeholder-text check.
+    const [kind, rid] = data.key.split(":") as [string, string];
+    const { ownExportMp4s } = await import("./publish.server");
+    const ex = kind === "own" ? await ownExportMp4s(supabaseAdmin, data.workspaceId, rid) : null;
+    let placeholders: number[] = [];
+    if (kind === "own" || kind === "dir") {
+      const projectId = kind === "own" ? rid : (await supabaseAdmin.from("directory_reels").select("ad_id").eq("id", rid).maybeSingle()).data?.ad_id;
+      if (projectId) {
+        const { data: fr } = await supabaseAdmin.from("frames").select("headline, subline, sort_order").eq("project_id", projectId).order("sort_order");
+        placeholders = placeholderPhotos((fr ?? []) as any[]);
+      }
+    }
     const job = jobs?.[0] ? { id: jobs[0].id as string, status: jobs[0].status as string, payload: jobs[0].payload as unknown as PublishPayload } : null;
     return {
       ...r,
@@ -61,6 +74,8 @@ export const getReelMeta = createServerFn({ method: "POST" })
       currency,
       shopUrl: shop?.shop_domain ? `https://${shop.shop_domain}` : null,
       adsets, ads, job,
+      videos: ex?.names ?? [], defaultVideo: ex ? pickVideoFile(ex.names) : null,
+      placeholders, editId: kind === "own" ? rid : null,
     };
   });
 
@@ -72,7 +87,7 @@ const ad = z.object({ message: z.string().trim().min(1).max(2000), headline: z.s
 
 export const startPublish = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => base.extend({ key: reelKey, title: z.string().max(200), where, ad }).parse(d))
+  .inputValidator((d) => base.extend({ key: reelKey, title: z.string().max(200), where, ad, videoFile: z.string().regex(/^[\w .()-]+\.mp4$/i).max(200).optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const r = await roles(context.supabase, supabaseAdmin, data.workspaceId, context.userId);
@@ -94,8 +109,8 @@ export const startPublish = createServerFn({ method: "POST" })
       w = data.where;
     }
     const { reelVideoUrl } = await import("./publish.server");
-    if (!(await reelVideoUrl(supabaseAdmin, data.workspaceId, data.key))) return { ok: false as const, error: "Export this reel as an MP4 first." };
-    const payload: PublishPayload = { key: data.key, reelId, title: data.title || "Reel", userId: context.userId, where: w, ad: data.ad, step: "upload", error: null };
+    if (!(await reelVideoUrl(supabaseAdmin, data.workspaceId, data.key, data.videoFile))) return { ok: false as const, error: "Export this reel as an MP4 first." };
+    const payload: PublishPayload = { key: data.key, reelId, title: data.title || "Reel", userId: context.userId, where: w, ad: data.ad, step: "upload", error: null, ...(data.videoFile ? { videoFile: data.videoFile } : {}) };
     const { data: job, error } = await supabaseAdmin.from("meta_jobs").insert({ workspace_id: data.workspaceId, job_type: "publish", payload: payload as never }).select("id").single();
     if (error) throw new Error("Couldn't start publishing.");
     return { ok: true as const, jobId: job.id };

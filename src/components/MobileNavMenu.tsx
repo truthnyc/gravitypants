@@ -30,7 +30,7 @@ const work: Item[] = [
   { label: "Brand home", to: "/app/brand-home" },
   { label: "Brand Kit", to: "/app/brand" },
   { label: "Previous Exports", to: "/app/exports" },
-  { label: "Meta Ads", to: "/app/meta-ads" },
+  { label: "Results", to: "/app/results" },
 ];
 const explore: Item[] = [
   ...(SHOW_DIRECTORY ? [{ label: "Directory", to: "/directory" }] : []),
@@ -190,7 +190,7 @@ export function MobileMenu({
           <WorkspaceList onSwitch={close} />
           <div className="grid gap-x-8 md:grid-cols-2">
             <div className="flex flex-col">
-              <Group label="Your work">{work.filter((i) => i.to !== "/app/meta-ads" || metaConnected).map((i) => <Row key={i.to} item={i} pathname={pathname} size="lg" onNavigate={close} />)}</Group>
+              <Group label="Your work">{work.map((i) => <Row key={i.to} item={i} pathname={pathname} size="lg" onNavigate={close} />)}</Group>
               <div className="md:hidden"><Group label="Explore">{exploreRows}</Group></div>
               <AccountCard />
               <div className="mt-1 flex flex-col">

@@ -56,7 +56,8 @@ export function withRatios(t: Totals): Metrics {
 }
 
 export type MetaObjectLite = { level: string; meta_id: string; parent_meta_id: string | null; name: string | null; effective_status: string | null; daily_budget_cents?: number | null; lifetime_budget?: string | number | null };
-export type TreeNode = { id: string; name: string; level: "campaign" | "adset" | "ad"; status: string | null; /** This node holds the budget (campaign budget on campaigns, otherwise the ad set). */ budgetHere?: boolean; metrics: Metrics; children: TreeNode[] };
+export type ReelLink = { key: string; title: string; thumb: string | null };
+export type TreeNode = { id: string; name: string; level: "campaign" | "adset" | "ad"; status: string | null; reel?: ReelLink | null; /** This node holds the budget (campaign budget on campaigns, otherwise the ad set). */ budgetHere?: boolean; metrics: Metrics; children: TreeNode[] };
 
 export function buildTree(rows: InsightRow[], objects: MetaObjectLite[]): TreeNode[] {
   const obj = new Map(objects.map((o) => [`${o.level}:${o.meta_id}`, o]));
@@ -99,3 +100,32 @@ export function dayInZone(timeZone: string | null | undefined, back = 0, now = n
 /** Retry delay after a failed attempt; the third failure is final. */
 export const MAX_META_JOB_ATTEMPTS = 3;
 export const retryDelayMinutes = (attempts: number) => 5 * 2 ** Math.max(0, attempts - 1);
+
+/** Results date ranges shared by the Organic and Meta ads tabs. */
+export const RESULT_RANGES = [{ id: "7", label: "Last 7 days" }, { id: "28", label: "Last 28 days" }, { id: "90", label: "Last 90 days" }, { id: "custom", label: "Custom" }] as const;
+const isDay = (s: string | undefined) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const back = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+
+/** Inclusive since/until for a range id ending on `today`; custom ranges are clamped to 400 days and never run past today. */
+export function rangeDates(range: string, today: string, from?: string, to?: string): { since: string; until: string; range: string } {
+  if (range === "custom" && isDay(from) && isDay(to)) {
+    let [a, b] = from! <= to! ? [from!, to!] : [to!, from!];
+    if (b > today) b = today;
+    if (a > b) a = b;
+    if (Date.parse(b) - Date.parse(a) > 399 * 86_400_000) a = back(b, 399);
+    return { since: a, until: b, range };
+  }
+  const days = range === "28" ? 28 : range === "90" ? 90 : 7;
+  return { since: back(today, days - 1), until: today, range: String(days) };
+}
+
+export type ActivityRow = { id: string; at: string; action: string; objectId: string | null; success: boolean };
+/** Failed rows later followed by a success of the same action on the same item count as resolved. Rows are newest first. */
+export function resolvedIds(rows: ActivityRow[]): Set<string> {
+  const done = new Set<string>(); const out = new Set<string>();
+  for (const r of rows) {
+    const k = `${r.action}|${r.objectId ?? ""}`;
+    if (r.success) done.add(k); else if (done.has(k)) out.add(r.id);
+  }
+  return out;
+}

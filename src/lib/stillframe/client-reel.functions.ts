@@ -3,12 +3,13 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { storageRef } from "./brand-home.functions";
 import { movementLabel } from "./movement-label";
+import { placeholderPhotos } from "./placeholder-text";
 
 // One client reel: the final video (signed, downloadable) and each photo's movement.
 // Keys match Brand home: own:<projectId>, dir:<directoryReelId>, site:<siteReelId>.
 
 export type ClientReelFrame = { id: string; photoUrl: string | null; seconds: number; custom: boolean; movement: string };
-export type ClientReel = { title: string; videoUrl: string | null; downloadUrl: string | null; fileName: string; frames: ClientReelFrame[] };
+export type ClientReel = { title: string; videoUrl: string | null; downloadUrl: string | null; fileName: string; frames: ClientReelFrame[]; placeholders: number[]; editId: string | null };
 
 const input = z.object({ workspaceId: z.string().uuid(), key: z.string().regex(/^(own|dir|site):[0-9a-f-]{36}$/) });
 const safeName = (t: string) => `${t.replace(/[^\w -]+/g, "").trim() || "reel"}.mp4`;
@@ -23,7 +24,8 @@ export const getClientReel = createServerFn({ method: "POST" })
     const [kind, id] = data.key.split(":") as ["own" | "dir" | "site", string];
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    type FrameRow = { id: string; duration_sec: number; photo: unknown; sort_order: number };
+    type FrameRow = { id: string; duration_sec: number; photo: unknown; sort_order: number; headline?: { text?: string | null } | null; subline?: { text?: string | null } | null };
+    const holes = (rows: FrameRow[] | null) => placeholderPhotos([...(rows ?? [])].sort((a, b) => a.sort_order - b.sort_order));
     const thumb = async (u: string | null | undefined) => {
       if (!u) return null;
       if (/^https?:|^\//.test(u)) return u;
@@ -48,7 +50,7 @@ export const getClientReel = createServerFn({ method: "POST" })
       // RLS: the project is only readable by members of its workspace.
       const { data: p } = await sb.from("projects").select("id,name,workspace_id,deleted_at").eq("id", id).maybeSingle();
       if (!p || p.deleted_at || p.workspace_id !== data.workspaceId) return null;
-      const { data: frames } = await sb.from("frames").select("id,duration_sec,photo,sort_order").eq("project_id", id);
+      const { data: frames } = await sb.from("frames").select("id,duration_sec,photo,sort_order,headline,subline").eq("project_id", id);
       const root = `${data.workspaceId}/exports/${id}`;
       const { data: stamps } = await sb.storage.from("media").list(root, { limit: 100 });
       let video: { videoUrl: string | null; downloadUrl: string | null } = { videoUrl: null, downloadUrl: null };
@@ -58,7 +60,7 @@ export const getClientReel = createServerFn({ method: "POST" })
         const mp4 = (files ?? []).find((f) => f.id && /\.mp4$/i.test(f.name));
         if (mp4) { video = await sign("media", `${root}/${s}/${mp4.name}`, name); break; }
       }
-      return { title: p.name || "Untitled ad", fileName: name, frames: await mapFrames(frames as FrameRow[]), ...video };
+      return { title: p.name || "Untitled ad", fileName: name, frames: await mapFrames(frames as FrameRow[]), placeholders: holes(frames as FrameRow[]), editId: id, ...video };
     }
 
     // Brand-page reels: confirm the reel's brand belongs to this workspace before reading.
@@ -72,9 +74,11 @@ export const getClientReel = createServerFn({ method: "POST" })
     const ref = storageRef(r.video_url);
     const video = ref ? await sign(ref.bucket, ref.path, safeName(title)) : { videoUrl: null, downloadUrl: null };
     let frames: ClientReelFrame[] = [];
+    let placeholders: number[] = [];
     if (kind === "dir" && "ad_id" in r && r.ad_id) {
-      const { data: rows } = await supabaseAdmin.from("frames").select("id,duration_sec,photo,sort_order").eq("project_id", r.ad_id);
+      const { data: rows } = await supabaseAdmin.from("frames").select("id,duration_sec,photo,sort_order,headline,subline").eq("project_id", r.ad_id);
       frames = await mapFrames(rows as FrameRow[]);
+      placeholders = holes(rows as FrameRow[]);
     }
-    return { title, fileName: safeName(title), frames, ...video };
+    return { title, fileName: safeName(title), frames, placeholders, editId: null, ...video };
   });

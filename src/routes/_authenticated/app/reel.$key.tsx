@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { getClientReel } from "@/lib/stillframe/client-reel.functions";
 import { PublishToMeta } from "@/components/meta/PublishToMeta";
+import { PlaceholderWarning } from "@/components/reel/PlaceholderWarning";
 
 const reelQuery = (key: string) =>
   queryOptions({ queryKey: ["client-reel", key], queryFn: () => getClientReel({ data: { workspaceId: getWorkspaceId(), key } }), staleTime: 30 * 60_000 });
@@ -44,6 +45,7 @@ function ReelPage() {
     <main className="mx-auto max-w-[880px] px-6 py-8">
       <BackLink />
       <h1 className="mt-3 text-[28px] font-semibold tracking-tight">{reel.title}</h1>
+      <PlaceholderWarning photos={reel.placeholders} editId={reel.editId} />
       <div className="mt-6 grid gap-8 md:grid-cols-[minmax(0,360px)_1fr]">
         <div>
           {reel.videoUrl ? (

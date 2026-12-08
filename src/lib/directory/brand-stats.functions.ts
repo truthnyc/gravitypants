@@ -32,7 +32,7 @@ export const recordBrandClick = createServerFn({ method: "POST" })
 
 export const getBrandStats = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ workspaceId: z.string().uuid(), days: z.union([z.literal(7), z.literal(30), z.literal(90)]), brandId: z.string().uuid().nullable() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ workspaceId: z.string().uuid(), days: z.number().int().min(1).max(400), since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), brandId: z.string().uuid().nullable() }).parse(d))
   .handler(async ({ data, context }) => {
     const sb = context.supabase as any;
     const [{ data: member }, { data: billing }, { data: admin }] = await Promise.all([
@@ -48,9 +48,11 @@ export const getBrandStats = createServerFn({ method: "POST" })
     const { data: brands } = await db.from("directory_brands").select("id, name").eq("workspace_id", data.workspaceId).order("name");
     const all = (brands ?? []) as { id: string; name: string }[];
     const ids = data.brandId ? all.filter((b) => b.id === data.brandId).map((b) => b.id) : all.map((b) => b.id);
-    const now = Date.now(), span = data.days * 86400000;
+    // A custom range ends at the end of `until`; otherwise the last `days` days up to now.
+    const days = data.since && data.until ? Math.min(400, Math.max(1, Math.round((Date.parse(data.until) - Date.parse(data.since)) / 86400000) + 1)) : data.days;
+    const now = data.until ? Math.min(Date.now(), Date.parse(`${data.until}T23:59:59.999Z`)) : Date.now(), span = days * 86400000;
     const since = new Date(now - span).toISOString(), prevSince = new Date(now - 2 * span).toISOString();
-    const empty = { allowed: true as const, brands: all, totals: { views: 0, saves: 0, clicks: 0 }, previous: { views: 0, saves: 0, clicks: 0 }, days: [] as any[], reels: [] as any[], reelCards: [] as { id: string; name: string; poster: string | null; moods: string[]; views: number; saves: number; clicks: number; rate: number }[], moods: [] as any[], formats: [] as any[], tip: null as string | null };
+    const empty = { allowed: true as const, brands: all, totals: { views: 0, saves: 0, clicks: 0 }, previous: { views: 0, saves: 0, clicks: 0 }, days: [] as any[], reels: [] as any[], reelTable: [] as { key: string; id: string; name: string; poster: string | null; views: number; saves: number; clicks: number; rate: number }[], reelCards: [] as { id: string; name: string; poster: string | null; moods: string[]; views: number; saves: number; clicks: number; rate: number }[], moods: [] as any[], formats: [] as any[], tip: null as string | null };
     if (!ids.length) return empty;
 
     const [{ data: dReels }, { data: sReels }] = await Promise.all([
@@ -58,9 +60,9 @@ export const getBrandStats = createServerFn({ method: "POST" })
       db.from("site_reels").select("id, brand_id, display_title, moods, format, poster_url").in("brand_id", ids),
     ]);
     const bName = (id: string) => all.find((x) => x.id === id)?.name ?? "Reel";
-    const reels = new Map<string, { name: string; moods: string[]; formats: string[]; poster: string | null }>();
-    for (const r of dReels ?? []) reels.set(r.id, { name: r.display_title?.trim() || bName(r.brand_id), moods: r.moods ?? [], formats: r.formats ?? [], poster: r.poster_url });
-    for (const r of sReels ?? []) reels.set(r.id, { name: r.display_title?.trim() || bName(r.brand_id), moods: r.moods ?? [], formats: r.format ? [r.format] : [], poster: null });
+    const reels = new Map<string, { key: string; name: string; moods: string[]; formats: string[]; poster: string | null }>();
+    for (const r of dReels ?? []) reels.set(r.id, { key: `dir:${r.id}`, name: r.display_title?.trim() || bName(r.brand_id), moods: r.moods ?? [], formats: r.formats ?? [], poster: r.poster_url });
+    for (const r of sReels ?? []) reels.set(r.id, { key: `site:${r.id}`, name: r.display_title?.trim() || bName(r.brand_id), moods: r.moods ?? [], formats: r.format ? [r.format] : [], poster: null });
     const reelIds = [...reels.keys()];
 
     const fetchAll = async (q: () => any) => {
@@ -98,6 +100,8 @@ export const getBrandStats = createServerFn({ method: "POST" })
       ...empty, totals, previous,
       days: [...dayMap].map(([day, s]) => ({ day, ...s })),
       reels: rankRows(reelIds.map((id) => ({ name: reels.get(id)!.name, ...(per.get(id) ?? { views: 0, saves: 0, clicks: 0 }) }))).slice(0, 25),
+      reelTable: reelIds.map((id) => { const r = reels.get(id)!; const s = per.get(id) ?? { views: 0, saves: 0, clicks: 0 }; return { key: r.key, id, name: r.name, poster: r.poster, ...s, rate: s.views ? s.clicks / s.views : 0 }; })
+        .sort((a, b) => b.views - a.views || b.clicks - a.clicks || a.name.localeCompare(b.name)).slice(0, 100),
       reelCards: reelIds.map((id) => { const r = reels.get(id)!; const s = per.get(id) ?? { views: 0, saves: 0, clicks: 0 }; return { id, name: r.name, poster: r.poster, moods: r.moods.slice(0, 2), ...s, rate: s.views ? s.clicks / s.views : 0 }; })
         .sort((a, b) => b.clicks - a.clicks || b.views - a.views).slice(0, 12),
       moods, formats: group((id) => reels.get(id)!.formats), tip: tipFor(moods),

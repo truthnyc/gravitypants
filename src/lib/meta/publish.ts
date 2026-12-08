@@ -16,7 +16,7 @@ export type PublishStep = "upload" | "processing" | "creative" | "review" | "cam
 export type PublishMode = "publish" | "swap" | "copy" | "new_ad";
 export type PublishPayload = {
   key: string; reelId: string; title: string; userId: string;
-  where: PublishWhere; ad: PublishAd; step: PublishStep; confirmed?: boolean; mode?: PublishMode; targetAdId?: string;
+  where: PublishWhere; ad: PublishAd; step: PublishStep; confirmed?: boolean; mode?: PublishMode; targetAdId?: string; videoFile?: string;
   videoId?: string; videoStartedAt?: string; imageUrl?: string; creativeId?: string;
   campaignId?: string; adsetId?: string; adId?: string;
   error?: { step: PublishStep; title: string; message: string } | null;
@@ -109,3 +109,20 @@ export function resolveBudget(camp: Record<string, any>, set: Record<string, any
   const kind: "daily" | "lifetime" = Number(src["daily_budget"] ?? 0) > 0 ? "daily" : "lifetime";
   return { level: useCamp ? ("campaign" as const) : ("adset" as const), id: useCamp ? ids.campaignId : ids.adsetId, kind, minor: Number((kind === "daily" ? src["daily_budget"] : src["lifetime_budget"]) ?? 0), endTime: (set["end_time"] as string | undefined) ?? null };
 }
+
+/** Which export ratio a file name like "reel_1080x1350.mp4" holds, or null when it carries no size. */
+export function videoRatio(name: string): "4:5" | "9:16" | "1:1" | "other" | null {
+  const m = /_(\d+)x(\d+)\.mp4$/i.exec(name);
+  if (!m) return null;
+  const r = Number(m[1]) / Number(m[2]);
+  return Math.abs(r - 0.8) < 0.01 ? "4:5" : Math.abs(r - 9 / 16) < 0.01 ? "9:16" : Math.abs(r - 1) < 0.01 ? "1:1" : "other";
+}
+
+/** Default Meta video: the 4:5 export, otherwise 9:16, otherwise 1:1, otherwise the first MP4. */
+export function pickVideoFile(names: string[]): string | null {
+  const mp4 = names.filter((n) => /\.mp4$/i.test(n));
+  for (const want of ["4:5", "9:16", "1:1"] as const) { const hit = mp4.find((n) => videoRatio(n) === want); if (hit) return hit; }
+  return mp4[0] ?? null;
+}
+
+export const videoLabel = (name: string) => { const r = videoRatio(name); const m = /_(\d+)x(\d+)\.mp4$/i.exec(name); return r && m ? `${r === "other" ? "" : `${r} · `}${m[1]}×${m[2]} MP4` : name; };

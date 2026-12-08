@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type React from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -22,7 +22,8 @@ export const Route = createFileRoute("/_authenticated/app/stats")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: StatsPage,
+  // Organic results now live on the Results page; the account Stats tab still renders StatsPage.
+  beforeLoad: () => { throw redirect({ to: "/app/results", search: { tab: "organic", range: "28", campaign: "", from: "", to: "" } }); },
 });
 
 const RANGES = [7, 30, 90] as const;

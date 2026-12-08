@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { addRow, buildTree, dayInZone, emptyTotals, withRatios, type InsightRow } from "./reporting";
+import { addRow, buildTree, dayInZone, emptyTotals, withRatios, type InsightRow, type TreeNode } from "./reporting";
 
 const ws = z.object({ workspaceId: z.string().uuid() });
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -40,7 +40,7 @@ export const getMetaReport = createServerFn({ method: "POST" })
 
     // Members read these through RLS.
     const [{ data: objects }, { data: jobs }] = await Promise.all([
-      context.supabase.from("meta_objects").select("level, meta_id, parent_meta_id, name, effective_status, daily_budget_cents, lifetime_budget:raw->>lifetime_budget").eq("workspace_id", data.workspaceId).in("level", ["campaign", "adset", "ad"]).limit(5000),
+      context.supabase.from("meta_objects").select("level, meta_id, parent_meta_id, name, effective_status, daily_budget_cents, lifetime_budget:raw->>lifetime_budget, reel_id").eq("workspace_id", data.workspaceId).in("level", ["campaign", "adset", "ad"]).limit(5000),
       context.supabase.from("meta_jobs").select("job_type, status, last_error").eq("workspace_id", data.workspaceId).in("status", ["queued", "running"]),
     ]);
     const rows: InsightRow[] = [];
@@ -62,6 +62,17 @@ export const getMetaReport = createServerFn({ method: "POST" })
     }
     const objs = objects ?? [];
     const tree = buildTree(rows, objs);
+    // Each row links to its reel: ads by their own reel, ad sets and campaigns by their first ad's reel.
+    const adReel = new Map(objs.filter((o: any) => o.level === "ad" && o.reel_id).map((o: any) => [o.meta_id as string, o.reel_id as string]));
+    const { reelLinks } = await import("./reels.server");
+    const links = await reelLinks(supabaseAdmin, data.workspaceId, [...new Set(adReel.values())]);
+    const attach = (n: TreeNode): TreeNode["reel"] => {
+      const kids = n.children.map(attach);
+      n.reel = n.level === "ad" ? links.get(adReel.get(n.id) ?? "") ?? null : kids.find(Boolean) ?? null;
+      return n.reel;
+    };
+    tree.forEach(attach);
+    const pausedAd = objs.find((o: any) => o.level === "ad" && o.reel_id && links.has(o.reel_id) && ["PAUSED", "CAMPAIGN_PAUSED", "ADSET_PAUSED"].includes(o.effective_status ?? ""));
     return {
       connected: true as const,
       adAccountName: conn.ad_account_name,
@@ -79,6 +90,7 @@ export const getMetaReport = createServerFn({ method: "POST" })
       hasObjects: objs.length > 0 || rows.length > 0,
       totals: withRatios(totals),
       daily,
+      goLiveKey: pausedAd ? links.get(pausedAd.reel_id as string)!.key : null,
       tree: data.campaignId ? tree.filter((t) => t.id === data.campaignId) : tree,
     };
   });

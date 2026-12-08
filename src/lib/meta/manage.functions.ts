@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { META_FIELDS, budgetProblem, resolveBudget, fromMinorUnits, toMinorUnits, type PublishAd, type PublishPayload } from "./publish";
 import { friendlyMetaError } from "./errors";
+import { resolvedIds } from "./reporting";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const base = z.object({ workspaceId: z.string().uuid() });
@@ -201,26 +202,53 @@ export const getMetaJob = createServerFn({ method: "POST" })
     return { status: job.status as string, step: p.step, error: p.error ?? null };
   });
 
-export type MetaActivity = { id: string; at: string; who: string; action: string; target: string | null; from: string | null; to: string | null; success: boolean; error: string | null };
+export type MetaActivity = { id: string; at: string; who: string; action: string; target: string; metaId: string | null; from: string | null; to: string | null; success: boolean; resolved: boolean; error: string | null };
 
-/** Who did what to the workspace's Meta ads, newest first. */
+/** Activity, 20 per page: names instead of "Team member", Meta IDs only for the tooltip, and failures later fixed by a success marked resolved. */
 export const getMetaActivity = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => base.parse(d))
-  .handler(async ({ data, context }): Promise<MetaActivity[]> => {
-    const { data: rows } = await context.supabase.from("meta_action_log").select("id, created_at, user_id, action, meta_object_id, request, response, success").eq("workspace_id", data.workspaceId).order("created_at", { ascending: false }).limit(60);
+  .inputValidator((d) => base.extend({ page: z.number().int().min(0).max(50).optional() }).parse(d))
+  .handler(async ({ data, context }): Promise<{ rows: MetaActivity[]; total: number; pageSize: number }> => {
+    const PAGE = 20;
+    // RLS: only members of the workspace can read its log.
+    const { data: rows } = await context.supabase.from("meta_action_log").select("id, created_at, user_id, action, meta_object_id, request, response, success").eq("workspace_id", data.workspaceId).order("created_at", { ascending: false }).limit(1000);
     const list = (rows ?? []) as any[];
-    const ids = [...new Set(list.map((r) => r.user_id).filter(Boolean))];
-    const { data: people } = ids.length ? await context.supabase.from("profiles").select("id, display_name").in("id", ids) : { data: [] };
-    const names = new Map(((people ?? []) as any[]).map((p) => [p.id, p.display_name]));
-    return list.map((r) => {
-      const ch = r.request?.change;
-      const err = r.success ? null : friendlyMetaError(r.response?.error ?? {});
-      return {
-        id: r.id, at: r.created_at, who: r.user_id ? (names.get(r.user_id) || "Team member") : "Gravity Pants",
-        action: String(r.action).replace(/_/g, " "), target: ch?.name ?? r.meta_object_id ?? null,
-        from: ch ? String(ch.from ?? "—") : null, to: ch ? String(ch.to ?? "—") : null,
-        success: !!r.success, error: err ? `${err.title}: ${err.message}` : null,
-      };
-    });
+    const resolved = resolvedIds(list.map((r) => ({ id: r.id, at: r.created_at, action: r.action, objectId: r.meta_object_id, success: !!r.success })));
+    const start = (data.page ?? 0) * PAGE;
+    const pageRows = list.slice(start, start + PAGE);
+    const ids = [...new Set(pageRows.map((r) => r.user_id).filter(Boolean))] as string[];
+    const objIds = [...new Set(pageRows.map((r) => r.meta_object_id).filter(Boolean))] as string[];
+    const [{ data: people }, { data: objs }] = await Promise.all([
+      ids.length ? context.supabase.from("profiles").select("id, display_name").in("id", ids) : Promise.resolve({ data: [] as any[] }),
+      objIds.length ? context.supabase.from("meta_objects").select("meta_id, level, name").eq("workspace_id", data.workspaceId).in("meta_id", objIds) : Promise.resolve({ data: [] as any[] }),
+    ]);
+    const names = new Map<string, string>(((people ?? []) as any[]).filter((p) => p.display_name?.trim()).map((p) => [p.id, p.display_name.trim()]));
+    const missing = ids.filter((id) => !names.has(id));
+    if (missing.length) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      await Promise.all(missing.map(async (id) => {
+        const { data: u } = await supabaseAdmin.auth.admin.getUserById(id);
+        const md = (u?.user?.user_metadata ?? {}) as Record<string, string | undefined>;
+        const n = md["full_name"] || md["name"] || u?.user?.email;
+        if (n) names.set(id, n);
+      }));
+    }
+    const objName = new Map(((objs ?? []) as any[]).map((o) => [o.meta_id, o.name ? `${o.name}` : null]));
+    const LEVEL: Record<string, string> = { campaign: "campaign", adset: "ad set", ad: "ad", creative: "creative", video: "video" };
+    const levelOf = new Map(((objs ?? []) as any[]).map((o) => [o.meta_id, LEVEL[o.level] ?? "item"]));
+    return {
+      total: list.length, pageSize: PAGE,
+      rows: pageRows.map((r) => {
+        const ch = r.request?.change;
+        const err = r.success ? null : friendlyMetaError(r.response?.error ?? {});
+        const id = r.meta_object_id as string | null;
+        return {
+          id: r.id, at: r.created_at, who: r.user_id ? (names.get(r.user_id) ?? "Someone on your team") : "Gravity Pants",
+          action: String(r.action).replace(/_(campaign|adset|ad)$/, "").replace(/_/g, " "),
+          target: ch?.name || (id ? objName.get(id) : null) || (id ? `this ${levelOf.get(id) ?? "Meta item"}` : "Meta"), metaId: id,
+          from: ch ? String(ch.from ?? "—") : null, to: ch ? String(ch.to ?? "—") : null,
+          success: !!r.success, resolved: resolved.has(r.id), error: err ? `${err.title}. ${err.message}` : null,
+        };
+      }),
+    };
   });

@@ -9,41 +9,63 @@ import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { META_CTAS, type MetaCta, type PublishAd } from "@/lib/meta/publish";
 import { editMetaCopy, getMetaJob, getMetaObjectDetails, setMetaStatus, swapMetaVideo, updateMetaBudget } from "@/lib/meta/manage.functions";
 import { getBrandHome } from "@/lib/stillframe/brand-home.functions";
+import { ownerOnly, adminOnly } from "@/lib/meta/permissions";
+import { PermissionGate } from "./StatusBadge";
 
 type Level = "campaign" | "adset" | "ad";
-type Mode = null | "pause" | "resume" | "budget" | "swap" | "copy";
+type Mode = null | "pause" | "resume" | "budget" | "end" | "swap" | "copy";
 const PAUSED = ["PAUSED", "CAMPAIGN_PAUSED", "ADSET_PAUSED"];
 const field = "h-9 w-full rounded-lg border border-ap-hairline bg-ap-card px-3 text-[14px]";
 const label = "mt-3 block text-[13px] font-medium";
 const LEARNING = "Big budget changes can restart Meta's learning phase, so results may swing for a few days.";
 const REVIEW = "The ad goes back into Meta's review and its learning phase may restart.";
 
-/** Pause/resume, budget and end date, swap video and edit copy for one campaign, ad set or ad. */
-export function MetaActions({ level, id, name, status, isOwner, canManage, onChange, budgetHere }: { budgetHere?: boolean | undefined; level: Level; id: string; name: string; status: string | null; isOwner: boolean; canManage: boolean; onChange: () => void }) {
+type Props = { budgetHere?: boolean | undefined; level: Level; id: string; name: string; status: string | null; isOwner: boolean; canManage: boolean; onChange: () => void; inline?: boolean };
+
+/** Pause/resume, budget, end date, swap video and edit copy for one campaign, ad set or ad.
+ *  `inline` shows Pause/Resume and Budget directly in the row; less common actions stay in "⋯". */
+export function MetaActions({ level, id, name, status, isOwner, canManage, onChange, budgetHere, inline }: Props) {
   const [mode, setMode] = useState<Mode>(null);
-  if (!canManage && !isOwner) return null;
   const paused = PAUSED.includes(status ?? "");
+  const holdsBudget = (budgetHere ?? level !== "campaign") && level !== "ad";
   const items: Array<[Mode, string, boolean]> = [
-    ["pause", "Pause", !paused && (canManage || isOwner)],
-    ["resume", "Resume", paused && isOwner],
-    ["budget", "Budget and end date", (budgetHere ?? level !== "campaign") && level !== "ad" && isOwner],
-    ["swap", "Swap video", level === "ad"],
-    ["copy", "Edit copy", level === "ad"],
+    ...(inline ? [] : [["pause", "Pause", !paused && (canManage || isOwner)], ["resume", "Resume", paused && isOwner], ["budget", "Budget", holdsBudget && isOwner]] as Array<[Mode, string, boolean]>),
+    ["end", "End date", level === "adset" && isOwner],
+    ["swap", "Swap video", level === "ad" && (canManage || isOwner)],
+    ["copy", "Edit copy", level === "ad" && (canManage || isOwner)],
   ];
   const shown = items.filter((i) => i[2]);
-  if (!shown.length) return null;
+  const dialog = mode && <ActionDialog mode={mode} level={level} id={id} name={name} onClose={() => setMode(null)} onDone={() => { setMode(null); onChange(); }} />;
+  const menu = shown.length > 0 && (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" aria-label={`More actions for ${name}`} className="grid size-7 place-items-center rounded-lg text-ap-muted hover:bg-ap-panel"><MoreHorizontal size={16} strokeWidth={1.7} /></button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {shown.map(([m, l]) => <DropdownMenuItem key={l} onSelect={() => setMode(m)}>{l}</DropdownMenuItem>)}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+  if (!inline) return (!canManage && !isOwner) || !shown.length ? null : <span className="ml-2 inline-flex">{menu}{dialog}</span>;
+  const canToggle = paused ? isOwner : canManage || isOwner;
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button type="button" aria-label={`Manage ${name}`} className="ml-2 grid size-7 place-items-center rounded-lg text-ap-muted hover:bg-ap-panel"><MoreHorizontal size={16} strokeWidth={1.7} /></button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          {shown.map(([m, l]) => <DropdownMenuItem key={l} onSelect={() => setMode(m)}>{l}</DropdownMenuItem>)}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {mode && <ActionDialog mode={mode} level={level} id={id} name={name} onClose={() => setMode(null)} onDone={() => { setMode(null); onChange(); }} />}
-    </>
+    <span className="inline-flex items-center gap-1.5">
+      {status && (
+        <PermissionGate allowed={canToggle} reason={paused ? ownerOnly("resume ads") : adminOnly("pause ads")}>
+          <button type="button" role="switch" aria-checked={!paused} aria-label={`${paused ? "Resume" : "Pause"} ${name}`} onClick={() => setMode(paused ? "resume" : "pause")}
+            className={`relative h-5 w-9 shrink-0 rounded-full transition-colors motion-reduce:transition-none ${paused ? "bg-ap-hairline" : "bg-ap-blue"}`}>
+            <span className={`absolute top-0.5 size-4 rounded-full bg-ap-card shadow-ap-soft transition-[left] motion-reduce:transition-none ${paused ? "left-0.5" : "left-[18px]"}`} />
+          </button>
+        </PermissionGate>
+      )}
+      {holdsBudget && (
+        <PermissionGate allowed={isOwner} reason={ownerOnly("change budgets")}>
+          <button type="button" onClick={() => setMode("budget")} className="rounded-lg px-1.5 py-0.5 text-[13px] font-medium text-ap-blue hover:underline">Budget</button>
+        </PermissionGate>
+      )}
+      {menu}
+      {dialog}
+    </span>
   );
 }
 
@@ -51,7 +73,7 @@ function ActionDialog({ mode, level, id, name, onClose, onDone }: { mode: Exclud
   const details = useServerFn(getMetaObjectDetails);
   const [d, setD] = useState<Awaited<ReturnType<typeof getMetaObjectDetails>> | null>(null);
   useEffect(() => { details({ data: { workspaceId: getWorkspaceId(), level, id } }).then(setD).catch(() => setD({ ok: false, error: "Couldn't reach Meta. Try again." })); }, []);
-  const title = { pause: `Pause ${name}?`, resume: `Resume ${name}?`, budget: "Budget and end date", swap: "Swap video", copy: "Edit copy" }[mode];
+  const title = { pause: `Pause ${name}?`, resume: `Resume ${name}?`, budget: "Budget", end: "End date", swap: "Swap video", copy: "Edit copy" }[mode];
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-h-[90vh] max-w-[560px] overflow-y-auto font-ap">
@@ -59,7 +81,7 @@ function ActionDialog({ mode, level, id, name, onClose, onDone }: { mode: Exclud
         {!d ? <p className="flex items-center gap-2 text-[14px] text-ap-muted"><Loader2 size={14} strokeWidth={1.7} className="animate-spin" /> Checking with Meta…</p>
           : !d.ok ? <p role="alert" className="text-[14px] text-destructive">{d.error}</p>
           : mode === "pause" || mode === "resume" ? <StatusForm d={d} active={mode === "resume"} onDone={onDone} onClose={onClose} />
-          : mode === "budget" ? <BudgetForm d={d} onDone={onDone} />
+          : mode === "budget" || mode === "end" ? <BudgetForm d={d} part={mode} onDone={onDone} />
           : <AdForm d={d} swap={mode === "swap"} onDone={onDone} />}
       </DialogContent>
     </Dialog>
@@ -86,12 +108,14 @@ function StatusForm({ d, active, onDone, onClose }: { d: D; active: boolean; onD
   );
 }
 
-function BudgetForm({ d, onDone }: { d: D; onDone: () => void }) {
+function BudgetForm({ d, part, onDone }: { d: D; part: "budget" | "end"; onDone: () => void }) {
   const save = useServerFn(updateMetaBudget);
   const [amount, setAmount] = useState(d.budget ? String(d.budget.amount) : "");
   const [end, setEnd] = useState(d.endTime ? d.endTime.slice(0, 10) : "");
   const [busy, setBusy] = useState(false);
-  if (!d.budget || !d.adsetId) return <p className="text-[14px] text-ap-muted">This budget isn't available.</p>;
+  if (!d.adsetId || (part === "budget" && !d.budget)) return <p className="text-[14px] text-ap-muted">{part === "budget" ? "This budget isn't available." : "This ad set's end date isn't available."}</p>;
+  if (part === "end") return <EndForm d={d} end={end} setEnd={setEnd} busy={busy} setBusy={setBusy} save={save} onDone={onDone} />;
+  if (!d.budget) return null;
   const n = Number(amount);
   const daily = d.budget.kind === "daily";
   const over = daily && d.maxDailyBudget != null && n > d.maxDailyBudget;
@@ -100,8 +124,7 @@ function BudgetForm({ d, onDone }: { d: D; onDone: () => void }) {
     if (!Number.isFinite(n) || n <= 0) { toast.error("Enter a budget above zero."); return; }
     if (over) return;
     setBusy(true);
-    const changedEnd = end !== (d.endTime ? d.endTime.slice(0, 10) : "");
-    const r = await save({ data: { workspaceId: getWorkspaceId(), adsetId: d.adsetId!, ...(n !== d.budget!.amount ? { budget: n } : {}), ...(changedEnd ? { endDate: end || null } : {}) } }).catch(() => ({ ok: false as const, error: "Couldn't reach Meta." }));
+    const r = await save({ data: { workspaceId: getWorkspaceId(), adsetId: d.adsetId!, ...(n !== d.budget!.amount ? { budget: n } : {}) } }).catch(() => ({ ok: false as const, error: "Couldn't reach Meta." }));
     setBusy(false);
     if (r.ok) { toast.success("Saved in Meta."); onDone(); } else toast.error(r.error);
   };
@@ -111,11 +134,28 @@ function BudgetForm({ d, onDone }: { d: D; onDone: () => void }) {
       <label className={label} htmlFor="mb-amount">{daily ? "Daily budget" : "Lifetime budget"} ({d.currency})</label>
       <input id="mb-amount" type="number" min="0" step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${field} tabular-nums`} />
       {daily && <p className={`mt-1 text-[12px] tabular-nums ${over ? "text-destructive" : "text-ap-muted"}`}>{d.maxDailyBudget == null ? "No maximum daily budget set on Brand home." : `${over ? "Above your maximum. " : ""}Maximum: ${money(d.maxDailyBudget, d.currency)} per day.`}</p>}
-      <label className={label} htmlFor="mb-end">End date</label>
-      <input id="mb-end" type="date" value={end} onChange={(e) => setEnd(e.target.value)} className={field} />
-      <p className="mt-1 text-[12px] text-ap-muted">Leave empty to run with no end date.</p>
+      <p className="mt-2 text-[12px] text-ap-muted">End dates are set on each ad set, from its "⋯" menu.</p>
       <p className={`mt-3 rounded-sm p-3 text-[13px] ${big ? "bg-ap-soft-blue" : "text-ap-muted"}`}>{LEARNING}</p>
       <DialogFooter><Button onClick={go} disabled={busy || over}>Save changes</Button></DialogFooter>
+    </>
+  );
+}
+
+function EndForm({ d, end, setEnd, busy, setBusy, save, onDone }: { d: D; end: string; setEnd: (s: string) => void; busy: boolean; setBusy: (b: boolean) => void; save: ReturnType<typeof useServerFn<typeof updateMetaBudget>>; onDone: () => void }) {
+  const current = d.endTime ? d.endTime.slice(0, 10) : "";
+  const go = async () => {
+    if (end === current) { onDone(); return; }
+    setBusy(true);
+    const r = await save({ data: { workspaceId: getWorkspaceId(), adsetId: d.adsetId!, endDate: end || null } }).catch(() => ({ ok: false as const, error: "Couldn't reach Meta." }));
+    setBusy(false);
+    if (r.ok) { toast.success("Saved in Meta."); onDone(); } else toast.error(r.error);
+  };
+  return (
+    <>
+      <label className={label} htmlFor="mb-end">End date for this ad set</label>
+      <input id="mb-end" type="date" value={end} onChange={(e) => setEnd(e.target.value)} className={`${field} tabular-nums`} />
+      <p className="mt-1 text-[12px] text-ap-muted">Leave empty to run with no end date.</p>
+      <DialogFooter><Button onClick={go} disabled={busy}>Save end date</Button></DialogFooter>
     </>
   );
 }
