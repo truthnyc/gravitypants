@@ -16,6 +16,7 @@ import { useNewAdFromPhotos, DropZone, DropHint } from "@/components/stillframe/
 import { StatusBadge } from "@/components/app-ui/StatusBadge";
 import { MetaStatusBadge } from "@/components/meta/StatusBadge";
 import { ExportsPage } from "@/components/reels/ExportsList";
+import { ReelPlaceholder } from "@/components/reels/ReelPlaceholder";
 import { TrialUnlocked } from "@/components/reels/Onboarding";
 import { ShopifyPicker } from "@/components/channels/ShopifyPicker";
 import { useReelConnections } from "@/components/reel/SendToChannels";
@@ -458,16 +459,6 @@ function BulkBar({ ids, names, shopify, ws, collections, archived, onDone, onCle
         ? <button type="button" className={btn} onClick={() => run({ action: "unarchive" }, "Reels restored")}><Check size={16} strokeWidth={1.7} />Unarchive</button>
         : <button type="button" className={btn} onClick={() => run({ action: "archive" }, "Reels archived. Turn on Show archived to find them.")}><Archive size={16} strokeWidth={1.7} />Archive</button>}
       <button type="button" aria-label="Clear selection" className={btn} onClick={onClear}><X size={16} strokeWidth={1.7} /></button>
-    </div>
-  );
-}
-
-function ReelPlaceholder({ name, small = false }: { name: string; small?: boolean }) {
-  const initial = (name.trim()[0] ?? "R").toUpperCase();
-  return (
-    <div aria-hidden="true" className="flex h-full w-full flex-col items-center justify-center gap-2 bg-ap-panel p-3 text-center">
-      <span className={small ? "text-[16px] font-semibold text-secondary-text" : "text-[40px] font-semibold leading-none text-secondary-text"}>{initial}</span>
-      {!small && <span className="line-clamp-2 text-[13px] text-secondary-text">{name}</span>}
     </div>
   );
 }

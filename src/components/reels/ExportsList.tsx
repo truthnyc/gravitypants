@@ -7,9 +7,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { MEDIA_BUCKET } from "@/lib/stillframe/media";
 import { deleteMyExport } from "@/lib/stillframe/account.functions";
-import { getKlaviyoStatus } from "@/lib/stillframe/klaviyo.functions";
-import { KlaviyoDisconnect, KlaviyoSend } from "@/components/export/KlaviyoSend";
-import { useServerFn } from "@tanstack/react-start";
+import { ratioOfFile } from "@/lib/reels/formats";
+import { formatLabel } from "@/lib/channels/labels";
+import { ReelPlaceholder } from "@/components/reels/ReelPlaceholder";
+
+/** "4:5 vertical · MP4"; the raw file name when the size can't be read. */
+export function fileLabel(file: string): string {
+  const ratio = ratioOfFile(file);
+  const ext = /\.([a-z0-9]+)$/i.exec(file)?.[1];
+  return ratio && ext ? `${formatLabel(ratio)} · ${ext.toUpperCase()}` : file;
+}
 
 
 
@@ -31,14 +38,7 @@ export function ExportsPage() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [liveAds, setLiveAds] = useState<Set<string>>(new Set());
-  const klaviyoStatus = useServerFn(getKlaviyoStatus);
-  const [klaviyoConnected, setKlaviyoConnected] = useState<boolean | null>(null);
-  const refreshKlaviyo = () =>
-    klaviyoStatus({ data: { workspaceId: getWorkspaceId() } }).then((r) => setKlaviyoConnected(r.connected)).catch(() => setKlaviyoConnected(false));
-  useEffect(() => {
-    void refreshKlaviyo();
-  }, []);
-
+  const [thumbs, setThumbs] = useState<Map<string, string>>(new Map());
 
   useEffect(() => {
     let alive = true;
@@ -49,8 +49,23 @@ export function ExportsPage() {
       const ids = (projects ?? []).filter((p) => !p.id).map((p) => p.name);
       const names = new Map<string, string>();
       if (ids.length) {
-        const { data } = await supabase.from("projects").select("id,name").in("id", ids);
-        for (const p of (data ?? []) as { id: string; name: string }[]) names.set(p.id, p.name);
+        const { data } = await supabase.from("projects").select("id,name,thumb_path,thumbnail_url").in("id", ids);
+        const rows = (data ?? []) as { id: string; name: string; thumb_path: string | null; thumbnail_url: string | null }[];
+        for (const p of rows) names.set(p.id, p.name);
+        void (async () => {
+          // One batch per bucket, like listReels: poster first, first-photo fallback.
+          const own = rows.filter((r) => r.thumb_path).map((r) => r.thumb_path as string);
+          const legacy = rows.filter((r) => !r.thumb_path && r.thumbnail_url && !r.thumbnail_url.startsWith("http")).map((r) => r.thumbnail_url as string);
+          const signed = new Map<string, string>();
+          if (own.length) for (const x of (await supabase.storage.from("reel-thumbnails").createSignedUrls(own, 3600)).data ?? []) if (x.path && x.signedUrl) signed.set(`t:${x.path}`, x.signedUrl);
+          if (legacy.length) for (const x of (await supabase.storage.from(MEDIA_BUCKET).createSignedUrls(legacy, 3600)).data ?? []) if (x.path && x.signedUrl) signed.set(`m:${x.path}`, x.signedUrl);
+          const out = new Map<string, string>();
+          for (const r of rows) {
+            const url = r.thumb_path ? signed.get(`t:${r.thumb_path}`) : r.thumbnail_url?.startsWith("http") ? r.thumbnail_url : r.thumbnail_url ? signed.get(`m:${r.thumbnail_url}`) : undefined;
+            if (url) out.set(r.id, url);
+          }
+          if (alive) setThumbs(out);
+        })();
         const { data: reels } = await supabase.from("directory_reels").select("ad_id").in("ad_id", ids).eq("status", "live");
         if (alive) setLiveAds(new Set((reels ?? []).map((r: { ad_id: string }) => r.ad_id)));
       }
@@ -123,12 +138,14 @@ export function ExportsPage() {
         </section>
       ) : (
         <div className="space-y-3">
-          <KlaviyoDisconnect />
-
           {items.map((it) => (
-            <section key={`${it.projectId}/${it.stamp}`} className="rounded-sm bg-card p-4 shadow-card">
+            <section key={`${it.projectId}/${it.stamp}`} className="flex gap-3 rounded-sm bg-card p-4 shadow-card">
+              <div className="h-14 w-11 shrink-0 overflow-hidden rounded-sm bg-ap-panel">
+                {thumbs.get(it.projectId) ? <img src={thumbs.get(it.projectId)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <ReelPlaceholder name={it.name} small />}
+              </div>
+              <div className="min-w-0 flex-1">
               <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                <Link to="/app/ad/$id/export" params={{ id: it.projectId }} className="text-[15px] font-semibold hover:underline">
+                <Link to="/app/reel/$key" params={{ key: `own:${it.projectId}` }} className="text-[15px] font-semibold hover:underline">
                   {it.name}
                 </Link>
                 <span className="flex items-center gap-1 text-[12px] text-secondary-text nums">
@@ -148,9 +165,8 @@ export function ExportsPage() {
               <ul className="space-y-1">
                 {it.files.map((f) => (
                   <li key={f} className="flex items-center justify-between gap-2 text-[13px]">
-                    <span className="truncate">{f}</span>
+                    <span className="truncate" title={f}>{fileLabel(f)}</span>
                     <span className="flex shrink-0 items-center gap-1">
-                      {/\.gif$/i.test(f) && <KlaviyoSend projectId={it.projectId} stamp={it.stamp} name={f} connected={klaviyoConnected} onConnected={() => void refreshKlaviyo()} />}
                       <Button variant="ghost" size="sm" onClick={() => void download(it, f)}>
                         <Download strokeWidth={1.7} /> Download
                       </Button>
@@ -159,6 +175,7 @@ export function ExportsPage() {
                   </li>
                 ))}
               </ul>
+              </div>
             </section>
           ))}
         </div>
