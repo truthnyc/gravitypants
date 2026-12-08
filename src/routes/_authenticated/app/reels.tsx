@@ -1,4 +1,4 @@
-import { createFileRoute, Link, stripSearchParams, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, stripSearchParams, useNavigate } from "@tanstack/react-router";
 import { zodValidator } from "@tanstack/zod-adapter";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -18,6 +18,8 @@ import { MetaStatusBadge } from "@/components/meta/StatusBadge";
 import { ExportsPage } from "@/components/reels/ExportsList";
 import { TrialUnlocked } from "@/components/reels/Onboarding";
 import { CHANNEL_OPTIONS, DATE_OPTIONS, FORMAT_OPTIONS, SORT_OPTIONS, STATUS_OPTIONS, approxTotal, formatSeconds, reelsSearchSchema, splitList, toggleIn, type ReelsSearch } from "@/lib/reels/query";
+import { getReelSummary } from "@/lib/reels/reel-page.functions";
+import { summaryKey } from "@/components/reel/OwnReelPage";
 import { bulkReels, listCollections, listReels, reelDownloads, saveCollection, saveView, type ReelRow } from "@/lib/reels/reels.functions";
 
 export const Route = createFileRoute("/_authenticated/app/reels")({
@@ -152,7 +154,7 @@ function ReelsPage() {
               ) : rows.length === 0 ? (
                 <p className="mt-6 text-[15px] text-secondary-text">{unfiltered ? "No reels yet. Drop in a few photos to make your first." : "No reels match these filters."}</p>
               ) : (
-                <ReelsGrid rows={rows} view={view} selected={selected} toggle={toggle} hasMore={!!reels.hasNextPage} loading={reels.isFetchingNextPage} more={() => void reels.fetchNextPage()} />
+                <ReelsGrid list={JSON.stringify(filterKey)} rows={rows} view={view} selected={selected} toggle={toggle} hasMore={!!reels.hasNextPage} loading={reels.isFetchingNextPage} more={() => void reels.fetchNextPage()} />
               )}
             </div>
           </div>
@@ -295,7 +297,7 @@ function useColumns(ref: React.RefObject<HTMLDivElement | null>, view: string) {
   return cols;
 }
 
-function ReelsGrid({ rows, view, selected, toggle, hasMore, loading, more }: { rows: ReelRow[]; view: string; selected: Set<string>; toggle: (id: string) => void; hasMore: boolean; loading: boolean; more: () => void }) {
+function ReelsGrid({ list, rows, view, selected, toggle, hasMore, loading, more }: { list: string; rows: ReelRow[]; view: string; selected: Set<string>; toggle: (id: string) => void; hasMore: boolean; loading: boolean; more: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const cols = useColumns(ref, view);
   const lines = Math.ceil(rows.length / cols);
@@ -312,8 +314,8 @@ function ReelsGrid({ rows, view, selected, toggle, hasMore, loading, more }: { r
           <div key={it.key} data-index={it.index} ref={v.measureElement} style={{ position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${it.start - v.options.scrollMargin}px)` }}>
             <div className={view === "list" ? "pb-2" : "grid gap-4 pb-6"} style={view === "list" ? undefined : { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
               {rows.slice(it.index * cols, it.index * cols + cols).map((r) => view === "list"
-                ? <ReelListRow key={r.id} r={r} checked={selected.has(r.id)} toggle={toggle} />
-                : <ReelCard key={r.id} r={r} checked={selected.has(r.id)} toggle={toggle} />)}
+                ? <ReelListRow key={r.id} list={list} r={r} checked={selected.has(r.id)} toggle={toggle} />
+                : <ReelCard key={r.id} list={list} r={r} checked={selected.has(r.id)} toggle={toggle} />)}
             </div>
           </div>
         ))}
@@ -333,19 +335,20 @@ function Badges({ r }: { r: ReelRow }) {
   );
 }
 
-/** Rests 150ms on a card before warming the reel's editor data, so passing the pointer across the grid costs nothing. */
+/** Rests 150ms on a card before fetching the reel page's summary, so passing the pointer across the grid costs nothing. */
 function usePrefetch(id: string) {
-  const router = useRouter();
+  const qc = useQueryClient();
+  const load = useServerFn(getReelSummary);
   const t = useRef<number | null>(null);
   return {
-    onPointerEnter: () => { t.current = window.setTimeout(() => void router.preloadRoute({ to: "/app/ad/$id/edit", params: { id } }).catch(() => {}), 150); },
+    onPointerEnter: () => { t.current = window.setTimeout(() => { const ws = getWorkspaceId(); void qc.prefetchQuery({ queryKey: summaryKey(ws, id), queryFn: () => load({ data: { workspaceId: ws, id } }), staleTime: 60_000 }); }, 150); },
     onPointerLeave: () => { if (t.current) window.clearTimeout(t.current); },
   };
 }
 
 function meta(r: ReelRow) { return [r.durationSec ? formatSeconds(r.durationSec) : null, r.formats.join(", ") || null].filter(Boolean).join(" · "); }
 
-function ReelCard({ r, checked, toggle }: { r: ReelRow; checked: boolean; toggle: (id: string) => void }) {
+function ReelCard({ list, r, checked, toggle }: { list: string; r: ReelRow; checked: boolean; toggle: (id: string) => void }) {
   const pre = usePrefetch(r.id);
   const [video, setVideo] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
@@ -361,7 +364,7 @@ function ReelCard({ r, checked, toggle }: { r: ReelRow; checked: boolean; toggle
       <label className="absolute left-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-sm bg-card/90 shadow-card">
         <input type="checkbox" aria-label={`Select ${r.name}`} checked={checked} onChange={() => toggle(r.id)} />
       </label>
-      <Link to="/app/ad/$id/edit" params={{ id: r.id }} className="block">
+      <Link to="/app/reel/$key" params={{ key: `own:${r.id}` }} search={{ list, tab: "" }} className="block">
         <div className="relative aspect-[4/5] overflow-hidden rounded-sm bg-ap-panel">
           {r.thumb && <img src={r.thumb} alt="" width={320} height={400} loading="lazy" decoding="async" className="h-full w-full object-cover" />}
           {video && <video src={video} muted autoPlay loop playsInline preload="none" className="absolute inset-0 h-full w-full object-cover" />}
@@ -375,13 +378,13 @@ function ReelCard({ r, checked, toggle }: { r: ReelRow; checked: boolean; toggle
   );
 }
 
-function ReelListRow({ r, checked, toggle }: { r: ReelRow; checked: boolean; toggle: (id: string) => void }) {
+function ReelListRow({ list, r, checked, toggle }: { list: string; r: ReelRow; checked: boolean; toggle: (id: string) => void }) {
   const pre = usePrefetch(r.id);
   return (
     <div {...pre} className="flex items-center gap-3 rounded-sm bg-card px-3 py-2 shadow-card">
       <input type="checkbox" aria-label={`Select ${r.name}`} checked={checked} onChange={() => toggle(r.id)} />
       <div className="h-14 w-11 shrink-0 overflow-hidden rounded-sm bg-ap-panel">{r.thumb && <img src={r.thumb} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}</div>
-      <Link to="/app/ad/$id/edit" params={{ id: r.id }} className="min-w-0 flex-1"><p className="truncate text-[15px] font-medium">{r.name}</p><p className="truncate text-[13px] tabular-nums text-secondary-text">{meta(r)}</p></Link>
+      <Link to="/app/reel/$key" params={{ key: `own:${r.id}` }} search={{ list, tab: "" }} className="min-w-0 flex-1"><p className="truncate text-[15px] font-medium">{r.name}</p><p className="truncate text-[13px] tabular-nums text-secondary-text">{meta(r)}</p></Link>
       <div className="hidden w-[180px] md:block"><Badges r={r} /></div>
       <p className="hidden w-[120px] truncate text-[13px] capitalize text-secondary-text lg:block">{r.channels.join(", ") || "—"}</p>
       <p className="hidden w-[80px] text-right text-[13px] tabular-nums lg:block">{r.views7d} views</p>

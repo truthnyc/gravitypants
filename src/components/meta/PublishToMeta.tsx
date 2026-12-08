@@ -136,7 +136,7 @@ function AdRow({ ad, isOwner, canManage, currency, onChange }: { ad: M["ads"][nu
   );
 }
 
-function Previews({ creativeId }: { creativeId: string }) {
+export function Previews({ creativeId }: { creativeId: string }) {
   const load = useServerFn(getCreativePreviews);
   const q = useQuery({ queryKey: ["meta-preview", creativeId], staleTime: 30 * 60_000, queryFn: () => load({ data: { workspaceId: getWorkspaceId(), creativeId } }) });
   if (q.isLoading) return <p className="mt-2 text-[13px] text-secondary-text">Loading previews…</p>;

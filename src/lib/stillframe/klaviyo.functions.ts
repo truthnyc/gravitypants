@@ -97,5 +97,6 @@ export const sendGifToKlaviyo = createServerFn({ method: "POST" })
       return { ok: false as const, error: `Klaviyo couldn't take this file (${res.status}).` };
     }
     const body = (await res.json()) as { data?: { attributes?: { image_url?: string } } };
+    await supabaseAdmin.from("reel_channel_sends").insert({ workspace_id: data.workspaceId, project_id: data.projectId, channel: "klaviyo", target: "Klaviyo images", file_name: data.name, sent_by: context.userId });
     return { ok: true as const, imageUrl: body.data?.attributes?.image_url ?? null };
   });

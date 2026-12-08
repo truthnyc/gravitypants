@@ -82,6 +82,7 @@ export const Route = createFileRoute("/api/public/shopify/export")({
             if (error || !file) return json({ error: "File not found." }, 404);
             try {
               const r = await addVideoToProducts(ctx.shop, await ctx.accessToken(), file, b.path.split("/").pop()!, chosen, p.name ?? "Product video");
+              await ctx.admin.from("reel_channel_sends").insert({ workspace_id: ctx.ws, project_id: b.id, channel: "shopify", target: `${ctx.shop} · ${chosen.length} product${chosen.length === 1 ? "" : "s"}`, file_name: b.path.split("/").pop() ?? null });
               return json(r);
             } catch (e) {
               const m = (e as Error).message;

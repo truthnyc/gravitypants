@@ -1,4 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { zodValidator, fallback } from "@tanstack/zod-adapter";
+import { z } from "zod";
+import { OwnReelPage } from "@/components/reel/OwnReelPage";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChevronDown, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +14,7 @@ const reelQuery = (key: string) =>
   queryOptions({ queryKey: ["client-reel", key], queryFn: () => getClientReel({ data: { workspaceId: getWorkspaceId(), key } }), staleTime: 30 * 60_000 });
 
 export const Route = createFileRoute("/_authenticated/app/reel/$key")({
+  validateSearch: zodValidator(z.object({ tab: fallback(z.string(), "").default(""), list: fallback(z.string(), "").default("") })),
   head: () => ({
     meta: [
       { title: "Your reel — Gravity Pants" },
@@ -22,7 +26,8 @@ export const Route = createFileRoute("/_authenticated/app/reel/$key")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  loader: ({ context, params }) => context.queryClient.ensureQueryData(reelQuery(params.key)),
+  // Own reels load their small summary inside the page (card data shows instantly); brand-page reels keep the full read.
+  loader: ({ context, params }) => params.key.startsWith("own:") ? undefined : context.queryClient.ensureQueryData(reelQuery(params.key)),
   component: ReelPage,
   errorComponent: ({ error }) => <main className="mx-auto max-w-[880px] px-6 py-10" role="alert"><p className="text-[15px]">{error instanceof Error ? error.message : "This reel couldn't load."}</p><BackLink /></main>,
   notFoundComponent: () => <main className="mx-auto max-w-[880px] px-6 py-10"><p>Reel not found.</p><BackLink /></main>,
@@ -38,6 +43,11 @@ function BackLink() {
 
 function ReelPage() {
   const { key } = Route.useParams();
+  if (key.startsWith("own:")) return <OwnReelPage id={key.slice(4)} />;
+  return <BrandReelPage reelKey={key} />;
+}
+
+function BrandReelPage({ reelKey: key }: { reelKey: string }) {
   const { data: reel } = useSuspenseQuery(reelQuery(key));
   if (!reel) return <main className="mx-auto max-w-[880px] px-6 py-10"><p className="text-[15px]">This reel isn't in your workspace.</p><BackLink /></main>;
   const custom = reel.frames.filter((f) => f.custom).length;

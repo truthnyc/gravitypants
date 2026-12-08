@@ -2393,6 +2393,55 @@ export type Database = {
           },
         ]
       }
+      reel_channel_sends: {
+        Row: {
+          channel: string
+          file_name: string | null
+          id: string
+          project_id: string
+          sent_at: string
+          sent_by: string | null
+          target: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel: string
+          file_name?: string | null
+          id?: string
+          project_id: string
+          sent_at?: string
+          sent_by?: string | null
+          target?: string | null
+          workspace_id: string
+        }
+        Update: {
+          channel?: string
+          file_name?: string | null
+          id?: string
+          project_id?: string
+          sent_at?: string
+          sent_by?: string | null
+          target?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reel_channel_sends_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reel_channel_sends_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reel_collection_items: {
         Row: {
           collection_id: string
