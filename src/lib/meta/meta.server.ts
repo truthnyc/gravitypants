@@ -67,6 +67,11 @@ async function hmac(secret: string, msg: string) {
 }
 const same = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.reduce((d, x, i) => d | (x ^ (b[i] ?? 0)), 0) === 0;
 
+/** HMAC-SHA256 of the access token keyed by the app secret, sent with every Graph call. */
+export async function appSecretProof(token: string, secret: string) {
+  return [...(await hmac(secret, token))].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export type MetaState = { ws: string; uid: string; origin: string; exp: number };
 export async function signMetaState(st: MetaState, secret: string) {
   const p = b64url(JSON.stringify(st));
@@ -129,7 +134,7 @@ function providerError(body: string): MetaProviderError {
   }
 }
 
-async function graphResponse(res: Response, step: string): Promise<Response> {
+export async function graphResponse(res: Response, step: string): Promise<Response> {
   if (!res.ok) {
     const error = providerError(await res.text());
     console.error(`Meta ${step} failed`, JSON.stringify({ httpStatus: res.status, error }));
@@ -142,6 +147,8 @@ async function graph<T>(path: string, token: string, params: Record<string, stri
   const url = new URL(`${GRAPH}${path}`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   url.searchParams.set("access_token", token);
+  const secret = process.env["META_APP_SECRET"];
+  if (secret) url.searchParams.set("appsecret_proof", await appSecretProof(token, secret));
   let res: Response;
   try {
     res = await fetch(url, { signal: AbortSignal.timeout(15000) });

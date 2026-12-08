@@ -1,0 +1,1 @@
+ALTER TABLE public.meta_connections ADD COLUMN IF NOT EXISTS ad_account_currency text, ADD COLUMN IF NOT EXISTS ad_account_timezone text, ADD COLUMN IF NOT EXISTS last_synced_at timestamptz;

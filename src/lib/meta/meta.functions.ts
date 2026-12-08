@@ -92,6 +92,10 @@ export const selectMetaAssets = createServerFn({ method: "POST" })
       max_daily_budget: data.maxDailyBudget ?? null,
     }).eq("workspace_id", data.workspaceId);
     if (error) throw new Error("Couldn't save your choice.");
+    if (acc) {
+      const { enqueueMetaSync } = await import("./sync.server");
+      await enqueueMetaSync(supabaseAdmin, data.workspaceId).catch((e: unknown) => console.error("Meta sync enqueue failed", e instanceof Error ? e.message : "Unknown error"));
+    }
     return { ok: true as const };
   });
 

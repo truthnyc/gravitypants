@@ -63,6 +63,10 @@ export const Route = createFileRoute("/api/public/meta/callback")({
             connected_at: new Date().toISOString(),
           });
           if (error) throw error;
+          if (acc) {
+            const { enqueueMetaSync } = await import("@/lib/meta/sync.server");
+            await enqueueMetaSync(supabaseAdmin, st.ws).catch((e: unknown) => console.error("Meta sync enqueue failed", e instanceof Error ? e.message : "Unknown error"));
+          }
           return back(st.origin, "connected");
         } catch (e) {
           const step = e instanceof MetaStepError ? e.step : currentStep;

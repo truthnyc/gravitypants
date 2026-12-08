@@ -14,6 +14,7 @@ import { HelpMenu } from "@/components/stillframe/HelpMenu";
 import { Avatar, UserMenu, menuContent, menuItem, menuLabel } from "@/components/stillframe/UserMenu";
 import { WorkspaceSwitcher } from "@/components/stillframe/WorkspaceSwitcher";
 import { useSearch } from "@/components/stillframe/search-context";
+import { useMetaConnected } from "@/lib/meta/use-meta-nav";
 
 type NavItem = { label: string; to: string; exact?: boolean };
 
@@ -37,6 +38,7 @@ const appNav: NavItem[] = [
   { label: "Brand Kit", to: "/app/brand" },
   { label: "Previous Exports", to: "/app/exports" },
   { label: "Brand stats", to: "/app/stats" },
+  { label: "Meta Ads", to: "/app/meta-ads" },
   ...(SHOW_DIRECTORY ? [{ label: "Directory", to: "/directory" }] : []),
 ];
 
@@ -141,7 +143,8 @@ function SiteBar({ pathname, signedIn, close }: { pathname: string; signedIn: bo
 function AppBar({ pathname }: { pathname: string }) {
   const { query, setQuery } = useSearch();
   const { data: access, canUse } = usePlanAccess();
-  const navItems = appNav.filter((i) => i.label !== "Brand stats" || (!!access && canUse("brand_stats")));
+  const metaConnected = useMetaConnected(true);
+  const navItems = appNav.filter((i) => (i.label !== "Brand stats" || (!!access && canUse("brand_stats"))) && (i.label !== "Meta Ads" || metaConnected));
   return (
     <>
       <div className="hidden min-w-0 md:block"><WorkspaceSwitcher /></div>

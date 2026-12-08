@@ -104,6 +104,7 @@ import { Route as AuthenticatedAppContactRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAppExportsRouteImport } from './routes/_authenticated/app/exports'
 import { Route as AuthenticatedAppGuideRouteImport } from './routes/_authenticated/app/guide'
 import { Route as AuthenticatedAppHelpRouteImport } from './routes/_authenticated/app/help'
+import { Route as AuthenticatedAppMetaAdsRouteImport } from './routes/_authenticated/app/meta-ads'
 import { Route as AuthenticatedAppNewRouteImport } from './routes/_authenticated/app/new'
 import { Route as AuthenticatedAppStatsRouteImport } from './routes/_authenticated/app/stats'
 import { Route as AuthenticatedAppStorageRouteImport } from './routes/_authenticated/app/storage'
@@ -134,6 +135,8 @@ import { Route as AuthenticatedAppJoinWsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAppReelKeyRouteImport } from './routes/_authenticated/app/reel.$key'
 import { Route as AuthenticatedAppTemplatesIndexRouteImport } from './routes/_authenticated/app/templates.index'
 import { Route as AuthenticatedAppTemplatesSlugRouteImport } from './routes/_authenticated/app/templates.$slug'
+import { Route as ApiPublicJobsMetaNightlyRouteImport } from './routes/api/public/jobs/meta-nightly'
+import { Route as ApiPublicJobsMetaWorkerRouteImport } from './routes/api/public/jobs/meta-worker'
 import { Route as ApiPublicJobsStorageAlertsRouteImport } from './routes/api/public/jobs/storage-alerts'
 import { Route as ApiPublicJobsSyncFeedsRouteImport } from './routes/api/public/jobs/sync-feeds'
 import { Route as ApiPublicJobsSyncProductsRouteImport } from './routes/api/public/jobs/sync-products'
@@ -656,6 +659,11 @@ const AuthenticatedAppHelpRoute = AuthenticatedAppHelpRouteImport.update({
   path: '/help',
   getParentRoute: () => AuthenticatedAppRouteRoute,
 } as any)
+const AuthenticatedAppMetaAdsRoute = AuthenticatedAppMetaAdsRouteImport.update({
+  id: '/meta-ads',
+  path: '/meta-ads',
+  getParentRoute: () => AuthenticatedAppRouteRoute,
+} as any)
 const AuthenticatedAppNewRoute = AuthenticatedAppNewRouteImport.update({
   id: '/new',
   path: '/new',
@@ -820,6 +828,17 @@ const AuthenticatedAppTemplatesSlugRoute =
     path: '/templates/$slug',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const ApiPublicJobsMetaNightlyRoute =
+  ApiPublicJobsMetaNightlyRouteImport.update({
+    id: '/api/public/jobs/meta-nightly',
+    path: '/api/public/jobs/meta-nightly',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicJobsMetaWorkerRoute = ApiPublicJobsMetaWorkerRouteImport.update({
+  id: '/api/public/jobs/meta-worker',
+  path: '/api/public/jobs/meta-worker',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsStorageAlertsRoute =
   ApiPublicJobsStorageAlertsRouteImport.update({
     id: '/api/public/jobs/storage-alerts',
@@ -1065,6 +1084,7 @@ export interface FileRoutesByFullPath {
   '/app/exports': typeof AuthenticatedAppExportsRoute
   '/app/guide': typeof AuthenticatedAppGuideRoute
   '/app/help': typeof AuthenticatedAppHelpRoute
+  '/app/meta-ads': typeof AuthenticatedAppMetaAdsRoute
   '/app/new': typeof AuthenticatedAppNewRoute
   '/app/stats': typeof AuthenticatedAppStatsRoute
   '/app/storage': typeof AuthenticatedAppStorageRoute
@@ -1094,6 +1114,8 @@ export interface FileRoutesByFullPath {
   '/app/join/$ws': typeof AuthenticatedAppJoinWsRoute
   '/app/reel/$key': typeof AuthenticatedAppReelKeyRoute
   '/app/templates/$slug': typeof AuthenticatedAppTemplatesSlugRoute
+  '/api/public/jobs/meta-nightly': typeof ApiPublicJobsMetaNightlyRoute
+  '/api/public/jobs/meta-worker': typeof ApiPublicJobsMetaWorkerRoute
   '/api/public/jobs/storage-alerts': typeof ApiPublicJobsStorageAlertsRoute
   '/api/public/jobs/sync-feeds': typeof ApiPublicJobsSyncFeedsRoute
   '/api/public/jobs/sync-products': typeof ApiPublicJobsSyncProductsRoute
@@ -1215,6 +1237,7 @@ export interface FileRoutesByTo {
   '/app/exports': typeof AuthenticatedAppExportsRoute
   '/app/guide': typeof AuthenticatedAppGuideRoute
   '/app/help': typeof AuthenticatedAppHelpRoute
+  '/app/meta-ads': typeof AuthenticatedAppMetaAdsRoute
   '/app/new': typeof AuthenticatedAppNewRoute
   '/app/stats': typeof AuthenticatedAppStatsRoute
   '/app/storage': typeof AuthenticatedAppStorageRoute
@@ -1244,6 +1267,8 @@ export interface FileRoutesByTo {
   '/app/join/$ws': typeof AuthenticatedAppJoinWsRoute
   '/app/reel/$key': typeof AuthenticatedAppReelKeyRoute
   '/app/templates/$slug': typeof AuthenticatedAppTemplatesSlugRoute
+  '/api/public/jobs/meta-nightly': typeof ApiPublicJobsMetaNightlyRoute
+  '/api/public/jobs/meta-worker': typeof ApiPublicJobsMetaWorkerRoute
   '/api/public/jobs/storage-alerts': typeof ApiPublicJobsStorageAlertsRoute
   '/api/public/jobs/sync-feeds': typeof ApiPublicJobsSyncFeedsRoute
   '/api/public/jobs/sync-products': typeof ApiPublicJobsSyncProductsRoute
@@ -1370,6 +1395,7 @@ export interface FileRoutesById {
   '/_authenticated/app/exports': typeof AuthenticatedAppExportsRoute
   '/_authenticated/app/guide': typeof AuthenticatedAppGuideRoute
   '/_authenticated/app/help': typeof AuthenticatedAppHelpRoute
+  '/_authenticated/app/meta-ads': typeof AuthenticatedAppMetaAdsRoute
   '/_authenticated/app/new': typeof AuthenticatedAppNewRoute
   '/_authenticated/app/stats': typeof AuthenticatedAppStatsRoute
   '/_authenticated/app/storage': typeof AuthenticatedAppStorageRoute
@@ -1399,6 +1425,8 @@ export interface FileRoutesById {
   '/_authenticated/app/join/$ws': typeof AuthenticatedAppJoinWsRoute
   '/_authenticated/app/reel/$key': typeof AuthenticatedAppReelKeyRoute
   '/_authenticated/app/templates/$slug': typeof AuthenticatedAppTemplatesSlugRoute
+  '/api/public/jobs/meta-nightly': typeof ApiPublicJobsMetaNightlyRoute
+  '/api/public/jobs/meta-worker': typeof ApiPublicJobsMetaWorkerRoute
   '/api/public/jobs/storage-alerts': typeof ApiPublicJobsStorageAlertsRoute
   '/api/public/jobs/sync-feeds': typeof ApiPublicJobsSyncFeedsRoute
   '/api/public/jobs/sync-products': typeof ApiPublicJobsSyncProductsRoute
@@ -1525,6 +1553,7 @@ export interface FileRouteTypes {
     | '/app/exports'
     | '/app/guide'
     | '/app/help'
+    | '/app/meta-ads'
     | '/app/new'
     | '/app/stats'
     | '/app/storage'
@@ -1554,6 +1583,8 @@ export interface FileRouteTypes {
     | '/app/join/$ws'
     | '/app/reel/$key'
     | '/app/templates/$slug'
+    | '/api/public/jobs/meta-nightly'
+    | '/api/public/jobs/meta-worker'
     | '/api/public/jobs/storage-alerts'
     | '/api/public/jobs/sync-feeds'
     | '/api/public/jobs/sync-products'
@@ -1675,6 +1706,7 @@ export interface FileRouteTypes {
     | '/app/exports'
     | '/app/guide'
     | '/app/help'
+    | '/app/meta-ads'
     | '/app/new'
     | '/app/stats'
     | '/app/storage'
@@ -1704,6 +1736,8 @@ export interface FileRouteTypes {
     | '/app/join/$ws'
     | '/app/reel/$key'
     | '/app/templates/$slug'
+    | '/api/public/jobs/meta-nightly'
+    | '/api/public/jobs/meta-worker'
     | '/api/public/jobs/storage-alerts'
     | '/api/public/jobs/sync-feeds'
     | '/api/public/jobs/sync-products'
@@ -1829,6 +1863,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/exports'
     | '/_authenticated/app/guide'
     | '/_authenticated/app/help'
+    | '/_authenticated/app/meta-ads'
     | '/_authenticated/app/new'
     | '/_authenticated/app/stats'
     | '/_authenticated/app/storage'
@@ -1858,6 +1893,8 @@ export interface FileRouteTypes {
     | '/_authenticated/app/join/$ws'
     | '/_authenticated/app/reel/$key'
     | '/_authenticated/app/templates/$slug'
+    | '/api/public/jobs/meta-nightly'
+    | '/api/public/jobs/meta-worker'
     | '/api/public/jobs/storage-alerts'
     | '/api/public/jobs/sync-feeds'
     | '/api/public/jobs/sync-products'
@@ -1960,6 +1997,8 @@ export interface RootRouteChildren {
   EmbedReelIdRoute: typeof EmbedReelIdRoute
   ShopifyReelIdRoute: typeof ShopifyReelIdRoute
   AimanteGuidesIndexRoute: typeof AimanteGuidesIndexRoute
+  ApiPublicJobsMetaNightlyRoute: typeof ApiPublicJobsMetaNightlyRoute
+  ApiPublicJobsMetaWorkerRoute: typeof ApiPublicJobsMetaWorkerRoute
   ApiPublicJobsStorageAlertsRoute: typeof ApiPublicJobsStorageAlertsRoute
   ApiPublicJobsSyncFeedsRoute: typeof ApiPublicJobsSyncFeedsRoute
   ApiPublicJobsSyncProductsRoute: typeof ApiPublicJobsSyncProductsRoute
@@ -2650,6 +2689,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppHelpRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/app/meta-ads': {
+      id: '/_authenticated/app/meta-ads'
+      path: '/meta-ads'
+      fullPath: '/app/meta-ads'
+      preLoaderRoute: typeof AuthenticatedAppMetaAdsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/app/new': {
       id: '/_authenticated/app/new'
       path: '/new'
@@ -2859,6 +2905,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/templates/$slug'
       preLoaderRoute: typeof AuthenticatedAppTemplatesSlugRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/api/public/jobs/meta-nightly': {
+      id: '/api/public/jobs/meta-nightly'
+      path: '/api/public/jobs/meta-nightly'
+      fullPath: '/api/public/jobs/meta-nightly'
+      preLoaderRoute: typeof ApiPublicJobsMetaNightlyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jobs/meta-worker': {
+      id: '/api/public/jobs/meta-worker'
+      path: '/api/public/jobs/meta-worker'
+      fullPath: '/api/public/jobs/meta-worker'
+      preLoaderRoute: typeof ApiPublicJobsMetaWorkerRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/jobs/storage-alerts': {
       id: '/api/public/jobs/storage-alerts'
@@ -3140,6 +3200,7 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppExportsRoute: typeof AuthenticatedAppExportsRoute
   AuthenticatedAppGuideRoute: typeof AuthenticatedAppGuideRoute
   AuthenticatedAppHelpRoute: typeof AuthenticatedAppHelpRoute
+  AuthenticatedAppMetaAdsRoute: typeof AuthenticatedAppMetaAdsRoute
   AuthenticatedAppNewRoute: typeof AuthenticatedAppNewRoute
   AuthenticatedAppStatsRoute: typeof AuthenticatedAppStatsRoute
   AuthenticatedAppStorageRoute: typeof AuthenticatedAppStorageRoute
@@ -3173,6 +3234,7 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppExportsRoute: AuthenticatedAppExportsRoute,
   AuthenticatedAppGuideRoute: AuthenticatedAppGuideRoute,
   AuthenticatedAppHelpRoute: AuthenticatedAppHelpRoute,
+  AuthenticatedAppMetaAdsRoute: AuthenticatedAppMetaAdsRoute,
   AuthenticatedAppNewRoute: AuthenticatedAppNewRoute,
   AuthenticatedAppStatsRoute: AuthenticatedAppStatsRoute,
   AuthenticatedAppStorageRoute: AuthenticatedAppStorageRoute,
@@ -3333,6 +3395,8 @@ const rootRouteChildren: RootRouteChildren = {
   EmbedReelIdRoute: EmbedReelIdRoute,
   ShopifyReelIdRoute: ShopifyReelIdRoute,
   AimanteGuidesIndexRoute: AimanteGuidesIndexRoute,
+  ApiPublicJobsMetaNightlyRoute: ApiPublicJobsMetaNightlyRoute,
+  ApiPublicJobsMetaWorkerRoute: ApiPublicJobsMetaWorkerRoute,
   ApiPublicJobsStorageAlertsRoute: ApiPublicJobsStorageAlertsRoute,
   ApiPublicJobsSyncFeedsRoute: ApiPublicJobsSyncFeedsRoute,
   ApiPublicJobsSyncProductsRoute: ApiPublicJobsSyncProductsRoute,

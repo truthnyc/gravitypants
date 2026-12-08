@@ -1589,10 +1589,49 @@ export type Database = {
         }
         Relationships: []
       }
+      meta_action_log: {
+        Row: {
+          action: string
+          created_at: string
+          id: string
+          meta_object_id: string | null
+          request: Json | null
+          response: Json | null
+          success: boolean
+          user_id: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          created_at?: string
+          id?: string
+          meta_object_id?: string | null
+          request?: Json | null
+          response?: Json | null
+          success?: boolean
+          user_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          id?: string
+          meta_object_id?: string | null
+          request?: Json | null
+          response?: Json | null
+          success?: boolean
+          user_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       meta_connections: {
         Row: {
+          ad_account_currency: string | null
           ad_account_id: string | null
           ad_account_name: string | null
+          ad_account_timezone: string | null
           assets: NonNullable<Json>
           client_business_id: string | null
           connected_at: string
@@ -1600,6 +1639,7 @@ export type Database = {
           health_checked_at: string | null
           instagram_id: string | null
           instagram_name: string | null
+          last_synced_at: string | null
           max_daily_budget: number | null
           meta_user_id: string | null
           meta_user_name: string | null
@@ -1614,8 +1654,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ad_account_currency?: string | null
           ad_account_id?: string | null
           ad_account_name?: string | null
+          ad_account_timezone?: string | null
           assets?: NonNullable<Json>
           client_business_id?: string | null
           connected_at?: string
@@ -1623,6 +1665,7 @@ export type Database = {
           health_checked_at?: string | null
           instagram_id?: string | null
           instagram_name?: string | null
+          last_synced_at?: string | null
           max_daily_budget?: number | null
           meta_user_id?: string | null
           meta_user_name?: string | null
@@ -1636,8 +1679,10 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          ad_account_currency?: string | null
           ad_account_id?: string | null
           ad_account_name?: string | null
+          ad_account_timezone?: string | null
           assets?: NonNullable<Json>
           client_business_id?: string | null
           connected_at?: string
@@ -1645,6 +1690,7 @@ export type Database = {
           health_checked_at?: string | null
           instagram_id?: string | null
           instagram_name?: string | null
+          last_synced_at?: string | null
           max_daily_budget?: number | null
           meta_user_id?: string | null
           meta_user_name?: string | null
@@ -1695,6 +1741,153 @@ export type Database = {
           requested_at?: string
           status?: string
           workspace_id?: string | null
+        }
+        Relationships: []
+      }
+      meta_insights_daily: {
+        Row: {
+          ad_account_id: string
+          ad_id: string
+          adset_id: string | null
+          campaign_id: string | null
+          clicks: number
+          currency: string | null
+          date: string
+          id: string
+          impressions: number
+          landing_page_views: number
+          purchase_value: number
+          purchases: number
+          reach: number
+          spend: number
+          synced_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad_account_id: string
+          ad_id: string
+          adset_id?: string | null
+          campaign_id?: string | null
+          clicks?: number
+          currency?: string | null
+          date: string
+          id?: string
+          impressions?: number
+          landing_page_views?: number
+          purchase_value?: number
+          purchases?: number
+          reach?: number
+          spend?: number
+          synced_at?: string
+          workspace_id: string
+        }
+        Update: {
+          ad_account_id?: string
+          ad_id?: string
+          adset_id?: string | null
+          campaign_id?: string | null
+          clicks?: number
+          currency?: string | null
+          date?: string
+          id?: string
+          impressions?: number
+          landing_page_views?: number
+          purchase_value?: number
+          purchases?: number
+          reach?: number
+          spend?: number
+          synced_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      meta_jobs: {
+        Row: {
+          attempts: number
+          created_at: string
+          id: string
+          job_type: string
+          last_error: string | null
+          payload: NonNullable<Json>
+          run_after: string
+          status: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          id?: string
+          job_type: string
+          last_error?: string | null
+          payload?: NonNullable<Json>
+          run_after?: string
+          status?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          id?: string
+          job_type?: string
+          last_error?: string | null
+          payload?: NonNullable<Json>
+          run_after?: string
+          status?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
+      meta_objects: {
+        Row: {
+          daily_budget_cents: number | null
+          effective_status: string | null
+          end_time: string | null
+          id: string
+          level: string
+          meta_id: string
+          name: string | null
+          parent_meta_id: string | null
+          raw: NonNullable<Json>
+          reel_id: string | null
+          status: string | null
+          synced_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          daily_budget_cents?: number | null
+          effective_status?: string | null
+          end_time?: string | null
+          id?: string
+          level: string
+          meta_id: string
+          name?: string | null
+          parent_meta_id?: string | null
+          raw?: NonNullable<Json>
+          reel_id?: string | null
+          status?: string | null
+          synced_at?: string
+          workspace_id: string
+        }
+        Update: {
+          daily_budget_cents?: number | null
+          effective_status?: string | null
+          end_time?: string | null
+          id?: string
+          level?: string
+          meta_id?: string
+          name?: string | null
+          parent_meta_id?: string | null
+          raw?: NonNullable<Json>
+          reel_id?: string | null
+          status?: string | null
+          synced_at?: string
+          workspace_id?: string
         }
         Relationships: []
       }
@@ -3016,6 +3209,27 @@ export type Database = {
         Returns: boolean
       }
       category_slug: { Args: { c: string }; Returns: string }
+      claim_meta_jobs: {
+        Args: { _limit?: number }
+        Returns: {
+          attempts: number
+          created_at: string
+          id: string
+          job_type: string
+          last_error: string | null
+          payload: NonNullable<Json>
+          run_after: string
+          status: string
+          updated_at: string
+          workspace_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "meta_jobs"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       complete_meta_deletion: { Args: { _user_id: string }; Returns: string }
       consume_brand_request_limit: {
         Args: { _visitor_hash: string }

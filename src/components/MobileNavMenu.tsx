@@ -1,3 +1,4 @@
+import { useMetaConnected } from "@/lib/meta/use-meta-nav";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -29,6 +30,7 @@ const work: Item[] = [
   { label: "Brand home", to: "/app/brand-home" },
   { label: "Brand Kit", to: "/app/brand" },
   { label: "Previous Exports", to: "/app/exports" },
+  { label: "Meta Ads", to: "/app/meta-ads" },
 ];
 const explore: Item[] = [
   ...(SHOW_DIRECTORY ? [{ label: "Directory", to: "/directory" }] : []),
@@ -130,6 +132,7 @@ export function MobileMenu({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const signOut = useSignOut();
+  const metaConnected = useMetaConnected(signedIn && open);
   const check = useServerFn(checkAdmin);
   const { data: adminAccess } = useQuery({
     queryKey: ["is-admin", "mobile-menu"],
@@ -187,7 +190,7 @@ export function MobileMenu({
           <WorkspaceList onSwitch={close} />
           <div className="grid gap-x-8 md:grid-cols-2">
             <div className="flex flex-col">
-              <Group label="Your work">{work.map((i) => <Row key={i.to} item={i} pathname={pathname} size="lg" onNavigate={close} />)}</Group>
+              <Group label="Your work">{work.filter((i) => i.to !== "/app/meta-ads" || metaConnected).map((i) => <Row key={i.to} item={i} pathname={pathname} size="lg" onNavigate={close} />)}</Group>
               <div className="md:hidden"><Group label="Explore">{exploreRows}</Group></div>
               <AccountCard />
               <div className="mt-1 flex flex-col">

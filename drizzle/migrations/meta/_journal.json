@@ -519,6 +519,20 @@
       "when": 1796757095630,
       "tag": "0073_meta_max_daily_budget",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796757610432,
+      "tag": "0074_meta_ads_reporting",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796757647193,
+      "tag": "0075_meta_connection_account_details",
+      "breakpoints": true
     }
   ]
 }
