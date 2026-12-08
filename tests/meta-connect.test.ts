@@ -10,8 +10,11 @@ describe("meta connect", () => {
     expect(isAllowedOrigin("https://gravitypants.com.evil.com")).toBe(false);
   });
   it("uses the login configuration", () => {
-    const u = new URL(metaDialogUrl({ appId: "1", configId: "2", redirectUri: "https://gravitypants.com/api/public/meta/callback", state: "s" }));
+    const u = new URL(metaDialogUrl({ appId: "1", configId: "2", state: "s" }));
+    expect(u.pathname).toBe("/v26.0/dialog/oauth");
     expect(u.searchParams.get("config_id")).toBe("2");
+    expect(u.searchParams.get("redirect_uri")).toBe("https://gravitypants.com/api/public/meta/callback");
+    expect(u.searchParams.has("client_secret")).toBe(false);
   });
   it("returns a canonical deletion status URL with the exact confirmation code", () => {
     const code = "123e4567-e89b-42d3-a456-426614174000";

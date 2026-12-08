@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { isAllowedOrigin, metaDialogUrl, META_CALLBACK_PATH, type MetaAssets } from "./meta";
+import { isAllowedOrigin, metaDialogUrl, type MetaAssets } from "./meta";
 
 const ws = z.object({ workspaceId: z.string().uuid() });
 
@@ -44,7 +44,7 @@ export const startMetaConnect = createServerFn({ method: "POST" })
     const env = metaEnv();
     if (!env) return { ok: false as const, error: "Meta connection isn't available yet." };
     const state = await signMetaState({ ws: data.workspaceId, uid: context.userId, origin: data.origin, exp: Date.now() + 15 * 60_000 }, env.secret);
-    return { ok: true as const, url: metaDialogUrl({ appId: env.appId, configId: env.configId, redirectUri: `${data.origin}${META_CALLBACK_PATH}`, state }) };
+    return { ok: true as const, url: metaDialogUrl({ appId: env.appId, configId: env.configId, state }) };
   });
 
 const id = z.string().regex(/^(act_)?\d{1,30}$/).nullable();

@@ -1,6 +1,9 @@
 // Pure Meta Ads connection rules (browser- and server-safe).
-export const META_GRAPH_VERSION = "v21.0";
+/** Single Graph API version for the login dialog and every Meta call. */
+export const META_API_VERSION = "v26.0";
 export const META_CALLBACK_PATH = "/api/public/meta/callback";
+/** Fixed redirect registered in the Meta dashboard; never derived from the request. */
+export const META_REDIRECT_URI = `https://gravitypants.com${META_CALLBACK_PATH}`;
 export const META_DELETION_STATUS_PATH = "/meta-deletion-status";
 
 /** Canonical status URL sent to Meta; tracking parameters must never be added. */
@@ -10,16 +13,17 @@ const ALLOWED = /^https:\/\/((www\.)?gravitypants\.com|(www\.)?aimante\.co|[a-z0
 /** Only our own sites may receive the Meta sign-in code. */
 export const isAllowedOrigin = (origin: string) => ALLOWED.test(origin);
 
-export function metaDialogUrl(o: { appId: string; configId: string; redirectUri: string; state: string }) {
+/** Public login URL: app id, login configuration id and state only, never the app secret. */
+export function metaDialogUrl(o: { appId: string; configId: string; state: string }) {
   const p = new URLSearchParams({
     client_id: o.appId,
     config_id: o.configId,
-    redirect_uri: o.redirectUri,
+    redirect_uri: META_REDIRECT_URI,
     state: o.state,
     response_type: "code",
     override_default_response_type: "true",
   });
-  return `https://www.facebook.com/${META_GRAPH_VERSION}/dialog/oauth?${p}`;
+  return `https://www.facebook.com/${META_API_VERSION}/dialog/oauth?${p}`;
 }
 
 export type MetaAssets = {

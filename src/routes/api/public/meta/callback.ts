@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { isAllowedOrigin, META_CALLBACK_PATH, onlyOne } from "@/lib/meta/meta";
+import { isAllowedOrigin, META_REDIRECT_URI, onlyOne } from "@/lib/meta/meta";
 
 // Meta sends the brand back here after the Facebook Login for Business dialog.
 // Trusted only after our own signed, workspace-bound state checks out.
@@ -18,9 +18,9 @@ export const Route = createFileRoute("/api/public/meta/callback")({
         const code = p.get("code") ?? "";
         const st = await verifyMetaState(p.get("state") ?? "", env.secret);
         if (!st) return back(here, "expired");
-        if (!isAllowedOrigin(st.origin) || st.origin !== here || !code || code.length > 2000) return back(here, "error");
+        if (!isAllowedOrigin(st.origin) || !code || code.length > 2000) return back(here, "error");
         try {
-          const token = await exchangeMetaCode(code, `${st.origin}${META_CALLBACK_PATH}`, env);
+          const token = await exchangeMetaCode(code, META_REDIRECT_URI, env);
           const { me, assets } = await discoverAssets(token);
           const acc = onlyOne(assets.adAccounts);
           const page = onlyOne(assets.pages);
@@ -43,7 +43,7 @@ export const Route = createFileRoute("/api/public/meta/callback")({
             connected_at: new Date().toISOString(),
           });
           if (error) throw error;
-          return back(here, "connected");
+          return back(st.origin, "connected");
         } catch (e) {
           console.error("meta connect", e);
           return back(here, "error");

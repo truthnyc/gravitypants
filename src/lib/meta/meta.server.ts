@@ -1,8 +1,8 @@
 // Server-only Meta Ads helpers: token encryption, signed state, Graph calls, signed_request.
-import { META_GRAPH_VERSION, type MetaAssets } from "./meta";
+import { META_API_VERSION, type MetaAssets } from "./meta";
 
 const enc = new TextEncoder();
-const GRAPH = `https://graph.facebook.com/${META_GRAPH_VERSION}`;
+const GRAPH = `https://graph.facebook.com/${META_API_VERSION}`;
 
 export function metaEnv() {
   const appId = process.env["META_APP_ID"];
