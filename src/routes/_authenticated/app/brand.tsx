@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useBlocker } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { listReels } from "@/lib/reels/reels.functions";
+import { getWorkspaceId } from "@/lib/stillframe/workspace";
+import { FORMAT_USE, logoBox } from "@/lib/stillframe/brand-preview";
 import { Download, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
@@ -8,7 +13,7 @@ import { FontPicker } from "@/components/stillframe/FontPicker";
 import { MediaImage } from "@/components/stillframe/MediaImage";
 import { ElementSlider } from "@/components/editor/Inspector";
 import { BrandKitsSection } from "@/components/brand/BrandKits";
-import { useBrandKit, useUpdateBrandKit } from "@/lib/stillframe/data";
+import { useBrandKit, useBrandKits, useUpdateBrandKit } from "@/lib/stillframe/data";
 import { loadFont } from "@/lib/stillframe/fonts";
 import { uploadMedia } from "@/lib/stillframe/media";
 import type { BrandKit, BrandLogo, BrandLogoRole, Format } from "@/lib/stillframe/types";
@@ -64,12 +69,15 @@ function BrandKitPage() {
 
 function BrandKitEditor({ kit }: { kit: BrandKit }) {
   const update = useUpdateBrandKit();
-  // Settings save as you change them; confirm each save so nobody wonders whether it stuck.
+  // Settings save as you change them; a failed save stays on screen until it is retried.
+  const [failed, setFailed] = useState<Partial<BrandKit> | null>(null);
   const save = (patch: Partial<BrandKit>) =>
     update.mutate(patch, {
-      onSuccess: () => toast.success("Saved", { id: "brand-kit-saved" }),
-      onError: () => toast.error("That change didn't save. Try again.", { id: "brand-kit-saved" }),
+      onSuccess: () => { setFailed(null); toast.success("Saved", { id: "brand-kit-saved" }); },
+      onError: () => setFailed((f) => ({ ...(f ?? {}), ...patch })),
     });
+  const dirty = failed !== null || update.isPending;
+  useBlocker({ shouldBlockFn: () => failed !== null && !window.confirm("You have unsaved changes. Leave anyway?"), enableBeforeUnload: () => dirty });
 
   return (
     <main className="mx-auto max-w-[960px] space-y-5 px-4 pb-16 pt-6 sm:px-8 sm:pt-8">
@@ -78,6 +86,12 @@ function BrandKitEditor({ kit }: { kit: BrandKit }) {
         <p className="mt-1 text-[14px] text-secondary-text">Save logos, colors and fonts as kits. New ads start with your default kit.</p>
       </div>
       <BrandKitsSection />
+      {failed && (
+        <div role="alert" className="sticky top-2 z-20 flex items-center justify-between gap-3 rounded-sm border border-destructive/30 bg-card px-4 py-3 text-[13px] shadow-card">
+          <span>A change didn't save.</span>
+          <button type="button" onClick={() => save(failed)} disabled={update.isPending} className="rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground disabled:opacity-60">Try again</button>
+        </div>
+      )}
       <h2 className="pt-4 text-[17px] font-semibold">Every ad</h2>
       <PlacementCard kit={kit} save={save} />
       <EndCardCard kit={kit} save={save} />
@@ -104,6 +118,11 @@ function PlacementCard({ kit, save }: SaveProps) {
   const [size, setSize] = useState(kit.logo_size_pct ?? 16);
   const [sizeStatus, setSizeStatus] = useState<"idle" | "saving" | "saved">("idle");
   const saved = kit.logo_size_pct ?? 16;
+  const [active, setActive] = useState<Format>("4:5");
+  // Save a size still waiting in its pause if the page is left.
+  const latest = useRef({ size, saved });
+  latest.current = { size, saved };
+  useEffect(() => () => { if (latest.current.size !== latest.current.saved) save({ logo_size_pct: latest.current.size }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (size === saved) return;
     setSizeStatus("saving");
@@ -118,7 +137,9 @@ function PlacementCard({ kit, save }: SaveProps) {
   const def: Record<Format, string> = { "9:16": "top-right", "4:5": "top-right", "1:1": "top-right", "16:9": "bottom-right", "5:4": "top-right" };
   return (
     <Card title="Default logo placement" hint="Where the logo sits in each format when you start a new ad.">
-      <div className="flex flex-wrap items-end gap-10">
+      <div className="flex flex-col gap-8 md:flex-row">
+      <LogoPreview format={active} anchor={positions[active] ?? def[active]} size={size} />
+      <div className="flex flex-1 flex-wrap items-end gap-x-8 gap-y-6">
         {FORMATS.map(({ f, w, h }) => {
           const cur = positions[f] ?? def[f];
           return (
@@ -130,14 +151,17 @@ function PlacementCard({ kit, save }: SaveProps) {
                     type="button"
                     aria-label={`${f} ${a.replace(/-/g, " ")}`}
                     aria-pressed={cur === a}
-                    onClick={() => save({ default_logo_positions: { ...positions, [f]: a } })}
+                    onClick={() => { setActive(f); save({ default_logo_positions: { ...positions, [f]: a } }); }}
                     className="flex items-center justify-center rounded-[2px] hover:bg-card"
                   >
                     <span className={cn("rounded-full", cur === a ? "size-2.5 bg-el-logo" : "size-1.5 bg-secondary-text/40")} />
                   </button>
                 ))}
               </div>
-              <span className="text-[12px] font-medium nums">{f}</span>
+              <button type="button" onClick={() => setActive(f)} className={cn("flex flex-col items-center leading-tight", active === f ? "text-foreground" : "text-secondary-text")}>
+                <span className="text-[12px] font-medium nums">{f} {FORMAT_USE[f].use}</span>
+                <span className={cn("mt-0.5 h-4 text-[10px]", FORMAT_USE[f].meta ? "rounded-[4px] bg-ap-blue/10 px-1.5 text-ap-blue" : "")}>{FORMAT_USE[f].meta ? "Best for Meta ads" : ""}</span>
+              </button>
             </div>
           );
         })}
@@ -161,6 +185,7 @@ function PlacementCard({ kit, save }: SaveProps) {
           </p>
         </div>
       </div>
+      </div>
     </Card>
   );
 }
@@ -168,8 +193,18 @@ function PlacementCard({ kit, save }: SaveProps) {
 function EndCardCard({ kit, save }: SaveProps) {
   const [cta, setCta] = useState(kit.end_card.cta_text ?? "");
   const on = Boolean(kit.end_card.enabled);
+  const logo = useDefaultLogo();
+  const latest = useRef({ cta, saved: kit.end_card });
+  latest.current = { cta, saved: kit.end_card };
+  useEffect(() => () => { const l = latest.current; if (l.cta !== (l.saved.cta_text ?? "")) save({ end_card: { ...l.saved, cta_text: l.cta } }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Card title="End card" hint="A 1.5 second closing frame with your logo and a call to action.">
+      <div className="flex items-start gap-4">
+      <div aria-hidden className={cn("relative flex aspect-[4/5] w-16 shrink-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-sm border border-ap-hairline bg-card p-1.5 transition-opacity", !on && "opacity-40")}>
+        {logo ? <MediaImage path={logo} alt="" className="max-h-6 max-w-[80%] object-contain" /> : <span className="rounded-[2px] border border-dashed border-secondary-text/50 px-1 text-[8px] text-secondary-text">Logo</span>}
+        <span className="line-clamp-2 text-center text-[7px] leading-tight text-secondary-text">{on ? cta || "Shop now" : "Off"}</span>
+      </div>
+      <div className="flex-1">
       <label className="flex items-center justify-between text-[14px]">
         Add an end card to new ads
         <Switch checked={on} onCheckedChange={(v) => save({ end_card: { ...kit.end_card, enabled: v } })} className="data-[state=checked]:bg-toggle-on" />
@@ -186,6 +221,40 @@ function EndCardCard({ kit, save }: SaveProps) {
           />
         </div>
       )}
+      </div>
+      </div>
     </Card>
+  );
+}
+
+function useDefaultLogo(): string | null {
+  const { data: kits } = useBrandKits();
+  const k = kits?.find((x) => x.is_default) ?? kits?.[0];
+  return k?.logo_url ?? null;
+}
+
+const RATIO: Record<Format, string> = { "9:16": "9 / 16", "4:5": "4 / 5", "1:1": "1 / 1", "16:9": "16 / 9", "5:4": "5 / 4" };
+
+/** Sample frame with the logo at the chosen corner and size; updates before anything saves. */
+function LogoPreview({ format, anchor, size }: { format: Format; anchor: string; size: number }) {
+  const list = useServerFn(listReels);
+  const ws = getWorkspaceId();
+  const { data: thumb } = useQuery({
+    queryKey: ["brand-preview-thumb", ws],
+    queryFn: async () => (await list({ data: { workspaceId: ws, search: {}, cursor: null } })).rows.find((r) => r.thumb)?.thumb ?? null,
+    staleTime: 5 * 60_000,
+  });
+  const logo = useDefaultLogo();
+  const wide = format === "16:9" || format === "5:4";
+  return (
+    <figure className="flex shrink-0 flex-col items-center gap-2">
+      <div className={cn("relative overflow-hidden rounded-sm bg-control-fill", wide ? "w-[240px]" : "h-[240px]")} style={{ aspectRatio: RATIO[format] }}>
+        {thumb ? <img src={thumb} alt="" className="absolute inset-0 size-full object-cover" /> : <div className="absolute inset-0 bg-gradient-to-br from-control-fill to-secondary-text/20" />}
+        <div className="absolute" style={logoBox(anchor, size)}>
+          {logo ? <MediaImage path={logo} alt="Your logo" className="w-full object-contain" /> : <div className="flex aspect-[3/1] w-full items-center justify-center rounded-[2px] border border-dashed border-card bg-card/70 text-[9px] text-secondary-text">Logo</div>}
+        </div>
+      </div>
+      <figcaption className="text-[12px] text-secondary-text nums">Preview · {format} {FORMAT_USE[format].use}</figcaption>
+    </figure>
   );
 }
