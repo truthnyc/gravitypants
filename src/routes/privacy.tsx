@@ -45,9 +45,11 @@ const sections: { h: string; body: string[] }[] = [
   {
     h: "Meta Ads connection",
     body: [
-      "When a brand connects Meta Ads through Facebook Login for Business, Gravity Pants receives and stores the Meta user ID and name; the list of shared ad accounts (ID, name, currency and status); shared Facebook Pages; linked Instagram business accounts; and the ad pixels the user shared. The access token is stored encrypted using AES-256-GCM and is never exposed in the browser.",
-      "We use this connection only for the brand's Meta Ads workflow in Brand Home. Currently it lets the brand choose and save shared assets. Publishing the brand's video ads and showing campaign status and performance are planned uses, not features available in this version. We never sell or share the stored connection data with other brands or unrelated third parties; requests to Meta use the connection only for the brand's authorized workflow.",
-      "To remove the stored connection, disconnect Meta in the app, or remove Gravity Pants in Facebook Settings → Business Integrations. Removal triggers automatic deletion of the stored connection. You can also email info@gravitypants.com. If you send a data deletion request through Meta, its confirmation code lets you check the status on our Meta data deletion status page. The private receipt keeps the Meta user ID, confirmation code, status and request/completion dates; the public check shows only the status and dates, never the Meta user ID.",
+      "When you connect Meta Ads through Facebook Login for Business, you choose exactly which ad account, Facebook Page, Instagram account and pixel Gravity Pants can use. We don't access anything else.",
+      "We store: your Meta user ID and name; the ad accounts you shared (ID, name, currency, status and time zone); the Facebook Pages you shared; the Instagram professional accounts linked to them; the pixels you shared; your saved choices and maximum daily budget; and the access token, stored encrypted with AES-256-GCM and never sent to the browser.",
+      "When you use the connection, we also store the campaigns, ad sets, ads, creatives and videos in that ad account (IDs, names, status, budgets and dates, and Meta's review feedback); daily results for each ad (spend, impressions, reach, clicks, landing page views, purchases, purchase value and currency); and a log of each change Gravity Pants made in Meta on your behalf.",
+      "We use that access only to create and manage the ads you ask for and to show you their results in Gravity Pants. Your connection is encrypted, and we never sell or share your data.",
+      "You can remove access at any time, from Brand home in Gravity Pants or from Business integrations in Meta Business Suite, and ask us to delete your Meta data. Removing Gravity Pants in Meta sends us a deletion request and deletes the stored connection automatically; you can also email info@gravitypants.com. Meta gives you a confirmation code you can use on our Meta data deletion status page. The private record of the request keeps the Meta user ID, confirmation code, status and dates; the public status page shows only the status and dates.",
     ],
   },
   {
@@ -91,7 +93,7 @@ function PrivacyPage() {
         <p className="mt-4 text-[15px] text-site-muted">Last updated: December 2026</p>
         <p className="mt-6 text-[17px] leading-[1.5] text-site-secondary">Gravity Pants turns your photos into video ads. This policy explains what we collect, why, and the choices you have. The short version: your content is yours, we don't sell data, and we keep things private by default.</p>
         {sections.map((s) => (
-          <section key={s.h} className="mt-10">
+          <section key={s.h} id={s.h === "Meta Ads connection" ? "data-deletion" : undefined} className="mt-10 scroll-mt-24">
             <h2 className="text-[24px] font-semibold tracking-[-0.02em] text-site-ink">{s.h}</h2>
             <ul className="mt-4 flex list-disc flex-col gap-2 pl-5 text-[15px] leading-[1.55] text-site-secondary">
               {s.body.map((p) => <li key={p}>{p}</li>)}

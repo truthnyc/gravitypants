@@ -9,6 +9,7 @@ import { listPublicBrands } from "@/lib/directory/directory.functions";
 const PAGES: { path: string; priority: string; changefreq: string; lastmod: string }[] = [
   { path: "/", priority: "1.0", changefreq: "weekly", lastmod: "2026-09-30" },
   { path: "/how-it-works", priority: "0.9", changefreq: "monthly", lastmod: "2026-09-30" },
+  { path: "/meta-ads", priority: "0.7", changefreq: "monthly", lastmod: "2026-12-08" },
   { path: "/features", priority: "0.9", changefreq: "monthly", lastmod: "2026-09-30" },
   { path: "/examples", priority: "0.9", changefreq: "weekly", lastmod: "2026-09-30" },
   { path: "/showcase", priority: "0.8", changefreq: "weekly", lastmod: "2026-09-30" },

@@ -14,7 +14,7 @@ const STATUS_URL = "https://status.gravitypants.com";
 
 type FooterLink = { label: string; to: string; external?: boolean; badge?: string; search?: Record<string, string> };
 const columns: { label: string; links: FooterLink[] }[] = [
-  { label: "Product", links: [{ label: "How it works", to: "/how-it-works" }, { label: "Features", to: "/features" }, { label: "Pricing", to: "/pricing" }] },
+  { label: "Product", links: [{ label: "How it works", to: "/how-it-works" }, { label: "Features", to: "/features" }, { label: "Pricing", to: "/pricing" }, { label: "Meta Ads", to: "/meta-ads" }] },
   {
     label: "Explore",
     links: [
