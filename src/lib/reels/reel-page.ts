@@ -31,10 +31,11 @@ export function neighbours(ids: string[], id: string): { prev: string | null; ne
 }
 
 export const TABS = [
-  { id: "overview", label: "Overview" }, { id: "edit", label: "Edit" }, { id: "exports", label: "Exports" },
+  { id: "overview", label: "Overview" }, { id: "exports", label: "Exports" },
   { id: "channels", label: "Channels" }, { id: "meta", label: "Meta ads" }, { id: "results", label: "Results" },
 ] as const;
 export type TabId = (typeof TABS)[number]["id"];
+/** Old "edit" links (removed tab) and unknown values open Overview. */
 export const tabOr = (t: string | null | undefined): TabId => (TABS.find((x) => x.id === t)?.id ?? "overview");
 
 export const bytes = (n: number) => n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;

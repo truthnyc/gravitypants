@@ -24,6 +24,7 @@ describe("reel page", () => {
     expect(neighbours(["a", "b"], "z").index).toBe(-1);
   });
   it("unknown tab falls back to Overview", () => { expect(tabOr("nope")).toBe("overview"); });
+  it("old Edit tab links open Overview", () => { expect(tabOr("edit")).toBe("overview"); });
   it("flags bracketed template text before export", () => {
     expect(placeholderPhotos([{ headline: { text: "Real line" } }, { headline: { text: "[Your headline]" } }, { subline: { text: "[Your text]" } }])).toEqual([2, 3]);
   });

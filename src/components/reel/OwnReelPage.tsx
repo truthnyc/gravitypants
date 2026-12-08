@@ -3,8 +3,7 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Download, MoreHorizontal, Pencil, Play, X } from "lucide-react";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
@@ -107,8 +106,7 @@ export function OwnReelPage({ id }: { id: string }) {
           </nav>
           <div className="pt-4" role="tabpanel">
             {!s ? <div className="h-32 animate-pulse rounded-sm bg-ap-panel" />
-              : tab === "overview" ? <Overview s={s} connections={connections.data} onChange={refresh} />
-              : tab === "edit" ? <EditTab ws={ws} id={id} />
+              : tab === "overview" ? <Overview ws={ws} id={id} s={s} connections={connections.data} onChange={refresh} />
               : tab === "exports" ? <ExportsTab ws={ws} id={id} />
               : tab === "channels" ? <ChannelsTab ws={ws} id={id} />
               : tab === "meta" ? <MetaTab s={s} connections={connections.data} onChange={refresh} />
@@ -284,7 +282,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return <div className="rounded-sm bg-card p-3 shadow-card"><p className="text-[12px] text-secondary-text">{label}</p><p className="mt-1 text-[20px] font-semibold tabular-nums">{value}</p></div>;
 }
 
-function Overview({ s, connections, onChange }: { s: ReelSummary; connections: Conn; onChange: () => void }) {
+function Overview({ ws, id, s, connections, onChange }: { ws: string; id: string; s: ReelSummary; connections: Conn; onChange: () => void }) {
   const [preview, setPreview] = useState<string | null>(null);
   const ad = s.ads[0];
   return (
@@ -294,6 +292,7 @@ function Overview({ s, connections, onChange }: { s: ReelSummary; connections: C
         <Stat label="Length" value={s.durationSec ? formatSeconds(s.durationSec) : "—"} />
         <Stat label="ROAS, 28 days" value={s.roas28d == null ? "—" : `${s.roas28d.toFixed(2)}×`} />
       </div>
+      <PhotoStrip ws={ws} id={id} />
       <div>
         <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-secondary-text">Sent to</h2>
         <p className="mt-1 text-[15px]">{[...s.channels.map((c) => c === "meta" ? "Meta" : c === "shopify" ? "Shopify" : c === "klaviyo" ? "Klaviyo" : c), ...(s.onAimante ? ["Aimanté"] : [])].join(", ") || "Not sent anywhere yet."}</p>
@@ -332,35 +331,35 @@ function PreviewSheet({ creativeId, onClose }: { creativeId: string | null; onCl
   );
 }
 
-function EditTab({ ws, id }: { ws: string; id: string }) {
+function PhotoStrip({ ws, id }: { ws: string; id: string }) {
   const fn = useServerFn(getReelFrames);
   const q = useQuery({ queryKey: ["reel-frames", ws, id], queryFn: () => fn({ data: { workspaceId: ws, id } }) });
-  const ref = useRef<HTMLDivElement>(null);
-  const [offset, setOffset] = useState(0);
-  useEffect(() => setOffset(ref.current?.offsetTop ?? 0), [q.data]);
   const rows = q.data ?? [];
-  const v = useWindowVirtualizer({ count: rows.length, estimateSize: () => 72, overscan: 6, scrollMargin: offset });
-  if (q.isLoading) return <div className="h-32 animate-pulse rounded-sm bg-ap-panel" />;
   const custom = rows.filter((f) => f.custom).length;
+  const total = Math.round(rows.reduce((n, f) => n + f.seconds, 0) * 10) / 10;
   return (
     <div>
-      <div className="flex items-center justify-between">
-        <p className="text-[13px] tabular-nums text-secondary-text">{rows.length} photo{rows.length === 1 ? "" : "s"}, {custom} with a custom movement.</p>
-        <Link to="/app/ad/$id/edit" params={{ id }} className="text-[14px] font-medium text-link">Open in editor</Link>
-      </div>
-      <div ref={ref} className="mt-3" style={{ height: v.getTotalSize(), position: "relative" }}>
-        {v.getVirtualItems().map((it) => { const f = rows[it.index]!; return (
-          <div key={f.id} data-index={it.index} ref={v.measureElement} className="absolute left-0 top-0 w-full pb-2" style={{ transform: `translateY(${it.start - v.options.scrollMargin}px)` }}>
-            <div className="flex items-center gap-3 rounded-sm bg-card p-2 shadow-card">
-              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-sm bg-ap-panel">{f.photoUrl && <img src={f.photoUrl} alt="" loading="lazy" className="h-full w-full object-cover" />}</div>
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-medium tabular-nums">Photo {it.index + 1} · {f.seconds.toFixed(1)} sec</p>
-                <p className={`text-[13px] ${f.custom ? "text-ap-blue" : "text-secondary-text"}`}>{f.movement}</p>
-              </div>
-            </div>
+      <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-secondary-text">Photos</h2>
+      {q.isLoading ? <div className="mt-2 h-[50px] animate-pulse rounded-sm bg-ap-panel" /> : (
+        <>
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <p className="text-[14px] tabular-nums">{rows.length} photo{rows.length === 1 ? "" : "s"} · {total} sec{custom > 0 ? ` · ${custom} with custom movement` : ""}</p>
+            <Link to="/app/ad/$id/edit" params={{ id }} className="shrink-0 text-[14px] font-medium text-link">Open in editor</Link>
           </div>
-        ); })}
-      </div>
+          {rows.length > 0 && (
+            <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
+              {rows.map((f, i) => (
+                <Link key={f.id} to="/app/ad/$id/edit" params={{ id }} title={f.movement} aria-label={`Photo ${i + 1}, ${f.seconds}s, ${f.movement}. Open in editor`} className="shrink-0">
+                  <div className={`h-[50px] w-10 overflow-hidden rounded-sm bg-ap-panel ${f.custom ? "ring-1 ring-ap-blue" : ""}`}>
+                    {f.photoUrl && <img src={f.photoUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
+                  </div>
+                  <p className="mt-0.5 text-center text-[11px] tabular-nums text-secondary-text">{f.seconds}s</p>
+                </Link>
+              ))}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
