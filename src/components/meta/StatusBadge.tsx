@@ -2,12 +2,14 @@ import type { ReactElement } from "react";
 import { statusBadge } from "@/lib/meta/publish";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-const TONE: Record<string, string> = { muted: "bg-ap-panel text-ap-muted", blue: "bg-ap-soft-blue text-ap-blue-strong", green: "bg-ap-soft-blue text-ap-green", red: "bg-destructive/10 text-destructive", amber: "bg-ap-amber-soft text-ap-amber" };
+import { StatusBadge, type StatusTone } from "@/components/app-ui/StatusBadge";
+
+const TONE: Record<string, StatusTone> = { muted: "grey", blue: "amber", green: "green", red: "red", amber: "amber" };
 
 /** Shared Meta status pill for campaigns, ad sets and ads. */
 export function MetaStatusBadge({ status }: { status: string | null }) {
   const b = statusBadge(status);
-  return <span className={`whitespace-nowrap rounded-lg px-2 py-0.5 text-[12px] font-medium ${TONE[b.tone]}`}>{b.label}</span>;
+  return <StatusBadge label={b.label} tone={TONE[b.tone] ?? "grey"} />;
 }
 
 /** Shows a control normally when allowed; otherwise disabled with the shared permission message as a tooltip. */

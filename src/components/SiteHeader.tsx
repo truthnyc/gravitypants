@@ -33,7 +33,7 @@ const exploreNav: NavItem[] = [
   { label: "Blog", to: "/blog" },
 ];
 const appNav: NavItem[] = [
-  { label: "Your Ads", to: "/app/ads", exact: true },
+  { label: "Reels", to: "/app/reels", exact: true },
   { label: "Brand home", to: "/app/brand-home" },
   { label: "Brand Kit", to: "/app/brand" },
   { label: "Previous Exports", to: "/app/exports" },
@@ -125,7 +125,7 @@ function SiteBar({ pathname, signedIn, close }: { pathname: string; signedIn: bo
       <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
         {signedIn ? (
           <>
-            <Link to="/app/ads" className={cn(secondary, "hidden lg:inline-flex")}>Your Ads</Link>
+            <Link to="/app/reels" className={cn(secondary, "hidden lg:inline-flex")}>Reels</Link>
             <div className="hidden lg:block"><UserMenu websiteMenu /></div>
           </>
         ) : (

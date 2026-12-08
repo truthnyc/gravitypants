@@ -31,6 +31,7 @@ import { formatSeconds, type Format, type Frame, type Project } from "@/lib/stil
 import { FORMAT_SIZE } from "@/render/formats";
 import { hasExportableBackground } from "@/lib/stillframe/export-validation";
 import { loadImages } from "@/render/images";
+import { saveReelSummary } from "@/lib/reels/thumbnail";
 import { ensureFonts, layoutFrame, mediaPaths, renderAt, restTime, videoDuration, type BrandStyle } from "@/render/renderFrame";
 import { exportHtml5 } from "@/render/exportHtml5";
 import { safeClickUrl } from "@/render/html5-doc";
@@ -347,6 +348,7 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
       }
     }
     track({ status: failure ? "failed" : counted ? "done" : "cancelled", error: failure, total_bytes: totalBytes });
+    if (counted && images) void saveReelSummary({ ws, project, frames, brand, images, stamp, files, jobs });
     // A single finished file downloads straight away — no extra click needed.
     if (!ac.signal.aborted && doneFiles.length === 1 && files.length === 1 && !downloadsBlockedHere()) saveBlob(doneFiles[0]!.blob, doneFiles[0]!.name);
     setState((prev) =>

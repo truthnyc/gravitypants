@@ -2283,61 +2283,97 @@ export type Database = {
       }
       projects: {
         Row: {
+          archived_at: string | null
           brand_kit_id: string | null
+          channels: string[]
           created_at: string
           created_by: string | null
           custom_formats: string[]
           deleted_at: string | null
+          duration_sec: number
           end_card: NonNullable<Json>
+          exported: boolean
           formats: string[]
           id: string
           is_template: boolean
           logo: NonNullable<Json>
+          meta_status: string | null
           name: string
+          on_aimante: boolean
           pace: string
+          preview_path: string | null
           primary_format: string
+          roas_28d: number | null
+          search_text: string
+          tags: string[]
           template_id: string | null
+          thumb_path: string | null
           thumbnail_url: string | null
           updated_at: string
+          views_7d: number
           workspace_id: string
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           brand_kit_id?: string | null
+          channels?: string[]
           created_at?: string
           created_by?: string | null
           custom_formats?: string[]
           deleted_at?: string | null
+          duration_sec?: number
           end_card?: NonNullable<Json>
+          exported?: boolean
           formats?: string[]
           id?: string
           is_template?: boolean
           logo?: NonNullable<Json>
+          meta_status?: string | null
           name?: string
+          on_aimante?: boolean
           pace?: string
+          preview_path?: string | null
           primary_format?: string
+          roas_28d?: number | null
+          search_text?: string
+          tags?: string[]
           template_id?: string | null
+          thumb_path?: string | null
           thumbnail_url?: string | null
           updated_at?: string
+          views_7d?: number
           workspace_id: string
         }
         Update: {
+          archived_at?: string | null
           brand_kit_id?: string | null
+          channels?: string[]
           created_at?: string
           created_by?: string | null
           custom_formats?: string[]
           deleted_at?: string | null
+          duration_sec?: number
           end_card?: NonNullable<Json>
+          exported?: boolean
           formats?: string[]
           id?: string
           is_template?: boolean
           logo?: NonNullable<Json>
+          meta_status?: string | null
           name?: string
+          on_aimante?: boolean
           pace?: string
+          preview_path?: string | null
           primary_format?: string
+          roas_28d?: number | null
+          search_text?: string
+          tags?: string[]
           template_id?: string | null
+          thumb_path?: string | null
           thumbnail_url?: string | null
           updated_at?: string
+          views_7d?: number
           workspace_id?: string
         }
         Relationships: [
@@ -2353,6 +2389,76 @@ export type Database = {
             columns: ["template_id"]
             isOneToOne: false
             referencedRelation: "templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reel_collection_items: {
+        Row: {
+          collection_id: string
+          created_at: string
+          project_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          collection_id: string
+          created_at?: string
+          project_id: string
+          workspace_id: string
+        }
+        Update: {
+          collection_id?: string
+          created_at?: string
+          project_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reel_collection_items_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "reel_collections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reel_collection_items_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reel_collections: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reel_collections_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]
@@ -2433,6 +2539,42 @@ export type Database = {
             columns: ["site_reel_id"]
             isOneToOne: false
             referencedRelation: "site_reels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reel_saved_views: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          params: NonNullable<Json>
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          params?: NonNullable<Json>
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          params?: NonNullable<Json>
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reel_saved_views_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]
@@ -3332,6 +3474,11 @@ export type Database = {
           _utm_source: string
         }
         Returns: boolean
+      }
+      refresh_reel_search: { Args: { _p: string }; Returns: undefined }
+      refresh_reel_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       search_directory: {
         Args: { q?: string; size?: string }

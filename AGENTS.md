@@ -71,3 +71,5 @@
 - Video markup lives only on `/reels/$slug` watch pages (slugs from `watch.ts`, VideoObject from `videoObject()`, sitemap entries from `watchPages()`); galleries just link there, so each video is listed once on a page where it is the main content.
 - Watch-page videos constrain both width and viewport height for every format without cropping, so the complete player stays prominent on shorter screens.
 - The `/embed/reel/$id` player runs the root shell in bare mode (no auth listener, page tracking or notices) because other people's sites frame it where the browser blocks stored sign-in data; keep that route free of app-wide boot.
+- Reels library (`/app/reels`, old `/app/ads` redirects): one `listReels` server fn reads only summary columns on `projects` (kept current by SQL triggers), keyset-paged 40 at a time via `src/lib/reels/query.ts`, with filters in the URL and a window virtualizer, so the page stays fast at thousands of reels.
+- Status pills use the shared `components/app-ui/StatusBadge` (tone by meaning) and connection errors use `lib/errors/friendly.ts`, so colours and wording stay consistent across reels, channels and Meta.

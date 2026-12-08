@@ -107,6 +107,7 @@ import { Route as AuthenticatedAppGuideRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAppHelpRouteImport } from './routes/_authenticated/app/help'
 import { Route as AuthenticatedAppMetaAdsRouteImport } from './routes/_authenticated/app/meta-ads'
 import { Route as AuthenticatedAppNewRouteImport } from './routes/_authenticated/app/new'
+import { Route as AuthenticatedAppReelsRouteImport } from './routes/_authenticated/app/reels'
 import { Route as AuthenticatedAppResultsRouteImport } from './routes/_authenticated/app/results'
 import { Route as AuthenticatedAppStatsRouteImport } from './routes/_authenticated/app/stats'
 import { Route as AuthenticatedAppStorageRouteImport } from './routes/_authenticated/app/storage'
@@ -676,6 +677,11 @@ const AuthenticatedAppNewRoute = AuthenticatedAppNewRouteImport.update({
   path: '/new',
   getParentRoute: () => AuthenticatedAppRouteRoute,
 } as any)
+const AuthenticatedAppReelsRoute = AuthenticatedAppReelsRouteImport.update({
+  id: '/reels',
+  path: '/reels',
+  getParentRoute: () => AuthenticatedAppRouteRoute,
+} as any)
 const AuthenticatedAppResultsRoute = AuthenticatedAppResultsRouteImport.update({
   id: '/results',
   path: '/results',
@@ -1099,6 +1105,7 @@ export interface FileRoutesByFullPath {
   '/app/help': typeof AuthenticatedAppHelpRoute
   '/app/meta-ads': typeof AuthenticatedAppMetaAdsRoute
   '/app/new': typeof AuthenticatedAppNewRoute
+  '/app/reels': typeof AuthenticatedAppReelsRoute
   '/app/results': typeof AuthenticatedAppResultsRoute
   '/app/stats': typeof AuthenticatedAppStatsRoute
   '/app/storage': typeof AuthenticatedAppStorageRoute
@@ -1254,6 +1261,7 @@ export interface FileRoutesByTo {
   '/app/help': typeof AuthenticatedAppHelpRoute
   '/app/meta-ads': typeof AuthenticatedAppMetaAdsRoute
   '/app/new': typeof AuthenticatedAppNewRoute
+  '/app/reels': typeof AuthenticatedAppReelsRoute
   '/app/results': typeof AuthenticatedAppResultsRoute
   '/app/stats': typeof AuthenticatedAppStatsRoute
   '/app/storage': typeof AuthenticatedAppStorageRoute
@@ -1414,6 +1422,7 @@ export interface FileRoutesById {
   '/_authenticated/app/help': typeof AuthenticatedAppHelpRoute
   '/_authenticated/app/meta-ads': typeof AuthenticatedAppMetaAdsRoute
   '/_authenticated/app/new': typeof AuthenticatedAppNewRoute
+  '/_authenticated/app/reels': typeof AuthenticatedAppReelsRoute
   '/_authenticated/app/results': typeof AuthenticatedAppResultsRoute
   '/_authenticated/app/stats': typeof AuthenticatedAppStatsRoute
   '/_authenticated/app/storage': typeof AuthenticatedAppStorageRoute
@@ -1574,6 +1583,7 @@ export interface FileRouteTypes {
     | '/app/help'
     | '/app/meta-ads'
     | '/app/new'
+    | '/app/reels'
     | '/app/results'
     | '/app/stats'
     | '/app/storage'
@@ -1729,6 +1739,7 @@ export interface FileRouteTypes {
     | '/app/help'
     | '/app/meta-ads'
     | '/app/new'
+    | '/app/reels'
     | '/app/results'
     | '/app/stats'
     | '/app/storage'
@@ -1888,6 +1899,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/help'
     | '/_authenticated/app/meta-ads'
     | '/_authenticated/app/new'
+    | '/_authenticated/app/reels'
     | '/_authenticated/app/results'
     | '/_authenticated/app/stats'
     | '/_authenticated/app/storage'
@@ -2735,6 +2747,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppNewRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/app/reels': {
+      id: '/_authenticated/app/reels'
+      path: '/reels'
+      fullPath: '/app/reels'
+      preLoaderRoute: typeof AuthenticatedAppReelsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/app/results': {
       id: '/_authenticated/app/results'
       path: '/results'
@@ -3241,6 +3260,7 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppHelpRoute: typeof AuthenticatedAppHelpRoute
   AuthenticatedAppMetaAdsRoute: typeof AuthenticatedAppMetaAdsRoute
   AuthenticatedAppNewRoute: typeof AuthenticatedAppNewRoute
+  AuthenticatedAppReelsRoute: typeof AuthenticatedAppReelsRoute
   AuthenticatedAppResultsRoute: typeof AuthenticatedAppResultsRoute
   AuthenticatedAppStatsRoute: typeof AuthenticatedAppStatsRoute
   AuthenticatedAppStorageRoute: typeof AuthenticatedAppStorageRoute
@@ -3276,6 +3296,7 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppHelpRoute: AuthenticatedAppHelpRoute,
   AuthenticatedAppMetaAdsRoute: AuthenticatedAppMetaAdsRoute,
   AuthenticatedAppNewRoute: AuthenticatedAppNewRoute,
+  AuthenticatedAppReelsRoute: AuthenticatedAppReelsRoute,
   AuthenticatedAppResultsRoute: AuthenticatedAppResultsRoute,
   AuthenticatedAppStatsRoute: AuthenticatedAppStatsRoute,
   AuthenticatedAppStorageRoute: AuthenticatedAppStorageRoute,
