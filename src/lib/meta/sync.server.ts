@@ -1,3 +1,4 @@
+import { META_FIELDS } from "./publish";
 // Server-only Meta Ads import + insights sync, driven by the meta_jobs queue.
 import { META_API_VERSION } from "./meta";
 import { appSecretProof, decryptMetaToken, metaEnv, MetaStepError, providerError, type MetaProviderError } from "./meta.server";
@@ -70,14 +71,13 @@ export async function runImport(db: Db, workspaceId: string) {
   if (!c) return;
   const acct = await call<{ currency?: string; timezone_name?: string }>(c.ctx, `/${c.account}`, "account", { params: { fields: "currency,timezone_name" } });
   await db.from("meta_connections").update({ ad_account_currency: acct.currency ?? null, ad_account_timezone: acct.timezone_name ?? null }).eq("workspace_id", workspaceId);
-  const fields = "id,name,status,effective_status,daily_budget,lifetime_budget,end_time,campaign_id,adset_id,creative{id}";
   const now = new Date().toISOString();
   for (const [level, edge, parent] of [["campaign", "campaigns", null], ["adset", "adsets", "campaign_id"], ["ad", "ads", "adset_id"]] as const) {
-    const rows = await pages<Record<string, any>>(c.ctx, `/${c.account}/${edge}`, `import_${edge}`, { fields, limit: "200" });
+    const rows = await pages<Record<string, any>>(c.ctx, `/${c.account}/${edge}`, `import_${edge}`, { fields: META_FIELDS[level], limit: "200" });
     const upserts = rows.map((r) => ({
       workspace_id: workspaceId, level, meta_id: String(r["id"]), parent_meta_id: parent ? (r[parent] ?? null) : null,
       name: r["name"] ?? null, status: r["status"] ?? null, effective_status: r["effective_status"] ?? null,
-      daily_budget_cents: cents(r["daily_budget"]), end_time: r["end_time"] ?? null, raw: r, synced_at: now,
+      daily_budget_cents: cents(r["daily_budget"]), end_time: (level === "campaign" ? r["stop_time"] : r["end_time"]) ?? null, raw: r, synced_at: now,
     }));
     for (let i = 0; i < upserts.length; i += 500) {
       const { error } = await db.from("meta_objects").upsert(upserts.slice(i, i + 500), { onConflict: "workspace_id,level,meta_id" });

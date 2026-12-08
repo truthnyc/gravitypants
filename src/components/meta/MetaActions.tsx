@@ -19,14 +19,14 @@ const LEARNING = "Big budget changes can restart Meta's learning phase, so resul
 const REVIEW = "The ad goes back into Meta's review and its learning phase may restart.";
 
 /** Pause/resume, budget and end date, swap video and edit copy for one campaign, ad set or ad. */
-export function MetaActions({ level, id, name, status, isOwner, canManage, onChange }: { level: Level; id: string; name: string; status: string | null; isOwner: boolean; canManage: boolean; onChange: () => void }) {
+export function MetaActions({ level, id, name, status, isOwner, canManage, onChange, budgetHere }: { budgetHere?: boolean | undefined; level: Level; id: string; name: string; status: string | null; isOwner: boolean; canManage: boolean; onChange: () => void }) {
   const [mode, setMode] = useState<Mode>(null);
   if (!canManage && !isOwner) return null;
   const paused = PAUSED.includes(status ?? "");
   const items: Array<[Mode, string, boolean]> = [
     ["pause", "Pause", !paused && (canManage || isOwner)],
     ["resume", "Resume", paused && isOwner],
-    ["budget", "Budget and end date", level !== "campaign" && isOwner],
+    ["budget", "Budget and end date", (budgetHere ?? level !== "campaign") && level !== "ad" && isOwner],
     ["swap", "Swap video", level === "ad"],
     ["copy", "Edit copy", level === "ad"],
   ];
@@ -91,7 +91,7 @@ function BudgetForm({ d, onDone }: { d: D; onDone: () => void }) {
   const [amount, setAmount] = useState(d.budget ? String(d.budget.amount) : "");
   const [end, setEnd] = useState(d.endTime ? d.endTime.slice(0, 10) : "");
   const [busy, setBusy] = useState(false);
-  if (!d.budget || !d.adsetId) return <p className="text-[14px] text-ap-muted">This ad set's budget isn't available.</p>;
+  if (!d.budget || !d.adsetId) return <p className="text-[14px] text-ap-muted">This budget isn't available.</p>;
   const n = Number(amount);
   const daily = d.budget.kind === "daily";
   const over = daily && d.maxDailyBudget != null && n > d.maxDailyBudget;

@@ -55,8 +55,8 @@ export function withRatios(t: Totals): Metrics {
   };
 }
 
-export type MetaObjectLite = { level: string; meta_id: string; parent_meta_id: string | null; name: string | null; effective_status: string | null };
-export type TreeNode = { id: string; name: string; level: "campaign" | "adset" | "ad"; status: string | null; metrics: Metrics; children: TreeNode[] };
+export type MetaObjectLite = { level: string; meta_id: string; parent_meta_id: string | null; name: string | null; effective_status: string | null; daily_budget_cents?: number | null; lifetime_budget?: string | number | null };
+export type TreeNode = { id: string; name: string; level: "campaign" | "adset" | "ad"; status: string | null; /** This node holds the budget (campaign budget on campaigns, otherwise the ad set). */ budgetHere?: boolean; metrics: Metrics; children: TreeNode[] };
 
 export function buildTree(rows: InsightRow[], objects: MetaObjectLite[]): TreeNode[] {
   const obj = new Map(objects.map((o) => [`${o.level}:${o.meta_id}`, o]));
@@ -75,7 +75,9 @@ export function buildTree(rows: InsightRow[], objects: MetaObjectLite[]): TreeNo
   }
   const node = (level: TreeNode["level"], id: string, children: TreeNode[]): TreeNode => {
     const o = obj.get(`${level}:${id}`);
-    return { id, level, name: o?.name ?? (id === "unknown" ? "Unknown" : id), status: o?.effective_status ?? null, metrics: withRatios(totals.get(`${level}:${id}`) ?? emptyTotals()), children };
+    const campBudget = (cid: string | undefined) => { const c = cid ? obj.get(`campaign:${cid}`) : undefined; return Number(c?.daily_budget_cents ?? 0) > 0 || Number(c?.lifetime_budget ?? 0) > 0; };
+    const budgetHere = level === "campaign" ? campBudget(id) : level === "adset" ? !campBudget(setParent.get(id)) : false;
+    return { id, level, name: o?.name ?? (id === "unknown" ? "Unknown" : id), status: o?.effective_status ?? null, budgetHere, metrics: withRatios(totals.get(`${level}:${id}`) ?? emptyTotals()), children };
   };
   const campaigns = new Set<string>([...setParent.values(), ...objects.filter((o) => o.level === "campaign").map((o) => o.meta_id)]);
   const tree = [...campaigns].map((c) => node("campaign", c,

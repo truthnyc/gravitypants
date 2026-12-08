@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { budgetProblem, fromMinorUnits, toMinorUnits, type PublishAd, type PublishPayload } from "./publish";
+import { META_FIELDS, budgetProblem, resolveBudget, fromMinorUnits, toMinorUnits, type PublishAd, type PublishPayload } from "./publish";
 import { friendlyMetaError } from "./errors";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -44,12 +44,8 @@ async function metaFail(e: unknown, db: any, ws: string): Promise<Fail> {
 /** Where an ad set's budget lives: on the campaign (campaign budget) when it has one, otherwise on the ad set. */
 async function budgetOwner(ctx: any, adset: { id: string; campaignId: string }) {
   const { call } = await import("./sync.server");
-  const f = "daily_budget,lifetime_budget,end_time,status,effective_status,name";
-  const [camp, set] = await Promise.all([call<any>(ctx, `/${adset.campaignId}`, "budget", { params: { fields: f } }), call<any>(ctx, `/${adset.id}`, "budget", { params: { fields: f } })]);
-  const useCamp = Number(camp.daily_budget ?? 0) > 0 || Number(camp.lifetime_budget ?? 0) > 0;
-  const src = useCamp ? camp : set;
-  const kind: "daily" | "lifetime" = Number(src.daily_budget ?? 0) > 0 ? "daily" : "lifetime";
-  return { level: useCamp ? ("campaign" as const) : ("adset" as const), id: useCamp ? adset.campaignId : adset.id, kind, minor: Number((kind === "daily" ? src.daily_budget : src.lifetime_budget) ?? 0), endTime: (set.end_time as string | undefined) ?? null };
+  const [camp, set] = await Promise.all([call<any>(ctx, `/${adset.campaignId}`, "budget", { params: { fields: META_FIELDS.campaign } }), call<any>(ctx, `/${adset.id}`, "budget", { params: { fields: META_FIELDS.adset } })]);
+  return resolveBudget(camp, set, { campaignId: adset.campaignId, adsetId: adset.id });
 }
 
 /** Live details for the action dialogs, read back from Meta. */
@@ -66,6 +62,11 @@ export const getMetaObjectDetails = createServerFn({ method: "POST" })
       let adsetId: string | null = data.level === "adset" ? data.id : data.level === "ad" ? row.parent_meta_id : null;
       let campaignId: string | null = data.level === "campaign" ? data.id : null;
       if (adsetId) campaignId = (await own(s.db, data.workspaceId, "adset", adsetId))?.parent_meta_id ?? null;
+      // Campaign budget: the dialog edits the campaign's budget and its ad set's end date.
+      if (data.level === "campaign") {
+        const { data: child } = await s.db.from("meta_objects").select("meta_id").eq("workspace_id", data.workspaceId).eq("level", "adset").eq("parent_meta_id", data.id).order("synced_at", { ascending: false }).limit(1).maybeSingle();
+        adsetId = (child?.meta_id as string | undefined) ?? null;
+      }
       let budget = null as null | { level: "campaign" | "adset"; id: string; kind: "daily" | "lifetime"; amount: number };
       let endTime: string | null = null;
       if (adsetId && campaignId) {

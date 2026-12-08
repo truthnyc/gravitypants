@@ -89,3 +89,23 @@ export function previewSrc(body: string | undefined): string | null {
     return null;
   }
 }
+
+/** Fields that exist on each Meta level: campaigns use stop_time (never end_time); only ad sets have end_time. */
+export const META_FIELDS = {
+  campaign: "id,name,status,effective_status,daily_budget,lifetime_budget,stop_time",
+  adset: "id,name,status,effective_status,daily_budget,lifetime_budget,end_time,campaign_id",
+  ad: "id,name,status,effective_status,adset_id,creative{id}",
+} as const;
+
+/** True when a campaign holds the budget itself (campaign budget), so ad sets don't. */
+export function hasOwnBudget(o: { daily_budget?: unknown; lifetime_budget?: unknown } | null | undefined) {
+  return Number(o?.daily_budget ?? 0) > 0 || Number(o?.lifetime_budget ?? 0) > 0;
+}
+
+/** Picks where the budget lives from the live campaign and ad set: the campaign when it has its own budget, else the ad set. End date always comes from the ad set. */
+export function resolveBudget(camp: Record<string, any>, set: Record<string, any>, ids: { campaignId: string; adsetId: string }) {
+  const useCamp = hasOwnBudget(camp);
+  const src = useCamp ? camp : set;
+  const kind: "daily" | "lifetime" = Number(src.daily_budget ?? 0) > 0 ? "daily" : "lifetime";
+  return { level: useCamp ? ("campaign" as const) : ("adset" as const), id: useCamp ? ids.campaignId : ids.adsetId, kind, minor: Number((kind === "daily" ? src.daily_budget : src.lifetime_budget) ?? 0), endTime: (set["end_time"] as string | undefined) ?? null };
+}

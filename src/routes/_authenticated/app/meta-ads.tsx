@@ -201,7 +201,7 @@ function Row(props: RowProps) {
             ) : <span className="mr-1 inline-block size-6" />}
             <span className={depth === 0 ? "font-medium" : ""}>{node.name}</span>
             <Status s={node.status} />
-            <MetaActions level={node.level} id={node.id} name={node.name} status={node.status} isOwner={props.isOwner} canManage={props.canManage} onChange={props.onChange} />
+            <MetaActions budgetHere={node.budgetHere} level={node.level} id={node.id} name={node.name} status={node.status} isOwner={props.isOwner} canManage={props.canManage} onChange={props.onChange} />
           </span>
         </td>
         {cells.map(([v, k, needsPixel], i) => <td key={i} className="px-3 py-2 text-right">{needsPixel && !hasPixel ? "—" : fmt(v, k)}</td>)}

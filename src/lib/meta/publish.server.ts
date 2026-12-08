@@ -1,7 +1,7 @@
 // Server-only Publish to Meta: resumable steps run by the meta_jobs worker. Everything is created PAUSED.
 import { call, context, MetaApiError, MetaThrottled, type Ctx } from "./sync.server";
 import { friendlyMetaError } from "./errors";
-import { toMinorUnits, withUtm, type PublishPayload, type PublishStep } from "./publish";
+import { META_FIELDS, toMinorUnits, withUtm, type PublishPayload, type PublishStep } from "./publish";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Db = any;
@@ -59,12 +59,12 @@ export async function markReconnect(db: Db, ws: string) {
 
 /** Reads the object back from Meta and stores its current state. */
 export async function refetchObject(db: Db, ws: string, ctx: Ctx, level: string, metaId: string) {
-  const r = await call<Record<string, unknown>>(ctx, `/${metaId}`, "refetch", { params: { fields: level === "ad" ? "status,effective_status,ad_review_feedback,issues_info,creative{id}" : "status,effective_status,daily_budget,lifetime_budget,end_time" } }).catch(() => null);
+  const r = await call<Record<string, unknown>>(ctx, `/${metaId}`, "refetch", { params: { fields: level === "ad" ? "status,effective_status,ad_review_feedback,issues_info,creative{id}" : META_FIELDS[level === "campaign" ? "campaign" : "adset"] } }).catch(() => null);
   if (!r) return null;
   const { data: row } = await db.from("meta_objects").select("raw").eq("workspace_id", ws).eq("level", level).eq("meta_id", metaId).maybeSingle();
   await db.from("meta_objects").update({
     status: r["status"] ?? null, effective_status: r["effective_status"] ?? null,
-    ...(level !== "ad" ? { daily_budget_cents: r["daily_budget"] == null ? null : Number(r["daily_budget"]), end_time: r["end_time"] ?? null } : {}),
+    ...(level !== "ad" ? { daily_budget_cents: r["daily_budget"] == null ? null : Number(r["daily_budget"]), end_time: (level === "campaign" ? r["stop_time"] : r["end_time"]) ?? null } : {}),
     raw: { ...((row?.raw as object) ?? {}), ...r }, synced_at: new Date().toISOString(),
   }).eq("workspace_id", ws).eq("level", level).eq("meta_id", metaId);
   return r;
