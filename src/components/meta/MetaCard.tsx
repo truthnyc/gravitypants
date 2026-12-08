@@ -45,7 +45,7 @@ export function MetaCard() {
         <p className="mt-1 text-[13px] text-secondary-text">Meta connection isn't available yet.</p>
       ) : !s.connected ? (
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[13px] text-secondary-text">Connect your Facebook and Instagram ad account to run your reels as ads.</p>
+          <p className="text-[13px] text-secondary-text">Connect your Facebook and Instagram accounts to choose the assets you want to use for ads.</p>
           <Button data-cta="brand-home-meta-connect" disabled={busy} onClick={() => void connect()}>Connect Meta Ads</Button>
         </div>
       ) : (

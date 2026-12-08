@@ -1,6 +1,10 @@
 // Pure Meta Ads connection rules (browser- and server-safe).
 export const META_GRAPH_VERSION = "v21.0";
 export const META_CALLBACK_PATH = "/api/public/meta/callback";
+export const META_DELETION_STATUS_PATH = "/meta-deletion";
+
+/** Canonical status URL sent to Meta; tracking parameters must never be added. */
+export const metaDeletionStatusUrl = (code: string) => `https://gravitypants.com${META_DELETION_STATUS_PATH}?code=${encodeURIComponent(code)}`;
 
 const ALLOWED = /^https:\/\/((www\.)?gravitypants\.com|(www\.)?aimante\.co|[a-z0-9-]+\.lovable\.app)$|^http:\/\/localhost:8080$/;
 /** Only our own sites may receive the Meta sign-in code. */

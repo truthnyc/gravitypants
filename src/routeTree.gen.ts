@@ -25,6 +25,7 @@ import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as Html5AdsRouteImport } from './routes/html5-ads'
 import { Route as InstagramReelsFromPhotosRouteImport } from './routes/instagram-reels-from-photos'
 import { Route as McpRouteImport } from './routes/mcp'
+import { Route as MetaDeletionRouteImport } from './routes/meta-deletion'
 import { Route as PhotoToVideoRouteImport } from './routes/photo-to-video'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -238,6 +239,11 @@ const InstagramReelsFromPhotosRoute =
 const McpRoute = McpRouteImport.update({
   id: '/mcp',
   path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MetaDeletionRoute = MetaDeletionRouteImport.update({
+  id: '/meta-deletion',
+  path: '/meta-deletion',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PhotoToVideoRoute = PhotoToVideoRouteImport.update({
@@ -976,6 +982,7 @@ export interface FileRoutesByFullPath {
   '/html5-ads': typeof Html5AdsRoute
   '/instagram-reels-from-photos': typeof InstagramReelsFromPhotosRoute
   '/mcp': typeof McpRoute
+  '/meta-deletion': typeof MetaDeletionRoute
   '/photo-to-video': typeof PhotoToVideoRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -1126,6 +1133,7 @@ export interface FileRoutesByTo {
   '/html5-ads': typeof Html5AdsRoute
   '/instagram-reels-from-photos': typeof InstagramReelsFromPhotosRoute
   '/mcp': typeof McpRoute
+  '/meta-deletion': typeof MetaDeletionRoute
   '/photo-to-video': typeof PhotoToVideoRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -1277,6 +1285,7 @@ export interface FileRoutesById {
   '/html5-ads': typeof Html5AdsRoute
   '/instagram-reels-from-photos': typeof InstagramReelsFromPhotosRoute
   '/mcp': typeof McpRoute
+  '/meta-deletion': typeof MetaDeletionRoute
   '/photo-to-video': typeof PhotoToVideoRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
@@ -1430,6 +1439,7 @@ export interface FileRouteTypes {
     | '/html5-ads'
     | '/instagram-reels-from-photos'
     | '/mcp'
+    | '/meta-deletion'
     | '/photo-to-video'
     | '/pricing'
     | '/privacy'
@@ -1580,6 +1590,7 @@ export interface FileRouteTypes {
     | '/html5-ads'
     | '/instagram-reels-from-photos'
     | '/mcp'
+    | '/meta-deletion'
     | '/photo-to-video'
     | '/pricing'
     | '/privacy'
@@ -1730,6 +1741,7 @@ export interface FileRouteTypes {
     | '/html5-ads'
     | '/instagram-reels-from-photos'
     | '/mcp'
+    | '/meta-deletion'
     | '/photo-to-video'
     | '/pricing'
     | '/privacy'
@@ -1883,6 +1895,7 @@ export interface RootRouteChildren {
   Html5AdsRoute: typeof Html5AdsRoute
   InstagramReelsFromPhotosRoute: typeof InstagramReelsFromPhotosRoute
   McpRoute: typeof McpRoute
+  MetaDeletionRoute: typeof MetaDeletionRoute
   PhotoToVideoRoute: typeof PhotoToVideoRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -2069,6 +2082,13 @@ declare module '@tanstack/react-router' {
       path: '/mcp'
       fullPath: '/mcp'
       preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/meta-deletion': {
+      id: '/meta-deletion'
+      path: '/meta-deletion'
+      fullPath: '/meta-deletion'
+      preLoaderRoute: typeof MetaDeletionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/photo-to-video': {
@@ -3239,6 +3259,7 @@ const rootRouteChildren: RootRouteChildren = {
   Html5AdsRoute: Html5AdsRoute,
   InstagramReelsFromPhotosRoute: InstagramReelsFromPhotosRoute,
   McpRoute: McpRoute,
+  MetaDeletionRoute: MetaDeletionRoute,
   PhotoToVideoRoute: PhotoToVideoRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,

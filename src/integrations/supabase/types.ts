@@ -1652,6 +1652,28 @@ export type Database = {
           },
         ]
       }
+      meta_deletion_requests: {
+        Row: {
+          code: string
+          completed_at: string
+          requested_at: string
+          workspace_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code?: string
+          completed_at?: string
+          requested_at?: string
+          workspace_id?: string | null
+        }
+        Update: {
+          code?: string
+          completed_at?: string
+          requested_at?: string
+          workspace_id?: string | null
+        }
+        Relationships: []
+      }
       mood_aliases: {
         Row: {
           alias: string
@@ -2970,6 +2992,7 @@ export type Database = {
         Returns: boolean
       }
       category_slug: { Args: { c: string }; Returns: string }
+      complete_meta_deletion: { Args: { _user_id: string }; Returns: string }
       consume_brand_request_limit: {
         Args: { _visitor_hash: string }
         Returns: boolean

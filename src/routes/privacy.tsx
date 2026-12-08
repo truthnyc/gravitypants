@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteShell } from "@/components/site/SiteShell";
 import { siteHead } from "@/lib/site/seo";
 
@@ -48,6 +48,7 @@ const sections: { h: string; body: string[] }[] = [
       "You can download your exports at any time from the Export page.",
       "You can delete ads, photos and brand kits from the app whenever you like.",
       "To delete your account and all associated data, write to info@gravitypants.com and we'll take care of it.",
+      "To delete information shared through Meta, remove Gravity Pants from your Facebook Business Integrations and choose Send Request. Meta will give you a confirmation code for checking the request status with us.",
     ],
   },
   {
@@ -78,6 +79,7 @@ function PrivacyPage() {
             <ul className="mt-4 flex list-disc flex-col gap-2 pl-5 text-[15px] leading-[1.55] text-site-secondary">
               {s.body.map((p) => <li key={p}>{p}</li>)}
             </ul>
+            {s.h === "Your choices" && <Link to="/meta-deletion" className="mt-4 inline-block text-[15px] text-link hover:underline">Check a Meta data deletion request</Link>}
           </section>
         ))}
       </article>

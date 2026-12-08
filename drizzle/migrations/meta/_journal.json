@@ -484,6 +484,20 @@
       "when": 1796747722784,
       "tag": "0068_meta_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796748656962,
+      "tag": "0069_meta_deletion_status_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1796748834596,
+      "tag": "0070_fix_meta_deletion_workspace_receipt",
+      "breakpoints": true
     }
   ]
 }

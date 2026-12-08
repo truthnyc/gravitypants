@@ -1,3 +1,9 @@
+# Meta App Review corrections
+- [x] Add an atomic Meta data-deletion receipt and a working public confirmation-code status lookup without exposing account details.
+- [x] Align privacy instructions and the App Review checklist with the working connection/asset pickers; use canonical dashboard URLs and include Instagram access. First review omits ad publishing and engagement permissions.
+- [x] Verify the signed deletion callback JSON, real connection removal, status form/read-back, invalid codes, public pages, six tests and desktop/phone layout; temporary records removed and build healthy.
+- [ ] Publish and run the live Meta sign-in/App Review submission — awaiting explicit publishing approval and the user's Meta dashboard/test-business steps.
+
 # Launch video correction
 ## Featured reel frames and phone banner spacing
 - [x] Remove screen letterboxing across featured reel displays and halve saved banner spacing on phones; real 1080×1350 weekly reel verified on desktop/phone, saved 160px spacing renders as 80px on phones, 17 homepage tests pass. Preview only.
