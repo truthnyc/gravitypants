@@ -2296,6 +2296,7 @@ export type Database = {
           duration_sec: number
           end_card: NonNullable<Json>
           exported: boolean
+          exported_formats: string[]
           formats: string[]
           id: string
           is_template: boolean
@@ -2328,6 +2329,7 @@ export type Database = {
           duration_sec?: number
           end_card?: NonNullable<Json>
           exported?: boolean
+          exported_formats?: string[]
           formats?: string[]
           id?: string
           is_template?: boolean
@@ -2359,6 +2361,7 @@ export type Database = {
           duration_sec?: number
           end_card?: NonNullable<Json>
           exported?: boolean
+          exported_formats?: string[]
           formats?: string[]
           id?: string
           is_template?: boolean
@@ -3504,6 +3507,7 @@ export type Database = {
       kit_shared: { Args: { _ws: string }; Returns: boolean }
       kit_workspaces: { Args: { _ws: string }; Returns: string[] }
       my_referral: { Args: Record<PropertyKey, never>; Returns: Json }
+      ratio_of_wh: { Args: { _h: number; _w: number }; Returns: string }
       record_directory_reel_open: {
         Args: { _event_id: string; _kind: string; _reel_id: string }
         Returns: boolean

@@ -71,6 +71,24 @@ export function NewAdButton({ className }: { className?: string }) {
   );
 }
 
+/** One-line drop hint for workspaces that already have a reel or two. */
+export function DropHint() {
+  const { startFromFiles, busy, dialog } = useNewAdFromPhotos();
+  const [dragging, setDragging] = useState(false);
+  return (
+    <div
+      onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => { e.preventDefault(); setDragging(false); void startFromFiles(Array.from(e.dataTransfer.files)); }}
+      className={cn("flex min-h-12 items-center justify-between gap-3 rounded-sm border border-dashed bg-card px-4 text-[14px] text-secondary-text", dragging ? "border-primary" : "border-placeholder-border")}
+    >
+      <span>Drop photos here to start a new reel</span>
+      {busy ? <span>Uploading…</span> : <Link to="/app/new" className="font-medium text-ap-blue hover:underline">Choose photos</Link>}
+      {dialog}
+    </div>
+  );
+}
+
 export function DropZone({ spacious = false }: { spacious?: boolean }) {
   const { startFromFiles, busy, uploads, dialog } = useNewAdFromPhotos();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -114,14 +132,6 @@ export function DropZone({ spacious = false }: { spacious?: boolean }) {
           disabled={busy}
         >
           {busy ? "Uploading…" : <Link to="/app/new">Choose Photos</Link>}
-        </Button>
-        <Button
-          asChild
-          variant="secondary"
-          className="mt-2 min-h-12 w-full text-[16px] sm:ml-2 sm:mt-3 sm:w-auto lg:mt-4 lg:min-h-10 lg:text-[14px]"
-          size="main"
-        >
-          <Link to="/app/new">Start from a template</Link>
         </Button>
 
         {uploads.length > 0 && (

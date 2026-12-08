@@ -6,7 +6,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { PAGE_SIZE, SORT_OPTIONS, afterCursor, decodeCursor, encodeCursor, filtersFrom, reelsSearchSchema } from "./query";
 
 const ws = z.string().uuid();
-const SUMMARY = "id,name,formats,primary_format,duration_sec,exported,on_aimante,channels,meta_status,views_7d,roas_28d,tags,archived_at,created_at,updated_at,thumb_path,thumbnail_url,preview_path";
+const SUMMARY = "id,name,formats,exported_formats,primary_format,duration_sec,exported,on_aimante,channels,meta_status,views_7d,roas_28d,tags,archived_at,created_at,updated_at,thumb_path,thumbnail_url,preview_path";
 const THUMB_TTL = 7 * 86_400;
 
 export type ReelRow = {
@@ -34,7 +34,7 @@ export const listReels = createServerFn({ method: "POST" })
       .eq("workspace_id", data.workspaceId).is("deleted_at", null);
     q = f.archived ? q.not("archived_at", "is", null) : q.is("archived_at", null);
     if (f.q) q = q.ilike("search_text", `%${f.q.replace(/[%_,()]/g, " ")}%`);
-    if (f.format.length) q = q.overlaps("formats", f.format);
+    if (f.format.length) q = q.or(`formats.ov.{${f.format.map((x) => `"${x}"`).join(",")}},exported_formats.ov.{${f.format.map((x) => `"${x}"`).join(",")}}`);
     if (f.channel.length) q = q.overlaps("channels", f.channel);
     if (f.tags.length) q = q.contains("tags", f.tags);
     if (f.since) q = q.gte("created_at", f.since);
@@ -58,7 +58,7 @@ export const listReels = createServerFn({ method: "POST" })
     const out: ReelRow[] = list.map((r) => {
       const tp = r["thumb_path"] as string | null; const tu = r["thumbnail_url"] as string | null;
       return {
-        id: r["id"] as string, name: (r["name"] as string) || "Untitled reel", formats: (r["formats"] as string[]) ?? [],
+        id: r["id"] as string, name: (r["name"] as string) || "Untitled reel", formats: ((r["exported_formats"] as string[] | null)?.length ? (r["exported_formats"] as string[]) : (r["formats"] as string[]) ?? []),
         durationSec: Number(r["duration_sec"] ?? 0), exported: !!r["exported"], onAimante: !!r["on_aimante"],
         channels: (r["channels"] as string[]) ?? [], metaStatus: (r["meta_status"] as string | null) ?? null,
         views7d: Number(r["views_7d"] ?? 0), roas28d: r["roas_28d"] == null ? null : Number(r["roas_28d"]), tags: (r["tags"] as string[]) ?? [],

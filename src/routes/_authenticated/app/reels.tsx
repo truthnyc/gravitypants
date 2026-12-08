@@ -12,7 +12,7 @@ import { rememberSignupChoice } from "@/lib/stillframe/signup-choice";
 import { PLANS } from "@/lib/stillframe/plans-config";
 import { getMediaUrl } from "@/lib/stillframe/media";
 import { projectKeys } from "@/lib/stillframe/data";
-import { useNewAdFromPhotos, DropZone } from "@/components/stillframe/DropZone";
+import { useNewAdFromPhotos, DropZone, DropHint } from "@/components/stillframe/DropZone";
 import { StatusBadge } from "@/components/app-ui/StatusBadge";
 import { MetaStatusBadge } from "@/components/meta/StatusBadge";
 import { ExportsPage } from "@/components/reels/ExportsList";
@@ -76,6 +76,7 @@ function ReelsPage() {
   const total = reels.data?.pages[0]?.total ?? null;
   const unfiltered = !search.q && !search.status && !search.format && !search.channel && !search.tags && !search.date && !search.collection && search.archived !== "1";
   const few = unfiltered && reels.isSuccess && rows.length < 3;
+  const empty = few && rows.length === 0;
 
   const colsFn = useServerFn(listCollections);
   const meta = useQuery({ queryKey: ["reel-collections", ws], queryFn: () => colsFn({ data: { workspaceId: ws } }) });
@@ -125,12 +126,13 @@ function ReelsPage() {
 
       {search.tab === "exports" ? <div className="-mx-4 sm:-mx-8 lg:-mx-12"><ExportsPage /></div> : (
         <>
-          {few && <div className="mx-auto mt-6 max-w-[860px]"><DropZone spacious /></div>}
+          {empty && <div className="mx-auto mt-6 max-w-[860px]"><DropZone spacious /></div>}
           <div className="mt-5 flex gap-6">
             <CollectionsSidebar open={sidebar} onClose={() => setSidebar(false)} collections={meta.data?.collections ?? []} current={search.collection} onPick={(id) => { set({ collection: id }); setSidebar(false); }} ws={ws} onChange={refreshAll} />
             <div className="min-w-0 flex-1">
+              {few && !empty && <div className="mb-3"><DropHint /></div>}
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => setSidebar(true)} className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border px-3 text-[14px] lg:hidden"><PanelLeft size={16} strokeWidth={1.7} />Collections</button>
+                <button type="button" onClick={() => setSidebar(true)} className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border px-3 text-[14px] min-[1280px]:hidden"><PanelLeft size={16} strokeWidth={1.7} />Collections</button>
                 <label className="relative min-w-[220px] flex-1">
                   <Search size={16} strokeWidth={1.7} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-secondary-text" />
                   <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search titles, tags and collections" aria-label="Search reels" className="h-10 w-full rounded-sm border border-border bg-card pl-9 pr-3 text-[15px]" />
@@ -254,7 +256,7 @@ function CollectionsSidebar({ open, onClose, collections, current, onPick, ws, o
   const body = (
     <div className="w-[220px] shrink-0">
       <div className="flex items-center justify-between"><h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-secondary-text">Collections</h2>
-        <button type="button" className="lg:hidden" aria-label="Close" onClick={onClose}><X size={16} strokeWidth={1.7} /></button></div>
+        <button type="button" className="min-[1280px]:hidden" aria-label="Close" onClick={onClose}><X size={16} strokeWidth={1.7} /></button></div>
       <ul className="mt-2 space-y-0.5 text-[14px]">
         <li><button type="button" onClick={() => onPick("")} className={`w-full rounded-sm px-2 py-1.5 text-left ${!current ? "bg-ap-panel font-medium" : ""}`}>All reels</button></li>
         {collections.map((c) => (
@@ -275,8 +277,8 @@ function CollectionsSidebar({ open, onClose, collections, current, onPick, ws, o
   );
   return (
     <>
-      <aside className="hidden lg:block">{body}</aside>
-      {open && <div className="fixed inset-0 z-40 bg-background/95 p-5 lg:hidden">{body}</div>}
+      <aside className="hidden min-[1280px]:block">{body}</aside>
+      {open && <div className="fixed inset-0 z-40 bg-background/95 p-5 min-[1280px]:hidden">{body}</div>}
     </>
   );
 }
@@ -291,7 +293,7 @@ function useColumns(ref: React.RefObject<HTMLDivElement | null>, view: string) {
   const [cols, setCols] = useState(4);
   useEffect(() => {
     const el = ref.current; if (!el) return;
-    const ro = new ResizeObserver(([e]) => { const w = e?.contentRect.width ?? 1000; setCols(view === "list" ? 1 : w < 520 ? 2 : w < 820 ? 3 : w < 1180 ? 4 : 5); });
+    const ro = new ResizeObserver(([e]) => { const w = e?.contentRect.width ?? 1000; setCols(view === "list" ? 1 : w < 520 ? 2 : w < 820 ? 3 : w < 1000 ? 4 : w < 1400 ? 5 : 6); });
     ro.observe(el); return () => ro.disconnect();
   }, [ref, view]);
   return cols;
@@ -366,7 +368,7 @@ function ReelCard({ list, r, checked, toggle }: { list: string; r: ReelRow; chec
       </label>
       <Link to="/app/reel/$key" params={{ key: `own:${r.id}` }} search={{ list, tab: "" }} className="block">
         <div className="relative aspect-[4/5] overflow-hidden rounded-sm bg-ap-panel">
-          {r.thumb && <img src={r.thumb} alt="" width={320} height={400} loading="lazy" decoding="async" className="h-full w-full object-cover" />}
+          {r.thumb ? <img src={r.thumb} alt="" width={320} height={400} loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <ReelPlaceholder name={r.name} />}
           {video && <video src={video} muted autoPlay loop playsInline preload="none" className="absolute inset-0 h-full w-full object-cover" />}
         </div>
         <h3 className="mt-2 truncate text-[15px] font-semibold">{r.name}</h3>
@@ -383,7 +385,7 @@ function ReelListRow({ list, r, checked, toggle }: { list: string; r: ReelRow; c
   return (
     <div {...pre} className="flex items-center gap-3 rounded-sm bg-card px-3 py-2 shadow-card">
       <input type="checkbox" aria-label={`Select ${r.name}`} checked={checked} onChange={() => toggle(r.id)} />
-      <div className="h-14 w-11 shrink-0 overflow-hidden rounded-sm bg-ap-panel">{r.thumb && <img src={r.thumb} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}</div>
+      <div className="h-14 w-11 shrink-0 overflow-hidden rounded-sm bg-ap-panel">{r.thumb ? <img src={r.thumb} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <ReelPlaceholder name={r.name} small />}</div>
       <Link to="/app/reel/$key" params={{ key: `own:${r.id}` }} search={{ list, tab: "" }} className="min-w-0 flex-1"><p className="truncate text-[15px] font-medium">{r.name}</p><p className="truncate text-[13px] tabular-nums text-secondary-text">{meta(r)}</p></Link>
       <div className="hidden w-[180px] md:block"><Badges r={r} /></div>
       <p className="hidden w-[120px] truncate text-[13px] capitalize text-secondary-text lg:block">{r.channels.join(", ") || "—"}</p>
@@ -422,6 +424,16 @@ function BulkBar({ ids, ws, collections, archived, onDone, onClear }: { ids: str
         ? <button type="button" className={btn} onClick={() => run({ action: "unarchive" }, "Reels restored")}><Check size={16} strokeWidth={1.7} />Unarchive</button>
         : <button type="button" className={btn} onClick={() => run({ action: "archive" }, "Reels archived. Turn on Show archived to find them.")}><Archive size={16} strokeWidth={1.7} />Archive</button>}
       <button type="button" aria-label="Clear selection" className={btn} onClick={onClear}><X size={16} strokeWidth={1.7} /></button>
+    </div>
+  );
+}
+
+function ReelPlaceholder({ name, small = false }: { name: string; small?: boolean }) {
+  const initial = (name.trim()[0] ?? "R").toUpperCase();
+  return (
+    <div aria-hidden="true" className="flex h-full w-full flex-col items-center justify-center gap-2 bg-ap-panel p-3 text-center">
+      <span className={small ? "text-[16px] font-semibold text-secondary-text" : "text-[40px] font-semibold leading-none text-secondary-text"}>{initial}</span>
+      {!small && <span className="line-clamp-2 text-[13px] text-secondary-text">{name}</span>}
     </div>
   );
 }
