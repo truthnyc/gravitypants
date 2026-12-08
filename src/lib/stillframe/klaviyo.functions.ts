@@ -37,6 +37,7 @@ export const connectKlaviyo = createServerFn({ method: "POST" })
   .inputValidator((d) => ws.extend({ apiKey: z.string().trim().regex(/^pk_[A-Za-z0-9]{10,200}$/, "That doesn't look like a Klaviyo private key (it starts with pk_).") }).parse(d))
   .handler(async ({ data, context }) => {
     await assertMember(context.supabase, data.workspaceId);
+    { const { data: isAdmin } = await (context.supabase as any).rpc("is_workspace_admin", { _ws: data.workspaceId }); if (!isAdmin) throw new Error("Only account owners and admins can change the Klaviyo connection."); }
     const res = await fetch(`${KLAVIYO}/accounts/`, { headers: headers(data.apiKey) });
     if (!res.ok) {
       console.error("Klaviyo key check failed", res.status, await res.text());
@@ -57,6 +58,7 @@ export const disconnectKlaviyo = createServerFn({ method: "POST" })
   .inputValidator((d) => ws.parse(d))
   .handler(async ({ data, context }) => {
     await assertMember(context.supabase, data.workspaceId);
+    { const { data: isAdmin } = await (context.supabase as any).rpc("is_workspace_admin", { _ws: data.workspaceId }); if (!isAdmin) throw new Error("Only account owners and admins can change the Klaviyo connection."); }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("klaviyo_connections").delete().eq("workspace_id", data.workspaceId);
     return { ok: true };

@@ -33,3 +33,4 @@
 
 - Categories: `PUBLIC_CATEGORIES` (visitor lists/forms) and `ADMIN_ONLY_CATEGORIES` in `directory.ts`; old names/slugs map via `LEGACY_CATEGORY_NAMES` and `legacy-urls.ts` (301s for old category/mood links), so renamed taxonomy never breaks indexed URLs; originals are kept in `category_backup` for undo.
 - Invite approval requires the stored rights confirmation (`RIGHTS_WORDING_VERSION` in `reel-claim.ts`); claiming copies the finished preview file once per invite (unique `outreach_id`, fixed `<ws>/claimed/<outreach>.<ext>` path) and only for the invited email, so it never runs an export or touches plan allowances.
+- Member-written media references (`directory_brands.logo_url`, `directory_reels.poster_url/video_url/ad_id`) are pinned to the brand workspace by trigger `guard_directory_media_paths` (staff/service exempt), because many readers sign these paths with service credentials.

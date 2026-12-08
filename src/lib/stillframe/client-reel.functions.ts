@@ -38,8 +38,8 @@ export const getClientReel = createServerFn({ method: "POST" })
       }));
     const sign = async (bucket: "media" | "site-reels", path: string, name: string) => {
       const [{ data: v }, { data: d }] = await Promise.all([
-        supabaseAdmin.storage.from(bucket).createSignedUrl(path, 3600),
-        supabaseAdmin.storage.from(bucket).createSignedUrl(path, 3600, { download: name }),
+        supabaseAdmin.storage.from(bucket).createSignedUrl(path, 300),
+        supabaseAdmin.storage.from(bucket).createSignedUrl(path, 300, { download: name }),
       ]);
       return { videoUrl: v?.signedUrl ?? null, downloadUrl: d?.signedUrl ?? null };
     };

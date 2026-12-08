@@ -23,7 +23,7 @@ export const claimInvitedReel = createServerFn({ method: "POST" })
     const { data: inv } = await supabaseAdmin.from("brand_outreach").select("id,brand,sent_to,preview_path,applied_at").eq("invite_token", data.token).maybeSingle();
     if (!inv || !inv.applied_at) return { ok: false, error: "Approve your reel on the invite page first." };
     if (!inv.preview_path) return { ok: false, error: "This invite has no reel attached yet. Reply to our email and we'll add it." };
-    const { data: req } = await supabaseAdmin.from("brand_requests").select("email").eq("outreach_id", inv.id).limit(5);
+    const { data: req } = await supabaseAdmin.from("brand_requests").select("email").eq("outreach_id", inv.id).eq("status", "approved").limit(5); // Only staff-approved applications may add a second address; a visitor-typed email alone never qualifies.
     const email = typeof context.claims?.email === "string" ? context.claims.email : null;
     if (!emailMatches(email, [inv.sent_to, ...(req ?? []).map((r) => r.email)])) return { ok: false, error: "Sign in with the email address the invitation was sent to." };
 
@@ -64,8 +64,8 @@ export const getClaim = createServerFn({ method: "POST" })
     const kind = /\.mp4$/i.test(c.file_path) ? "mp4" : "gif";
     const safeName = `${c.brand.replace(/[^\w -]+/g, "").trim() || "reel"}.${kind}`;
     const [{ data: view }, { data: dl }, { data: media }] = await Promise.all([
-      sb.storage.from("media").createSignedUrl(c.file_path, 3600),
-      sb.storage.from("media").createSignedUrl(c.file_path, 3600, { download: safeName }),
+      sb.storage.from("media").createSignedUrl(c.file_path, 300),
+      sb.storage.from("media").createSignedUrl(c.file_path, 300, { download: safeName }),
       sb.from("claim_product_media").select("product_id,product_title,status,error").eq("claim_id", c.id).order("updated_at", { ascending: false }).limit(50),
     ]);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

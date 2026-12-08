@@ -540,6 +540,20 @@
       "when": 1796758736527,
       "tag": "0076_meta_connection_needs_reconnect",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796759271454,
+      "tag": "0077_pin_directory_media_paths",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796759315086,
+      "tag": "0078_guard_billing_source_and_slug_history",
+      "breakpoints": true
     }
   ]
 }

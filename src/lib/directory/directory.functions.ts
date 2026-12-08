@@ -319,7 +319,7 @@ export const getDirectoryAccount = createServerFn({ method: "POST" })
     const signedPosters = new Map<string, string>();
     if (posterPaths.length) {
       const bucket = sb.storage.from("media");
-      const { data: sp } = await bucket.createSignedUrls(posterPaths, 3600);
+      const { data: sp } = await bucket.createSignedUrls(posterPaths, 300);
       for (const x of sp ?? []) if (x.signedUrl && x.path) signedPosters.set(x.path, x.signedUrl);
     }
     // Shopper visits to the brand's website from Aimanté (brand page, popups, Stage view). Brand row above came through RLS, so the caller is a member.
@@ -399,8 +399,12 @@ export const saveSlug = createServerFn({ method: "POST" })
     const sb = context.supabase as any;
     const { data: st } = await sb.rpc("slug_status", { _slug: data.slug, _brand: data.brandId });
     if (st !== "available") throw new Error(st === "yours" ? "That's already your address." : "That address is taken. Try another.");
+    const { data: isMember } = await sb.rpc("is_brand_member", { _brand: data.brandId });
+    if (!isMember) throw new Error("You can't change this brand's address.");
     const { data: b } = await sb.from("directory_brands").select("slug").eq("id", data.brandId).single();
-    const { error: hErr } = await sb.from("directory_slug_history").insert({ brand_id: data.brandId, old_slug: b.slug });
+    // History rows are written server-side with the brand's real previous slug, never a caller-chosen one.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error: hErr } = await supabaseAdmin.from("directory_slug_history").insert({ brand_id: data.brandId, old_slug: b.slug });
     if (hErr) throw new Error(hErr.message);
     const { error } = await sb.from("directory_brands").update({ slug: data.slug }).eq("id", data.brandId);
     if (error) throw new Error(error.message);
@@ -1006,6 +1010,8 @@ export const submitReelUpdate = createServerFn({ method: "POST" })
     if (!reel) throw new Error("This reel isn't published.");
     if (reel.status !== "live") throw new Error("Only live reels can be updated. Share it again instead.");
     const ws = reel.directory_brands?.workspace_id as string;
+    const { data: isMember } = await sb.rpc("is_workspace_member", { _ws: ws });
+    if (!isMember) throw new Error("You can't update this reel.");
     const { findLatestVideo } = await import("./directory.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const admin = supabaseAdmin as any;
