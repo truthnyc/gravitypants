@@ -1,0 +1,1 @@
+ALTER TABLE public.meta_connections ADD COLUMN IF NOT EXISTS max_daily_budget numeric(12,2) CHECK (max_daily_budget IS NULL OR (max_daily_budget > 0 AND max_daily_budget <= 100000));

@@ -512,6 +512,13 @@
       "when": 1796756097007,
       "tag": "0072_add_meta_connection_health",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796757095630,
+      "tag": "0073_meta_max_daily_budget",
+      "breakpoints": true
     }
   ]
 }

@@ -1600,6 +1600,7 @@ export type Database = {
           health_checked_at: string | null
           instagram_id: string | null
           instagram_name: string | null
+          max_daily_budget: number | null
           meta_user_id: string | null
           meta_user_name: string | null
           page_id: string | null
@@ -1622,6 +1623,7 @@ export type Database = {
           health_checked_at?: string | null
           instagram_id?: string | null
           instagram_name?: string | null
+          max_daily_budget?: number | null
           meta_user_id?: string | null
           meta_user_name?: string | null
           page_id?: string | null
@@ -1643,6 +1645,7 @@ export type Database = {
           health_checked_at?: string | null
           instagram_id?: string | null
           instagram_name?: string | null
+          max_daily_budget?: number | null
           meta_user_id?: string | null
           meta_user_name?: string | null
           page_id?: string | null

@@ -21,7 +21,7 @@ export const getMetaStatus = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row } = await supabaseAdmin
       .from("meta_connections")
-      .select("meta_user_name, assets, ad_account_id, page_id, instagram_id, pixel_id, connected_at, token_enc, client_business_id, permissions, health_checked_at")
+      .select("meta_user_name, assets, ad_account_id, page_id, instagram_id, pixel_id, max_daily_budget, connected_at, token_enc, client_business_id, permissions, health_checked_at")
       .eq("workspace_id", data.workspaceId)
       .maybeSingle();
     if (!row) return { configured, connected: false as const };
@@ -51,7 +51,7 @@ export const getMetaStatus = createServerFn({ method: "POST" })
       userName: row.meta_user_name,
       connectedAt: row.connected_at,
       assets: row.assets as unknown as MetaAssets,
-      selected: { adAccountId: row.ad_account_id, pageId: row.page_id, instagramId: row.instagram_id, pixelId: row.pixel_id },
+      selected: { adAccountId: row.ad_account_id, pageId: row.page_id, instagramId: row.instagram_id, pixelId: row.pixel_id, maxDailyBudget: row.max_daily_budget == null ? null : Number(row.max_daily_budget) },
     };
   });
 
@@ -71,7 +71,7 @@ export const startMetaConnect = createServerFn({ method: "POST" })
 const id = z.string().regex(/^(act_)?\d{1,30}$/).nullable();
 export const selectMetaAssets = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => ws.extend({ adAccountId: id, pageId: id, instagramId: id, pixelId: id }).parse(d))
+  .inputValidator((d) => ws.extend({ adAccountId: id, pageId: id, instagramId: id, pixelId: id, maxDailyBudget: z.number().positive().max(100000).nullable().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertMember(context.supabase, data.workspaceId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -89,6 +89,7 @@ export const selectMetaAssets = createServerFn({ method: "POST" })
       page_id: page?.id ?? null, page_name: page?.name ?? null,
       instagram_id: ig?.id ?? null, instagram_name: ig?.name ?? null,
       pixel_id: px?.id ?? null,
+      max_daily_budget: data.maxDailyBudget ?? null,
     }).eq("workspace_id", data.workspaceId);
     if (error) throw new Error("Couldn't save your choice.");
     return { ok: true as const };

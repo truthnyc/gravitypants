@@ -16,11 +16,11 @@ export function MetaCard({ result }: { result?: MetaConnectSearch }) {
   const disconnect = useServerFn(disconnectMeta);
   const [s, setS] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
-  const [sel, setSel] = useState({ adAccountId: "", pageId: "", instagramId: "", pixelId: "" });
+  const [sel, setSel] = useState({ adAccountId: "", pageId: "", instagramId: "", pixelId: "", budget: "" });
   const issue = result?.meta && result.meta !== "connected" ? metaConnectIssue(result.meta, result.step) : null;
   const refresh = () => status({ data: { workspaceId: getWorkspaceId() } }).then((r) => {
     setS(r);
-    if (r.connected) setSel({ adAccountId: r.selected.adAccountId ?? "", pageId: r.selected.pageId ?? "", instagramId: r.selected.instagramId ?? "", pixelId: r.selected.pixelId ?? "" });
+    if (r.connected) setSel({ adAccountId: r.selected.adAccountId ?? "", pageId: r.selected.pageId ?? "", instagramId: r.selected.instagramId ?? "", pixelId: r.selected.pixelId ?? "", budget: r.selected.maxDailyBudget == null ? "" : String(r.selected.maxDailyBudget) });
   }).catch(() => setS(null));
   useEffect(() => { void refresh(); }, []);
 
@@ -33,12 +33,16 @@ export function MetaCard({ result }: { result?: MetaConnectSearch }) {
     } catch { toast.error("Couldn't start. Try again."); setBusy(false); }
   };
   const onSave = async () => {
+    const b = sel.budget.trim() === "" ? null : Number(sel.budget);
+    if (b !== null && (!Number.isFinite(b) || b <= 0 || b > 100000)) { toast.error("Enter a daily budget between 0.01 and 100,000."); return; }
     setBusy(true);
     const n = (v: string) => v || null;
-    const r = await save({ data: { workspaceId: getWorkspaceId(), adAccountId: n(sel.adAccountId), pageId: n(sel.pageId), instagramId: n(sel.instagramId), pixelId: n(sel.pixelId) } }).catch(() => ({ ok: false as const, error: "Couldn't save. Try again." }));
+    const r = await save({ data: { workspaceId: getWorkspaceId(), adAccountId: n(sel.adAccountId), pageId: n(sel.pageId), instagramId: n(sel.instagramId), pixelId: n(sel.pixelId), maxDailyBudget: b === null ? null : Math.round(b * 100) / 100 } }).catch(() => ({ ok: false as const, error: "Couldn't save. Try again." }));
     setBusy(false);
     if (r.ok) { toast.success("Meta accounts saved"); void refresh(); } else toast.error(r.error);
   };
+
+  const currency = s?.connected ? s.assets.adAccounts.find((a) => a.id === sel.adAccountId)?.currency ?? "" : "";
 
   return (
     <section className="rounded-sm bg-card p-4 shadow-card sm:col-span-2">
@@ -69,6 +73,11 @@ export function MetaCard({ result }: { result?: MetaConnectSearch }) {
             <Pick label="Facebook Page" value={sel.pageId} onChange={(v) => setSel({ ...sel, pageId: v, instagramId: "" })} options={s.assets.pages} />
             <Pick label="Instagram account" value={sel.instagramId} onChange={(v) => setSel({ ...sel, instagramId: v })} options={instagramForPage(s.assets, sel.pageId)} emptyLabel="No Instagram account linked to this Page" />
             <Pick label="Pixel" value={sel.pixelId} onChange={(v) => setSel({ ...sel, pixelId: v })} options={s.assets.pixels.filter((p) => !sel.adAccountId || p.adAccountId === sel.adAccountId)} />
+            <label className="block text-[13px] font-medium">
+              Maximum daily budget{currency ? ` (${currency})` : ""}
+              <input type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="e.g. 20" className={`${selectCls} mt-1 tabular-nums`} value={sel.budget} onChange={(e) => setSel({ ...sel, budget: e.target.value })} />
+              <span className="mt-1 block text-[12px] font-normal text-secondary-text">The most Gravity Pants may spend per day on ads you publish.</span>
+            </label>
           </div>
           <div className="flex justify-end"><Button disabled={busy} onClick={() => void onSave()}>Save</Button></div>
         </div>
