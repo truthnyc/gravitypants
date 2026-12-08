@@ -4,23 +4,27 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { instagramForPage, metaConnectIssue, type MetaConnectSearch } from "@/lib/meta/meta";
-import { ReconnectBanner } from "./ReconnectBanner";
+import { ChannelCard } from "@/components/channels/ChannelCard";
+import { ResultBanner } from "@/components/channels/ResultBanner";
+import { channelIssues } from "@/lib/channels/labels";
 import { disconnectMeta, getMetaStatus, selectMetaAssets, startMetaConnect } from "@/lib/meta/meta.functions";
 
 type Status = Awaited<ReturnType<typeof getMetaStatus>>;
 const selectCls = "h-9 w-full rounded-sm border border-border bg-background px-2 text-[13px]";
 
-export function MetaCard({ result }: { result?: MetaConnectSearch }) {
+export function MetaCard({ result, onStatus }: { result?: MetaConnectSearch; onStatus?: (connected: boolean) => void }) {
   const status = useServerFn(getMetaStatus);
   const start = useServerFn(startMetaConnect);
   const save = useServerFn(selectMetaAssets);
   const disconnect = useServerFn(disconnectMeta);
   const [s, setS] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [sel, setSel] = useState({ adAccountId: "", pageId: "", instagramId: "", pixelId: "", budget: "" });
   const issue = result?.meta && result.meta !== "connected" ? metaConnectIssue(result.meta, result.step) : null;
   const refresh = () => status({ data: { workspaceId: getWorkspaceId() } }).then((r) => {
     setS(r);
+    onStatus?.(r.connected);
     if (r.connected) setSel({ adAccountId: r.selected.adAccountId ?? "", pageId: r.selected.pageId ?? "", instagramId: r.selected.instagramId ?? "", pixelId: r.selected.pixelId ?? "", budget: r.selected.maxDailyBudget == null ? "" : String(r.selected.maxDailyBudget) });
   }).catch(() => setS(null));
   useEffect(() => { void refresh(); }, []);
@@ -45,32 +49,28 @@ export function MetaCard({ result }: { result?: MetaConnectSearch }) {
 
   const currency = s?.connected ? s.assets.adAccounts.find((a) => a.id === sel.adAccountId)?.currency ?? "" : "";
 
+  const problem = s?.connected ? channelIssues({ needsReconnect: s.needsReconnect, missingPermissions: s.missingPermissions, ...s.selected }) : null;
   return (
-    <section className="rounded-sm bg-card p-4 shadow-card sm:col-span-2">
-      <h2 className="text-[15px] font-semibold">Meta Ads</h2>
-      {s?.connected && s.needsReconnect ? <ReconnectBanner onReconnect={() => void connect()} busy={busy} /> : null}
-      {issue ? (
-        <div role="alert" className="mt-3 rounded-sm border border-destructive/20 bg-destructive/5 p-3">
-          <p className="text-[13px] text-destructive">{issue}</p>
-          {result?.step ? <p className="mt-1 text-[12px] text-secondary-text">Step: {result.step}</p> : null}
-          <Button className="mt-3" size="sm" variant="outline" disabled={busy} onClick={() => void connect()}>Try again</Button>
-        </div>
-      ) : null}
+    <>
+      {result?.meta && <ResultBanner success={result.meta === "connected"} message={result.meta === "connected" ? "Meta Ads connected." : issue ?? "Meta connection was cancelled."} step={result.step} onRetry={() => void connect()} busy={busy} />}
+      <ChannelCard name="Meta Ads" connected={s?.connected ?? false} attention={!!problem} loading={!s} description="Publish reels as Instagram and Facebook ads.">
       {s === null ? null : !s.configured ? (
         <p className="mt-1 text-[13px] text-secondary-text">Meta connection isn't available yet.</p>
       ) : !s.connected ? (
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[13px] text-secondary-text">Connect your Facebook and Instagram accounts to choose the assets you want to use for ads.</p>
-          {!issue ? <Button data-cta="brand-home-meta-connect" disabled={busy} onClick={() => void connect()}>Connect Meta Ads</Button> : null}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button data-cta="brand-home-meta-connect" disabled={busy} onClick={() => void connect()}>Connect Meta Ads</Button>
         </div>
       ) : (
         <div className="mt-1 space-y-3">
-          <p className="text-[13px] text-secondary-text">
-            Connected{s.userName ? <> as <span className="text-ap-ink">{s.userName}</span></> : null}.{" "}
-            <button className="text-ap-blue hover:underline" onClick={() => void connect()}>Reconnect</button>{" · "}
-            <button className="text-ap-blue hover:underline" onClick={() => void disconnect({ data: { workspaceId: getWorkspaceId() } }).then(() => { toast.success("Meta disconnected"); void refresh(); })}>Disconnect</button>
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <MetaSummary status={s} />
+          {problem && <div className="text-[13px] text-ap-amber"><p>{problem.message}</p><Button className="mt-2" size="sm" variant="outline" disabled={busy} onClick={() => problem.action === "connect" ? void connect() : setEditing(true)}>{problem.button}</Button></div>}
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={busy} onClick={() => setEditing((e) => !e)} aria-expanded={editing}>{editing ? "Close" : "Edit"}</Button>
+            <Button variant="ghost" disabled={busy} onClick={() => void connect()}>Reconnect</Button>
+            <Button variant="ghost" disabled={busy} onClick={() => { if (window.confirm("Disconnect Meta Ads? Your ads in Meta will not be deleted.")) void disconnect({ data: { workspaceId: getWorkspaceId() } }).then(() => { toast.success("Meta disconnected"); setEditing(false); void refresh(); }).catch(() => toast.error("Couldn't disconnect. Try again.")); }}>Disconnect</Button>
+          </div>
+          {editing && <>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
             <Pick label="Ad account" value={sel.adAccountId} onChange={(v) => setSel({ ...sel, adAccountId: v, pixelId: "" })} options={s.assets.adAccounts.map((a) => ({ id: a.id, name: a.currency ? `${a.name} (${a.currency})` : a.name }))} />
             <Pick label="Facebook Page" value={sel.pageId} onChange={(v) => setSel({ ...sel, pageId: v, instagramId: "" })} options={s.assets.pages} />
             <Pick label="Instagram account" value={sel.instagramId} onChange={(v) => setSel({ ...sel, instagramId: v })} options={instagramForPage(s.assets, sel.pageId)} emptyLabel="No Instagram account linked to this Page" />
@@ -86,9 +86,11 @@ export function MetaCard({ result }: { result?: MetaConnectSearch }) {
             </label>
           </div>
           <div className="flex justify-end"><Button disabled={busy} onClick={() => void onSave()}>Save</Button></div>
+          </>}
         </div>
       )}
-    </section>
+    </ChannelCard>
+    </>
   );
 }
 
@@ -102,4 +104,14 @@ function Pick({ label, value, onChange, options, emptyLabel = "None shared" }: {
       </select>
     </label>
   );
+}
+
+function MetaSummary({ status: s }: { status: Extract<Status, { connected: true }> }) {
+  const a = s.assets.adAccounts.find((x) => x.id === s.selected.adAccountId);
+  const page = s.assets.pages.find((x) => x.id === s.selected.pageId);
+  const ig = s.assets.instagram.find((x) => x.id === s.selected.instagramId);
+  const px = s.assets.pixels.find((x) => x.id === s.selected.pixelId);
+  const cap = s.selected.maxDailyBudget;
+  const budget = cap == null ? "Not set" : new Intl.NumberFormat(undefined, { style: "currency", currency: a?.currency ?? "USD", maximumFractionDigits: 2 }).format(cap);
+  return <p className="break-words text-[13px] leading-relaxed text-secondary-text">Connected to {s.businessName ?? a?.businessName ?? "your Meta business"} · Ad account {a?.name ?? "not selected"}{a?.currency ? ` (${a.currency})` : ""} · Page {page?.name ?? "not selected"} · {ig ? `@${ig.name.replace(/^@/, "")}` : "Instagram not selected"} · Pixel {px?.name ?? "none"} · <span className="tabular-nums">Max {budget}{cap != null ? "/day" : ""}</span></p>;
 }

@@ -17,12 +17,13 @@ export type ReelRow = {
 
 export const listReels = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ workspaceId: ws, search: reelsSearchSchema.partial(), cursor: z.string().max(400).nullable() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ workspaceId: ws, search: reelsSearchSchema.partial(), cursor: z.string().max(400).nullable(), pageSize: z.union([z.literal(20), z.literal(40)]).optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const db = context.supabase;
+    const pageSize = data.pageSize ?? PAGE_SIZE;
     const s = reelsSearchSchema.parse(data.search);
     const f = filtersFrom(s);
-    const column = SORT_OPTIONS.find((o) => o.id === f.sort)!.column;
+    const column = (SORT_OPTIONS.find((o) => o.id === f.sort) ?? SORT_OPTIONS[0]).column;
     let ids: string[] | null = null;
     if (f.collection) {
       const { data: items } = await db.from("reel_collection_items").select("project_id").eq("collection_id", f.collection).eq("workspace_id", data.workspaceId).limit(5000);
@@ -45,7 +46,7 @@ export const listReels = createServerFn({ method: "POST" })
     }
     const cur = decodeCursor(data.cursor);
     if (cur) q = q.or(afterCursor(column, cur));
-    const { data: rows, error, count } = await q.order(column, { ascending: false, nullsFirst: false }).order("id", { ascending: false }).limit(PAGE_SIZE);
+    const { data: rows, error, count } = await q.order(column, { ascending: false, nullsFirst: false }).order("id", { ascending: false }).limit(pageSize);
     if (error) { console.error("listReels", error.message); throw new Error("Your reels couldn't load. Try again."); }
     const list = (rows ?? []) as unknown as Record<string, unknown>[];
     // Batch-sign thumbnails: small WebP posters first, older ads fall back to their first photo.
@@ -67,7 +68,7 @@ export const listReels = createServerFn({ method: "POST" })
       };
     });
     const last = list[list.length - 1];
-    const next = list.length === PAGE_SIZE && last ? encodeCursor({ v: (last[column] as string | number | null) ?? null, id: last["id"] as string }) : null;
+    const next = list.length === pageSize && last ? encodeCursor({ v: (last[column] as string | number | null) ?? null, id: last["id"] as string }) : null;
     return { rows: out, next, total: data.cursor ? null : count ?? null };
   });
 

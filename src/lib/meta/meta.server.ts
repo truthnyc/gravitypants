@@ -5,7 +5,7 @@ const enc = new TextEncoder();
 const GRAPH = `https://graph.facebook.com/${META_API_VERSION}`;
 
 export type MetaPermission = { permission: string; status: string };
-export type MetaHealth = { clientBusinessId: string | null; permissions: MetaPermission[] | null; checkedAt: string };
+export type MetaHealth = { clientBusinessId: string | null; clientBusinessName: string | null; permissions: MetaPermission[] | null; checkedAt: string };
 
 export class MetaStepError extends Error {
   constructor(readonly step: string, message: string) {
@@ -197,7 +197,9 @@ export async function checkMetaHealth(token: string): Promise<MetaHealth> {
     graph<{ client_business_id?: string }>("/me", token, { fields: "client_business_id" }, "client_business_id").catch(() => null),
     graph<List<MetaPermission>>("/me/permissions", token, {}, "permissions").catch(() => null),
   ]);
+  const named = business?.client_business_id ? await graph<{ name?: string }>(`/${business.client_business_id}`, token, { fields: "name" }, "client_business_name").catch(() => null) : null;
   return {
+    clientBusinessName: named?.name ?? null,
     clientBusinessId: business?.client_business_id ?? null,
     permissions: permissions?.data ?? null,
     checkedAt: new Date().toISOString(),
@@ -208,11 +210,11 @@ export async function checkMetaHealth(token: string): Promise<MetaHealth> {
 export async function discoverAssets(token: string): Promise<{ me: { id: string; name?: string }; assets: MetaAssets; health: MetaHealth }> {
   const me = await graph<{ id: string; name?: string }>("/me", token, { fields: "id,name" }, "identity");
   const [acc, pages, health] = await Promise.all([
-    graph<List<{ id: string; name: string; currency?: string; account_status?: number }>>("/me/adaccounts", token, { fields: "id,name,currency,account_status", limit: "100" }, "ad_accounts").catch(() => ({ data: [] })),
+    graph<List<{ id: string; name: string; currency?: string; business?: { name?: string }; account_status?: number }>>("/me/adaccounts", token, { fields: "id,name,currency,account_status,business{name}", limit: "100" }, "ad_accounts").catch(() => ({ data: [] })),
     graph<List<{ id: string; name: string; instagram_business_account?: { id: string; username?: string } }>>("/me/accounts", token, { fields: "id,name,instagram_business_account{id,username}", limit: "100" }, "pages").catch(() => ({ data: [] })),
     checkMetaHealth(token),
   ]);
-  const adAccounts = (acc.data ?? []).map((a) => ({ id: a.id, name: a.name, ...(a.currency ? { currency: a.currency } : {}), ...(a.account_status != null ? { status: a.account_status } : {}) }));
+  const adAccounts = (acc.data ?? []).map((a) => ({ id: a.id, name: a.name, ...(a.currency ? { currency: a.currency } : {}), ...(a.business?.name ? { businessName: a.business.name } : {}), ...(a.account_status != null ? { status: a.account_status } : {}) }));
   const pixels: MetaAssets["pixels"] = [];
   for (const a of adAccounts.slice(0, 10)) {
     const px = await graph<List<{ id: string; name: string }>>(`/${a.id}/adspixels`, token, { fields: "id,name" }, "pixels").catch(() => ({ data: [] }));

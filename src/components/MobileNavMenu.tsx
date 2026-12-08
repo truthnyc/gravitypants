@@ -28,6 +28,7 @@ type Item = { label: string; to: string; exact?: boolean; cta?: string };
 const work: Item[] = [
   { label: "Reels", to: "/app/reels", exact: true },
   { label: "Brand home", to: "/app/brand-home" },
+  { label: "Channels", to: "/app/channels" },
   { label: "Brand Kit", to: "/app/brand" },
   { label: "Previous Exports", to: "/app/exports" },
   { label: "Results", to: "/app/results" },

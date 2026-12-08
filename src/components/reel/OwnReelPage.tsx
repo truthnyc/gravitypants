@@ -238,7 +238,7 @@ function ActionBar({ ws, s, connections, onChange }: { ws: string; s: ReelSummar
           {connections?.klaviyo
             ? <DropdownMenuItem onSelect={() => void navigate({ to: "/app/exports" })}>Klaviyo (GIF)</DropdownMenuItem>
             : <Disabled reason={connectNote}><DropdownMenuItem disabled>Klaviyo — {connectNote}</DropdownMenuItem></Disabled>}
-          <DropdownMenuItem onSelect={() => void navigate({ to: "/app/brand-home" })}>Open Channels</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void navigate({ to: "/app/channels" })}>Open Channels</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <a href="#publish-to-meta" onClick={(e) => { e.preventDefault(); document.getElementById("publish-to-meta")?.scrollIntoView({ behavior: "smooth" }); }} className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-[14px] font-medium text-primary-foreground">Publish to Meta</a>

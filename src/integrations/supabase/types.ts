@@ -1634,6 +1634,7 @@ export type Database = {
           ad_account_timezone: string | null
           assets: NonNullable<Json>
           client_business_id: string | null
+          client_business_name: string | null
           connected_at: string
           connected_by: string | null
           health_checked_at: string | null
@@ -1660,6 +1661,7 @@ export type Database = {
           ad_account_timezone?: string | null
           assets?: NonNullable<Json>
           client_business_id?: string | null
+          client_business_name?: string | null
           connected_at?: string
           connected_by?: string | null
           health_checked_at?: string | null
@@ -1685,6 +1687,7 @@ export type Database = {
           ad_account_timezone?: string | null
           assets?: NonNullable<Json>
           client_business_id?: string | null
+          client_business_name?: string | null
           connected_at?: string
           connected_by?: string | null
           health_checked_at?: string | null

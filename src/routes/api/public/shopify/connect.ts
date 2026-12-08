@@ -4,7 +4,7 @@ import { encryptToken, exchangeAuthCode, isShopDomain, tokenExpiry, verifyOAuthH
 
 // Shopify sends the store owner back here after they approve "Connect your store" on Brand home.
 // Trusted only after both Shopify's HMAC and our own signed state check out.
-const back = (origin: string, status: string, ret?: string | null) => Response.redirect(`${origin}${safeClaimReturn(ret) ?? "/app/brand-home"}?shopify=${status}`, 302);
+const back = (origin: string, status: string, ret?: string | null) => Response.redirect(`${origin}${safeClaimReturn(ret) ?? "/app/channels"}?shopify=${status}`, 302);
 
 export const Route = createFileRoute("/api/public/shopify/connect")({
   server: {

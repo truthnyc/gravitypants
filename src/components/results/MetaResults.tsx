@@ -69,7 +69,7 @@ export function MetaResults({ value, campaignId, onRange, onCampaign }: { value:
       {(base.isError || q.isError) && <p className="mt-10 text-[15px] text-ap-muted">Results couldn't load. Try again in a moment.</p>}
       {base.data && !base.data.connected && (
         <p className="mt-10 rounded border border-ap-hairline bg-ap-card p-8 text-center text-[15px] text-ap-muted">
-          Connect Meta Ads on <Link to="/app/brand-home" className="text-ap-blue hover:underline">Brand home</Link> to see results here.
+          Connect Meta Ads on <Link to="/app/channels" className="text-ap-blue hover:underline">Channels</Link> to see results here.
         </p>
       )}
 
@@ -78,8 +78,8 @@ export function MetaResults({ value, campaignId, onRange, onCampaign }: { value:
         <>
           <SyncLine text={r.syncing ? "Syncing with Meta…" : syncedText(r.lastSyncedAt, r.timeZone)} onRefresh={onRefresh} busy={busy || r.syncing} canRefresh={r.canRefresh}>
             <span>Times in {r.timeZone.replace(/_/g, " ")}{r.adAccountName ? ` · ${r.adAccountName}` : ""}</span>
-            {!r.hasPixel && <span>Purchases need a pixel. <Link to="/app/brand-home" className="text-ap-blue hover:underline">Choose one on Brand home</Link>.</span>}
-            {!r.hasAdAccount && <span>Choose an ad account on <Link to="/app/brand-home" className="text-ap-blue hover:underline">Brand home</Link>.</span>}
+            {!r.hasPixel && <span>Purchases need a pixel. <Link to="/app/channels" className="text-ap-blue hover:underline">Choose one in Channels</Link>.</span>}
+            {!r.hasAdAccount && <span>Choose an ad account on <Link to="/app/channels" className="text-ap-blue hover:underline">Channels</Link>.</span>}
           </SyncLine>
 
           {!r.hasObjects ? (

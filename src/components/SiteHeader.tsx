@@ -35,6 +35,7 @@ const exploreNav: NavItem[] = [
 const appNav: NavItem[] = [
   { label: "Reels", to: "/app/reels", exact: true },
   { label: "Brand home", to: "/app/brand-home" },
+  { label: "Channels", to: "/app/channels" },
   { label: "Brand Kit", to: "/app/brand" },
   { label: "Previous Exports", to: "/app/exports" },
   { label: "Results", to: "/app/results" },

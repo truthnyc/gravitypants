@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { missingMetaPermissions } from "@/lib/channels/labels";
 import { isAllowedOrigin, metaDialogUrl, type MetaAssets } from "./meta";
 
 const ws = z.object({ workspaceId: z.string().uuid() });
@@ -21,7 +22,7 @@ export const getMetaStatus = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row } = await supabaseAdmin
       .from("meta_connections")
-      .select("meta_user_name, assets, ad_account_id, page_id, instagram_id, pixel_id, max_daily_budget, connected_at, token_enc, client_business_id, permissions, health_checked_at, status")
+      .select("meta_user_name, assets, ad_account_id, page_id, instagram_id, pixel_id, max_daily_budget, connected_at, token_enc, client_business_id, client_business_name, permissions, health_checked_at, status")
       .eq("workspace_id", data.workspaceId)
       .maybeSingle();
     if (!row) return { configured, connected: false as const };
@@ -30,7 +31,7 @@ export const getMetaStatus = createServerFn({ method: "POST" })
 
     // A missing optional lookup is retried at most once every 15 minutes, never blocking the card.
     const checkedAt = row.health_checked_at ? Date.parse(row.health_checked_at) : 0;
-    const needsHealth = (!row.client_business_id || row.permissions === null) && Date.now() - checkedAt > 15 * 60_000;
+    const needsHealth = (!row.client_business_id || !row.client_business_name || row.permissions === null) && Date.now() - checkedAt > 15 * 60_000;
     if (env && needsHealth) {
       try {
         const token = await decryptMetaToken(row.token_enc, env.tokenKey);
@@ -38,10 +39,12 @@ export const getMetaStatus = createServerFn({ method: "POST" })
         const { error } = await supabaseAdmin.from("meta_connections").update({
           ...(row.status === "needs_reconnect" ? {} : { status: "active" }),
           client_business_id: health.clientBusinessId ?? row.client_business_id,
+          client_business_name: health.clientBusinessName ?? row.client_business_name,
           permissions: (health.permissions ?? row.permissions) as never,
           health_checked_at: health.checkedAt,
         }).eq("workspace_id", data.workspaceId);
         if (error) console.error("Meta health result save failed", error.message);
+        else { row.client_business_name = health.clientBusinessName ?? row.client_business_name; row.permissions = (health.permissions ?? row.permissions) as never; }
       } catch (error) {
         if (!(error instanceof MetaStepError)) console.error("Meta health check failed", error instanceof Error ? error.message : "Unknown error");
       }
@@ -52,6 +55,8 @@ export const getMetaStatus = createServerFn({ method: "POST" })
       connected: true as const,
       isOwner,
       needsReconnect: row.status === "needs_reconnect",
+      businessName: row.client_business_name,
+      missingPermissions: missingMetaPermissions(row.permissions),
       userName: row.meta_user_name,
       connectedAt: row.connected_at,
       assets: row.assets as unknown as MetaAssets,

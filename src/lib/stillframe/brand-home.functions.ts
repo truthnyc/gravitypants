@@ -235,3 +235,14 @@ export const sendToShopify = createServerFn({ method: "POST" })
       return { ok: false as const, error: /Connect|expired|set up/.test(m) ? m : "Shopify couldn't take this file. Try again." };
     }
   });
+
+/** Small Channels read; avoids enumerating every reel's export folders. */
+export const getShopifyChannelStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => ws.parse(d))
+  .handler(async ({ data, context }) => {
+    await assertMember(context.supabase, data.workspaceId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: shop } = await supabaseAdmin.from("shopify_shops").select("shop_domain").eq("web_workspace_id", data.workspaceId).is("uninstalled_at", null).maybeSingle();
+    return { shop: shop?.shop_domain ?? null, configured: Boolean(process.env["SHOPIFY_API_KEY"] && process.env["SHOPIFY_API_SECRET"]) };
+  });

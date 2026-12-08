@@ -235,7 +235,7 @@ function Wizard({ m, reelKey, title, onClose }: { m: M; reelKey: string; title: 
                 </label>
               ) : <p className="text-secondary-text">No active or paused ad sets yet. Start a new sales campaign instead.</p>
             ) : !m.hasPixel ? (
-              <p className="text-secondary-text">A new sales campaign needs a pixel. <Link to="/app/brand-home" className="text-ap-blue hover:underline">Choose one on Brand home</Link>.</p>
+              <p className="text-secondary-text">A new sales campaign needs a pixel. <Link to="/app/channels" className="text-ap-blue hover:underline">Choose one in Channels</Link>.</p>
             ) : (
               <>
                 <label className="block font-medium">Campaign name<input className={field} value={name} maxLength={200} onChange={(e) => setName(e.target.value)} /></label>
@@ -270,7 +270,7 @@ function Wizard({ m, reelKey, title, onClose }: { m: M; reelKey: string; title: 
                 <label className="block font-medium">Daily budget ({m.currency})
                   <input type="number" inputMode="decimal" min="0.01" step="0.01" className={`${field} tabular-nums`} value={budget} onChange={(e) => setBudget(e.target.value)} />
                   <span className="mt-1 block text-[12px] font-normal text-secondary-text tabular-nums">
-                    {m.maxDailyBudget != null ? <>Up to {new Intl.NumberFormat(undefined, { style: "currency", currency: m.currency }).format(m.maxDailyBudget)}/day, set in <Link to="/app/brand-home" className="text-ap-blue hover:underline">Channels</Link></> : budgetErr}
+                    {m.maxDailyBudget != null ? <>Up to {new Intl.NumberFormat(undefined, { style: "currency", currency: m.currency }).format(m.maxDailyBudget)}/day, set in <Link to="/app/channels" className="text-ap-blue hover:underline">Channels</Link></> : budgetErr}
                   </span>
                   {budget && budgetErr && m.maxDailyBudget != null && <span role="alert" className="mt-0.5 block text-[12px] font-normal text-destructive">{budgetErr}</span>}
                 </label>

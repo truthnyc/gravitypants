@@ -10,7 +10,7 @@ export const Route = createFileRoute("/api/public/meta/callback")({
         const url = new URL(request.url);
         const here = `${url.hostname === "localhost" ? url.protocol : "https:"}//${url.host}`;
         const back = (origin: string, status: string, step?: string) => {
-          const target = new URL("/app/brand-home", origin);
+          const target = new URL("/app/channels", origin);
           target.searchParams.set("meta", status);
           if (step) target.searchParams.set("step", step);
           return Response.redirect(target, 302);
@@ -53,6 +53,7 @@ export const Route = createFileRoute("/api/public/meta/callback")({
             assets: assets as never,
             status: "active",
             client_business_id: health.clientBusinessId,
+            client_business_name: health.clientBusinessName,
             permissions: health.permissions as never,
             health_checked_at: health.checkedAt,
             ad_account_id: acc?.id ?? null, ad_account_name: acc?.name ?? null,

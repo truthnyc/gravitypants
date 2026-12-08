@@ -54,7 +54,7 @@ export function metaDialogUrl(o: { appId: string; configId: string; state: strin
 }
 
 export type MetaAssets = {
-  adAccounts: { id: string; name: string; currency?: string; status?: number }[];
+  adAccounts: { id: string; name: string; currency?: string; businessName?: string; status?: number }[];
   pages: { id: string; name: string }[];
   instagram: { id: string; name: string; pageId: string }[];
   pixels: { id: string; name: string; adAccountId: string }[];

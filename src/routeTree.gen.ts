@@ -101,6 +101,7 @@ import { Route as AuthenticatedAppAccountRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAppAdsRouteImport } from './routes/_authenticated/app/ads'
 import { Route as AuthenticatedAppBrandRouteImport } from './routes/_authenticated/app/brand'
 import { Route as AuthenticatedAppBrandHomeRouteImport } from './routes/_authenticated/app/brand-home'
+import { Route as AuthenticatedAppChannelsRouteImport } from './routes/_authenticated/app/channels'
 import { Route as AuthenticatedAppContactRouteImport } from './routes/_authenticated/app/contact'
 import { Route as AuthenticatedAppExportsRouteImport } from './routes/_authenticated/app/exports'
 import { Route as AuthenticatedAppGuideRouteImport } from './routes/_authenticated/app/guide'
@@ -647,6 +648,12 @@ const AuthenticatedAppBrandHomeRoute =
     path: '/brand-home',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppChannelsRoute =
+  AuthenticatedAppChannelsRouteImport.update({
+    id: '/channels',
+    path: '/channels',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppContactRoute = AuthenticatedAppContactRouteImport.update({
   id: '/contact',
   path: '/contact',
@@ -1099,6 +1106,7 @@ export interface FileRoutesByFullPath {
   '/app/ads': typeof AuthenticatedAppAdsRoute
   '/app/brand': typeof AuthenticatedAppBrandRoute
   '/app/brand-home': typeof AuthenticatedAppBrandHomeRoute
+  '/app/channels': typeof AuthenticatedAppChannelsRoute
   '/app/contact': typeof AuthenticatedAppContactRoute
   '/app/exports': typeof AuthenticatedAppExportsRoute
   '/app/guide': typeof AuthenticatedAppGuideRoute
@@ -1255,6 +1263,7 @@ export interface FileRoutesByTo {
   '/app/ads': typeof AuthenticatedAppAdsRoute
   '/app/brand': typeof AuthenticatedAppBrandRoute
   '/app/brand-home': typeof AuthenticatedAppBrandHomeRoute
+  '/app/channels': typeof AuthenticatedAppChannelsRoute
   '/app/contact': typeof AuthenticatedAppContactRoute
   '/app/exports': typeof AuthenticatedAppExportsRoute
   '/app/guide': typeof AuthenticatedAppGuideRoute
@@ -1416,6 +1425,7 @@ export interface FileRoutesById {
   '/_authenticated/app/ads': typeof AuthenticatedAppAdsRoute
   '/_authenticated/app/brand': typeof AuthenticatedAppBrandRoute
   '/_authenticated/app/brand-home': typeof AuthenticatedAppBrandHomeRoute
+  '/_authenticated/app/channels': typeof AuthenticatedAppChannelsRoute
   '/_authenticated/app/contact': typeof AuthenticatedAppContactRoute
   '/_authenticated/app/exports': typeof AuthenticatedAppExportsRoute
   '/_authenticated/app/guide': typeof AuthenticatedAppGuideRoute
@@ -1577,6 +1587,7 @@ export interface FileRouteTypes {
     | '/app/ads'
     | '/app/brand'
     | '/app/brand-home'
+    | '/app/channels'
     | '/app/contact'
     | '/app/exports'
     | '/app/guide'
@@ -1733,6 +1744,7 @@ export interface FileRouteTypes {
     | '/app/ads'
     | '/app/brand'
     | '/app/brand-home'
+    | '/app/channels'
     | '/app/contact'
     | '/app/exports'
     | '/app/guide'
@@ -1893,6 +1905,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/ads'
     | '/_authenticated/app/brand'
     | '/_authenticated/app/brand-home'
+    | '/_authenticated/app/channels'
     | '/_authenticated/app/contact'
     | '/_authenticated/app/exports'
     | '/_authenticated/app/guide'
@@ -2705,6 +2718,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppBrandHomeRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/app/channels': {
+      id: '/_authenticated/app/channels'
+      path: '/channels'
+      fullPath: '/app/channels'
+      preLoaderRoute: typeof AuthenticatedAppChannelsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/app/contact': {
       id: '/_authenticated/app/contact'
       path: '/contact'
@@ -3254,6 +3274,7 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppAdsRoute: typeof AuthenticatedAppAdsRoute
   AuthenticatedAppBrandRoute: typeof AuthenticatedAppBrandRoute
   AuthenticatedAppBrandHomeRoute: typeof AuthenticatedAppBrandHomeRoute
+  AuthenticatedAppChannelsRoute: typeof AuthenticatedAppChannelsRoute
   AuthenticatedAppContactRoute: typeof AuthenticatedAppContactRoute
   AuthenticatedAppExportsRoute: typeof AuthenticatedAppExportsRoute
   AuthenticatedAppGuideRoute: typeof AuthenticatedAppGuideRoute
@@ -3290,6 +3311,7 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppAdsRoute: AuthenticatedAppAdsRoute,
   AuthenticatedAppBrandRoute: AuthenticatedAppBrandRoute,
   AuthenticatedAppBrandHomeRoute: AuthenticatedAppBrandHomeRoute,
+  AuthenticatedAppChannelsRoute: AuthenticatedAppChannelsRoute,
   AuthenticatedAppContactRoute: AuthenticatedAppContactRoute,
   AuthenticatedAppExportsRoute: AuthenticatedAppExportsRoute,
   AuthenticatedAppGuideRoute: AuthenticatedAppGuideRoute,
