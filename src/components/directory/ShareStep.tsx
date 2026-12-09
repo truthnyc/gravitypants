@@ -48,7 +48,8 @@ async function makePoster(doc: EditorDoc, brand: BrandStyle, frame = 0): Promise
 }
 
 function suggestionsFrom(doc: EditorDoc) {
-  const words = doc.frames.flatMap((f) => [f.headline?.text, f.subline?.text]).join(" ") + " " + doc.project.name;
+  const photoNames = doc.frames.map((f) => (f.photo?.name ?? "").replace(/\.[a-z0-9]{2,5}$/i, "").replace(/\b(img|dsc|image|photo|screenshot|copy|final|edit)\b/gi, " ").replace(/[_\d]+/g, " "));
+  const words = [...photoNames, ...doc.frames.flatMap((f) => [f.headline?.text, f.subline?.text]), doc.project.name].join(" ");
   const stop = new Set(["the", "and", "for", "with", "your", "our", "you", "new", "from", "this", "that", "are", "all", "now", "get"]);
   return [...new Set(words.toLowerCase().match(/[a-z][a-z'-]{2,}/g) ?? [])].filter((w) => !stop.has(w)).slice(0, 8);
 }
@@ -74,16 +75,16 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
   save: ReturnType<typeof useServerFn<typeof shareReel>>; onSaved: () => void;
 }) {
   const locked = ctx.plan.tag === "ended";
-  const [target, setTarget] = useState<string>(ctx.brandChoices.some((b) => b.id === ctx.currentBrandId) ? ctx.currentBrandId! : "");
+  const [target, setTarget] = useState<string>(ctx.brandChoices.some((b) => b.id === ctx.currentBrandId) ? ctx.currentBrandId! : ctx.reel ? "" : "__none");
   const targetBrand = ctx.brandChoices.find((b) => b.id === target) ?? null;
-  const [name, setName] = useState(ctx.brand.name);
+  const [name, setName] = useState(ctx.brand.id ? ctx.brand.name : "");
   const [site, setSite] = useState(ctx.brand.website_url);
-  const [category, setCategory] = useState<Category>(ctx.brand.category);
+  const [category, setCategory] = useState<Category | "">(ctx.brand.id ? ctx.brand.category : "");
   const [desc, setDesc] = useState(ctx.reel?.description ?? "");
-  const [aimTitle, setAimTitle] = useState(ctx.reel?.displayTitle ?? "");
-  const [tags, setTags] = useState<string[]>(ctx.prefill.tags);
+  const [aimTitle, setAimTitle] = useState(ctx.reel?.displayTitle || doc.project.name.slice(0, 60));
+  const [tags, setTags] = useState<string[]>(() => ctx.reel ? ctx.reel.tags ?? [] : suggestionsFrom(doc).slice(0, 6));
   const [draft, setDraft] = useState("");
-  const [moods, setMoods] = useState<string[]>(ctx.prefill.moods.slice(0, 12));
+  const [moods, setMoods] = useState<string[]>(ctx.reel?.moods ?? []);
   const [show, setShow] = useState(ctx.reel?.status === "live" || ctx.reel?.status === "in_review");
   const [agreed, setAgreed] = useState(false);
   const [fullName, setFullName] = useState(ctx.displayName);
@@ -99,19 +100,20 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
   const suggestMoods = async (replace: boolean) => {
     setSuggesting(true);
     try {
-      const res = await suggestFn({ data: { adId: doc.project.id, brand: targetBrand?.name ?? name.trim(), category: targetBrand?.category ?? category, title: aimTitle.trim() || undefined, description: desc.trim() || undefined, tags } });
-      if (res.moods.length) setMoods((cur) => capMoodTags(replace ? res.moods : [...new Set([...cur, ...res.moods])], kindOf));
+      const photoText = doc.frames.flatMap((f) => [f.headline?.text, f.subline?.text, f.photo?.name]).filter(Boolean).join(" · ").slice(0, 500);
+      const res = await suggestFn({ data: { adId: doc.project.id, brand: targetBrand?.name ?? name.trim(), category: targetBrand?.category ?? (category || "Other"), title: aimTitle.trim() || undefined, description: (desc.trim() || photoText) || undefined, tags, moodsOnly: true } });
+      if (res.moods.length) setMoods((cur) => { const keepOthers = replace ? cur.filter((m) => kindOf(m) !== "mood") : cur; return capMoodTags([...new Set([...keepOthers, ...res.moods.slice(0, 3)])], kindOf); });
       else if (replace) toast("No mood suggestions right now.");
     } catch { if (replace) toast.error("Couldn't suggest moods right now."); }
     finally { setSuggesting(false); }
   };
-  useEffect(() => { if (!ctx.prefill.moods.length) void suggestMoods(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!ctx.reel?.moods?.length) void suggestMoods(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const suggestions = useMemo(() => suggestionsFrom(doc).filter((s) => !tags.includes(s)), [doc, tags]);
   const brandName = targetBrand?.name ?? (name.trim() || "your brand");
   const nameOk = validFullName(fullName);
   const approved = targetBrand ? targetBrand.approved : !!ctx.brand.first_approved_at;
   const alreadyShared = ctx.reel?.status === "live" || ctx.reel?.status === "in_review";
-  const canSubmit = !locked && !busy && name.trim().length > 0 && (!show || alreadyShared || (agreed && nameOk));
+  const canSubmit = !locked && !busy && target !== "__none" && (!!targetBrand || (name.trim().length > 0 && !!category)) && (!show || alreadyShared || (agreed && nameOk));
   const primaryLabel = !show ? "Done" : alreadyShared && !agreed ? "Save changes" : approved ? "Publish" : "Submit for review";
 
   const addTag = (raw: string) => {
@@ -141,8 +143,8 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
         }
       }
       const res = await save({ data: {
-        adId: doc.project.id, brand: { name: name.trim(), website_url: site.trim(), category }, description: desc.trim(), displayTitle: aimTitle.trim(),
-        tags, moods: moods as string[], show, fullName, jobTitle: title, agreed, posterPath, targetBrandId: target || null,
+        adId: doc.project.id, brand: { name: name.trim(), website_url: site.trim(), category: (category || ctx.brand.category) as Category }, description: desc.trim(), displayTitle: aimTitle.trim(),
+        tags, moods: moods as string[], show, fullName, jobTitle: title, agreed, posterPath, targetBrandId: target && target !== "__none" ? target : null,
       } });
       if (alreadyShared && show && !agreed) toast.success("Changes saved.");
       else if (res.status === "live") toast.success("Published. It's live in the Directory. Permission saved to your log.");
@@ -233,20 +235,22 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
             {ctx.brandChoices.length > 0 && (
               <AppField label="Brand page" htmlFor="d-brand-page" className="mb-[18px]">
                 <AppSelect id="d-brand-page" value={target} onChange={(e) => setTarget(e.target.value)}>
+                  {target === "__none" && <option value="__none" disabled>Select a brand page…</option>}
                   <option value="">{ctx.brand.id ? `${ctx.brand.name} (this workspace)` : "This workspace's brand page"}</option>
                   {ctx.brandChoices.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                 </AppSelect>
                 {targetBrand && <p className="mt-1.5 text-[13px] text-ap-muted">Files this reel under {targetBrand.name}. That brand page's details stay as they are.</p>}
               </AppField>
             )}
-            {!targetBrand && <div className="grid gap-x-3.5 sm:grid-cols-2">
+            {!targetBrand && target !== "__none" && <div className="grid gap-x-3.5 sm:grid-cols-2">
               <AppField label="Brand name" htmlFor="d-name" className="mb-[18px]">
                 <AppInput id="d-name" value={name} maxLength={BRAND_NAME_MAX} onChange={(e) => setName(e.target.value)} />
                 <FieldCount value={name} max={BRAND_NAME_MAX} />
               </AppField>
               <AppField label="Category" htmlFor="d-cat" className="mb-[18px]">
                 <AppSelect id="d-cat" value={category} onChange={(e) => setCategory(e.target.value as Category)}>
-                  {categoryOptions(category).map((c) => <option key={c}>{c}</option>)}
+                  {!category && <option value="" disabled>Select a category…</option>}
+                  {categoryOptions(category || ctx.brand.category).map((c) => <option key={c}>{c}</option>)}
                 </AppSelect>
               </AppField>
             </div>}
@@ -261,7 +265,7 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
             </AppField>
 
             <AppField label="Mood" className="mb-[18px]">
-              <TagPicker value={moods} onChange={setMoods} moodOptions={forCategory((targetBrand?.category as Category | undefined) ?? category)} capMoods />
+              <TagPicker value={moods} onChange={setMoods} moodOptions={forCategory(((targetBrand?.category as Category | undefined) ?? category) || ctx.brand.category)} capMoods />
               <button type="button" disabled={suggesting} onClick={() => void suggestMoods(true)} className="mt-1 self-start px-0 py-[7px] text-[14px] text-ap-blue disabled:opacity-50">
                 {suggesting ? "Suggesting…" : "Suggest moods"}
               </button>
