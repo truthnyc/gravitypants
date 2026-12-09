@@ -26,17 +26,20 @@ export const getClientReel = createServerFn({ method: "POST" })
 
     type FrameRow = { id: string; duration_sec: number; photo: unknown; sort_order: number; headline?: { text?: string | null } | null; subline?: { text?: string | null } | null };
     const holes = (rows: FrameRow[] | null) => placeholderPhotos([...(rows ?? [])].sort((a, b) => a.sort_order - b.sort_order));
-    const thumb = async (u: string | null | undefined) => {
+    const thumb = async (u: string | null | undefined, ws: string = data.workspaceId) => {
       if (!u) return null;
       if (/^https?:|^\//.test(u)) return u;
-      const { data: t } = await supabaseAdmin.storage.from("media").createSignedUrl(u.replace(/^media:/, ""), 3600);
+      const path = u.replace(/^media:/, "");
+      // Only sign files inside the workspace that was just verified.
+      if (!path.startsWith(`${ws}/`) || path.includes("..")) return null;
+      const { data: t } = await supabaseAdmin.storage.from("media").createSignedUrl(path, 3600);
       return t?.signedUrl ?? null;
     };
-    const mapFrames = (rows: FrameRow[] | null) =>
+    const mapFrames = (rows: FrameRow[] | null, ws: string = data.workspaceId) =>
       Promise.all((rows ?? []).sort((a, b) => a.sort_order - b.sort_order).map(async (f) => {
         const p = (f.photo ?? {}) as { url?: string | null; movement?: string };
         const m = movementLabel(p);
-        return { id: f.id, photoUrl: await thumb(p.url), seconds: Number(f.duration_sec), custom: m.custom, movement: m.text };
+        return { id: f.id, photoUrl: await thumb(p.url, ws), seconds: Number(f.duration_sec), custom: m.custom, movement: m.text };
       }));
     const sign = async (bucket: "media" | "site-reels", path: string, name: string) => {
       const [{ data: v }, { data: d }] = await Promise.all([
@@ -77,7 +80,8 @@ export const getClientReel = createServerFn({ method: "POST" })
     let placeholders: number[] = [];
     if (kind === "dir" && "ad_id" in r && r.ad_id) {
       const { data: rows } = await supabaseAdmin.from("frames").select("id,duration_sec,photo,sort_order,headline,subline").eq("project_id", r.ad_id);
-      frames = await mapFrames(rows as FrameRow[]);
+      const { data: ad } = await supabaseAdmin.from("projects").select("workspace_id").eq("id", r.ad_id).maybeSingle();
+      frames = ad?.workspace_id ? await mapFrames(rows as FrameRow[], ad.workspace_id) : [];
       placeholders = holes(rows as FrameRow[]);
     }
     return { title, fileName: safeName(title), frames, placeholders, editId: null, ...video };
