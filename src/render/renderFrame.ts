@@ -282,8 +282,9 @@ function layoutResolved(
     const groupH = stacked && sm ? hm.h + gap + sm.h : hm.h;
     const p = place(col, row, groupW, groupH, safe);
     const alignX = (w: number) => p.x + ((groupW - w) * col) / 2;
-    result.headline = block(h, hm, col, alignX(hm.w), p.y);
-    if (stacked && s && sm) result.subline = block(s, sm, col, alignX(sm.w), p.y + hm.h + gap);
+    const above = Boolean(stacked && s?.above_headline);
+    result.headline = block(h, hm, col, alignX(hm.w), above && sm ? p.y + sm.h + gap : p.y);
+    if (stacked && s && sm) result.subline = block(s, sm, col, alignX(sm.w), above ? p.y : p.y + hm.h + gap);
   }
   if (s && sm && !result.subline) {
     const { col, row } = anchorParts(s.position ?? "bottom-center");

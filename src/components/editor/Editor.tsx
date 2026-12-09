@@ -70,6 +70,7 @@ const STYLE_KEYS = [
   "animation",
   "position",
   "keep_under_headline",
+  "above_headline",
   "letter_spacing",
   "line_height",
   "align",

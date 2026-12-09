@@ -88,6 +88,8 @@ export type TextSettings = {
   position?: string;
   same_on_all?: boolean;
   keep_under_headline?: boolean;
+  /** Subline only, when stacked: sit above the headline (as an eyebrow) instead of under it. */
+  above_headline?: boolean;
   /** Text alignment inside the block; defaults to the position column. */
   align?: "left" | "center" | "right" | null;
   /** Show the words in capitals. */

@@ -964,9 +964,10 @@ function TextTab({ selected, headline, subline, brandColors, brandName, actions,
       <p className="text-[13px] text-ap-muted">Optional</p>
       <Textarea value={s.text ?? ""} placeholder="Add a line under the headline" aria-label="Subline" onChange={(e) => setS({ text: e.target.value }, "subline-text")} className="min-h-[56px] rounded-sm text-[15px]" />
       <label className="flex items-center justify-between gap-3">
-        <span className="text-[13px]">Keep under headline</span>
+        <span className="text-[13px]">Keep with headline</span>
         <Switch checked={under} onCheckedChange={(v) => setS({ keep_under_headline: v })} className="data-[state=checked]:bg-toggle-on" />
       </label>
+      {under && <Segmented value={s.above_headline ? "above" : "under"} options={[{ value: "under", label: "Under headline" }, { value: "above", label: "Above headline" }]} onChange={(v) => setS({ above_headline: v === "above" })} />}
       <AnimationField value={subline ? s.animation ?? "none" : "fade"} onPick={(a) => play(setS, a)} />
       <Collapse label="Customize subline style" open={moreSub} onToggle={() => setMoreSub((v) => !v)}>
         <FontField el="subline" t={{ ...s, font_family: s.font_family ?? h.font_family ?? null }} brandName={brandName} actions={actions} onChange={setS} />
@@ -1065,11 +1066,15 @@ function TextPanel({ el, ai, frameIndex, headline, subline, brandColors, brandNa
       ) : (
         <>
           <label className="flex items-center justify-between gap-3">
-            <span className="text-[13px]">Keep under headline</span>
+            <span className="text-[13px]">Keep with headline</span>
             <Switch checked={under} onCheckedChange={(v) => set({ keep_under_headline: v })} className="data-[state=checked]:bg-toggle-on" />
           </label>
-          {under ? (
-            <p className="text-[12px] leading-snug text-secondary-text">Sits under the headline and moves with it.</p>
+          {under ? (<>
+            <Field label="Order">
+              <Segmented value={raw.above_headline ? "above" : "under"} options={[{ value: "under", label: "Under headline" }, { value: "above", label: "Above headline" }]} onChange={(v) => set({ above_headline: v === "above" })} />
+            </Field>
+            <p className="text-[12px] leading-snug text-secondary-text">{raw.above_headline ? "Sits above the headline, like a small label, and moves with it." : "Sits under the headline and moves with it."}</p>
+          </>
           ) : (
             <Field label="Position"><PositionGrid value={t.position ?? "bottom-center"} color={tint} onChange={(a) => set({ position: a })} /></Field>
           )}
