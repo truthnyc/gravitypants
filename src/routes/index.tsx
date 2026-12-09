@@ -233,7 +233,7 @@ const tabCopy: Record<Tab, { title: string; body: string }> = {
   },
   Export: {
     title: "Download every size you need.",
-    body: "Export Vertical 9:16, Portrait 4:5, Square 1:1, Wide 5:4 and Landscape 16:9 together, plus custom sizes. Choose MP4 for ads and social posts, GIF for email and websites, or HTML5 for display ads (HTML5 on Business and Team).",
+    body: "Export Vertical 9:16, Portrait 4:5, Square 1:1, Wide 5:4 and Landscape 16:9 together, plus custom sizes. Choose MP4 for ads and social posts, GIF for email and websites, or HTML5 for display ads (HTML5 on Business and Team). On Team, send reels straight to Shopify, Klaviyo and Meta Ads.",
   },
 };
 function Primary({
@@ -542,6 +542,11 @@ const features = [
     art: "export",
   },
   {
+    title: "Publish to store, email and ads · Team",
+    body: "Send MP4s to Shopify product pages, GIFs to Klaviyo, and paused Facebook and Instagram ads with a daily budget. Track plays, spend and ROAS in Results.",
+    art: "channels",
+  },
+  {
     title: "Every Google Font",
     body: "Search the whole Google Fonts library right in the editor and preview it on your ad.",
     art: "fonts",
@@ -617,6 +622,23 @@ function FeatureArt({ art }: { art: string }) {
         <span>
           <b>HTML5</b>
           <small>for display ads · Business and Team</small>
+        </span>
+      </div>
+    );
+  if (art === "channels")
+    return (
+      <div className="home-feature-art home-export-art">
+        <span>
+          <b>Shopify</b>
+          <small>product pages</small>
+        </span>
+        <span>
+          <b>Klaviyo</b>
+          <small>email GIFs</small>
+        </span>
+        <span>
+          <b>Meta Ads</b>
+          <small>Views · Spend · ROAS</small>
         </span>
       </div>
     );
@@ -808,6 +830,23 @@ function Home() {
                 <p>
                   Get 9:16, 4:5, 1:1, 5:4, 16:9 and custom-size versions as MP4, GIF or HTML5, ready for social, ads,
                   email and websites.
+                </p>
+              </div>
+            </article>
+            <article className="site-card home-step">
+              <div className="home-step-art" aria-hidden="true">
+                <div className="home-step-channels">
+                  <span><b>Shopify</b><small>Product pages</small></span>
+                  <span><b>Klaviyo</b><small>GIF library</small></span>
+                  <span><b>Meta Ads</b><small>Paused ads</small></span>
+                </div>
+              </div>
+              <div className="home-step-copy">
+                <span>04 · Team plan</span>
+                <h3>Publish to your channels</h3>
+                <p>
+                  Connect Shopify, Klaviyo and Meta Ads. Send videos to product pages, GIFs to your email library, and
+                  create paused ads with a daily budget cap.
                 </p>
               </div>
             </article>
