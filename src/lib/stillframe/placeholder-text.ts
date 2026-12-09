@@ -3,9 +3,22 @@ const STARTER = [/^your headline$/i, /^a short line$/i, /lorem ipsum/i, /^headli
 
 export const isPlaceholderText = (t: string | null | undefined) => !!t && STARTER.some((r) => r.test(t.trim()));
 
-/** Photo numbers (1-based) whose headline or subline still holds starter text. */
-export function placeholderPhotos(frames: Array<{ headline?: { text?: string | null } | null; subline?: { text?: string | null } | null }>): number[] {
-  return frames.flatMap((f, i) => (isPlaceholderText(f.headline?.text) || isPlaceholderText(f.subline?.text) ? [i + 1] : []));
+type T = { text?: string | null } | null | undefined;
+type PF = { headline?: T; subline?: T; format_overrides?: Record<string, { headline?: T; subline?: T } | undefined> | null };
+
+/**
+ * Photo numbers (1-based) whose headline or subline still holds starter text in a size being shown.
+ * Size-specific text overrides the base text; without `formats`, the sizes that have their own settings are checked.
+ */
+export function placeholderPhotos(frames: PF[], formats?: readonly string[]): number[] {
+  return frames.flatMap((f, i) => {
+    const fo = f.format_overrides ?? {};
+    const sizes = formats?.length ? formats : Object.keys(fo);
+    const bad = (o?: { headline?: T; subline?: T }) =>
+      isPlaceholderText(o?.headline?.text ?? f.headline?.text) || isPlaceholderText(o?.subline?.text ?? f.subline?.text);
+    const hit = sizes.length ? sizes.some((k) => bad(fo[k])) : bad(undefined);
+    return hit ? [i + 1] : [];
+  });
 }
 
 export const placeholderWarning = (photos: number[]) =>

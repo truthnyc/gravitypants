@@ -401,7 +401,7 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
         </div>
       </DialogContent>
     </Dialog>
-    <AppButton size="lg" disabled={!files.length || blocked || !images || !fontsReady || running} onClick={() => exportStatus && !exportStatus.allowed ? setPlanSheet(exportStatus.reason ?? "no_plan") : placeholderPhotos(frames).length ? setPlaceholderCheck(placeholderPhotos(frames)) : void start()}>
+    <AppButton size="lg" disabled={!files.length || blocked || !images || !fontsReady || running} onClick={() => exportStatus && !exportStatus.allowed ? setPlanSheet(exportStatus.reason ?? "no_plan") : placeholderPhotos(frames, targets.map((t) => t.format)).length ? setPlaceholderCheck(placeholderPhotos(frames, targets.map((t) => t.format))) : void start()}>
       {!files.length ? "Choose a size" : running ? "Exporting…" : `Export ${files.length} ${files.length === 1 ? "file" : "files"}`}
     </AppButton>
   </>);

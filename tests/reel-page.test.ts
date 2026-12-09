@@ -29,3 +29,12 @@ describe("reel page", () => {
     expect(placeholderPhotos([{ headline: { text: "Real line" } }, { headline: { text: "[Your headline]" } }, { subline: { text: "[Your text]" } }])).toEqual([2, 3]);
   });
 });
+
+describe("placeholder check uses size-specific text", () => {
+  it("ignores starter base text replaced in every exported size", () => {
+    const f = { headline: { text: "[Your headline]" }, format_overrides: { "1:1": { headline: { text: "20 Years" } }, "4:5": { headline: { text: "2007" } } } };
+    expect(placeholderPhotos([f], ["1:1", "4:5"])).toEqual([]);
+    expect(placeholderPhotos([f])).toEqual([]);
+    expect(placeholderPhotos([f], ["9:16"])).toEqual([1]);
+  });
+});

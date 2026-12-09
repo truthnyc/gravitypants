@@ -62,7 +62,7 @@ export const getReelMeta = createServerFn({ method: "POST" })
     if (kind === "own" || kind === "dir") {
       const projectId = kind === "own" ? rid : (await supabaseAdmin.from("directory_reels").select("ad_id").eq("id", rid).maybeSingle()).data?.ad_id;
       if (projectId) {
-        const { data: fr } = await supabaseAdmin.from("frames").select("headline, subline, sort_order").eq("project_id", projectId).order("sort_order");
+        const { data: fr } = await supabaseAdmin.from("frames").select("headline, subline, sort_order, format_overrides").eq("project_id", projectId).order("sort_order");
         placeholders = placeholderPhotos((fr ?? []) as any[]);
       }
     }

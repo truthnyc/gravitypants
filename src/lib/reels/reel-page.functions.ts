@@ -30,7 +30,7 @@ export const getReelSummary = createServerFn({ method: "POST" })
       db.from("reel_collection_items").select("collection_id").eq("project_id", data.id),
       db.from("meta_objects").select("meta_id,name,effective_status,status,daily_budget_cents,parent_meta_id,synced_at,raw->creative").eq("workspace_id", data.workspaceId).eq("level", "ad").eq("reel_id", data.id),
       db.from("reel_channel_sends").select("id", { count: "exact", head: true }).eq("project_id", data.id),
-      db.from("frames").select("sort_order,headline,subline").eq("project_id", data.id).order("sort_order"),
+      db.from("frames").select("sort_order,headline,subline,format_overrides").eq("project_id", data.id).order("sort_order"),
     ]);
     if (!p || p.deleted_at) return null;
     const adIds = (ads ?? []).map((a) => a.meta_id);

@@ -53,7 +53,7 @@ export const getClientReel = createServerFn({ method: "POST" })
       // RLS: the project is only readable by members of its workspace.
       const { data: p } = await sb.from("projects").select("id,name,workspace_id,deleted_at").eq("id", id).maybeSingle();
       if (!p || p.deleted_at || p.workspace_id !== data.workspaceId) return null;
-      const { data: frames } = await sb.from("frames").select("id,duration_sec,photo,sort_order,headline,subline").eq("project_id", id);
+      const { data: frames } = await sb.from("frames").select("id,duration_sec,photo,sort_order,headline,subline,format_overrides").eq("project_id", id);
       const root = `${data.workspaceId}/exports/${id}`;
       const { data: stamps } = await sb.storage.from("media").list(root, { limit: 100 });
       let video: { videoUrl: string | null; downloadUrl: string | null } = { videoUrl: null, downloadUrl: null };
@@ -79,7 +79,7 @@ export const getClientReel = createServerFn({ method: "POST" })
     let frames: ClientReelFrame[] = [];
     let placeholders: number[] = [];
     if (kind === "dir" && "ad_id" in r && r.ad_id) {
-      const { data: rows } = await supabaseAdmin.from("frames").select("id,duration_sec,photo,sort_order,headline,subline").eq("project_id", r.ad_id);
+      const { data: rows } = await supabaseAdmin.from("frames").select("id,duration_sec,photo,sort_order,headline,subline,format_overrides").eq("project_id", r.ad_id);
       const { data: ad } = await supabaseAdmin.from("projects").select("workspace_id").eq("id", r.ad_id).maybeSingle();
       frames = ad?.workspace_id ? await mapFrames(rows as FrameRow[], ad.workspace_id) : [];
       placeholders = holes(rows as FrameRow[]);
