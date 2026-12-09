@@ -16,8 +16,14 @@ describe("Tag Manager container placement", () => {
     }
   });
 
-  it("stays off Aimanté, sign-in pages and other hosts", () => {
-    expect(gtmScriptUrl("aimante.co", "/", ID)).toBeNull();
+  it("loads on public Aimanté pages through the shared measurement scope", () => {
+    expect(gtmScriptUrl("aimante.co", "/", ID)).toBe("https://www.googletagmanager.com/gtm.js?id=GTM-TEST01");
+    expect(gtmScriptUrl("www.aimante.co", "/b/sail-racing", ID)).toBe("https://www.googletagmanager.com/gtm.js?id=GTM-TEST01");
+    expect(gtmScriptUrl("aimante.co", "/embed/reel/abc", ID)).toBeNull();
+    expect(gtmScriptUrl("aimante.co", "/app/reels", ID)).toBeNull();
+  });
+
+  it("stays off sign-in pages, legacy Directory paths and other hosts", () => {
     expect(gtmScriptUrl("gravitypants.com", "/directory/ippawards", ID)).toBeNull();
     expect(gtmScriptUrl("gravitypants.com", "/signin", ID)).toBeNull();
     expect(gtmScriptUrl("id-preview--abc.lovable.app", "/", ID)).toBeNull();

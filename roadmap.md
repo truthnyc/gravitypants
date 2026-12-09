@@ -1,3 +1,6 @@
+# Suite regression fixes
+- [x] Correct the six stale font, measurement and search-metadata tests; full suite passes (716 passed, 3 skipped). Application behavior unchanged; not published.
+
 # Header search monitoring fix
 - [x] Connect desktop/mobile header search to Reels URL state; verified real reel filtering, clearing, synchronized inputs and navigation from Channels on desktop/mobile; 22 regression tests pass. Not published.
 

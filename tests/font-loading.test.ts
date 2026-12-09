@@ -3,7 +3,11 @@ import { FontLoadError, loadFont } from "../src/lib/stillframe/fonts";
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 function mockFonts(faces: unknown[]) {
   vi.stubGlobal("document", {
-    createElement: () => ({ addEventListener: vi.fn() }),
+    createElement: () => ({
+      addEventListener: vi.fn((event: string, listener: () => void) => {
+        if (event === "load") queueMicrotask(listener);
+      }),
+    }),
     head: { appendChild: vi.fn() },
     fonts: { load: vi.fn().mockResolvedValue(faces) },
   });
