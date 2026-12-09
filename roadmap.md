@@ -159,3 +159,8 @@
 - [x] Four shared navigation items, active reel state, permanent legacy redirect declarations preserving query/hash; browser checked all five URLs.
 - [x] Updated reel wording/help links, retained brand reel sending and per-user Results tab; desktop/phone checked, four titles verified, 79 tests pass.
 - [ ] Live Meta authorization and publish-to-campaign check: blocked by no Meta connection in the checked workspace; callback destination and publishing/reporting regression tests pass.
+
+# Team-only channels
+- [x] Enforce Team access for website connections, sending and unified Results; verified OAuth returns and queued Meta work recheck billing, downloads and standalone Aimanté insights unchanged.
+- [x] Update Pricing, Features, How it works, brand information and shared public/in-app tutorials and FAQs.
+- [x] Verify real signed-in reel and Team screens, non-Team upgrade screens/dialogs and phone layouts; relevant tests pass. Full suite: 704 passed, 3 skipped, 6 unrelated failures (font-loading, gtm, page-structured-data, video-schema-stable, video-sitemap). Not published; no provider connections or sends performed.

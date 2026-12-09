@@ -17,6 +17,7 @@ export function metaConnectIssue(meta: string, step?: string) {
     state: "Your Meta sign-in could not be verified. Start again.",
     request: "Meta returned an incomplete sign-in response.",
     workspace: "Your workspace access changed before Meta finished connecting.",
+    plan: "Meta connections are part of Team. Check your workspace plan before trying again.",
     token_exchange: "Meta couldn't verify the app credentials or sign-in code.",
     identity: "Meta approved the connection, but your Meta profile couldn't be read.",
     discovery: "Meta approved the connection, but your shared accounts couldn't be read.",

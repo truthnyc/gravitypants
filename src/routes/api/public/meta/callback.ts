@@ -34,6 +34,9 @@ export const Route = createFileRoute("/api/public/meta/callback")({
           currentStep = "workspace";
           const { data: member } = await supabaseAdmin.from("workspace_members").select("user_id").eq("workspace_id", st.ws).eq("user_id", st.uid).maybeSingle();
           if (!member) return back(st.origin, "error", "workspace");
+          const { requireTeamChannelPlan } = await import("@/lib/stillframe/channel-access.server");
+          currentStep = "plan";
+          await requireTeamChannelPlan(supabaseAdmin, st.ws);
           currentStep = "token_exchange";
           const token = await exchangeMetaCode(code, env);
           currentStep = "discovery";

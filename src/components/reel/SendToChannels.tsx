@@ -12,6 +12,7 @@ import { getBrandHome, type HomeFile } from "@/lib/stillframe/brand-home.functio
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { formatLabel } from "@/lib/channels/labels";
 import { fileInfo } from "@/lib/reels/reel-page";
+import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
 
 type Target = { kind: "own"; id: string; name: string } | { kind: "brand"; reelKey: string; name: string };
 
@@ -24,6 +25,7 @@ const connectLink = "inline-flex h-10 items-center text-[13px] text-link hover:u
 
 /** Send to Shopify / Klaviyo for one reel. Exported files are only fetched when a send button is clicked. */
 export function SendToChannels({ reel }: { reel: Target }) {
+  const access = usePlanAccess();
   const conn = useReelConnections().data;
   const [channel, setChannel] = useState<"shopify" | "klaviyo" | null>(null);
   const [target, setTarget] = useState<HomeFile | null>(null);
@@ -33,9 +35,10 @@ export function SendToChannels({ reel }: { reel: Target }) {
     queryFn: async () => reel.kind === "own"
       ? (await ownFiles({ data: { workspaceId: ws, id: reel.id } })).map((f) => ({ label: `${formatLabel(f.ratio)} · ${f.kind.toUpperCase()}`, kind: f.kind, file: { name: f.name, kind: f.kind === "gif" ? "gif" : "mp4", source: { type: "export", projectId: reel.id, stamp: f.stamp } } as HomeFile }))
       : ((await home({ data: { workspaceId: ws, brandOnly: true } })).reels.find((r) => r.key === reel.reelKey)?.files ?? []).filter((f) => f.kind === "mp4").map((f) => { const r = fileInfo(f.name).ratio; return { label: `${r === "other" ? "Video" : formatLabel(r)} · MP4`, kind: "mp4", file: f }; }),
-    enabled: !!channel, staleTime: 60_000,
+    enabled: !!channel && access.canUse("channels"), staleTime: 60_000,
   });
   const available = (files.data ?? []).filter((f) => channel === "klaviyo" ? f.kind === "gif" : f.kind === "gif" || f.kind === "mp4");
+  if (!access.canUse("channels")) return <><Button variant="outline" onClick={() => openUpgrade("channels")}><ShoppingBag className="size-4" strokeWidth={1.7} />Send to Shopify</Button>{reel.kind === "own" && <Button variant="outline" onClick={() => openUpgrade("channels")}><Mail className="size-4" strokeWidth={1.7} />Send to Klaviyo</Button>}</>;
   if (!conn) return null;
   const brand = reel.kind === "brand";
   return (

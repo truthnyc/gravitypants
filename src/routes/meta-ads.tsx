@@ -50,6 +50,7 @@ const terms: Array<[string, string]> = [
   ["ROAS", "Return on ad spend, the purchase value earned for every dollar spent."],
 ];
 const faq: Array<[string, string]> = [
+  ["Which plan includes Meta Ads?", "Meta connections, publishing, ad management and unified Results are exclusive to Team. Other plans can still download their reels to use elsewhere."],
   ["Does Gravity Pants charge for ad spend?", "No. Meta bills your ad account directly. Gravity Pants never handles your ad budget."],
   ["How long does Meta take to approve an ad?", "Many ads are reviewed within a day, but Meta doesn't guarantee a time and some take longer. You'll see the status on your reel: In review, Active or Rejected."],
   ["What if my ad is rejected?", "You'll see Meta's reason on the reel. Fix the copy or video and submit it again."],
@@ -84,7 +85,7 @@ function MetaAdsMarketing() {
       <div className="font-ap text-site-ink">
         <section className="mx-auto grid max-w-[1120px] items-center gap-12 px-6 py-16 md:grid-cols-[1.2fr_1fr] md:py-24">
           <div>
-            <span className="site-eyebrow">Meta ads</span>
+            <span className="site-eyebrow">Meta ads · Team only</span>
             <h1 className="mt-3 text-[40px] font-semibold leading-[1.05] tracking-[-0.035em] md:text-[56px]">Turn your reels into Meta ads, without leaving Gravity Pants.</h1>
             <p className="mt-5 max-w-[560px] text-[18px] leading-[1.5] text-site-secondary">Publish to Instagram and Facebook, track what's working and adjust spend, all from the workspace where you made the reel.</p>
             <div className="mt-8 flex flex-wrap items-center gap-5">

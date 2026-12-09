@@ -20,6 +20,8 @@ import { listReels, bulkReels, type ReelRow } from "@/lib/reels/reels.functions"
 import { getReelChannels, getReelConnections, getReelExports, getReelFrames, getReelResults, getReelSummary, signReelDownload, signReelPlayback, updateReelInfo, type ReelSummary } from "@/lib/reels/reel-page.functions";
 import { RATIOS, TABS, bytes, downloadChoices, neighbours, tabOr, type TabId } from "@/lib/reels/reel-page";
 import { formatSeconds } from "@/lib/reels/query";
+import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
+import { Button } from "@/components/ui/button";
 
 const TAB_KEY = "gp:reel-tab";
 const RATIO_CSS: Record<string, string> = { "1:1": "1 / 1", "4:5": "4 / 5", "5:4": "5 / 4", "9:16": "9 / 16", "16:9": "16 / 9" };
@@ -41,6 +43,7 @@ function useCardRow(ws: string, id: string): ReelRow | null {
 }
 
 export function OwnReelPage({ id }: { id: string }) {
+  const access = usePlanAccess();
   const ws = getWorkspaceId();
   const search = useSearch({ from: "/_authenticated/app/reel/$key" });
   const navigate = useNavigate({ from: "/app/reel/$key" });
@@ -108,6 +111,7 @@ export function OwnReelPage({ id }: { id: string }) {
             {!s ? <div className="h-32 animate-pulse rounded-sm bg-ap-panel" />
               : tab === "overview" ? <Overview ws={ws} id={id} s={s} connections={connections.data} onChange={refresh} />
               : tab === "exports" ? <ExportsTab ws={ws} id={id} />
+              : !access.canUse("channels") ? <div className="space-y-3"><p className="text-[14px] text-secondary-text">Channel sending, Meta ads and Results are part of Team.</p><Button onClick={() => openUpgrade("channels")}>Upgrade to Team</Button></div>
               : tab === "channels" ? <ChannelsTab ws={ws} id={id} />
               : tab === "meta" ? <MetaTab s={s} connections={connections.data} onChange={refresh} />
               : <ResultsTab ws={ws} id={id} />}
@@ -205,6 +209,7 @@ function useDownload(ws: string, id: string) {
 }
 
 function ActionBar({ ws, s, connections, onChange }: { ws: string; s: ReelSummary; connections: Conn; onChange: () => void }) {
+  const access = usePlanAccess();
   const [open, setOpen] = useState(false);
   const files = useExports(ws, s.id, open);
   const download = useDownload(ws, s.id);
@@ -223,7 +228,7 @@ function ActionBar({ ws, s, connections, onChange }: { ws: string; s: ReelSummar
         </DropdownMenuContent>
       </DropdownMenu>
       <SendToChannels reel={{ kind: "own", id: s.id, name: s.name }} />
-      <a href="#publish-to-meta" onClick={(e) => { e.preventDefault(); document.getElementById("publish-to-meta")?.scrollIntoView({ behavior: "smooth" }); }} className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-[14px] font-medium text-primary-foreground">Publish to Meta</a>
+      <Button className="h-10" onClick={() => { if (!access.canUse("channels")) openUpgrade("channels"); else document.getElementById("publish-to-meta")?.scrollIntoView({ behavior: "smooth" }); }}>Publish to Meta</Button>
       <DropdownMenu>
         <DropdownMenuTrigger aria-label="More actions" className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-ap-panel"><MoreHorizontal size={18} strokeWidth={1.7} /></DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -283,25 +288,26 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function Overview({ ws, id, s, connections, onChange }: { ws: string; id: string; s: ReelSummary; connections: Conn; onChange: () => void }) {
+  const access = usePlanAccess();
   const [preview, setPreview] = useState<string | null>(null);
   const ad = s.ads[0];
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Stat label="Views, last 7 days" value={s.views7d.toLocaleString()} />
+        {access.canUse("channels") && <Stat label="Views, last 7 days" value={s.views7d.toLocaleString()} />}
         <Stat label="Length" value={s.durationSec ? formatSeconds(s.durationSec) : "—"} />
-        <Stat label="ROAS, 28 days" value={s.roas28d == null ? "—" : `${s.roas28d.toFixed(2)}×`} />
+        {access.canUse("channels") && <Stat label="ROAS, 28 days" value={s.roas28d == null ? "—" : `${s.roas28d.toFixed(2)}×`} />}
       </div>
       <PhotoStrip ws={ws} id={id} />
       <div>
         <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-secondary-text">Sent to</h2>
         <p className="mt-1 text-[15px]">{[...s.channels.map((c) => c === "meta" ? "Meta" : c === "shopify" ? "Shopify" : c === "klaviyo" ? "Klaviyo" : c), ...(s.onAimante ? ["Aimanté"] : [])].join(", ") || "Not sent anywhere yet."}</p>
       </div>
-      <div>
+      {access.canUse("channels") && <div>
         <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-secondary-text">Meta ad</h2>
         {ad ? <AdRow ad={ad} connections={connections} onChange={onChange} onPreview={setPreview} /> : <p className="mt-1 text-[15px] text-secondary-text">Not in a Meta ad yet.</p>}
         {s.ads.length > 0 && <p className="mt-2 text-[12px] text-secondary-text tabular-nums">{syncedText(s.lastSynced)} <button type="button" className="text-link" onClick={onChange}>Refresh</button></p>}
-      </div>
+      </div>}
       <PreviewSheet creativeId={preview} onClose={() => setPreview(null)} />
     </div>
   );

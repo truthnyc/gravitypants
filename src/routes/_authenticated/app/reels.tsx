@@ -10,6 +10,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { rememberSignupChoice } from "@/lib/stillframe/signup-choice";
 import { PLANS } from "@/lib/stillframe/plans-config";
+import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
+import { Button } from "@/components/ui/button";
 import { getMediaUrl } from "@/lib/stillframe/media";
 import { projectKeys } from "@/lib/stillframe/data";
 import { useNewAdFromPhotos, DropZone, DropHint } from "@/components/stillframe/DropZone";
@@ -413,6 +415,7 @@ function ReelListRow({ list, r, checked, toggle }: { list: string; r: ReelRow; c
 }
 
 function BulkBar({ ids, names, shopify, ws, collections, archived, onDone, onClear }: { ids: string[]; names: Map<string, string>; shopify: string | null; ws: string; collections: { id: string; name: string }[]; archived: boolean; onDone: () => void; onClear: () => void }) {
+  const access = usePlanAccess();
   const bulk = useServerFn(bulkReels);
   const dl = useServerFn(reelDownloads);
   const [menu, setMenu] = useState(false);
@@ -420,6 +423,7 @@ function BulkBar({ ids, names, shopify, ws, collections, archived, onDone, onCle
   const [picking, setPicking] = useState(false);
   const [shop, setShop] = useState<{ files: { label: string; file: HomeFile }[]; skipped: string[] } | null>(null);
   const sendShopify = async () => {
+    if (!access.canUse("channels")) { openUpgrade("channels"); return; }
     setPicking(true);
     try {
       const picked = await Promise.all(ids.slice(0, 40).map(async (id) => ({ id, f: pickBulkExport(await exportsFn({ data: { workspaceId: ws, id } }).catch(() => [])) })));
@@ -446,8 +450,10 @@ function BulkBar({ ids, names, shopify, ws, collections, archived, onDone, onCle
         </ul>}
       </div>
       <button type="button" className={btn} onClick={() => { const t = window.prompt("Tag to add"); if (t?.trim()) run({ action: "tag", tag: t.trim() }, "Tag added"); }}><Tag size={16} strokeWidth={1.7} />Add tag</button>
-      {shopify
-        ? <button type="button" className={btn} disabled={picking} onClick={() => void sendShopify()}>{picking ? "Finding exports…" : "Send to Shopify"}</button>
+      {!access.canUse("channels")
+        ? <Button variant="ghost" className={btn} onClick={() => openUpgrade("channels")}>Send to Shopify</Button>
+        : shopify
+        ? <Button variant="ghost" className={btn} disabled={picking} onClick={() => void sendShopify()}>{picking ? "Finding exports…" : "Send to Shopify"}</Button>
         : <Link to="/app/channels" className={btn} title="Connect Shopify in Channels first">Send to Shopify</Link>}
       {shop && <ShopifyPicker files={shop.files} skipped={shop.skipped} onClose={() => setShop(null)} />}
       <button type="button" className={btn} onClick={() => void dl({ data: { workspaceId: ws, ids: ids.slice(0, 40) } }).then((files) => {

@@ -57,6 +57,8 @@ async function pages<T>(ctx: Ctx, path: string, step: string, params: Record<str
 }
 
 export async function context(db: Db, workspaceId: string) {
+  const { requireTeamChannelPlan } = await import("@/lib/stillframe/channel-access.server");
+  await requireTeamChannelPlan(db, workspaceId);
   const env = metaEnv();
   if (!env) throw new Error("Meta is not configured");
   const { data: c } = await db.from("meta_connections").select("token_enc, ad_account_id, pixel_id, ad_account_timezone").eq("workspace_id", workspaceId).maybeSingle();

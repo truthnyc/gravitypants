@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { closeUpgrade, FREE_EXPORTS, useUpgradeFeature, type Feature } from "@/lib/stillframe/plan";
 
 const COPY: Record<Feature, { title: string; body: string }> = {
+  channels: { title: "Channels and Results are part of Team", body: "Connect Shopify, Klaviyo and Meta Ads, send reels to product pages and email libraries, and track their results. Meta bills your advertising spend directly." },
   export: { title: "You've used your exports", body: `The Free plan includes ${FREE_EXPORTS} exports. Pick a plan to keep exporting. Paid plans can also add packs of extra exports.` },
   gif: { title: "Animated GIFs come with a paid plan", body: "Every paid plan saves your reels as GIFs as well as videos." },
   brand_kits: { title: "Brand kits come with a paid plan", body: "Save your logos, colors and fonts once and put them on any reel in one tap." },

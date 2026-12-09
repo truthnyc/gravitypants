@@ -11,6 +11,20 @@ export const Route = createFileRoute("/features")({
 
 const groups = [
   {
+    id: "channels",
+    eyebrow: "Channels & publishing · Team",
+    title: "One reel. Your store, email and ads.",
+    points: [
+      "Available exclusively on the Team plan",
+      "Connect your Shopify store, Klaviyo email and Meta Ads accounts in Channels",
+      "Send exported videos and GIFs to the Shopify products you choose",
+      "Send GIFs to your Klaviyo image library; no email or flow starts automatically",
+      "Create paused Facebook and Instagram ads, then review before going live",
+      "Set a maximum daily budget; Meta bills your ad spend directly with no Gravity Pants markup",
+      "See organic activity and Meta ad performance together in Results",
+    ],
+  },
+  {
     id: "product-link",
     eyebrow: "AI product-link drafts",
     title: "One product link. Three ways to tell its story.",
@@ -142,6 +156,7 @@ const groups = [
 ] as const;
 
 const allFeatures = [
+  ["Channels & publishing — Team only", "Shopify product-page videos and GIFs", "Klaviyo GIF image library", "Paused Meta ads with a daily budget cap", "Unified Results and Meta ad reporting", "No ad-spend commission"],
   ["AI product-link drafts", "Product facts checked against the page", "Review facts and photos before generation", "Your own must-say line", "Three stories on different templates", "Selected brand kit applied", "Paid plans only"],
   ["Photos", "Drag-and-drop photos", "Automatic frames and timing", "Move and zoom inside a frame", "Add, duplicate, delete frames"],
   ["Editing", "Photo, headline, subline, logo", "Tap to select", "Undo and redo", "Saves as you work"],

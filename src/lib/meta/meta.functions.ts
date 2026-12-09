@@ -69,6 +69,8 @@ export const startMetaConnect = createServerFn({ method: "POST" })
   .inputValidator((d) => ws.extend({ origin: z.string().max(200) }).parse(d))
   .handler(async ({ data, context }) => {
     await assertMember(context.supabase, data.workspaceId);
+    const { requireTeamChannels } = await import("@/lib/stillframe/channel-access.server");
+    await requireTeamChannels(context.supabase, data.workspaceId);
     if (!isAllowedOrigin(data.origin)) return { ok: false as const, error: "Connect Meta from gravitypants.com." };
     const { metaEnv, signMetaState } = await import("./meta.server");
     const env = metaEnv();
@@ -83,6 +85,8 @@ export const selectMetaAssets = createServerFn({ method: "POST" })
   .inputValidator((d) => ws.extend({ adAccountId: id, pageId: id, instagramId: id, pixelId: id, maxDailyBudget: z.number().positive().max(100000).nullable().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertMember(context.supabase, data.workspaceId);
+    const { requireTeamChannels } = await import("@/lib/stillframe/channel-access.server");
+    await requireTeamChannels(context.supabase, data.workspaceId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row } = await supabaseAdmin.from("meta_connections").select("assets, max_daily_budget").eq("workspace_id", data.workspaceId).maybeSingle();
     if (!row) return { ok: false as const, error: "Connect Meta first." };

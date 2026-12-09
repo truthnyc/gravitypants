@@ -116,6 +116,8 @@ export const startShopifyConnect = createServerFn({ method: "POST" })
   .inputValidator((d) => ws.extend({ shop: z.string().trim().min(1).max(200), ret: z.string().max(80).optional() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertMember(context.supabase, data.workspaceId, true);
+    const { requireTeamChannels } = await import("./channel-access.server");
+    await requireTeamChannels(context.supabase, data.workspaceId);
     const apiKey = process.env["SHOPIFY_API_KEY"];
     const secret = process.env["SHOPIFY_API_SECRET"];
     if (!apiKey || !secret) return { ok: false as const, error: "Shopify isn't set up yet." };
@@ -168,6 +170,8 @@ export const searchShopifyProducts = createServerFn({ method: "POST" })
   .inputValidator((d) => ws.extend({ q: z.string().max(100).default("") }).parse(d))
   .handler(async ({ data, context }) => {
     await assertMember(context.supabase, data.workspaceId);
+    const { requireTeamChannels } = await import("./channel-access.server");
+    await requireTeamChannels(context.supabase, data.workspaceId);
     try {
       const { shop, token } = await shopFor(data.workspaceId);
       const { adminGraphql } = await import("@/lib/shopify/shopify.server");
@@ -197,6 +201,8 @@ export const sendToShopify = createServerFn({ method: "POST" })
   .inputValidator((d) => sendSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertMember(context.supabase, data.workspaceId);
+    const { requireTeamChannels } = await import("./channel-access.server");
+    await requireTeamChannels(context.supabase, data.workspaceId);
     try {
       const { shop, token, admin } = await shopFor(data.workspaceId);
       let blob: Blob | null = null;

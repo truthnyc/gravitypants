@@ -11,13 +11,13 @@ const page = (title: string, description: string, type: PageMetadata["type"] = "
 
 export const PAGE_METADATA: Record<string, PageMetadata> = {
   "/": page("Product Video Maker from Photos", "Turn photos into branded video ads and GIFs. On paid plans, paste a product link, review facts and photos and choose from three AI reel drafts."),
-  "/how-it-works": page("How to Make Video Ads from Photos or Product Links", "Start with photos or, on a paid plan, paste a product link. Review facts and photos, choose one of three AI drafts, then edit and export your reel."),
-  "/features": page("Video Ad Maker Features and AI Product-Link Drafts", "Explore AI product-link drafts with fact and photo review on paid plans, brand kits, photo motion and five export shapes. HTML5 on Business and Team."),
+  "/how-it-works": page("How to Make Video Ads from Photos or Product Links", "Create, edit and export a reel from photos or a product link. On Team, connect Shopify, Klaviyo and Meta Ads, send your reels and track Results."),
+  "/features": page("Video Ad Maker Features and AI Product-Link Drafts", "Explore product-link drafts, brand kits, motion and five export shapes. Shopify, Klaviyo, Meta Ads publishing and unified Results are Team-only."),
   "/examples": page("Product Video Ad Examples and Styles", "Explore product video ads made from photos across fashion, jewellery, beauty, food and home decor. Compare reel styles and find ideas for your brand.", "CollectionPage"),
   "/showcase": page("Brand Reels and Product Video Showcase", "Watch branded product reels made with Gravity Pants, including fashion, homeware and beauty examples. See how still photos become short video ads.", "CollectionPage"),
   "/contact": page("Commission a Product Reel", "Tell Gravity Pants about your brand, products and the reel you want to make. Send a commission enquiry for a short video ad built from your photos.", "ContactPage"),
-  "/meta-ads": page("Publish reels as Meta ads", "Turn your Gravity Pants reels into Instagram and Facebook ads. Publish, track and adjust spend from your workspace, with you in control of every dollar."),
-  "/pricing": page("Video Ad Maker Pricing and Plans", "Compare Free, Starter, Business and Team. Every paid plan includes AI product-link drafts and copy suggestions. HTML5 on Business and Team; Free needs no card."),
+  "/meta-ads": page("Publish reels as Meta ads", "On Team, create paused Facebook and Instagram ads from reels, manage budgets and track results. Meta bills your ad spend directly, with no Gravity Pants markup."),
+  "/pricing": page("Video Ad Maker Pricing and Plans", "Compare Free, Starter, Business and Team. Shopify, Klaviyo, Meta Ads publishing and unified Results are Team-only. AI drafts on paid plans; Free needs no card."),
   "/about": page("About the Photo-to-Video Ad Maker", "Gravity Pants turns still product photos into short branded video ads and GIFs. Learn about the photo-first editor, brand kits and export formats.", "AboutPage"),
   "/blog": page("Product Video Tips and Photo-to-Reel Guides", "Read practical guides to making product videos, Instagram Reels, TikTok videos, email GIFs and HTML5 ads from photos, with ideas for different brands.", "CollectionPage"),
   "/help": page("Help with Product Reels and Video Exports", "Get help with AI product-link drafts, fact and photo review, brand kits, text and exports. Learn how to choose a story and finish your product reel."),

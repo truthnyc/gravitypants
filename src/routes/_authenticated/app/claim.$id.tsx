@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { getClaim, sendClaimToShopify, type ClaimView } from "@/lib/directory/claim-reel.functions";
 import { searchShopifyProducts, startShopifyConnect } from "@/lib/stillframe/brand-home.functions";
+import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
 
 export const Route = createFileRoute("/_authenticated/app/claim/$id")({
   validateSearch: z.object({ tab: z.enum(["shopify", "download"]).optional(), shopify: z.enum(["connected", "error", "expired"]).optional() }),
@@ -69,9 +70,11 @@ function ClaimPage() {
 }
 
 function ShopifyStep({ claim, onChange }: { claim: ClaimView; onChange: () => void }) {
+  const access = usePlanAccess(claim.workspaceId);
   const start = useServerFn(startShopifyConnect);
   const [shop, setShop] = useState("");
   const [busy, setBusy] = useState(false);
+  if (!access.canUse("channels")) return <div className="space-y-3"><p className="text-[14px] text-secondary-text">Direct Shopify sending is part of Team. You can still download or embed this reel free.</p><Button onClick={() => openUpgrade("channels")}>Upgrade to Team</Button></div>;
   if (!claim.configured) return <p className="text-[14px] text-secondary-text">Shopify isn't available yet. Use Download or embed for now.</p>;
   if (!claim.shop) {
     const connect = async () => {

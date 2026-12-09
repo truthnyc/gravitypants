@@ -140,6 +140,8 @@ export const getReelResults = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => base.parse(d))
   .handler(async ({ data, context }) => {
+    const { requireTeamChannels } = await import("@/lib/stillframe/channel-access.server");
+    await requireTeamChannels(context.supabase, data.workspaceId);
     const db = context.supabase;
     const { data: ads } = await db.from("meta_objects").select("meta_id,synced_at").eq("workspace_id", data.workspaceId).eq("level", "ad").eq("reel_id", data.id);
     const ids = (ads ?? []).map((a) => a.meta_id);

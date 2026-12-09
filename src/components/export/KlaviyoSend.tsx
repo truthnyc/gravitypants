@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { connectKlaviyo, disconnectKlaviyo, getKlaviyoStatus, sendGifToKlaviyo } from "@/lib/stillframe/klaviyo.functions";
+import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
 
 /** "Send to Klaviyo" for one exported GIF; asks for the brand's key once if not connected. */
 export function KlaviyoSend({
@@ -23,6 +24,7 @@ export function KlaviyoSend({
   connected?: boolean | null;
   onConnected?: () => void;
 }) {
+  const access = usePlanAccess();
   const status = useServerFn(getKlaviyoStatus);
   const connect = useServerFn(connectKlaviyo);
   const send = useServerFn(sendGifToKlaviyo);
@@ -39,6 +41,7 @@ export function KlaviyoSend({
   }, [status, connectedProp]);
 
   const doSend = async () => {
+    if (!access.canUse("channels")) { openUpgrade("channels"); return; }
     setBusy(true);
     try {
       const r = await send({ data: { workspaceId: getWorkspaceId(), projectId, stamp, name } });
@@ -48,6 +51,7 @@ export function KlaviyoSend({
   };
 
   const doConnect = async () => {
+    if (!access.canUse("channels")) { openUpgrade("channels"); return; }
     setBusy(true);
     try {
       const r = await connect({ data: { workspaceId: getWorkspaceId(), apiKey: key } });
@@ -62,7 +66,7 @@ export function KlaviyoSend({
 
   return (
     <>
-      <Button variant="ghost" size="sm" data-cta="export-send-klaviyo" disabled={busy || sent || connected === null} onClick={() => (connected ? void doSend() : setOpen(true))}>
+      <Button variant="ghost" size="sm" data-cta="export-send-klaviyo" disabled={busy || sent || (access.canUse("channels") && connected === null)} onClick={() => { if (!access.canUse("channels")) openUpgrade("channels"); else if (connected) void doSend(); else setOpen(true); }}>
         <Mail strokeWidth={1.7} /> {sent ? "Sent" : busy ? "Sending" : "Klaviyo"}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

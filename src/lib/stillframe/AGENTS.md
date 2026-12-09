@@ -1,4 +1,5 @@
 # Rules for this folder
+- Channel gates share `channel-access.ts` and the server billing checks before website connections, sending, publishing and unified Results; verified OAuth returns and queued Meta work recheck billing, while disconnect and standalone Aimanté insights remain available after downgrades to avoid trapping customer data.
 - Website reel descriptions persist on `site_reels` through staff-checked saves and public published reads, so popups always show edited copy.
 - The Google Fonts list comes from the `listGoogleFonts` server function (`src/lib/stillframe/fonts.functions.ts`, 24h in-memory cache, secret GOOGLE_FONTS_API_KEY) with a built-in fallback list — the stack uses server functions, not edge functions.
 

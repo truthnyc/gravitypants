@@ -17,6 +17,8 @@ async function roles(sb: any, admin: any, workspaceId: string, userId: string) {
     admin.from("workspaces").select("owner_id").eq("id", workspaceId).maybeSingle(),
   ]);
   if (!member) throw new Error("You don't have access to this workspace.");
+  const { requireTeamChannels } = await import("@/lib/stillframe/channel-access.server");
+  await requireTeamChannels(sb, workspaceId);
   return { canPublish: !!isAdmin, isOwner: ws?.owner_id === userId };
 }
 
@@ -153,6 +155,8 @@ export const getCreativePreviews = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => base.extend({ creativeId: metaId }).parse(d))
   .handler(async ({ data, context }) => {
+    const { requireTeamChannels } = await import("@/lib/stillframe/channel-access.server");
+    await requireTeamChannels(context.supabase, data.workspaceId);
     const { data: own } = await context.supabase.from("meta_objects").select("meta_id").eq("workspace_id", data.workspaceId).eq("level", "creative").eq("meta_id", data.creativeId).maybeSingle();
     if (!own) return { reels: null, feed: null };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

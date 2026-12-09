@@ -23,6 +23,11 @@ export const Route = createFileRoute("/api/public/shopify/connect")({
         const st = await verifyState(p.get("state") ?? "", secret);
         if (!st || st.shop !== shop) return back(origin, "expired");
         try {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { data: member } = await supabaseAdmin.from("workspace_members").select("user_id").eq("workspace_id", st.ws).eq("user_id", st.uid).maybeSingle();
+          if (!member) return back(origin, "error", st.ret);
+          const { requireTeamChannelPlan } = await import("@/lib/stillframe/channel-access.server");
+          await requireTeamChannelPlan(supabaseAdmin, st.ws);
           const pair = await exchangeAuthCode(shop, code, apiKey, secret);
           const fields = {
             access_token: await encryptToken(pair.access_token, tokenKey),
@@ -33,7 +38,6 @@ export const Route = createFileRoute("/api/public/shopify/connect")({
             uninstalled_at: null,
             web_workspace_id: st.ws,
           };
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           // One store per website workspace.
           await supabaseAdmin.from("shopify_shops").update({ web_workspace_id: null }).eq("web_workspace_id", st.ws).neq("shop_domain", shop);
           const { data: existing } = await supabaseAdmin.from("shopify_shops").select("id").eq("shop_domain", shop).maybeSingle();

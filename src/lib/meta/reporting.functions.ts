@@ -27,6 +27,8 @@ export const getMetaReport = createServerFn({ method: "POST" })
   .inputValidator((d) => ws.extend({ since: day.optional(), until: day.optional(), campaignId: z.string().regex(/^\d{1,30}$/).nullable().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     await member(context.supabase, data.workspaceId);
+    const { requireTeamChannels } = await import("@/lib/stillframe/channel-access.server");
+    await requireTeamChannels(context.supabase, data.workspaceId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: conn } = await supabaseAdmin.from("meta_connections")
       .select("ad_account_id, ad_account_name, ad_account_currency, ad_account_timezone, pixel_id, last_synced_at, status")
@@ -100,6 +102,9 @@ export const refreshMetaReport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => ws.parse(d))
   .handler(async ({ data, context }) => {
+    await member(context.supabase, data.workspaceId);
+    const { requireTeamChannels } = await import("@/lib/stillframe/channel-access.server");
+    await requireTeamChannels(context.supabase, data.workspaceId);
     const { data: ok } = await context.supabase.rpc("is_workspace_admin", { _ws: data.workspaceId });
     if (!ok) return { ok: false as const, error: "Only account owners and admins can refresh." };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

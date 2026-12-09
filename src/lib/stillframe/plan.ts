@@ -4,9 +4,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { peekWorkspaceId } from "./workspace";
 import { billingKey, fetchExportStatus, type ExportStatus } from "./billing";
 import { HTML5_TIERS, PACK_TIERS, TRIAL } from "./plans-config";
+import { hasTeamChannels } from "./channel-access";
 
 /** Every plan-gated feature. Add new gates here so the whole app checks plans in one place. */
-export type Feature = "export" | "gif" | "brand_kits" | "templates" | "team_sharing" | "priority_support" | "brand_stats" | "html5" | "export_packs" | "ai_copy";
+export type Feature = "export" | "gif" | "brand_kits" | "templates" | "team_sharing" | "priority_support" | "brand_stats" | "html5" | "export_packs" | "ai_copy" | "channels";
 
 /** Free trial limit, from the shared plan config (also enforced in SQL export_status). */
 export const FREE_EXPORTS = TRIAL.exports;
@@ -35,6 +36,7 @@ export function canUseAudience(e: Entitlements | undefined, audience: string[] |
 }
 
 export function canUseWith(e: Entitlements | undefined, f: Feature): boolean {
+  if (f === "channels") return hasTeamChannels(e);
   if (!e) return true; // still loading: never block; the server re-checks anyway
   switch (f) {
     case "export":

@@ -37,6 +37,8 @@ export const connectKlaviyo = createServerFn({ method: "POST" })
   .inputValidator((d) => ws.extend({ apiKey: z.string().trim().regex(/^pk_[A-Za-z0-9]{10,200}$/, "That doesn't look like a Klaviyo private key (it starts with pk_).") }).parse(d))
   .handler(async ({ data, context }) => {
     await assertMember(context.supabase, data.workspaceId);
+    const { requireTeamChannels } = await import("./channel-access.server");
+    await requireTeamChannels(context.supabase, data.workspaceId);
     { const { data: isAdmin } = await (context.supabase as any).rpc("is_workspace_admin", { _ws: data.workspaceId }); if (!isAdmin) throw new Error("Only account owners and admins can change the Klaviyo connection."); }
     const res = await fetch(`${KLAVIYO}/accounts/`, { headers: headers(data.apiKey) });
     if (!res.ok) {
@@ -75,6 +77,8 @@ export const sendGifToKlaviyo = createServerFn({ method: "POST" })
   .inputValidator((d) => sendSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertMember(context.supabase, data.workspaceId);
+    const { requireTeamChannels } = await import("./channel-access.server");
+    await requireTeamChannels(context.supabase, data.workspaceId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row } = await supabaseAdmin.from("klaviyo_connections").select("api_key_enc").eq("workspace_id", data.workspaceId).maybeSingle();
     if (!row) return { ok: false as const, error: "Connect Klaviyo first." };

@@ -98,7 +98,7 @@ export const PLANS: PlanConfig[] = [
     monthly: 129,
     yearly: 1290,
     team: true,
-    features: ["Everything in Business", "AI product-link creation: review facts and photos, choose from 3 drafts", "AI headline and subline suggestions", "HTML5 export", "You + 4 teammates", "150 exports a month, shared", "Shared brand kits", "Shared templates", "Priority support"],
+    features: ["Everything in Business", "Shopify, Klaviyo & Meta Ads publishing", "Unified Results & Meta ad reporting", "AI product-link creation: review facts and photos, choose from 3 drafts", "AI headline and subline suggestions", "HTML5 export", "You + 4 teammates", "150 exports a month, shared", "Shared brand kits", "Shared templates", "Priority support"],
   },
 ];
 
@@ -178,9 +178,18 @@ export const COMPARE: CompareGroup[] = [
     group: "Team",
     rows: ["Shared brand kits", "Shared templates", "Priority support"].map((label) => ({ label, cells: byPlan(false, (p) => p.team) })),
   },
+  {
+    group: "Channels & publishing",
+    rows: ["Connect Shopify, Klaviyo & Meta Ads", "Send reels to product pages and email libraries", "Publish paused Meta ads and manage spend", "Unified Results & Meta ad reporting"].map((label) => ({ label, cells: byPlan(false, (p) => p.team) })),
+  },
 ];
 
 export const FAQ: { q: string; a: string; href?: "/referrals" }[] = [
+  { q: "Which plan includes Shopify, Klaviyo and Meta Ads?", a: "Connections, direct channel sending and unified Results reporting are exclusive to Team. Other plans can still download MP4s and GIFs to use wherever you like. Business and Team retain Aimanté insights." },
+  { q: "Do you charge extra to run Meta ads?", a: "Meta Ads publishing is included in Team. Bring your own Meta ad account; Meta bills your advertising budget directly. Gravity Pants does not add an ad-spend markup or commission." },
+  { q: "How do I send a reel to Shopify?", a: "On Team, connect your store in Channels, open the reel from Reels and choose Send to Shopify. Choose an exported video or GIF and pick the products once. You can also send selected reels together from Reels." },
+  { q: "Can I use my reels in Klaviyo email?", a: "Yes, on Team. Connect Klaviyo in Channels using your own private key with Images access. Export a GIF, open the reel and choose Send to Klaviyo to add it to your image library. This does not send an email or start a flow." },
+  { q: "Can a Meta ad go live by mistake?", a: "New ads start paused. Review the video, copy, audience and budget before creating them; only the workspace owner can explicitly choose Go live. Set a maximum daily budget in Channels. Meta reviews ads on its own schedule." },
   { q: "Can I create a reel from a product link?", a: "Yes, on every paid plan. In New ad, choose your size and brand kit and paste a product-page link. Gravity Pants reads the name, price when available, photos and page details. Review What we understood: keep or remove facts and photos, edit what makes the product different and add a must-say line. Then generate three stories, each with a different template matched to its slide count and your selected brand kit. Choose one to open in the editor. The drafts use facts checked against the page, with checks for clichés and unsupported claims; review the result before exporting. Some websites block page reading, so you can use your own photos instead. Product-link AI creation is not included on Free." },
   { q: "Can I try it before paying?", a: "Yes. Every account starts on the Free plan, with no time limit and no card. Your first export has no watermark, and you get 5 more exports with a small Gravity Pants mark. Your reels and brand kit stay saved, and a reel on Aimanté stays live." },
   { q: "What if I need more than 5 exports on Starter?", a: "For a busy month, buy a pack from Account → Billing: 5 exports for $25, 10 for $45 or 20 for $80. Packs never expire and are available on every paid plan. If you regularly need 20 or more, Business is the better deal: 30 exports a month for $49, about $1.63 a reel." },

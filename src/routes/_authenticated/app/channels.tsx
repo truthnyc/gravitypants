@@ -14,17 +14,18 @@ import { ShopifyChannel } from "@/components/channels/ShopifyConnectDialog";
 import { KlaviyoChannel } from "@/components/channels/KlaviyoChannel";
 import { ResultBanner } from "@/components/channels/ResultBanner";
 import { toast } from "sonner";
+import { TeamChannelsGate } from "@/components/channels/TeamChannelsGate";
 const shopQuery = () => queryOptions({ queryKey: ["channel-shopify", getWorkspaceId()], queryFn: () => getShopifyChannelStatus({ data: { workspaceId: getWorkspaceId() } }) });
 const klaviyoQuery = () => queryOptions({ queryKey: ["channel-klaviyo", getWorkspaceId()], queryFn: () => getKlaviyoStatus({ data: { workspaceId: getWorkspaceId() } }) });
 export const Route = createFileRoute("/_authenticated/app/channels")({
   validateSearch: zodValidator(metaConnectSearchSchema.extend({ shopify: z.enum(["connected", "error", "expired"]).optional() })),
   head: () => ({ meta: [
-    { title: "Channels — Gravity Pants" }, { name: "description", content: "Connect your Shopify store, Klaviyo email and Meta Ads accounts, and manage those connections." },
-    { property: "og:title", content: "Channels — Gravity Pants" }, { property: "og:description", content: "Your Shopify, Klaviyo and Meta Ads connections in one place." },
+    { title: "Channels — Gravity Pants" }, { name: "description", content: "Connect your Shopify store, Klaviyo email and Meta Ads accounts on the Team plan, and manage those connections." },
+    { property: "og:title", content: "Channels — Gravity Pants" }, { property: "og:description", content: "Your Shopify, Klaviyo and Meta Ads connections in one place, exclusively on Team." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(shopQuery()), context.queryClient.ensureQueryData(klaviyoQuery())]); },
-  component: Channels,
+  component: () => <TeamChannelsGate><Channels /></TeamChannelsGate>,
 });
 function Channels() {
   const { meta, step, shopify } = Route.useSearch();

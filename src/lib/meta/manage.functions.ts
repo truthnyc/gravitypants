@@ -22,6 +22,8 @@ async function setup(context: any, workspaceId: string) {
     db.from("workspaces").select("owner_id").eq("id", workspaceId).maybeSingle(),
   ]);
   if (!member) throw new Error("You don't have access to this workspace.");
+  const { requireTeamChannels } = await import("@/lib/stillframe/channel-access.server");
+  await requireTeamChannels(context.supabase, workspaceId);
   const { context: metaContext } = await import("./sync.server");
   const c = await metaContext(db, workspaceId);
   const { data: conn } = await db.from("meta_connections").select("max_daily_budget, ad_account_currency").eq("workspace_id", workspaceId).maybeSingle();
@@ -196,6 +198,8 @@ export const getMetaJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => base.extend({ jobId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
+    const { requireTeamChannels } = await import("@/lib/stillframe/channel-access.server");
+    await requireTeamChannels(context.supabase, data.workspaceId);
     const { data: job } = await context.supabase.from("meta_jobs").select("status, payload").eq("id", data.jobId).eq("workspace_id", data.workspaceId).maybeSingle();
     if (!job) return null;
     const p = job.payload as unknown as PublishPayload;
@@ -209,6 +213,8 @@ export const getMetaActivity = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => base.extend({ page: z.number().int().min(0).max(50).optional() }).parse(d))
   .handler(async ({ data, context }): Promise<{ rows: MetaActivity[]; total: number; pageSize: number }> => {
+    const { requireTeamChannels } = await import("@/lib/stillframe/channel-access.server");
+    await requireTeamChannels(context.supabase, data.workspaceId);
     const PAGE = 20;
     // RLS: only members of the workspace can read its log.
     const { data: rows } = await context.supabase.from("meta_action_log").select("id, created_at, user_id, action, meta_object_id, request, response, success").eq("workspace_id", data.workspaceId).order("created_at", { ascending: false }).limit(1000);

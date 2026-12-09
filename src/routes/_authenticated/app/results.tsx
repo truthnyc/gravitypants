@@ -7,21 +7,22 @@ import { zodValidator } from "@tanstack/zod-adapter";
 import { MetaResults } from "@/components/results/MetaResults";
 import { OrganicResults } from "@/components/results/OrganicResults";
 import type { RangeValue } from "@/components/results/ResultsBits";
+import { TeamChannelsGate } from "@/components/channels/TeamChannelsGate";
 
 export const Route = createFileRoute("/_authenticated/app/results")({
   validateSearch: zodValidator(resultsSearchSchema),
   head: () => ({
     meta: [
       { title: "Results — Gravity Pants" },
-      { name: "description", content: "Organic views and Meta ad results for your reels, side by side." },
+      { name: "description", content: "On Team, compare organic views and Meta ad results for your reels, side by side." },
       { property: "og:title", content: "Results — Gravity Pants" },
-      { property: "og:description", content: "See how your reels perform on Aimanté, your product pages and Meta ads." },
+      { property: "og:description", content: "See how your reels perform on Aimanté, your product pages and Meta ads with the Team plan." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: ResultsPage,
+  component: () => <TeamChannelsGate title="Results"><ResultsPage /></TeamChannelsGate>,
 });
 
 const TABS = [{ id: "organic", label: "Organic" }, { id: "meta", label: "Meta ads" }] as const;

@@ -234,6 +234,7 @@ const STEPS = [
   ['Make your reels with Gravity Pants', 'Bring a few photos (three is enough). Choose a style, and Gravity Pants, our studio, makes the reel.'],
   ['Create your brand page', 'Pick your category and up to three moods that fit your brand. Add a short description and your website.'],
   ['Go live on Aimanté', 'Your reels appear in the directory, in your category and moods, linking straight to you.'],
+  ['Connect your channels on Team', 'Use one reel for Aimanté discovery, Shopify product pages, Klaviyo email imagery and Meta ads. Connections, sending and unified Results are exclusive to the Gravity Pants Team plan.'],
 ]
 const PLANS = [
   { eyebrow: 'Brand page', price: 'Complimentary', note: 'With any Gravity Pants account', items: ['Your brand page with logo, description and website link', 'One category and up to three moods', 'Up to 3 reels'] },
@@ -245,8 +246,8 @@ const FAQ = [
   ['Do I need a Gravity Pants account?', 'Yes, your reels and your brand page live in the same account. Your first reel is free.'],
   ['Does it cost anything?', 'Listing is free. Paid Gravity Pants plans let you add more reels and see how your page performs.'],
   ['Can I change my moods or reels later?', 'Any time, from your brand page.'],
-  ['We sent you a free reel. What happens when I approve it?', "We review your details and email you before your page goes live. You can then add the reel to your own Shopify product pages, download the MP4, or copy embed code for your website, free and without using any exports. Sign in with the email the invitation was sent to."],
-  ['Can I use the reel on my own store?', 'Yes. After approving, choose Add this reel to your Shopify store, connect your store and pick the products. Not on Shopify? Download it or embed it on your site once it is live on Aimanté.'],
+  ['We sent you a free reel. What happens when I approve it?', "We review your details and email you before your page goes live. Download the MP4 or embed the live reel free, without using any exports. Direct Shopify sending requires Team. Sign in with the email the invitation was sent to."],
+  ['Can I use the reel on my own store?', 'Yes. Download your approved copy or embed the live reel on your website. On the Gravity Pants Team plan, connect Shopify in Channels and send it to the products you choose. Klaviyo, Meta Ads and unified Results are also Team-only.'],
   ['Who can list a brand?', "Anyone who owns or represents it. You'll confirm that when you sign up."],
 ]
 
@@ -393,9 +394,9 @@ function ClaimActions({ token }: { token: string }) {
   const href = (via: string) => `${base}/app/claim?invite=${token}&via=${via}`
   return (
     <div className="mt-7 flex flex-col items-start gap-3">
-      <Button asChild><a href={href('shopify')} data-cta="claim-shopify">Add this reel to your Shopify store</a></Button>
+      <Button asChild><a href={href('shopify')} data-cta="claim-shopify">Send to Shopify · Team</a></Button>
       <a href={href('download')} data-cta="claim-download" className="text-[14px] text-ap-blue underline-offset-2 hover:underline">Not on Shopify? Download or embed it</a>
-      <p className="text-[13px] text-ap-muted">Free with a Gravity Pants account. Your copy doesn't use any of your exports.</p>
+      <p className="text-[13px] text-ap-muted">Download and embed free. Your copy doesn't use exports. Channel connections and sending require Team.</p>
     </div>
   )
 }

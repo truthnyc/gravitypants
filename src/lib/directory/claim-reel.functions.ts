@@ -93,6 +93,8 @@ export const sendClaimToShopify = createServerFn({ method: "POST" })
     const sb = context.supabase;
     const { data: c } = await sb.from("brand_reel_claims").select("id,workspace_id,brand,file_path").eq("id", data.id).maybeSingle();
     if (!c) return { ok: false as const, error: "That reel isn't in your account." };
+    const { requireTeamChannels } = await import("@/lib/stillframe/channel-access.server");
+    await requireTeamChannels(sb, c.workspace_id);
     try {
       const { shopFor } = await import("@/lib/stillframe/brand-home.functions");
       const { shop, token, admin } = await shopFor(c.workspace_id);

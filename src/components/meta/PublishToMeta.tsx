@@ -13,6 +13,7 @@ import { PlaceholderWarning } from "@/components/reel/PlaceholderWarning";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { budgetProblem, META_CTAS, PROGRESS, videoLabel, videoFileLabel, withUtm, type MetaCta } from "@/lib/meta/publish";
 import { confirmPublish, getCreativePreviews, getReelMeta, goLive, retryPublish, startPublish } from "@/lib/meta/publish.functions";
+import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
 
 const POPULAR = ["US", "GB", "CA", "AU", "DE", "FR"];
 const countryName = (c: string) => COUNTRIES.find(([k]) => k === c)?.[1] ?? c;
@@ -29,16 +30,19 @@ export { MetaStatusBadge };
 
 /** "Publish to Meta" on the reel page: wizard, live progress, previews, status and Go live. */
 export function PublishToMeta({ reelKey, title, hasVideo }: { reelKey: string; title: string; hasVideo: boolean }) {
+  const access = usePlanAccess();
   const load = useServerFn(getReelMeta);
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ["reel-meta", reelKey],
+    enabled: access.canUse("channels"),
     queryFn: () => load({ data: { workspaceId: getWorkspaceId(), key: reelKey } }),
     refetchInterval: (query) => { const j = query.state.data?.job; return j && (j.status === "queued" || j.status === "running") ? 10_000 : false; },
   });
   const [open, setOpen] = useState(false);
   const [needsExport, setNeedsExport] = useState(false);
   const m = q.data;
+  if (!access.canUse("channels")) return <Button className="mt-4" variant="outline" onClick={() => openUpgrade("channels")}>Publish to Meta</Button>;
   if (!m || !m.ready) return null;
   const job = m.job;
   const active = job && (job.status === "queued" || job.status === "running" || (job.status === "done" && job.payload.step === "review") || job.status === "failed");
