@@ -22,6 +22,9 @@ import { RATIOS, TABS, bytes, downloadChoices, neighbours, tabOr, type TabId } f
 import { formatSeconds } from "@/lib/reels/query";
 import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
 import { Button } from "@/components/ui/button";
+import { useProject, useDuplicateProject } from "@/lib/stillframe/data";
+import { SaveTemplateDialog } from "@/components/templates/TemplateDialogs";
+import { guard } from "@/lib/stillframe/plan";
 
 const TAB_KEY = "gp:reel-tab";
 const RATIO_CSS: Record<string, string> = { "1:1": "1 / 1", "4:5": "4 / 5", "5:4": "5 / 4", "9:16": "9 / 16", "16:9": "16 / 9" };
@@ -216,6 +219,9 @@ function ActionBar({ ws, s, connections, onChange }: { ws: string; s: ReelSummar
   const bulk = useServerFn(bulkReels);
   const navigate = useNavigate();
   const choices = downloadChoices(files.data ?? []);
+  const full = useProject(s.id);
+  const duplicate = useDuplicateProject();
+  const [templateOpen, setTemplateOpen] = useState(false);
   const btn = "inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[14px] font-medium";
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -233,9 +239,12 @@ function ActionBar({ ws, s, connections, onChange }: { ws: string; s: ReelSummar
         <DropdownMenuTrigger aria-label="More actions" className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-ap-panel"><MoreHorizontal size={18} strokeWidth={1.7} /></DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => void navigate({ to: "/app/ad/$id/edit", params: { id: s.id } })}>Open in editor</DropdownMenuItem>
+          <DropdownMenuItem disabled={!full.data || duplicate.isPending} onSelect={() => { if (!full.data) return; void duplicate.mutateAsync(full.data).then((id) => { toast.success(`Copied "${s.name}"`); void navigate({ to: "/app/reel/$key", params: { key: `own:${id}` } }); }).catch((e: Error) => toast.error(e.message)); }}>Duplicate</DropdownMenuItem>
+          <DropdownMenuItem disabled={!full.data} onSelect={() => guard(access.canUse("templates"), "templates", () => setTemplateOpen(true))}>Create a template from this reel…</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void bulk({ data: { workspaceId: ws, ids: [s.id], action: s.archived ? "unarchive" : "archive" } }).then(() => { toast.success(s.archived ? "Reel restored" : "Reel archived"); onChange(); })}>{s.archived ? "Unarchive" : "Archive"}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {full.data && <SaveTemplateDialog project={full.data} open={templateOpen} onOpenChange={setTemplateOpen} />}
     </div>
   );
 }
