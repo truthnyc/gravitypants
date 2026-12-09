@@ -1,3 +1,6 @@
+# Header search monitoring fix
+- [x] Connect desktop/mobile header search to Reels URL state; verified real reel filtering, clearing, synchronized inputs and navigation from Channels on desktop/mobile; 22 regression tests pass. Not published.
+
 # Meta connection diagnostics
 - [x] Record the failed token-exchange response without exposing credentials; keep the dialog and exchange redirect identical.
 - [x] Save active connections despite optional business/permission lookup failures and retry those fields during health checks.

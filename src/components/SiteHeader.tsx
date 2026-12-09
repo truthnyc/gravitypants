@@ -135,7 +135,7 @@ function SiteBar({ pathname, signedIn, close }: { pathname: string; signedIn: bo
 }
 
 function AppBar({ pathname }: { pathname: string }) {
-  const { query, setQuery } = useSearch();
+  const { query, setQuery, submit } = useSearch();
   const { data: access, canUse } = usePlanAccess();
   const metaConnected = useMetaConnected(true);
   const navItems = appNav.filter((i) => (i.label !== "Results" || (!!access && canUse("brand_stats")) || metaConnected));
@@ -146,10 +146,10 @@ function AppBar({ pathname }: { pathname: string }) {
         <NavLinks items={navItems} pathname={pathname} />
       </nav>
       <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
-        <label className="relative hidden lg:block">
+        <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(); }} className="relative hidden lg:block">
           <Search size={15} strokeWidth={1.7} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ap-muted" aria-hidden="true" />
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search your reels" className="h-9 w-[210px] rounded-lg bg-ap-panel pl-8 pr-3 text-[14px] text-ap-ink placeholder:text-ap-muted focus-visible:outline-none" />
-        </label>
+        </form>
         <div className="hidden lg:contents"><HelpMenu /><UserMenu /></div>
       </div>
     </>

@@ -1,6 +1,6 @@
 import { APP_NAV, appNavActive } from "@/lib/app-navigation";
 import { useMetaConnected } from "@/lib/meta/use-meta-nav";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Search } from "lucide-react";
@@ -89,8 +89,7 @@ function AccountCard() {
 }
 
 function SearchField({ close }: { close: () => void }) {
-  const { query, setQuery } = useSearch();
-  const navigate = useNavigate();
+  const { query, setQuery, submit } = useSearch();
   return (
     <form
       role="search"
@@ -98,7 +97,7 @@ function SearchField({ close }: { close: () => void }) {
       onSubmit={(e) => {
         e.preventDefault();
         close();
-        void navigate({ to: "/app/reels" });
+        void submit();
       }}
     >
       <Search className="pointer-events-none absolute left-3 top-1/2 size-[18px] -translate-y-1/2 text-ap-muted" strokeWidth={1.7} aria-hidden="true" />
