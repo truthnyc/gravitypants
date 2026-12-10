@@ -486,7 +486,7 @@ function ResultsTab({ ws, id }: { ws: string; id: string }) {
           {d.series.map((r) => <div key={r.date} title={`${r.date}: ${money(r.spend)}`} className="flex-1 rounded-t-sm bg-ap-blue/70" style={{ height: `${Math.max(2, (r.spend / max) * 100)}%` }} />)}
         </div>
       ) : <p className="mt-4 text-[14px] text-secondary-text">No spend yet. Numbers appear the morning after your ad starts.</p>}
-      <p className="mt-3 text-[12px] tabular-nums text-secondary-text">{syncedText(d.lastSynced)} <button type="button" className="text-link" onClick={() => void q.refetch()}>Refresh</button></p>
+      <p className="mt-3 text-[12px] tabular-nums text-secondary-text">{syncedText(d.lastSynced)} <MetaRefresh onDone={() => void q.refetch()} /></p>
     </div>
   );
 }
