@@ -34,7 +34,7 @@ export const getReelMeta = createServerFn({ method: "POST" })
     const { refreshReviewAds } = await import("./publish.server");
     await refreshReviewAds(supabaseAdmin, data.workspaceId, 5).catch(() => undefined);
     const [{ data: objects }, { data: jobs }, { data: shop }] = await Promise.all([
-      context.supabase.from("meta_objects").select("level, meta_id, parent_meta_id, name, status, effective_status, daily_budget_cents, end_time, raw, reel_id").eq("workspace_id", data.workspaceId).in("level", ["campaign", "adset", "ad", "creative"]).limit(3000),
+      context.supabase.from("meta_objects").select("level, meta_id, parent_meta_id, name, status, effective_status, daily_budget_cents, end_time, raw, reel_id").eq("workspace_id", data.workspaceId).in("level", ["campaign", "adset", "ad", "creative"]).not("effective_status", "in", '("DELETED","ARCHIVED")').limit(3000),
       context.supabase.from("meta_jobs").select("id, status, payload, updated_at").eq("workspace_id", data.workspaceId).eq("job_type", "publish").eq("payload->>reelId", reelId).order("created_at", { ascending: false }).limit(1),
       supabaseAdmin.from("shopify_shops").select("shop_domain").eq("web_workspace_id", data.workspaceId).is("uninstalled_at", null).maybeSingle(),
     ]);

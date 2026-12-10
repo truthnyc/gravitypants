@@ -42,7 +42,7 @@ export const getMetaReport = createServerFn({ method: "POST" })
 
     // Members read these through RLS.
     const [{ data: objects }, { data: jobs }] = await Promise.all([
-      context.supabase.from("meta_objects").select("level, meta_id, parent_meta_id, name, effective_status, daily_budget_cents, lifetime_budget:raw->>lifetime_budget, reel_id").eq("workspace_id", data.workspaceId).in("level", ["campaign", "adset", "ad"]).limit(5000),
+      context.supabase.from("meta_objects").select("level, meta_id, parent_meta_id, name, effective_status, daily_budget_cents, lifetime_budget:raw->>lifetime_budget, reel_id").eq("workspace_id", data.workspaceId).in("level", ["campaign", "adset", "ad"]).not("effective_status", "in", '("DELETED","ARCHIVED")').limit(5000),
       context.supabase.from("meta_jobs").select("job_type, status, last_error").eq("workspace_id", data.workspaceId).in("status", ["queued", "running"]),
     ]);
     const rows: InsightRow[] = [];

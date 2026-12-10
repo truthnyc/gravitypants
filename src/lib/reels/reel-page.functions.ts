@@ -28,7 +28,7 @@ export const getReelSummary = createServerFn({ method: "POST" })
       db.from("projects").select("id,name,formats,primary_format,duration_sec,exported,on_aimante,channels,meta_status,views_7d,roas_28d,tags,archived_at,updated_at,thumb_path,thumbnail_url,preview_path,deleted_at,workspace_id").eq("id", data.id).eq("workspace_id", data.workspaceId).maybeSingle(),
       db.from("reel_collections").select("id,name").eq("workspace_id", data.workspaceId).order("name"),
       db.from("reel_collection_items").select("collection_id").eq("project_id", data.id),
-      db.from("meta_objects").select("meta_id,name,effective_status,status,daily_budget_cents,parent_meta_id,synced_at,raw->creative").eq("workspace_id", data.workspaceId).eq("level", "ad").eq("reel_id", data.id),
+      db.from("meta_objects").select("meta_id,name,effective_status,status,daily_budget_cents,parent_meta_id,synced_at,raw->creative").eq("workspace_id", data.workspaceId).eq("level", "ad").eq("reel_id", data.id).not("effective_status", "in", '("DELETED","ARCHIVED")'),
       db.from("reel_channel_sends").select("id", { count: "exact", head: true }).eq("project_id", data.id),
       db.from("frames").select("sort_order,headline,subline,format_overrides").eq("project_id", data.id).order("sort_order"),
     ]);

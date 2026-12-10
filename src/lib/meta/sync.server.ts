@@ -85,6 +85,14 @@ export async function runImport(db: Db, workspaceId: string) {
       const { error } = await db.from("meta_objects").upsert(upserts.slice(i, i + 500), { onConflict: "workspace_id,level,meta_id" });
       if (error) throw new Error(`Saving Meta ${edge} failed: ${error.message}`);
     }
+    // Meta's lists omit deleted/archived objects, so anything not seen in this import was removed in Ads Manager.
+    const seen = new Set(upserts.map((u) => u.meta_id));
+    const { data: known } = await db.from("meta_objects").select("meta_id").eq("workspace_id", workspaceId).eq("level", level).lt("synced_at", now).not("effective_status", "in", '("DELETED","ARCHIVED")');
+    const gone = (known ?? []).map((k: { meta_id: string }) => k.meta_id).filter((id: string) => !seen.has(id));
+    for (let i = 0; i < gone.length; i += 200) {
+      const { error } = await db.from("meta_objects").update({ status: "DELETED", effective_status: "DELETED", synced_at: now }).eq("workspace_id", workspaceId).eq("level", level).in("meta_id", gone.slice(i, i + 200));
+      if (error) throw new Error(`Marking removed Meta ${edge} failed: ${error.message}`);
+    }
   }
 }
 
