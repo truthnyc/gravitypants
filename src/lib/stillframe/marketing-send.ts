@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { HTML_MAX_CHARS, assertSendableHtml, customEmailDocument, footerHtml, footerText } from "./marketing-html";
 
 export const PREVIEW_MAX_BYTES = 5 * 1024 * 1024;
 export const previewMedia = z.object({
@@ -25,12 +26,15 @@ export const marketingSendInput = z.object({
   cc: marketingCc,
   knownContact: z.boolean().default(false),
   subject: z.string().trim().min(1).max(200).refine((v) => !/[\r\n]/.test(v), "Subject must be one line."),
-  body: z.string().trim().min(1).max(5000),
+  body: z.string().trim().max(5000).default(""),
+  /** Custom HTML content; sanitised again on the server before sending. */
+  html: z.string().max(HTML_MAX_CHARS).optional(),
   brand: z.enum(["gravitypants", "aimante"]).default("gravitypants"),
   outreachId: z.string().uuid().optional(),
   media: previewMedia.optional(),
   approved: z.literal(true),
-}).refine((v) => !v.cc.some((address) => address.toLowerCase() === v.to.toLowerCase()), { message: "A Cc address must not match the To address.", path: ["cc"] });
+}).refine((v) => !v.cc.some((address) => address.toLowerCase() === v.to.toLowerCase()), { message: "A Cc address must not match the To address.", path: ["cc"] })
+  .refine((v) => !!v.body || !!v.html?.trim(), { message: "Write the email first.", path: ["body"] });
 export type MarketingSendInput = z.input<typeof marketingSendInput>;
 export type EmailBrand = "gravitypants" | "aimante";
 export type MarketingSendResult = { status: "sent" | "blocked" | "unknown"; message: string };
@@ -119,11 +123,12 @@ export function marketingRawEmail(input: MarketingSendInput, env: EmailEnvelope 
   const b = `gp-${v.requestId}`;
   const wrap = (s: string) => s.replace(/.{1,76}/g, "$&\r\n");
   const invite = v.brand === "aimante" && env.inviteToken ? env.inviteToken : undefined;
+  const custom = v.html?.trim() ? customHtmlParts(v.html, v.subject, v.knownContact, env) : null;
   const paras = v.body.trim().split(/\n\s*\n/);
-  if (invite) paras.splice(attachedParagraphIndex(paras) + 1, 0, `View & approve the reel: ${inviteUrl(invite)}`);
-  const text = `${paras.join("\n\n")}${v.knownContact ? "" : `\n\n--\n${plainFooter(env.mailingAddress)}`}`;
+  if (invite && !custom) paras.splice(attachedParagraphIndex(paras) + 1, 0, `View & approve the reel: ${inviteUrl(invite)}`);
+  const text = custom ? custom.text : `${paras.join("\n\n")}${v.knownContact ? "" : `\n\n--\n${plainFooter(env.mailingAddress)}`}`;
   const inlineImage = v.media?.type.startsWith("image/") ?? false;
-  const html = marketingEmailHtml(v.body, v.brand, v.subject, { knownContact: v.knownContact, ...(inlineImage ? { previewSrc: "cid:preview-media" } : {}), ...(env.mailingAddress ? { mailingAddress: env.mailingAddress } : {}), ...(env.trackingId ? { tracking: { base: TRACKING_BASE, id: env.trackingId } } : {}), ...(invite ? { inviteToken: invite } : {}) });
+  const html = custom ? custom.html : marketingEmailHtml(v.body, v.brand, v.subject, { knownContact: v.knownContact, ...(inlineImage ? { previewSrc: "cid:preview-media" } : {}), ...(env.mailingAddress ? { mailingAddress: env.mailingAddress } : {}), ...(env.trackingId ? { tracking: { base: TRACKING_BASE, id: env.trackingId } } : {}), ...(invite ? { inviteToken: invite } : {}) });
   const alt = [`Content-Type: multipart/alternative; boundary="${b}-alt"`, "",
     `--${b}-alt`, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", wrap(base64(text)),
     `--${b}-alt`, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", wrap(base64(html)),
@@ -135,6 +140,22 @@ export function marketingRawEmail(input: MarketingSendInput, env: EmailEnvelope 
   const thread = env.inReplyTo ? [`In-Reply-To: ${env.inReplyTo}`, `References: ${env.inReplyTo}`] : [];
   const mime = [...from, `To: ${v.to}`, ...(v.cc.length ? [`Cc: ${v.cc.join(", ")}`] : []), `Subject: ${word(v.subject)}`, ...(env.messageId ? [`Message-ID: ${env.messageId}`] : []), ...thread, "MIME-Version: 1.0", ...body, ""].join("\r\n");
   return base64(mime).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** Custom HTML: sanitised, merge fields must be filled, required footer and plain-text part always added. */
+export function customHtmlParts(raw: string, subject: string, knownContact: boolean, env: EmailEnvelope = {}) {
+  const prepared = assertSendableHtml(raw);
+  const tracking = env.trackingId ? { base: TRACKING_BASE, id: env.trackingId } : null;
+  let content = prepared.html;
+  if (tracking) {
+    content = content.replace(/href="(https:[^"]+)"/g, (all, url: string) => {
+      const real = url.replace(/&amp;/g, "&");
+      return isTrackableUrl(real) ? `href="${esc(trackedClickUrl(tracking, real))}"` : all;
+    }) + `<img src="${esc(`${tracking.base}/api/public/outreach/open/${tracking.id}.gif`)}" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px">`;
+  }
+  const opts = { provider: "gmail" as const, knownContact, optOutLine: OPT_OUT_LINE, ...(env.mailingAddress ? { mailingAddress: env.mailingAddress } : {}) };
+  const foot = footerText(opts);
+  return { html: customEmailDocument(content, subject, footerHtml(opts)), text: foot ? `${prepared.text}\n\n--\n${foot}` : prepared.text };
 }
 
 export async function deliverMarketingEmail(input: MarketingSendInput, deps: {

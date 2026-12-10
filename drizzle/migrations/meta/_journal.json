@@ -589,6 +589,13 @@
       "when": 1796838021174,
       "tag": "0083_guard_brand_status_plan_end",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796919103569,
+      "tag": "0084_marketing_email_templates",
+      "breakpoints": true
     }
   ]
 }

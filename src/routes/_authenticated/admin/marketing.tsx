@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { PageTitle } from "@/components/admin/AdminShell";
 import { MarketingEmailSend } from "@/components/admin/MarketingEmailSend";
+import { MarketingTemplates } from "@/components/admin/MarketingTemplates";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { adminMarketingSnapshot, adminDraftOutreach, adminDiagnoseMarketing, adminListOutreach, adminUpdateOutreach, adminSaveOutreachDraft, adminDeleteOutreach, adminGetOutreachSettings, adminSaveOutreachSettings, adminDraftFollowUp, adminSendFollowUp, adminSyncOutreachReplies, adminOutreachReelUrl, adminSaveBrandDescription } from "@/lib/stillframe/admin.functions";
 import { canEditOutreach, followUpDue, RECIPIENT_TYPES, outreachInput, OUTREACH_LIMITS, OUTREACH_STATUSES, OUTREACH_STATUS_LABEL, type OutreachDraft, type OutreachDraftEdit, type OutreachInput, type OutreachStatus } from "@/lib/stillframe/marketing";
@@ -45,7 +46,7 @@ function MarketingHub() {
       <Button role="tab" aria-selected={tab === "outreach"} variant={tab === "outreach" ? "outline" : "ghost"} size="sm" onClick={() => setTab("outreach")}><Mail className="size-4" strokeWidth={1.7} />Brand outreach</Button>
       <Button role="tab" aria-selected={tab === "performance"} variant={tab === "performance" ? "outline" : "ghost"} size="sm" onClick={() => setTab("performance")}><BarChart3 className="size-4" strokeWidth={1.7} />Performance</Button>
     </div>
-    <div hidden={tab !== "outreach"}><SenderDetails /><Outreach /><InvitedBrands /></div>
+    <div hidden={tab !== "outreach"}><SenderDetails /><Outreach /><InvitedBrands /><MarketingTemplates /></div>
     <div hidden={tab !== "performance"}><Performance active={tab === "performance"} /></div>
   </>;
 }
@@ -117,7 +118,7 @@ function Outreach() {
         <Counter value={wordCount(draft.email)} max={OUTREACH_LIMITS.emailWords} unit="words" />
         <Button variant="plain" size="sm" onClick={() => copy(`Subject: ${draft.subject}\n\n${draft.email}`)}><Copy className="size-4" strokeWidth={1.7} />Copy email</Button>
         {draft.outreachId && <Button asChild variant="outline" size="sm"><Link to="/admin/onboarding" search={{ outreach: draft.outreachId }} data-cta="outreach-setup-brand">Set up brand on Aimanté<ArrowRight className="size-4" strokeWidth={1.7} /></Link></Button>}
-        <MarketingEmailSend key={draft.readAt} subject={draft.subject} body={draft.email} brand={input.offer === "aimante_preview" ? "aimante" : "gravitypants"} outreachId={draft.outreachId ?? null} media={media} />
+        <MarketingEmailSend key={draft.readAt} subject={draft.subject} body={draft.email} brand={input.offer === "aimante_preview" ? "aimante" : "gravitypants"} outreachId={draft.outreachId ?? null} media={media} mergeDefaults={{ first_name: input.contact.trim().split(/\s+/)[0] ?? "", brand_name: input.brand.trim() }} />
         <label className="block text-sm font-medium">DM draft<Textarea aria-label="DM draft" className="mt-2 min-h-36 bg-card leading-relaxed" value={draft.dm} maxLength={1500} onChange={(e) => setDraft({ ...draft, dm: e.target.value })} /></label>
         <Counter value={wordCount(draft.dm)} max={OUTREACH_LIMITS.dmWords} unit="words" />
         <div className="flex flex-wrap gap-2"><Button variant="plain" size="sm" onClick={() => copy(draft.dm)}><Copy className="size-4" strokeWidth={1.7} />Copy DM</Button><Button variant="outline" size="sm" onClick={() => download("brand-invitation.txt", `Source: ${draft.source}\n\nSubject: ${draft.subject}\n\n${draft.email}\n\nDM\n${draft.dm}`)}><Download className="size-4" strokeWidth={1.7} />Download draft</Button>{draft.outreachId && <Button size="sm" disabled={save.isPending} onClick={() => { if (draft.outreachId) save.mutate({ id: draft.outreachId, subject: draft.subject, email: draft.email, dm: draft.dm, description: (draft.brand_description ?? "").trim() }); }}>{save.isPending && <Loader2 className="size-4 animate-spin" />}Save draft</Button>}</div>

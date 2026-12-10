@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { deliverSupportReply, supportReplyInput, type ReplyDelivery } from "./support-reply";
 import { marketingPeriod, outreachInput, socialProofBrands, outreachSettings, outreachDraftEdit, brandDescriptionEdit, followUpDue, followUpSubject, OUTREACH_SETTINGS_KEY, requireMarketingAdmin, OUTREACH_STATUSES, type OutreachStatus } from "./marketing";
 import { deliverMarketingEmail, marketingRawEmail, marketingSendInput, marketingFollowUpInput } from "./marketing-send";
+import { assertSendableHtml, prepareEmailHtml } from "./marketing-html";
 import { campaignInput, campaignApprovalInput, campaignContentUrl, checkCampaignAudience, deliverCampaign, type CampaignReview } from "./marketing-campaign";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -268,7 +269,16 @@ export const adminReviewCampaign = createServerFn({ method: "POST" })
     const { campaignAudience } = await import("./marketing-campaign.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const audience = await campaignAudience(data);
-    const review = { requestId: crypto.randomUUID(), input: data, ...audience, expiresAt: new Date(Date.now() + 10 * 60000).toISOString() };
+    let input = data;
+    if (data.html?.trim()) {
+      // Footer address comes from saved sender details, never the browser; the HTML must pass the server sanitiser.
+      const settings = await outreachSettingsFrom(supabaseAdmin);
+      if (!settings.mailingAddress) throw new Error("Add your business mailing address under Sender details before sending.");
+      input = campaignInput.parse({ ...data, mailingAddress: settings.mailingAddress });
+      const { campaignHtml } = await import("./marketing-campaign");
+      campaignHtml(input);
+    }
+    const review = { requestId: crypto.randomUUID(), input, ...audience, expiresAt: new Date(Date.now() + 10 * 60000).toISOString() };
     const { error } = await supabaseAdmin.from("admin_audit_log").insert({ id: review.requestId, admin_user_id: context.userId,
       action: "marketing_campaign_review", workspace_id: null, target: data.listId, reason: JSON.stringify(review) });
     if (error) throw new Error("Couldn't save this review. Nothing was sent.");
@@ -345,6 +355,8 @@ export const adminSendMarketingEmail = createServerFn({ method: "POST" })
     if (!settings.senderName || (!data.knownContact && !settings.mailingAddress)) throw new Error("Add your sender name and business mailing address before sending.");
     const { marketingSender, sendMarketingMessage } = await import("./marketing-send.server");
     const sender = await marketingSender();
+    // Custom HTML is checked before the approval is claimed, so an unsendable email never burns a request.
+    if (data.html?.trim()) assertSendableHtml(data.html);
     const messageId = `<${data.requestId}@gravitypants.com>`;
     let threadId: string | null = null;
     let inviteToken: string | undefined;
@@ -356,7 +368,7 @@ export const adminSendMarketingEmail = createServerFn({ method: "POST" })
       claim: async () => {
         const { error } = await supabaseAdmin.from("admin_audit_log").insert({
           id: data.requestId, admin_user_id: context.userId, action: "marketing_email_send", workspace_id: null,
-          target: data.to, reason: JSON.stringify({ status: "attempted", from: sender.email, subject: data.subject, cc: data.cc, knownContact: data.knownContact }),
+          target: data.to, reason: JSON.stringify({ status: "attempted", from: sender.email, subject: data.subject, cc: data.cc, knownContact: data.knownContact, content: data.html ? "html" : "standard" }),
         });
         if (error?.code === "23505") return false;
         if (error) throw new Error("Couldn't record your approval. Nothing was sent.");
@@ -894,4 +906,91 @@ export const adminReplyToTicket = createServerFn({ method: "POST" })
     });
     await log(db, context.userId, result.sent ? "support_ticket_reply_sent" : "support_ticket_reply_suppressed", ticket.workspace_id, reply.id);
     return result;
+  });
+
+/* ---------- Custom HTML: test sends and saved templates (staff only) ---------- */
+const testSendInput = z.object({
+  requestId: z.string().uuid(),
+  subject: z.string().trim().min(1).max(190).refine((v) => !/[\r\n]/.test(v)),
+  body: z.string().trim().max(5000).default(""),
+  html: z.string().max(400_000).optional(),
+  brand: z.enum(["gravitypants", "aimante"]).default("gravitypants"),
+  approved: z.literal(true),
+});
+/** Sends only to the signed-in staff member's own address; audited as a test, never touches outreach rows or threads. */
+export const adminSendTestEmail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => testSendInput.parse(input))
+  .handler(async ({ data, context }) => {
+    requireMarketingAdmin(await context.supabase.rpc("is_platform_admin"));
+    const to = (context as any).claims?.email as string | undefined;
+    if (!to) throw new Error("Your account has no email address to send the test to.");
+    if (data.html?.trim()) assertSendableHtml(data.html);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const settings = await outreachSettingsFrom(supabaseAdmin);
+    if (!settings.senderName || !settings.mailingAddress) throw new Error("Add your sender name and business mailing address before sending.");
+    const { marketingSender, sendMarketingRaw } = await import("./marketing-send.server");
+    const sender = await marketingSender();
+    const input = marketingSendInput.parse({ requestId: data.requestId, to, cc: [], knownContact: false, subject: `[TEST] ${data.subject}`, body: data.body, ...(data.html ? { html: data.html } : {}), brand: data.brand, approved: true });
+    return deliverMarketingEmail(input, {
+      claim: async () => {
+        const { error } = await supabaseAdmin.from("admin_audit_log").insert({ id: data.requestId, admin_user_id: context.userId, action: "marketing_email_test", workspace_id: null, target: to,
+          reason: JSON.stringify({ status: "attempted", test: true, from: sender.email, subject: input.subject, content: data.html ? "html" : "standard" }) });
+        if (error?.code === "23505") return false;
+        if (error) throw new Error("Couldn't record your approval. Nothing was sent.");
+        return true;
+      },
+      send: (raw) => sendMarketingRaw(raw),
+      finish: async (status, messageId) => {
+        await supabaseAdmin.from("admin_audit_log").update({ reason: JSON.stringify({ status, test: true, from: sender.email, subject: input.subject, messageId }) })
+          .eq("id", data.requestId).eq("admin_user_id", context.userId).eq("action", "marketing_email_test");
+      },
+    }, { fromEmail: sender.email, senderName: settings.senderName, mailingAddress: settings.mailingAddress, messageId: `<${data.requestId}@gravitypants.com>` });
+  });
+
+export const templateInput = z.object({
+  id: z.string().uuid().optional(),
+  name: z.string().trim().min(1, "Name the template.").max(120),
+  subject: z.string().trim().max(200).refine((v) => !/[\r\n]/.test(v), "Subject must be one line.").default(""),
+  html: z.string().min(1, "Add the template's HTML.").max(400_000),
+});
+export type MarketingTemplate = { id: string; name: string; subject: string; html: string; created_at: string; updated_at: string };
+const TEMPLATE_COLS = "id,name,subject,html,created_at,updated_at";
+
+export const adminListEmailTemplates = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<MarketingTemplate[]> => {
+    requireMarketingAdmin(await context.supabase.rpc("is_platform_admin"));
+    const { data, error } = await context.supabase.from("marketing_email_templates").select(TEMPLATE_COLS).order("updated_at", { ascending: false }).limit(200);
+    if (error) throw new Error("Couldn't load templates.");
+    return data as MarketingTemplate[];
+  });
+
+/** Saves the sanitised HTML; templates with blocking problems (like http:// links) are refused. */
+export const adminSaveEmailTemplate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => templateInput.parse(input))
+  .handler(async ({ data, context }): Promise<MarketingTemplate> => {
+    requireMarketingAdmin(await context.supabase.rpc("is_platform_admin"));
+    const prepared = prepareEmailHtml(data.html);
+    if (prepared.errors.length) throw new Error(prepared.errors[0]);
+    const row = { name: data.name, subject: data.subject, html: prepared.html, updated_by: context.userId, updated_at: new Date().toISOString() };
+    const query = data.id
+      ? context.supabase.from("marketing_email_templates").update(row).eq("id", data.id)
+      : context.supabase.from("marketing_email_templates").insert({ ...row, created_by: context.userId });
+    const { data: saved, error } = await query.select(TEMPLATE_COLS).single();
+    if (error || !saved) throw new Error("Couldn't save the template.");
+    await log((await import("@/integrations/supabase/client.server")).supabaseAdmin, context.userId, data.id ? "marketing_template_update" : "marketing_template_create", null, saved.id);
+    return saved as MarketingTemplate;
+  });
+
+export const adminDeleteEmailTemplate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    requireMarketingAdmin(await context.supabase.rpc("is_platform_admin"));
+    const { error } = await context.supabase.from("marketing_email_templates").delete().eq("id", data.id);
+    if (error) throw new Error("Couldn't delete the template.");
+    await log((await import("@/integrations/supabase/client.server")).supabaseAdmin, context.userId, "marketing_template_delete", null, data.id);
+    return { ok: true };
   });

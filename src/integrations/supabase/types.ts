@@ -1589,6 +1589,40 @@ export type Database = {
         }
         Relationships: []
       }
+      marketing_email_templates: {
+        Row: {
+          created_at: string
+          created_by: string
+          html: string
+          id: string
+          name: string
+          subject: string
+          updated_at: string
+          updated_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          html: string
+          id?: string
+          name: string
+          subject?: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          html?: string
+          id?: string
+          name?: string
+          subject?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: []
+      }
       meta_action_log: {
         Row: {
           action: string

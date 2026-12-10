@@ -8,10 +8,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { adminCampaignOptions, adminReviewCampaign, adminSendCampaign } from "@/lib/stillframe/admin.functions";
-import { campaignInput, type CampaignInput, type CampaignReview } from "@/lib/stillframe/marketing-campaign";
+import { LIST_SAFE_FIELDS, type MergeField } from "@/lib/stillframe/marketing-html";
+import { EmailPreviewFrames } from "./EmailPreviewFrames";
+import { campaignHtml, campaignInput, type CampaignInput, type CampaignReview } from "@/lib/stillframe/marketing-campaign";
 
 const message = (error: unknown) => error instanceof Error ? error.message : "Couldn't complete the campaign request.";
-export function MarketingCampaignSend({ subject, body }: { subject: string; body: string }) {
+export function MarketingCampaignSend({ subject, body, html = null, usedFields = [], blocked = false }: { subject: string; body: string; html?: string | null; usedFields?: MergeField[]; blocked?: boolean }) {
+  const personal = usedFields.filter((f) => !LIST_SAFE_FIELDS.includes(f));
   const optionsFn = useServerFn(adminCampaignOptions), reviewFn = useServerFn(adminReviewCampaign), sendFn = useServerFn(adminSendCampaign);
   const options = useQuery({ queryKey: ["admin", "campaign-monitor-options"], queryFn: () => optionsFn(), retry: false });
   const [clientId, setClientId] = useState(""), [listId, setListId] = useState("");
@@ -35,8 +38,9 @@ export function MarketingCampaignSend({ subject, body }: { subject: string; body
       </div>
       <label className="flex items-start gap-2 text-sm"><Checkbox className="mt-0.5 shrink-0" checked={permission} onCheckedChange={(value) => setPermission(value === true)} /><span>Everyone on this list has permission to receive this marketing email.</span></label>
       <p className="text-xs text-secondary-text">An unsubscribe link is included. Campaign Monitor charges and sender approval requirements apply.</p>
-      <Button variant="outline" disabled={!permission || reviewing.isPending} onClick={() => {
-        const parsed = campaignInput.safeParse({ clientId, listId, fromName, fromEmail, replyTo, confirmationEmail, subject, body, permissionConfirmed: permission });
+      {personal.length > 0 && <p role="alert" className="text-sm text-destructive">List emails go to everyone at once, so {personal.map((f) => `{{${f}}}`).join(" and ")} can't be used here. Remove {personal.length === 1 ? "it" : "them"}, or use Gmail for a personal email.</p>}
+      <Button variant="outline" disabled={!permission || reviewing.isPending || blocked || personal.length > 0} onClick={() => {
+        const parsed = campaignInput.safeParse({ clientId, listId, fromName, fromEmail, replyTo, confirmationEmail, subject, body, ...(html ? { html } : {}), permissionConfirmed: permission });
         if (!parsed.success) { setValidation("Choose a client and list, then complete all sender and confirmation details."); return; }
         setValidation(""); reviewing.mutate(parsed.data);
       }}>{reviewing.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" strokeWidth={1.7} />}{reviewing.isPending ? "Checking audience…" : "Review campaign"}</Button>
@@ -46,7 +50,7 @@ export function MarketingCampaignSend({ subject, body }: { subject: string; body
     <Dialog open={!!approval} onOpenChange={(open) => { if (!open && !sending.isPending) setApproval(null); }}>
       <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-lg" onEscapeKeyDown={(event) => { if (sending.isPending) event.preventDefault(); }} onPointerDownOutside={(event) => { if (sending.isPending) event.preventDefault(); }}>
         <DialogHeader><DialogTitle>Approve this campaign</DialogTitle><DialogDescription>This sends a real marketing email to the selected subscriber list, not just one contact.</DialogDescription></DialogHeader>
-        {approval && <div className="space-y-3 text-sm"><p><strong>{approval.clientName} · {approval.listName}</strong><br /><span className="tabular-nums">{approval.recipients} active subscribers</span> · current audience</p><p className="break-all">From: {approval.input.fromName} &lt;{approval.input.fromEmail}&gt;<br />Reply to: {approval.input.replyTo}<br />Confirmation: {approval.input.confirmationEmail}</p><p className="break-words font-medium">{approval.input.subject}</p><div className="max-h-64 overflow-y-auto whitespace-pre-wrap break-words border-y border-border py-4">{approval.input.body}</div><p className="text-xs text-secondary-text">Unsubscribe link included. Review expires in 10 minutes. Campaign Monitor excludes suppressed addresses and determines final delivery.</p></div>}
+        {approval && <div className="space-y-3 text-sm"><p><strong>{approval.clientName} · {approval.listName}</strong><br /><span className="tabular-nums">{approval.recipients} active subscribers</span> · current audience</p><p className="break-all">From: {approval.input.fromName} &lt;{approval.input.fromEmail}&gt;<br />Reply to: {approval.input.replyTo}<br />Confirmation: {approval.input.confirmationEmail}</p><p className="break-words font-medium">{approval.input.subject}</p>{approval.input.html ? <EmailPreviewFrames html={campaignHtml(approval.input)} title="Campaign preview" /> : <div className="max-h-64 overflow-y-auto whitespace-pre-wrap break-words border-y border-border py-4">{approval.input.body}</div>}<p className="text-xs text-secondary-text">Unsubscribe link included. Review expires in 10 minutes. Campaign Monitor excludes suppressed addresses and determines final delivery.</p></div>}
         <DialogFooter className="gap-2"><Button variant="outline" disabled={sending.isPending} onClick={() => setApproval(null)}>Cancel</Button><Button disabled={!approval || locked} onClick={() => { if (approval && !locked) sending.mutate(approval.requestId); }}>{sending.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" strokeWidth={1.7} />}{sending.isPending ? "Sending…" : "Approve & send campaign"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>

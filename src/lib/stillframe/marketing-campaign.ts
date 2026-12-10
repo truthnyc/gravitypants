@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { HTML_MAX_CHARS, assertSendableHtml, customEmailDocument, footerHtml, mergeFieldsIn } from "./marketing-html";
 
 const email = z.string().trim().email().max(254).refine((value) => !/[\r\n]/.test(value));
 export const campaignInput = z.object({
@@ -6,8 +7,12 @@ export const campaignInput = z.object({
   fromName: z.string().trim().min(1).max(100).refine((value) => !/[\r\n]/.test(value)),
   fromEmail: email, replyTo: email, confirmationEmail: email,
   subject: z.string().trim().min(1).max(200).refine((value) => !/[\r\n]/.test(value)),
-  body: z.string().trim().min(1).max(5000), permissionConfirmed: z.literal(true),
-});
+  body: z.string().trim().max(5000).default(""), permissionConfirmed: z.literal(true),
+  /** Custom HTML content, already filled; per-person merge fields are not allowed on list sends. */
+  html: z.string().max(HTML_MAX_CHARS).optional(),
+  mailingAddress: z.string().trim().max(500).optional(),
+}).refine((v) => !!v.body || !!v.html?.trim(), { message: "Write the email first.", path: ["body"] })
+  .refine((v) => !v.html || mergeFieldsIn(v.html).known.length === 0, { message: "Fill in every merge field before reviewing. List emails go to everyone at once, so only {{sender_name}} and {{reel_link}} can be used.", path: ["html"] });
 export type CampaignInput = z.infer<typeof campaignInput>;
 export const campaignApprovalInput = z.object({ requestId: z.string().uuid(), approved: z.literal(true) });
 export type CampaignReview = { requestId: string; input: CampaignInput; clientName: string; listName: string; recipients: number; expiresAt: string };
@@ -23,6 +28,10 @@ export function campaignContentUrl(requestOrigin: string, requestId: string, tok
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 export function campaignHtml(input: CampaignInput) {
   const safe = campaignInput.parse(input);
+  if (safe.html?.trim()) {
+    const prepared = assertSendableHtml(safe.html);
+    return customEmailDocument(prepared.html, safe.subject, footerHtml({ provider: "campaign-monitor", optOutLine: "", ...(safe.mailingAddress ? { mailingAddress: safe.mailingAddress } : {}) }));
+  }
   return `<!doctype html><html><head><meta charset="utf-8"><title>${escape(safe.subject)}</title></head><body>${safe.body.split(/\n\s*\n/).map((paragraph) => `<p>${escape(paragraph).replace(/\n/g, "<br>")}</p>`).join("")}<p><unsubscribe>Unsubscribe</unsubscribe></p></body></html>`;
 }
 export function checkCampaignAudience(review: CampaignReview, listName: string, recipients: number) {

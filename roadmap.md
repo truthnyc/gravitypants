@@ -102,6 +102,10 @@
 - [ ] Publish so GA4/GTM send visits; confirm in admin dashboard (GA report reading needs Analytics "Read insights" connection)
 
 # Admin Marketing Hub
+- [x] HTML email option: Standard / Custom HTML / Saved template on Gmail and Campaign Monitor, server-side cleanup (scripts, handlers, frames, forms removed; https only; size and alt warnings; plain-text part), required footer, merge fields that block sending until filled, desktop/phone previews, staff-only templates, audited "Send test to me". 16 new tests pass; template editor checked at desktop and phone. No email sent.
+- [ ] Verify "Send test to me" and a custom HTML Gmail send — blocked: reconnect the Gmail connection with hello@gravitypants.com.
+- [ ] Sending-domain checklist for gravitypants.com (owner): one SPF record including Google and Campaign Monitor, Google and Campaign Monitor DKIM, a DMARC record, Campaign Monitor sending-domain verification.
+- [ ] Optional later: "Send one by one" with a saved introduction template, per-recipient approval and a daily Gmail cap (default 30).
 - [x] Correct Campaign Monitor content URL deployment selection and add exact-HTML preflight; 20 tests pass and build OK. Signed-in original one-recipient Invitation attempt safely stopped before provider creation because hosted content remains unavailable.
 - [x] Published script-free email content and sent the approved Invitation test to info@ippawards.com; signed-in UI and Campaign Monitor sent-campaign records confirm one recipient, with accepted audit receipt. Inbox arrival remains unverified.
 - [x] Add Campaign Monitor list delivery alongside Gmail with staff checks, stored final approval and atomic duplicate protection; 16 tests pass. Verified real Brands list (36 active subscribers), desktop/phone review and cancellation, and unsigned content 404; no email sent.
