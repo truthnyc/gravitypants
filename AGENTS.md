@@ -72,4 +72,3 @@
 - Watch-page videos constrain both width and viewport height for every format without cropping, so the complete player stays prominent on shorter screens.
 - The `/embed/reel/$id` player runs the root shell in bare mode (no auth listener, page tracking or notices) because other people's sites frame it where the browser blocks stored sign-in data; keep that route free of app-wide boot.
 - Reels (`/app/reels`): `listReels` reads trigger-kept summary columns only, keyset-paged via `lib/reels/query.ts`, virtualized; pills use `app-ui/StatusBadge`, errors `lib/errors/friendly.ts` — fast and consistent at scale.
-- Custom HTML marketing emails go through `src/lib/stillframe/marketing-html.ts` (allowlist sanitiser, https-only, merge fields, required footer) in the browser for previews and again on the server before claim/send, so browser HTML is never trusted.
