@@ -25,6 +25,25 @@ import { Button } from "@/components/ui/button";
 import { useProject, useDuplicateProject } from "@/lib/stillframe/data";
 import { SaveTemplateDialog } from "@/components/templates/TemplateDialogs";
 import { guard } from "@/lib/stillframe/plan";
+import { refreshMetaReport } from "@/lib/meta/reporting.functions";
+
+/** Asks Meta for the latest ads (so ones deleted in Ads Manager drop off), then reloads this page's data. */
+function MetaRefresh({ onDone }: { onDone: () => void }) {
+  const refresh = useServerFn(refreshMetaReport);
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      const r = await refresh({ data: { workspaceId: getWorkspaceId() } });
+      if (!r.ok) { toast.error(r.error); return; }
+      toast.success("Checking Meta for changes…");
+      // The update runs in the background; reload a few times while it finishes.
+      for (const ms of [20_000, 45_000, 75_000]) setTimeout(onDone, ms);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't refresh from Meta."); }
+    finally { setTimeout(() => setBusy(false), 75_000); }
+  };
+  return <button type="button" className="text-link disabled:opacity-50" disabled={busy} onClick={() => void run()}>{busy ? "Refreshing…" : "Refresh"}</button>;
+}
 
 const TAB_KEY = "gp:reel-tab";
 const RATIO_CSS: Record<string, string> = { "1:1": "1 / 1", "4:5": "4 / 5", "5:4": "5 / 4", "9:16": "9 / 16", "16:9": "16 / 9" };
@@ -315,7 +334,7 @@ function Overview({ ws, id, s, connections, onChange }: { ws: string; id: string
       {access.canUse("channels") && <div>
         <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-secondary-text">Meta ad</h2>
         {ad ? <AdRow ad={ad} connections={connections} onChange={onChange} onPreview={setPreview} /> : <p className="mt-1 text-[15px] text-secondary-text">Not in a Meta ad yet.</p>}
-        {s.ads.length > 0 && <p className="mt-2 text-[12px] text-secondary-text tabular-nums">{syncedText(s.lastSynced)} <button type="button" className="text-link" onClick={onChange}>Refresh</button></p>}
+        {s.ads.length > 0 && <p className="mt-2 text-[12px] text-secondary-text tabular-nums">{syncedText(s.lastSynced)} <MetaRefresh onDone={onChange} /></p>}
       </div>}
       <PreviewSheet creativeId={preview} onClose={() => setPreview(null)} />
     </div>
@@ -440,7 +459,7 @@ function MetaTab({ s, connections, onChange }: { s: ReelSummary; connections: Co
           {ad.adsetId && <div className="mt-1 flex justify-end"><MetaActions level="adset" id={ad.adsetId} name={`${ad.name} ad set`} status={null} isOwner={!!connections?.isOwner} canManage={!!connections?.canManage} onChange={onChange} /></div>}
         </div>
       ))}
-      <p className="mt-3 text-[12px] tabular-nums text-secondary-text">{syncedText(s.lastSynced)} <button type="button" className="text-link" onClick={onChange}>Refresh</button></p>
+      <p className="mt-3 text-[12px] tabular-nums text-secondary-text">{syncedText(s.lastSynced)} <MetaRefresh onDone={onChange} /></p>
       <PreviewSheet creativeId={preview} onClose={() => setPreview(null)} />
     </div>
   );
