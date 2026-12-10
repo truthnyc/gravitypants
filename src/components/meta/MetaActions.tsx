@@ -37,7 +37,7 @@ export function MetaActions({ level, id, name, status, isOwner, canManage, onCha
   const shown = items.filter((i) => i[2]);
   const dialog = mode && <ActionDialog mode={mode} level={level} id={id} name={name} onClose={() => setMode(null)} onDone={() => { setMode(null); onChange(); }} />;
   const menu = shown.length > 0 && (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <button type="button" aria-label={`More actions for ${name}`} className="grid size-7 place-items-center rounded-lg text-ap-muted hover:bg-ap-panel"><MoreHorizontal size={16} strokeWidth={1.7} /></button>
       </DropdownMenuTrigger>
