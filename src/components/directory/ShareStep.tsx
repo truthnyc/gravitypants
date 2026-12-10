@@ -1,8 +1,9 @@
 import { TagPicker } from "@/components/directory/TagPicker";
 import { capMoodTags } from "@/lib/directory/tag-kinds";
 import { mergeKeywords } from "@/lib/directory/keywords";
+import { canFinishShare, initialShareTarget } from "@/lib/directory/share-form";
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -75,7 +76,8 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
   save: ReturnType<typeof useServerFn<typeof shareReel>>; onSaved: () => void;
 }) {
   const locked = ctx.plan.tag === "ended";
-  const [target, setTarget] = useState<string>(ctx.brandChoices.some((b) => b.id === ctx.currentBrandId) ? ctx.currentBrandId! : ctx.reel ? "" : "__none");
+  const navigate = useNavigate();
+  const [target, setTarget] = useState<string>(() => initialShareTarget(ctx.brandChoices, ctx.currentBrandId, !!ctx.reel));
   const targetBrand = ctx.brandChoices.find((b) => b.id === target) ?? null;
   const [name, setName] = useState(ctx.brand.id ? ctx.brand.name : "");
   const [site, setSite] = useState(ctx.brand.website_url);
@@ -113,7 +115,7 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
   const nameOk = validFullName(fullName);
   const approved = targetBrand ? targetBrand.approved : !!ctx.brand.first_approved_at;
   const alreadyShared = ctx.reel?.status === "live" || ctx.reel?.status === "in_review";
-  const canSubmit = !locked && !busy && target !== "__none" && (!!targetBrand || (name.trim().length > 0 && !!category)) && (!show || alreadyShared || (agreed && nameOk));
+  const canSubmit = canFinishShare({ locked, busy, show, target, hasTargetBrand: !!targetBrand, name, category, alreadyShared, agreed, validName: nameOk });
   const primaryLabel = !show ? "Done" : alreadyShared && !agreed ? "Save changes" : approved ? "Publish" : "Submit for review";
 
   const addTag = (raw: string) => {
@@ -131,6 +133,10 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
   };
 
   const submit = async () => {
+    if (!show && !ctx.reel) {
+      await navigate({ to: "/app/reels" });
+      return;
+    }
     setBusy(true);
     try {
       let posterPath: string | null = null;

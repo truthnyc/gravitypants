@@ -1,0 +1,1 @@
+- Share form selection/completion uses `@/lib/directory/share-form.ts`; customers default to their workspace page, staff retain an explicit picker, and Done on an unshared private reel only returns to Reels so skipping optional sharing never creates a listing.
