@@ -53,6 +53,14 @@ const sections: { h: string; body: string[] }[] = [
     ],
   },
   {
+    h: "Government requests",
+    body: [
+      "If a government or law enforcement authority asks us for your data, we review each request to make sure it is legally valid and properly scoped.",
+      "We challenge requests that are unlawful, overly broad or not made through the proper legal process.",
+      "When we must comply, we disclose only the minimum data the request legally requires. Where the law allows, we tell the affected account owner before disclosing anything.",
+    ],
+  },
+  {
     h: "Your choices",
     body: [
       "You can download your exports at any time from the Export page.",
