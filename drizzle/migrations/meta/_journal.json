@@ -596,6 +596,13 @@
       "when": 1796919103569,
       "tag": "0084_marketing_email_templates",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1797013142453,
+      "tag": "0085_seats_use_comp_plan",
+      "breakpoints": true
     }
   ]
 }

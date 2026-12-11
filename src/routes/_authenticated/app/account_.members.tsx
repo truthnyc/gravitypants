@@ -1,3 +1,4 @@
+import { planTier } from "@/lib/stillframe/plan";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -89,7 +90,7 @@ function MembersPage() {
   const { data: members } = useMembers(ws);
   const { data: invites } = useInvites(ws);
   const { data: billing } = useBilling();
-  const isTeamPlan = billing?.plan === "team" || billing?.plan === "team_yearly";
+  const isTeamPlan = !!billing && planTier(billing as Parameters<typeof planTier>[0]) === "team";
 
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"admin" | "editor">("editor");
@@ -210,7 +211,7 @@ function MembersPage() {
     window.location.href = "/app/reels";
   }
 
-  const seats = billing?.plan === "team" || billing?.plan === "team_yearly" ? 5 : 1;
+  const seats = isTeamPlan ? 5 : 1;
 
   return (
     <main className="acct mx-auto flex w-full max-w-[780px] flex-col gap-4 px-4 pb-20 pt-9 sm:px-6">
