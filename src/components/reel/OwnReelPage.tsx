@@ -35,12 +35,14 @@ function MetaRefresh({ onDone }: { onDone: () => void }) {
     setBusy(true);
     try {
       const r = await refresh({ data: { workspaceId: getWorkspaceId() } });
-      if (!r.ok) { toast.error(r.error); return; }
+      // Everyone can reload what is saved; only owners/admins can also ask Meta for a fresh update.
+      onDone();
+      if (!r.ok) { setBusy(false); return; }
       toast.success("Checking Meta for changes…");
       // The update runs in the background; reload a few times while it finishes.
       for (const ms of [20_000, 45_000, 75_000]) setTimeout(onDone, ms);
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't refresh from Meta."); }
-    finally { setTimeout(() => setBusy(false), 75_000); }
+      setTimeout(() => setBusy(false), 75_000);
+    } catch { onDone(); setBusy(false); }
   };
   return <button type="button" className="text-link disabled:opacity-50" disabled={busy} onClick={() => void run()}>{busy ? "Refreshing…" : "Refresh"}</button>;
 }
