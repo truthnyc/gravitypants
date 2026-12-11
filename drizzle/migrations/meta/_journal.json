@@ -603,6 +603,13 @@
       "when": 1797013142453,
       "tag": "0085_seats_use_comp_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797013322614,
+      "tag": "0086_free_plan_matches_full_plan",
+      "breakpoints": true
     }
   ]
 }

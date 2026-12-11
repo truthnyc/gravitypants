@@ -80,7 +80,7 @@ function BillingPage() {
       <section className="acct-card">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[20px] font-semibold">{billing ? planName(billing.plan) : " "}</h2>
-          {paid && plan && (
+          {paid && plan && !(billing as { comp?: boolean } | null)?.comp && (
             <span className="text-[15px] font-semibold nums">
               {money(plan.amount_cents)} <span className="font-normal text-secondary-text">/ {plan.interval}</span>
             </span>
@@ -110,7 +110,7 @@ function BillingPage() {
             )}
             {paid && (
               <>
-                <dt className="text-secondary-text">{billing.cancel_at_period_end || billing.status === "canceled" ? "Ends on" : "Renews on"}</dt>
+                <dt className="text-secondary-text">{(billing as { comp?: boolean }).comp ? "Free until" : billing.cancel_at_period_end || billing.status === "canceled" ? "Ends on" : "Renews on"}</dt>
                 <dd className="nums">{longDate(billing.current_period_end)}</dd>
               </>
             )}

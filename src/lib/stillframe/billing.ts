@@ -115,6 +115,7 @@ export function statusLine(b: Billing): string {
   if (!isPaid(b)) {
     return b.plan === "trial" && b.status === "trialing" ? "Free · no time limit" : "No plan · pick a plan to export";
   }
+  if ((b as { comp?: boolean }).comp) return `${planName(b.plan)} · free until ${shortDate(b.current_period_end)}`;
   if (b.status === "past_due") return "Payment problem — update your card";
   if (b.cancel_at_period_end || b.status === "canceled") return `Cancels on ${shortDate(b.current_period_end)}`;
   return `${planName(b.plan)} · renews ${shortDate(b.current_period_end)}`;
