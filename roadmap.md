@@ -102,6 +102,7 @@
 - [ ] Publish so GA4/GTM send visits; confirm in admin dashboard (GA report reading needs Analytics "Read insights" connection)
 
 # Admin Marketing Hub
+- [x] Add batch client selection, existing client updates and confirmed deletion; verified free-plan assignment, pause/unpause, deletion confirmation and read-back on two temporary clients, with two audit entries per action. Temporary clients and staff access removed; desktop/phone checked, 19 tests pass. Existing public-reel retention differences flagged separately; not published.
 - [x] Add all-time invitation opens/clicks, unique rates, per-brand figures and Refresh to Analytics → Newsletter; verified three real sent invitations (23 opens, four clicks), Convive's row, Refresh and desktop/phone layout. 26 tests pass; not published.
 - [x] Add styled follow-up review with original reel, recipients, desktop/phone views and Back to edit before final approval; verified on the remaining TRUTH NYC invitation without sending. Convive is already marked Followed up, so its one-follow-up action is unavailable. No email sent; not published.
 - [x] Ground invitation follow-ups in the exact sent Gmail message, including Gmail-replaced message IDs; signed-in Convive draft correctly refers to the already-created preview. Original-email and sending safeguard tests pass. No email sent; not published.

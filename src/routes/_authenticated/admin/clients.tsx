@@ -11,6 +11,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ClientBulkActions } from "@/components/admin/ClientBulkActions";
+import { toggleClientSelection } from "@/lib/stillframe/client-bulk";
 
 export const Route = createFileRoute("/_authenticated/admin/clients")({
   head: () => ({ meta: [
@@ -27,13 +30,15 @@ export const Route = createFileRoute("/_authenticated/admin/clients")({
 
 function Clients() {
   const fn = useServerFn(adminClients);
-  const { data } = useQuery({ queryKey: ["admin", "clients"], queryFn: () => fn() });
+  const { data, error } = useQuery({ queryKey: ["admin", "clients"], queryFn: () => fn() });
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [plan, setPlan] = useState("all");
   const [status, setStatus] = useState("all");
   const [kind, setKind] = useState("all");
   const [since, setSince] = useState("all");
+  const [selected, setSelected] = useState<string[]>([]);
+  const selectedClients = (data ?? []).filter((client) => selected.includes(client.id));
 
   const rows = useMemo(() => {
     const cutoff = since === "all" ? 0 : Date.now() - Number(since) * 864e5;
@@ -69,10 +74,13 @@ function Clients() {
         <F label="Trial or paying" value={kind} set={setKind} items={[["all", "Trial and paying"], ["trial", "Trial only"], ["paying", "Paying only"]]} />
         <F label="Signed up" value={since} set={setSince} items={[["all", "Any sign-up date"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["90", "Last 90 days"]]} />
       </div>
+      {error && <p role="alert" className="mb-4 text-sm text-destructive">Couldn't load clients.</p>}
+      {selected.length > 0 && <ClientBulkActions clients={selectedClients} onClear={() => setSelected([])} onSuccess={(ids) => setSelected((previous) => previous.filter((id) => !ids.includes(id)))} />}
       <Card className="overflow-x-auto p-0">
         <table className="w-full text-left text-[13px]">
           <thead className="text-secondary-text">
             <tr className="hairline-b">
+              <th className="w-12 px-4 py-3"><Checkbox aria-label="Select all matching clients" checked={rows.length > 0 && rows.every((client) => selected.includes(client.id)) ? true : rows.some((client) => selected.includes(client.id)) ? "indeterminate" : false} disabled={!rows.length} onCheckedChange={(checked) => setSelected((previous) => toggleClientSelection(previous, rows.map((client) => client.id), checked === true))} /></th>
               {["Client", "Plan", "Status", "Trial ends / renews", "Exports", "Ads", "Storage", "Signed up", "Last active"].map((h) => (
                 <th key={h} className="whitespace-nowrap px-4 py-3 font-medium">{h}</th>
               ))}
@@ -80,7 +88,8 @@ function Clients() {
           </thead>
           <tbody>
             {rows.map((c) => (
-              <tr key={c.id} className="cursor-pointer hairline-b last:border-0 hover:bg-canvas" onClick={() => navigate({ to: "/admin/clients/$id", params: { id: c.id } })}>
+              <tr key={c.id} className={`cursor-pointer hairline-b last:border-0 hover:bg-canvas ${selected.includes(c.id) ? "bg-control-fill" : ""}`} onClick={() => navigate({ to: "/admin/clients/$id", params: { id: c.id } })}>
+                <td className="px-4 py-3" onClick={(event) => event.stopPropagation()}><Checkbox aria-label={`Select ${c.name}`} checked={selected.includes(c.id)} onCheckedChange={(checked) => setSelected((previous) => toggleClientSelection(previous, [c.id], checked === true))} /></td>
                 <td className="px-4 py-3">
                   <div className="font-medium">{c.name}</div>
                   <div className="text-secondary-text">{c.ownerEmail}</div>
@@ -96,7 +105,7 @@ function Clients() {
               </tr>
             ))}
             {data && rows.length === 0 && (
-              <tr><td colSpan={9} className="px-4 py-8 text-center text-secondary-text">No clients match.</td></tr>
+              <tr><td colSpan={10} className="px-4 py-8 text-center text-secondary-text">No clients match.</td></tr>
             )}
           </tbody>
         </table>

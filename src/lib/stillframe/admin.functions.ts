@@ -7,6 +7,7 @@ import { marketingPeriod, outreachInput, socialProofBrands, outreachSettings, ou
 import { deliverMarketingEmail, marketingRawEmail, marketingSendInput, marketingFollowUpInput, previewMedia, PREVIEW_MAX_BYTES } from "./marketing-send";
 import { assertSendableHtml, prepareEmailHtml } from "./marketing-html";
 import { campaignInput, campaignApprovalInput, campaignContentUrl, checkCampaignAudience, deliverCampaign, type CampaignReview } from "./marketing-campaign";
+import { assertClientActionResult } from "./client-bulk";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Ctx = { supabase: any; userId: string };
@@ -608,14 +609,15 @@ export const adminSupport = createServerFn({ method: "POST" })
   });
 
 async function removeTree(store: any, prefix: string) {
-  const { data } = await store.list(prefix, { limit: 1000 });
+  const { data, error } = await store.list(prefix, { limit: 1000 });
+  assertClientActionResult({ error });
   const files: string[] = [];
   for (const f of data ?? []) {
     const p = `${prefix}/${f.name}`;
     if (f.id) files.push(p);
     else await removeTree(store, p);
   }
-  if (files.length) await store.remove(files);
+  if (files.length) assertClientActionResult(await store.remove(files));
 }
 
 export const adminAction = createServerFn({ method: "POST" })
@@ -642,29 +644,29 @@ export const adminAction = createServerFn({ method: "POST" })
       case "extend_trial": {
         const base = Math.max(Date.now(), b?.trial_ends_at ? new Date(b.trial_ends_at).getTime() : 0);
         const until = new Date(base + (data.days ?? 7) * 864e5).toISOString();
-        await db.from("workspace_billing").update({ trial_ends_at: until }).eq("workspace_id", data.id);
+        assertClientActionResult(await db.from("workspace_billing").update({ trial_ends_at: until }).eq("workspace_id", data.id));
         target = `+${data.days ?? 7} days → ${until.slice(0, 10)}`;
         break;
       }
       case "comp_plan": {
         if (!data.plan || !data.until || isNaN(Date.parse(data.until))) throw new Error("Pick a plan and an end date");
-        await db.from("workspace_billing").update({ comp_plan: data.plan, comp_until: new Date(data.until).toISOString() }).eq("workspace_id", data.id);
+        assertClientActionResult(await db.from("workspace_billing").update({ comp_plan: data.plan, comp_until: new Date(data.until).toISOString() }).eq("workspace_id", data.id));
         target = `${data.plan} until ${data.until.slice(0, 10)}`;
         break;
       }
       case "end_comp":
-        await db.from("workspace_billing").update({ comp_plan: null, comp_until: null }).eq("workspace_id", data.id);
+        assertClientActionResult(await db.from("workspace_billing").update({ comp_plan: null, comp_until: null }).eq("workspace_id", data.id));
         break;
       case "reset_exports": {
         const since = b?.current_period_start ?? new Date(Date.now() - 31 * 864e5).toISOString();
-        await db.from("export_usage").delete().eq("workspace_id", data.id).gte("created_at", since);
+        assertClientActionResult(await db.from("export_usage").delete().eq("workspace_id", data.id).gte("created_at", since));
         break;
       }
       case "suspend":
-        await db.from("workspaces").update({ suspended_at: new Date().toISOString() }).eq("id", data.id);
+        assertClientActionResult(await db.from("workspaces").update({ suspended_at: new Date().toISOString() }).eq("id", data.id));
         break;
       case "unsuspend":
-        await db.from("workspaces").update({ suspended_at: null }).eq("id", data.id);
+        assertClientActionResult(await db.from("workspaces").update({ suspended_at: null }).eq("id", data.id));
         break;
       case "delete": {
         if (data.confirmName !== w.name) throw new Error("Type the workspace name exactly to delete it");
@@ -674,20 +676,23 @@ export const adminAction = createServerFn({ method: "POST" })
             await createStripeClient(b.environment === "live" ? "live" : "sandbox").subscriptions.cancel(b.stripe_subscription_id);
           } catch (e) {
             console.error("cancel failed", e);
+            throw new Error("Couldn't cancel this client's subscription. The client was not deleted.");
           }
         }
         await removeTree(db.storage.from("media"), data.id);
-        const { data: ps } = await db.from("projects").select("id").eq("workspace_id", data.id);
+        const { data: ps, error: projectsError } = await db.from("projects").select("id").eq("workspace_id", data.id);
+        assertClientActionResult({ error: projectsError });
         const ids = (ps ?? []).map((p: any) => p.id);
-        if (ids.length) await db.from("frames").delete().in("project_id", ids);
+        if (ids.length) assertClientActionResult(await db.from("frames").delete().in("project_id", ids));
         for (const t of ["projects", "assets", "brand_kit", "export_usage", "exports", "workspace_billing", "support_sessions", "workspace_members"])
-          await db.from(t).delete().eq("workspace_id", data.id);
-        await db.from("workspaces").delete().eq("id", data.id);
+          assertClientActionResult(await db.from(t).delete().eq("workspace_id", data.id));
+        assertClientActionResult(await db.from("workspaces").delete().eq("id", data.id));
         target = w.name;
         break;
       }
     }
-    await log(db, ctx.userId, data.action, data.action === "delete" ? null : data.id, target || w.name, data.reason);
+    assertClientActionResult(await db.from("admin_audit_log").insert({ admin_user_id: ctx.userId, action: data.action,
+      workspace_id: data.action === "delete" ? null : data.id, target: target || w.name, reason: data.reason }));
     return { ok: true };
   });
 
