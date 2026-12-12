@@ -102,6 +102,8 @@
 - [ ] Publish so GA4/GTM send visits; confirm in admin dashboard (GA report reading needs Analytics "Read insights" connection)
 
 # Admin Marketing Hub
+- [x] Ground invitation follow-ups in the exact sent Gmail message, including Gmail-replaced message IDs; signed-in Convive draft correctly refers to the already-created preview. Original-email and sending safeguard tests pass. No email sent; not published.
+- [x] Allow an explicitly approved follow-up with updated wording and the original saved reel; Convive's original-reel checkbox verified, existing one-follow-up limit and thread preserved. No email sent; not published.
 - [x] HTML email option: Standard / Custom HTML / Saved template on Gmail and Campaign Monitor, server-side cleanup (scripts, handlers, frames, forms removed; https only; size and alt warnings; plain-text part), required footer, merge fields that block sending until filled, desktop/phone previews, staff-only templates, audited "Send test to me". 16 new tests pass; template editor checked at desktop and phone. No email sent.
 - [ ] Verify "Send test to me" and a custom HTML Gmail send — blocked: reconnect the Gmail connection with hello@gravitypants.com.
 - [ ] Sending-domain checklist for gravitypants.com (owner): one SPF record including Google and Campaign Monitor, Google and Campaign Monitor DKIM, a DMARC record, Campaign Monitor sending-domain verification.

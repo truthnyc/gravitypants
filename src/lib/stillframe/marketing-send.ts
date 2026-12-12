@@ -19,7 +19,7 @@ export function ccError(addresses: string[], to: string) {
   if (addresses.some((address) => address.toLowerCase() === to.trim().toLowerCase())) return "A Cc address must not match the To address.";
   return "";
 }
-export const marketingFollowUpInput = z.object({ id: z.string().uuid(), requestId: z.string().uuid(), body: z.string().trim().min(1).max(1500), cc: marketingCc, knownContact: z.boolean().default(false), approved: z.literal(true) });
+export const marketingFollowUpInput = z.object({ id: z.string().uuid(), requestId: z.string().uuid(), body: z.string().trim().min(1).max(1500), cc: marketingCc, knownContact: z.boolean().default(false), includePreview: z.boolean().default(false), approved: z.literal(true) });
 export const marketingSendInput = z.object({
   requestId: z.string().uuid(),
   to: marketingAddress,

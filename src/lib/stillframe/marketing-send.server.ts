@@ -1,4 +1,51 @@
+import { z } from "zod";
+import { htmlToText } from "./marketing-html";
+
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/google_mail/gmail/v1";
+
+type GmailPart = { mimeType?: string | undefined; filename?: string | undefined; body?: { data?: string | undefined } | undefined; parts?: GmailPart[] | undefined };
+const gmailPart: z.ZodType<GmailPart> = z.lazy(() => z.object({
+  mimeType: z.string().optional(), filename: z.string().optional(),
+  body: z.object({ data: z.string().optional() }).optional(), parts: z.array(gmailPart).optional(),
+}));
+const sentThread = z.object({ messages: z.array(z.object({
+  id: z.string().optional(), labelIds: z.array(z.string()).optional(),
+  payload: gmailPart.and(z.object({ headers: z.array(z.object({ name: z.string(), value: z.string() })).optional() })).optional(),
+})).optional() });
+
+function textParts(part: GmailPart): { plain: string[]; html: string[]; hasAttachment: boolean } {
+  if (part.filename) return { plain: [], html: [], hasAttachment: true };
+  const out = { plain: [] as string[], html: [] as string[], hasAttachment: false };
+  if (part.body?.data && (part.mimeType === "text/plain" || part.mimeType === "text/html")) {
+    const data = part.body.data.replace(/-/g, "+").replace(/_/g, "/");
+    const text = new TextDecoder().decode(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
+    if (part.mimeType === "text/plain") out.plain.push(text);
+    else out.html.push(htmlToText(text));
+  }
+  for (const child of part.parts ?? []) {
+    const result = textParts(child);
+    out.plain.push(...result.plain); out.html.push(...result.html);
+    out.hasAttachment ||= result.hasAttachment;
+  }
+  return out;
+}
+
+/** Read only the original sent message, never a later reply, snippet or mutable draft. */
+export function originalInvitation(thread: unknown, messageId: string, gmailMessageId?: string) {
+  const parsed = sentThread.parse(thread);
+  const message = parsed.messages?.find((m) => m.labelIds?.includes("SENT") &&
+    ((!!gmailMessageId && m.id === gmailMessageId) || m.payload?.headers?.some((h) => h.name.toLowerCase() === "message-id" && h.value.trim() === messageId.trim())));
+  if (!message?.payload) throw new Error("Couldn't find the original sent invitation in Gmail. Nothing was drafted or sent.");
+  const parts = textParts(message.payload);
+  const body = (parts.plain.length ? parts.plain : parts.html).join("\n\n").trim();
+  if (!body) throw new Error("Couldn't read the original invitation. Nothing was drafted or sent.");
+  const subject = message.payload.headers?.find((h) => h.name.toLowerCase() === "subject")?.value ?? "";
+  return { subject, body, hasAttachment: parts.hasAttachment };
+}
+
+export async function readOriginalInvitation(threadId: string, messageId: string, gmailMessageId?: string) {
+  return originalInvitation(await gmail(`/users/me/threads/${encodeURIComponent(threadId)}?format=full`), messageId, gmailMessageId);
+}
 
 async function gmail(path: string, body?: object): Promise<Record<string, unknown>> {
   const key = process.env['LOVABLE_API_KEY'];

@@ -154,16 +154,17 @@ function FollowUpDialog({ row, onClose }: { row: { id: string; brand: string }; 
   const draftFn = useServerFn(adminDraftFollowUp), sendFn = useServerFn(adminSendFollowUp);
   const qc = useQueryClient();
   const [requestId] = useState(() => crypto.randomUUID());
-  const draft = useQuery({ queryKey: ["admin", "followup", row.id], queryFn: () => draftFn({ data: { id: row.id } }), retry: false, staleTime: Infinity });
+  const draft = useQuery({ queryKey: ["admin", "followup", "sent-invitation", row.id], queryFn: () => draftFn({ data: { id: row.id } }), retry: false, staleTime: Infinity });
   const [body, setBody] = useState<string | null>(null);
   const text = body ?? draft.data?.body ?? "";
   const [cc, setCc] = useState<string | null>(null);
   const [knownContact, setKnownContact] = useState<boolean | null>(null);
+  const [includePreview, setIncludePreview] = useState<boolean | null>(null);
   const ccText = cc ?? draft.data?.cc.join(", ") ?? "";
   const known = knownContact ?? draft.data?.knownContact ?? false;
   const addresses = splitCc(ccText);
   const invalidCc = ccError(addresses, draft.data?.to ?? "");
-  const send = useMutation({ mutationFn: () => sendFn({ data: { id: row.id, requestId, body: text, cc: addresses, knownContact: known, approved: true } }), onSuccess: (r) => { toast[r.status === "sent" ? "success" : "error"](r.message); void qc.invalidateQueries({ queryKey: ["admin", "outreach"] }); onClose(); }, onError: (e) => toast.error(errorMessage(e)) });
+  const send = useMutation({ mutationFn: () => sendFn({ data: { id: row.id, requestId, body: text, cc: addresses, knownContact: known, includePreview: includePreview ?? draft.data?.hasPreview ?? false, approved: true } }), onSuccess: (r) => { toast[r.status === "sent" ? "success" : "error"](r.message); void qc.invalidateQueries({ queryKey: ["admin", "outreach"] }); onClose(); }, onError: (e) => toast.error(errorMessage(e)) });
   return <Dialog open onOpenChange={(open) => { if (!open && !send.isPending) onClose(); }}>
     <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
       <DialogHeader><DialogTitle>Follow up with {row.brand}</DialogTitle><DialogDescription>Sends one reply in the same Gmail conversation. You can only follow up once.</DialogDescription></DialogHeader>
@@ -172,6 +173,7 @@ function FollowUpDialog({ row, onClose }: { row: { id: string; brand: string }; 
         <label className="block text-sm font-medium">Cc · optional<Input aria-label="Follow-up Cc · optional" className="mt-2" value={ccText} maxLength={1280} disabled={send.isPending} onChange={(e) => setCc(e.target.value)} /></label>
         {invalidCc && <p role="alert" className="text-sm text-destructive">{invalidCc}</p>}
         <label className="flex items-center gap-2 text-sm"><Checkbox checked={known} disabled={send.isPending} onCheckedChange={(checked) => setKnownContact(checked === true)} />Known contact</label>
+        {draft.data?.hasPreview && <label className="flex items-center gap-2 text-sm"><Checkbox checked={includePreview ?? true} disabled={send.isPending} onCheckedChange={(checked) => setIncludePreview(checked === true)} />Include original reel</label>}
         <p className="text-sm font-medium">{draft.data?.subject}</p>
         <Textarea aria-label="Follow-up draft" className="min-h-32 leading-relaxed" value={text} maxLength={1500} onChange={(e) => setBody(e.target.value)} />
         <p className={`text-xs tabular-nums ${wordCount(text) > OUTREACH_LIMITS.followUpWords ? "text-warning-text" : "text-secondary-text"}`}>{wordCount(text)} / {OUTREACH_LIMITS.followUpWords} words</p>

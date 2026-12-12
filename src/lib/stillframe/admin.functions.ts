@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { deliverSupportReply, supportReplyInput, type ReplyDelivery } from "./support-reply";
 import { marketingPeriod, outreachInput, socialProofBrands, outreachSettings, outreachDraftEdit, brandDescriptionEdit, followUpDue, followUpSubject, OUTREACH_SETTINGS_KEY, requireMarketingAdmin, OUTREACH_STATUSES, type OutreachStatus } from "./marketing";
-import { deliverMarketingEmail, marketingRawEmail, marketingSendInput, marketingFollowUpInput } from "./marketing-send";
+import { deliverMarketingEmail, marketingRawEmail, marketingSendInput, marketingFollowUpInput, previewMedia, PREVIEW_MAX_BYTES } from "./marketing-send";
 import { assertSendableHtml, prepareEmailHtml } from "./marketing-html";
 import { campaignInput, campaignApprovalInput, campaignContentUrl, checkCampaignAudience, deliverCampaign, type CampaignReview } from "./marketing-campaign";
 
@@ -398,12 +398,23 @@ export const adminDraftFollowUp = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const db = await adminDb(context);
-    const { data: row } = await db.from("brand_outreach").select("brand,contact,offer,sent_subject,sent_to,sent_cc,known_contact,sent_at,follow_up_sent_at,gmail_thread_id").eq("id", data.id).maybeSingle();
+    const { data: row } = await db.from("brand_outreach").select("brand,contact,offer,sent_subject,sent_to,sent_cc,known_contact,sent_at,follow_up_sent_at,gmail_thread_id,rfc_message_id,preview_path").eq("id", data.id).maybeSingle();
     if (!row || !followUpDue(row)) throw new Error("This invitation isn't ready for a follow-up.");
     const settings = await outreachSettingsFrom(db);
     const { draftFollowUp } = await import("./marketing.server");
+    if (!row.gmail_thread_id || !row.rfc_message_id) throw new Error("The original invitation's Gmail details are missing. Nothing was drafted or sent.");
+    const { readOriginalInvitation } = await import("./marketing-send.server");
+    // Gmail can replace the supplied RFC Message-ID; the immutable send receipt stores its own id.
+    const request = z.string().uuid().safeParse(row.rfc_message_id.replace(/^</, "").split("@")[0]);
+    let gmailMessageId: string | undefined;
+    if (request.success) {
+      const { data: receipt } = await db.from("admin_audit_log").select("reason").eq("id", request.data).eq("action", "marketing_email_send").maybeSingle();
+      const result = z.object({ status: z.literal("sent"), messageId: z.string() }).safeParse(receipt?.reason ? JSON.parse(receipt.reason) : null);
+      if (result.success) gmailMessageId = result.data.messageId;
+    }
+    const original = await readOriginalInvitation(row.gmail_thread_id, row.rfc_message_id, gmailMessageId);
     await log(db, context.userId, "marketing_followup_draft", null, data.id);
-    return { to: row.sent_to as string, cc: (row.sent_cc ?? []) as string[], knownContact: row.known_contact === true, body: await draftFollowUp({ brand: row.brand, contact: row.contact, offer: row.offer, sender: settings.senderName }), subject: followUpSubject(row.sent_subject ?? "") };
+    return { to: row.sent_to as string, cc: (row.sent_cc ?? []) as string[], knownContact: row.known_contact === true, hasPreview: !!row.preview_path, body: await draftFollowUp({ brand: row.brand, contact: row.contact, offer: row.offer, sender: settings.senderName, original }), subject: followUpSubject(original.subject || row.sent_subject || "") };
   });
 
 export const adminSendFollowUp = createServerFn({ method: "POST" })
@@ -413,9 +424,19 @@ export const adminSendFollowUp = createServerFn({ method: "POST" })
     const db = await adminDb(context);
     const settings = await outreachSettingsFrom(db);
     if (!settings.senderName || (!data.knownContact && !settings.mailingAddress)) throw new Error("Add your sender name and business mailing address before sending.");
-    const { data: row } = await db.from("brand_outreach").select("offer,sent_subject,sent_to,sent_at,follow_up_sent_at,gmail_thread_id,rfc_message_id").eq("id", data.id).maybeSingle();
+    const { data: row } = await db.from("brand_outreach").select("offer,sent_subject,sent_to,sent_at,follow_up_sent_at,gmail_thread_id,rfc_message_id,preview_path").eq("id", data.id).maybeSingle();
     if (!row || !followUpDue(row) || !row.sent_to || !row.rfc_message_id) throw new Error("This invitation isn't ready for a follow-up.");
-    const input = marketingSendInput.parse({ requestId: data.requestId, to: row.sent_to, cc: data.cc, knownContact: data.knownContact, subject: followUpSubject(row.sent_subject ?? ""), body: data.body, brand: row.offer === "aimante_preview" ? "aimante" : "gravitypants", approved: true });
+    let media;
+    if (data.includePreview) {
+      if (!row.preview_path?.startsWith(`${data.id}/`)) throw new Error("The original reel isn't available. Nothing was sent.");
+      const { data: file, error } = await db.storage.from("outreach-previews").download(row.preview_path);
+      if (error || !file || file.size > PREVIEW_MAX_BYTES) throw new Error("Couldn't load the original reel. Nothing was sent.");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = "";
+      for (const byte of bytes) binary += String.fromCharCode(byte);
+      media = previewMedia.parse({ name: row.preview_path.split("/").pop(), type: file.type, data: btoa(binary) });
+    }
+    const input = marketingSendInput.parse({ requestId: data.requestId, to: row.sent_to, cc: data.cc, knownContact: data.knownContact, subject: followUpSubject(row.sent_subject ?? ""), body: data.body, brand: row.offer === "aimante_preview" ? "aimante" : "gravitypants", ...(media ? { media } : {}), approved: true });
     // Claim: only one follow-up per invitation, even with concurrent clicks.
     const { data: claimed } = await db.from("brand_outreach").update({ follow_up_sent_at: new Date().toISOString() }).eq("id", data.id).is("follow_up_sent_at", null).select("id");
     if (!claimed?.length) return { status: "blocked" as const, message: "A follow-up was already sent for this brand." };
