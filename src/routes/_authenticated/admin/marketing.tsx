@@ -11,6 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { PageTitle } from "@/components/admin/AdminShell";
 import { MarketingEmailSend } from "@/components/admin/MarketingEmailSend";
 import { MarketingTemplates } from "@/components/admin/MarketingTemplates";
+import { FollowUpEmailPreview } from "@/components/admin/FollowUpEmailPreview";
+import { canApproveFollowUpReview } from "@/components/admin/follow-up-review";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { adminMarketingSnapshot, adminDraftOutreach, adminDiagnoseMarketing, adminListOutreach, adminUpdateOutreach, adminSaveOutreachDraft, adminDeleteOutreach, adminGetOutreachSettings, adminSaveOutreachSettings, adminDraftFollowUp, adminSendFollowUp, adminSyncOutreachReplies, adminOutreachReelUrl, adminSaveBrandDescription } from "@/lib/stillframe/admin.functions";
 import { canEditOutreach, followUpDue, RECIPIENT_TYPES, outreachInput, OUTREACH_LIMITS, OUTREACH_STATUSES, OUTREACH_STATUS_LABEL, type OutreachDraft, type OutreachDraftEdit, type OutreachInput, type OutreachStatus } from "@/lib/stillframe/marketing";
@@ -150,7 +152,7 @@ function SenderDetails() {
   </details>;
 }
 
-function FollowUpDialog({ row, onClose }: { row: { id: string; brand: string }; onClose: () => void }) {
+function FollowUpDialog({ row, onClose }: { row: { id: string; brand: string; offer: string }; onClose: () => void }) {
   const draftFn = useServerFn(adminDraftFollowUp), sendFn = useServerFn(adminSendFollowUp);
   const qc = useQueryClient();
   const [requestId] = useState(() => crypto.randomUUID());
@@ -160,15 +162,17 @@ function FollowUpDialog({ row, onClose }: { row: { id: string; brand: string }; 
   const [cc, setCc] = useState<string | null>(null);
   const [knownContact, setKnownContact] = useState<boolean | null>(null);
   const [includePreview, setIncludePreview] = useState<boolean | null>(null);
+  const [reviewing, setReviewing] = useState(false);
+  const [reviewReady, setReviewReady] = useState(false);
   const ccText = cc ?? draft.data?.cc.join(", ") ?? "";
   const known = knownContact ?? draft.data?.knownContact ?? false;
   const addresses = splitCc(ccText);
   const invalidCc = ccError(addresses, draft.data?.to ?? "");
   const send = useMutation({ mutationFn: () => sendFn({ data: { id: row.id, requestId, body: text, cc: addresses, knownContact: known, includePreview: includePreview ?? draft.data?.hasPreview ?? false, approved: true } }), onSuccess: (r) => { toast[r.status === "sent" ? "success" : "error"](r.message); void qc.invalidateQueries({ queryKey: ["admin", "outreach"] }); onClose(); }, onError: (e) => toast.error(errorMessage(e)) });
   return <Dialog open onOpenChange={(open) => { if (!open && !send.isPending) onClose(); }}>
-    <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
-      <DialogHeader><DialogTitle>Follow up with {row.brand}</DialogTitle><DialogDescription>Sends one reply in the same Gmail conversation. You can only follow up once.</DialogDescription></DialogHeader>
-      {draft.isPending ? <p role="status" className="text-sm text-secondary-text">Drafting…</p> : draft.error ? <p role="alert" className="text-sm text-destructive">{errorMessage(draft.error)}</p> : <div className="space-y-3">
+    <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg sm:max-w-2xl">
+      <DialogHeader className="pr-6"><DialogTitle>{reviewing ? `Review email to ${row.brand}` : `Follow up with ${row.brand}`}</DialogTitle><DialogDescription>Sends one reply in the same Gmail conversation. You can only follow up once.</DialogDescription></DialogHeader>
+      {reviewing && draft.data ? <FollowUpEmailPreview id={row.id} brand={row.offer === "aimante_preview" ? "aimante" : "gravitypants"} to={draft.data.to} cc={addresses} subject={draft.data.subject} body={text} knownContact={known} includePreview={includePreview ?? draft.data.hasPreview} onReady={setReviewReady} /> : draft.isPending ? <p role="status" className="text-sm text-secondary-text">Drafting…</p> : draft.error ? <p role="alert" className="text-sm text-destructive">{errorMessage(draft.error)}</p> : <div className="space-y-3">
         <p className="break-all text-sm"><span className="font-medium">To:</span> {draft.data?.to}</p>
         <label className="block text-sm font-medium">Cc · optional<Input aria-label="Follow-up Cc · optional" className="mt-2" value={ccText} maxLength={1280} disabled={send.isPending} onChange={(e) => setCc(e.target.value)} /></label>
         {invalidCc && <p role="alert" className="text-sm text-destructive">{invalidCc}</p>}
@@ -178,7 +182,7 @@ function FollowUpDialog({ row, onClose }: { row: { id: string; brand: string }; 
         <Textarea aria-label="Follow-up draft" className="min-h-32 leading-relaxed" value={text} maxLength={1500} onChange={(e) => setBody(e.target.value)} />
         <p className={`text-xs tabular-nums ${wordCount(text) > OUTREACH_LIMITS.followUpWords ? "text-warning-text" : "text-secondary-text"}`}>{wordCount(text)} / {OUTREACH_LIMITS.followUpWords} words</p>
       </div>}
-      <DialogFooter className="gap-2"><Button variant="outline" disabled={send.isPending} onClick={onClose}>Cancel</Button><Button disabled={send.isPending || !text.trim() || !!invalidCc} onClick={() => send.mutate()}>{send.isPending && <Loader2 className="size-4 animate-spin" />}{send.isPending ? "Sending…" : "Approve & send"}</Button></DialogFooter>
+      <DialogFooter className="gap-2"><Button variant="outline" disabled={send.isPending} onClick={onClose}>Cancel</Button>{reviewing ? <><Button variant="outline" disabled={send.isPending} onClick={() => setReviewing(false)}>Back to edit</Button><Button disabled={!canApproveFollowUpReview({ reviewing, previewReady: reviewReady, sending: send.isPending, body: text, ccError: invalidCc })} onClick={() => send.mutate()}>{send.isPending && <Loader2 className="size-4 animate-spin" />}{send.isPending ? "Sending…" : "Approve & send"}</Button></> : <Button disabled={!draft.data || !text.trim() || !!invalidCc} onClick={() => setReviewing(true)}>Preview email</Button>}</DialogFooter>
     </DialogContent>
   </Dialog>;
 }
@@ -230,7 +234,7 @@ function InvitedBrands() {
   useEffect(() => { if (q.data && !synced.current) { synced.current = true; sync.mutate(); } }, [q.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const sent = rows.filter((r) => r.sent_at), pct = (n: number) => sent.length ? `${Math.round((n / sent.length) * 100)}%` : "–";
   const nOpened = sent.filter((r) => r.opened_at).length, nClicked = sent.filter((r) => r.clicked_at).length, nReplied = sent.filter((r) => r.replied_at || ["replied", "accepted", "declined", "onboarded"].includes(r.status)).length;
-  const [followUp, setFollowUp] = useState<{ id: string; brand: string } | null>(null);
+  const [followUp, setFollowUp] = useState<{ id: string; brand: string; offer: string } | null>(null);
   const [editing, setEditing] = useState<EditableOutreachRow | null>(null);
   return <section className="mt-10 border-t border-border pt-6" aria-label="Invited brands">
     {followUp && <FollowUpDialog row={followUp} onClose={() => setFollowUp(null)} />}
