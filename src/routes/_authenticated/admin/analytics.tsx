@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { GoogleAdsTab, MetaAdsTab } from "@/components/admin/GoogleAdsTab";
 import { Card, fmtMoney, PageTitle } from "@/components/admin/AdminShell";
 import { newsletterStats } from "@/lib/site/newsletter-stats.functions";
+import { InvitationEmailStats } from "@/components/admin/InvitationEmailStats";
 import { adminSignupSources } from "@/lib/stillframe/admin.functions";
 import { adminAnalytics, adminLiveTraffic, adminSearch, getReportPrefs, setReportPrefs } from "@/lib/stillframe/admin-analytics.functions";
 
@@ -73,7 +74,7 @@ function Analytics() {
           </div>
         )}
       </div>
-      {tab === "search" ? <SearchTab /> : tab === "ads" ? <GoogleAdsTab from={from} to={to} /> : tab === "meta" ? <MetaAdsTab from={from} to={to} /> : tab === "newsletter" ? <NewsletterTab /> : error ? <p className="text-destructive">Couldn't load analytics.</p> : !data ? <div aria-busy="true" className="h-96" /> : (
+      {tab === "search" ? <SearchTab /> : tab === "ads" ? <GoogleAdsTab from={from} to={to} /> : tab === "meta" ? <MetaAdsTab from={from} to={to} /> : tab === "newsletter" ? <><InvitationEmailStats /><NewsletterTab /></> : error ? <p className="text-destructive">Couldn't load analytics.</p> : !data ? <div aria-busy="true" className="h-96" /> : (
         <>
           {tab === "traffic" && (
             <>

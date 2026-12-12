@@ -52,6 +52,29 @@ export const adminAnalytics = createServerFn({ method: "POST" })
     return computeAnalytics(db, new Date(`${data.from}T00:00:00Z`).toISOString(), until);
   });
 
+export const adminInvitationStats = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = await adminDb(context);
+    const { summarizeInvitations } = await import("./invitation-stats");
+    const rows: import("./invitation-stats").InvitationStatsRow[] = [];
+    // Page the report so totals don't silently stop at the Data API's row limit.
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await db.from("brand_outreach")
+        .select("id,brand,sent_at,sent_to,opened_at,open_count,clicked_at,click_count")
+        .not("sent_at", "is", null).order("sent_at", { ascending: false }).order("id")
+        .range(offset, offset + 499);
+      if (error) throw new Error("Couldn't load invitation email statistics.");
+      const page = (data ?? []) as import("./invitation-stats").InvitationStatsRow[];
+      rows.push(...page);
+      if (page.length < 500) break;
+    }
+    const { error } = await db.from("admin_audit_log").insert({ admin_user_id: context.userId,
+      action: "analytics.invitations.read", target: "brand_outreach", reason: "All-time invitation opens and clicks" });
+    if (error) throw new Error("Couldn't record this report request.");
+    return { totals: summarizeInvitations(rows), rows: rows.slice(0, 200), checkedAt: new Date().toISOString() };
+  });
+
 export const adminSearch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ siteUrl: z.string().max(300).optional() }).parse(d))
