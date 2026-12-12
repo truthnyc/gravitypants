@@ -679,7 +679,11 @@ export const adminAction = createServerFn({ method: "POST" })
             throw new Error("Couldn't cancel this client's subscription. The client was not deleted.");
           }
         }
+        const { preserveWorkspaceReels } = await import("./reel-retention.server");
+        const keptReels = await preserveWorkspaceReels(db, data.id);
         await removeTree(db.storage.from("media"), data.id);
+        await removeTree(db.storage.from("reel-thumbnails"), data.id);
+        await removeTree(db.storage.from("brand-assets"), data.id);
         const { data: ps, error: projectsError } = await db.from("projects").select("id").eq("workspace_id", data.id);
         assertClientActionResult({ error: projectsError });
         const ids = (ps ?? []).map((p: any) => p.id);
@@ -687,7 +691,7 @@ export const adminAction = createServerFn({ method: "POST" })
         for (const t of ["projects", "assets", "brand_kit", "export_usage", "exports", "workspace_billing", "support_sessions", "workspace_members"])
           assertClientActionResult(await db.from(t).delete().eq("workspace_id", data.id));
         assertClientActionResult(await db.from("workspaces").delete().eq("id", data.id));
-        target = w.name;
+        target = keptReels.reels ? `${w.name} (kept ${keptReels.reels} published reels)` : w.name;
         break;
       }
     }

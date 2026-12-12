@@ -1,3 +1,4 @@
+import { deleteOwnWorkspace } from "@/lib/stillframe/account.functions";
 import { planTier } from "@/lib/stillframe/plan";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -199,9 +200,11 @@ function MembersPage() {
       if (typed != null) toast.error("The name didn't match, so nothing was deleted.");
       return;
     }
-    const { error } = await supabase.rpc("delete_workspace" as never, { _ws: ws } as never);
-    if (error) {
-      toast.error(error.message.includes("paid plan") || error.message.includes("only workspace") ? error.message + "." : "Couldn't delete the workspace.");
+    try {
+      await deleteOwnWorkspace({ data: { workspaceId: ws } });
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "";
+      toast.error(m.includes("paid plan") || m.includes("only workspace") || m.includes("owner") ? m + "." : "Couldn't delete the workspace.");
       return;
     }
     const { data: auth } = await supabase.auth.getUser();

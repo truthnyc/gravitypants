@@ -45,7 +45,9 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
       if (files.length) await store.remove(files);
     }
 
+    const { preserveWorkspaceReels } = await import("./reel-retention.server");
     for (const w of owned ?? []) {
+      await preserveWorkspaceReels(supabaseAdmin, w.id);
       await removeTree(w.id);
       await supabaseAdmin.from("projects").delete().eq("workspace_id", w.id);
       await supabaseAdmin.from("assets").delete().eq("workspace_id", w.id);
@@ -56,5 +58,24 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
     await supabaseAdmin.from("profiles").delete().eq("user_id", uid);
     const { error } = await supabaseAdmin.auth.admin.deleteUser(uid);
     if (error) throw new Error("Could not delete the account");
+    return { ok: true };
+  });
+
+/** Owner deletes one workspace: published and in-review reels (with their files) move to Gravity Pants first. */
+export const deleteOwnWorkspace = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ workspaceId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: mine } = await context.supabase.from("workspace_members").select("workspace_id, role").eq("user_id", context.userId);
+    if (!(mine ?? []).some((m: any) => m.workspace_id === data.workspaceId && m.role === "owner")) throw new Error("Only the owner can delete this workspace");
+    if ((mine ?? []).length < 2) throw new Error("You can't delete your only workspace");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: b } = await supabaseAdmin.from("workspace_billing").select("stripe_subscription_id, status, cancel_at_period_end").eq("workspace_id", data.workspaceId).maybeSingle();
+    if (b?.stripe_subscription_id && ["active", "trialing", "past_due"].includes(b.status) && !b.cancel_at_period_end)
+      throw new Error("This workspace has an active paid plan. Cancel it in Manage Billing first");
+    const { preserveWorkspaceReels } = await import("./reel-retention.server");
+    await preserveWorkspaceReels(supabaseAdmin, data.workspaceId);
+    const { error } = await context.supabase.rpc("delete_workspace" as never, { _ws: data.workspaceId } as never);
+    if (error) throw new Error(error.message);
     return { ok: true };
   });
