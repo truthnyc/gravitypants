@@ -10,6 +10,7 @@ import { applyReelStyle, SHOPIFY_SIZES, type StyleChange } from "@/lib/shopify/r
 import { ReelStylePanel } from "@/components/shopify/ReelStylePanel";
 import { Button } from "@/components/ui/button";
 import { OutsideAdmin, PlanBar, UpgradeButton, useShopPlan } from "@/components/shopify/ShopPlan";
+import { placeholderBlock, placeholderBlockMessage } from "@/lib/stillframe/placeholder-text";
 
 type TemplateLite = { id: string; name: string; thumbnail_url: string | null };
 type ReelResponse = { project: ProjectWithFrames; urls: Record<string, string>; templates: TemplateLite[]; notice?: string | null; maxSlides?: number };
@@ -309,6 +310,7 @@ function WordsPanel({ project, busy, onSave }: { project: ProjectWithFrames; bus
 }
 
 function ExportPanel({ project, images, beforeExport, watermarked, onDone }: { project: ProjectWithFrames; images: Map<string, HTMLImageElement>; beforeExport: () => Promise<void>; watermarked: boolean; onDone: () => void }) {
+  const textCheck = placeholderBlock(project.frames, "export", [project.primary_format]);
   const [lastWatermarked, setLastWatermarked] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -316,6 +318,7 @@ function ExportPanel({ project, images, beforeExport, watermarked, onDone }: { p
   const [mp4Path, setMp4Path] = useState<string | null>(null);
 
   async function run(kind: "mp4" | "gif") {
+    if (textCheck.blocked) return;
     setMsg(null);
     setLink(null);
     setMp4Path(null);
@@ -348,9 +351,10 @@ function ExportPanel({ project, images, beforeExport, watermarked, onDone }: { p
 
   return (
     <div className="rounded border border-border p-4">
+      {textCheck.blocked && <p role="alert" className="mb-3 rounded bg-ap-amber-soft p-3 text-sm text-ap-ink">{placeholderBlockMessage([...new Set(textCheck.issues.map((issue) => issue.photo))])}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" data-cta="shopify-export-mp4" disabled={progress !== null} onClick={() => run("mp4")} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60">Export MP4</button>
-        <button type="button" data-cta="shopify-export-gif" disabled={progress !== null} onClick={() => run("gif")} className="rounded-lg border border-border px-4 py-2 text-sm disabled:opacity-60">Export GIF</button>
+        <Button type="button" data-cta="shopify-export-mp4" disabled={progress !== null || textCheck.blocked} onClick={() => run("mp4")}>Export MP4</Button>
+        <Button type="button" variant="outline" data-cta="shopify-export-gif" disabled={progress !== null || textCheck.blocked} onClick={() => run("gif")}>Export GIF</Button>
       </div>
       {progress !== null && <p className="mt-2 text-sm text-muted-foreground tabular-nums" aria-live="polite">Exporting… {Math.round(progress * 100)}%</p>}
       {msg && <p className="mt-2 text-sm" aria-live="polite">{msg}</p>}

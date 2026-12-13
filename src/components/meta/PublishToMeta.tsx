@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { MetaActions } from "./MetaActions";
 import { MetaStatusBadge } from "./StatusBadge";
-import { PlaceholderWarning } from "@/components/reel/PlaceholderWarning";
+import { PlaceholderBlockNotice } from "@/components/reel/PlaceholderBlockNotice";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { budgetProblem, META_CTAS, PROGRESS, videoLabel, videoFileLabel, withUtm, type MetaCta } from "@/lib/meta/publish";
 import { confirmPublish, getCreativePreviews, getReelMeta, goLive, retryPublish, startPublish } from "@/lib/meta/publish.functions";
@@ -53,9 +53,10 @@ export function PublishToMeta({ reelKey, title, hasVideo }: { reelKey: string; t
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[15px] font-semibold">Meta ads</h2>
         {m.canPublish && !(active && job?.payload.step !== "done") && (
-          <Button size="sm" onClick={() => (hasVideo ? setOpen(true) : setNeedsExport(true))}>Publish to Meta</Button>
+          <Button size="sm" disabled={m.placeholderIssues.length > 0} onClick={() => (hasVideo ? setOpen(true) : setNeedsExport(true))}>Publish to Meta</Button>
         )}
       </div>
+      <PlaceholderBlockNotice issues={m.placeholderIssues} editId={m.editId} />
       {job && active && job.payload.step !== "done" && <Progress job={job} canPublish={m.canPublish} onChange={refresh} onReopen={() => setOpen(true)} />}
       {m.ads.length === 0 && !active && <p className="mt-1 text-[13px] text-secondary-text">Create a paused Facebook and Instagram ad from this reel.</p>}
       {m.ads.map((a) => <AdRow key={a.id} ad={a} isOwner={m.isOwner} canManage={m.canPublish} currency={m.currency} onChange={refresh} />)}
@@ -184,8 +185,8 @@ function Wizard({ m, reelKey, title, onClose }: { m: M; reelKey: string; title: 
   const reelId = reelKey.split(":")[1]!;
   const budgetErr = kind === "new" ? budgetProblem(Number(budget), m.maxDailyBudget) : null;
   const linkOk = /^https:\/\/[^\s]+\.[^\s]+/.test(link);
-  const step1Ok = kind === "existing" ? !!adsetId : m.hasPixel && !!name.trim() && countries.length > 0 && !budgetErr && !!startDate && (!endDate || endDate >= startDate);
-  const step2Ok = !!message.trim() && !!headline.trim() && linkOk;
+  const step1Ok = !m.placeholderIssues.length && (kind === "existing" ? !!adsetId : m.hasPixel && !!name.trim() && countries.length > 0 && !budgetErr && !!startDate && (!endDate || endDate >= startDate));
+  const step2Ok = !m.placeholderIssues.length && !!message.trim() && !!headline.trim() && linkOk;
 
   // The draft creative is made when the brand reaches review; previews show once it exists.
   useEffect(() => {
@@ -212,9 +213,9 @@ function Wizard({ m, reelKey, title, onClose }: { m: M; reelKey: string; title: 
           <DialogDescription>Step {step} of 3 · {step === 1 ? "Where" : step === 2 ? "Ad" : "Review"}. Everything is created paused.</DialogDescription>
         </DialogHeader>
 
+        <PlaceholderBlockNotice issues={m.placeholderIssues} editId={m.editId} />
         {step === 1 && (
           <div className="space-y-4 text-[14px]">
-            <PlaceholderWarning photos={m.placeholders} editId={m.editId} />
             <div className="rounded bg-ap-panel px-3 py-2 text-[13px]">
               <span className="text-secondary-text">Video: </span>
               <span className="font-medium tabular-nums">{video ? videoFileLabel(video, m.exportedAt) : "This reel's MP4"}</span>
@@ -322,7 +323,7 @@ function Wizard({ m, reelKey, title, onClose }: { m: M; reelKey: string; title: 
                 </dl>
                 {draft.payload.creativeId && <Previews creativeId={draft.payload.creativeId} />}
                 <div className="flex justify-end">
-                  <Button disabled={busy} onClick={async () => { setBusy(true); const r = await confirm({ data: { workspaceId: getWorkspaceId(), jobId: draft.id } }); setBusy(false); if (r.ok) { toast.success("Creating your paused ad"); onClose(); } else toast.error(r.error); }}>Create as paused</Button>
+                  <Button disabled={busy || m.placeholderIssues.length > 0} onClick={async () => { setBusy(true); const r = await confirm({ data: { workspaceId: getWorkspaceId(), jobId: draft.id } }); setBusy(false); if (r.ok) { toast.success("Creating your paused ad"); onClose(); } else toast.error(r.error); }}>Create as paused</Button>
                 </div>
               </>
             ) : job?.status !== "failed" ? <p className="text-secondary-text">Uploading the video and preparing previews. This takes a few minutes; you can close this window.</p> : null}

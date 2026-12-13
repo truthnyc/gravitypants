@@ -5,6 +5,8 @@ import { checkShopPlan } from "@/lib/shopify/app-pricing.server";
 import { limitsFor } from "@/lib/shopify/app-pricing";
 import { fetchProducts } from "@/lib/shopify/reel.server";
 import { addVideoToProducts, reelProductIds } from "@/lib/shopify/product-media.server";
+import { placeholderBlock, placeholderBlockMessage } from "@/lib/stillframe/placeholder-text";
+import type { Frame } from "@/lib/stillframe/types";
 
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("status") }),
@@ -49,8 +51,12 @@ export const Route = createFileRoute("/api/public/shopify/export")({
 
           if (b.action === "start") {
             await checkShopPlan(ctx);
-            const { data: p } = await ctx.admin.from("projects").select("id").eq("id", b.id).eq("workspace_id", ctx.ws).maybeSingle();
+            const { data: p } = await ctx.admin.from("projects").select("id, primary_format").eq("id", b.id).eq("workspace_id", ctx.ws).maybeSingle();
             if (!p) return json({ error: "Reel not found." }, 404);
+            const { data: frames, error: textError } = await ctx.admin.from("frames").select("headline, subline, format_overrides").eq("project_id", p.id).order("sort_order");
+            if (textError) return json({ error: "Couldn't check this reel's text. Try again." }, 503);
+            const textCheck = placeholderBlock((frames ?? []) as unknown as Pick<Frame, "headline" | "subline" | "format_overrides">[], "export", [p.primary_format]);
+            if (textCheck.blocked) return json({ error: placeholderBlockMessage([...new Set(textCheck.issues.map((issue) => issue.photo))]) }, 409);
             const { data: status } = await ctx.admin.rpc("export_status", { _ws: ctx.ws });
             const st = (status ?? {}) as { allowed?: boolean; watermark?: boolean; reason?: string };
             if (!st.allowed) return json({ error: st.reason === "limit_reached" ? "Your free exports are used up. Choose a plan to keep exporting." : "Exporting isn't available on this store's plan.", reason: st.reason }, 402);

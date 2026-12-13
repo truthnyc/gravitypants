@@ -5,6 +5,7 @@
 import type { Format, Frame, Project } from "@/lib/stillframe/types";
 import { renderAt, videoDuration, type BrandStyle } from "./renderFrame";
 import type { FFmpeg } from "@ffmpeg/ffmpeg";
+import { assertNoPlaceholderText } from "@/lib/stillframe/placeholder-text";
 
 export type GifColors = "best" | "balanced" | "smallest";
 export type GifOptions = { fps: number; colors: GifColors; loop: "forever" | "once" };
@@ -122,6 +123,7 @@ async function run(ff: FFmpeg, args: string[], signal: AbortSignal, onProgress: 
 /* ------------------------------------------------------------------ MP4 */
 
 export async function exportMp4(input: RenderInput, fps: number, signal: AbortSignal, onProgress: Progress): Promise<Blob> {
+  assertNoPlaceholderText(input.frames, [input.format]);
   const mb = await import("mediabunny");
   // Phones (iPhone Safari especially) can claim support yet fail at high bitrates, so step down before falling back.
   const rates = fps >= 60 ? [10_000_000, 6_000_000, 4_000_000] : [6_000_000, 4_000_000, 2_500_000];
@@ -178,6 +180,7 @@ export async function exportMp4(input: RenderInput, fps: number, signal: AbortSi
 /* ------------------------------------------------------------------ GIF */
 
 export async function exportGif(input: RenderInput, opts: GifOptions, signal: AbortSignal, onProgress: Progress): Promise<Blob> {
+  assertNoPlaceholderText(input.frames, [input.format]);
   const ff = await getFFmpeg();
   const n = await writePngFrames(ff, input, opts.fps, signal, onProgress, 0.6);
   const maxColors = opts.colors === "smallest" ? 128 : 256;

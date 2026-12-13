@@ -5,9 +5,11 @@ import { useProject } from "@/lib/stillframe/data";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { adminLogOpen } from "@/lib/stillframe/admin.functions";
+import { z } from "zod";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 
 export const Route = createFileRoute("/_authenticated/app/ad/$id/edit")({
+  validateSearch: (search) => z.object({ frame: z.coerce.number().int().min(1).catch(1).optional(), panel: z.enum(["headline", "subline"]).catch("headline").optional(), format: z.enum(["9:16", "4:5", "1:1", "5:4", "16:9"]).optional().catch(undefined) }).parse(search),
   head: () => ({
     meta: [
       { title: "Edit reel — Gravity Pants" },
@@ -23,6 +25,7 @@ export const Route = createFileRoute("/_authenticated/app/ad/$id/edit")({
 
 function EditPage() {
   const { id } = Route.useParams();
+  const focus = Route.useSearch();
   const { data, isLoading } = useProject(id);
   const foreign = !!data && data.workspace_id !== getWorkspaceId();
   const logOpen = useServerFn(adminLogOpen);
@@ -54,6 +57,7 @@ function EditPage() {
       <Editor
         key={`${id}-${support}`}
         initial={{ project, frames }}
+        focus={focus}
         readOnly={!support}
         exportDisabled={!support}
         banner={
@@ -65,5 +69,5 @@ function EditPage() {
       />
     );
   }
-  return <Editor key={id} initial={{ project, frames }} />;
+  return <Editor key={id} initial={{ project, frames }} focus={focus} />;
 }

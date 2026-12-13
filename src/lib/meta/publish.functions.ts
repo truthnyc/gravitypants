@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { budgetProblem, fromMinorUnits, pickVideoFile, statusReason, type PublishPayload } from "./publish";
-import { placeholderPhotos } from "@/lib/stillframe/placeholder-text";
+
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const base = z.object({ workspaceId: z.string().uuid() });
@@ -58,14 +58,9 @@ export const getReelMeta = createServerFn({ method: "POST" })
     const [kind, rid] = data.key.split(":") as [string, string];
     const { ownExportMp4s } = await import("./publish.server");
     const ex = kind === "own" ? await ownExportMp4s(supabaseAdmin, data.workspaceId, rid) : null;
-    let placeholders: number[] = [];
-    if (kind === "own" || kind === "dir") {
-      const projectId = kind === "own" ? rid : (await supabaseAdmin.from("directory_reels").select("ad_id").eq("id", rid).maybeSingle()).data?.ad_id;
-      if (projectId) {
-        const { data: fr } = await supabaseAdmin.from("frames").select("headline, subline, sort_order, format_overrides").eq("project_id", projectId).order("sort_order");
-        placeholders = placeholderPhotos((fr ?? []) as any[]);
-      }
-    }
+    const { reelPlaceholderGuard } = await import("./placeholder-guard.server");
+    const textCheck = await reelPlaceholderGuard(supabaseAdmin, data.workspaceId, data.key);
+    const placeholders = [...new Set(textCheck.issues.map((issue) => issue.photo))];
     const job = jobs?.[0] ? { id: jobs[0].id as string, status: jobs[0].status as string, payload: jobs[0].payload as unknown as PublishPayload } : null;
     return {
       ...r,
@@ -77,7 +72,7 @@ export const getReelMeta = createServerFn({ method: "POST" })
       shopUrl: shop?.shop_domain ? `https://${shop.shop_domain}` : null,
       adsets, ads, job,
       videos: ex?.names ?? [], exportedAt: ex?.exportedAt ?? null, defaultVideo: ex ? pickVideoFile(ex.names) : null,
-      placeholders, editId: kind === "own" ? rid : null,
+      placeholders, placeholderIssues: textCheck.issues, editId: textCheck.editId,
     };
   });
 
@@ -96,6 +91,9 @@ export const startPublish = createServerFn({ method: "POST" })
     if (!r.canPublish) return { ok: false as const, error: "Only account owners and admins can publish." };
     const { data: conn } = await supabaseAdmin.from("meta_connections").select("ad_account_id, page_id, pixel_id, max_daily_budget").eq("workspace_id", data.workspaceId).maybeSingle();
     if (!conn?.ad_account_id || !conn.page_id) return { ok: false as const, error: "Choose an ad account and Page on Channels first." };
+    const { reelPlaceholderGuard } = await import("./placeholder-guard.server");
+    const textCheck = await reelPlaceholderGuard(supabaseAdmin, data.workspaceId, data.key);
+    if (textCheck.blocked) return { ok: false as const, error: textCheck.error ?? "Replace the placeholder text first." };
     const reelId = data.key.split(":")[1]!;
     let w: PublishPayload["where"];
     if (data.where.kind === "existing") {
@@ -132,6 +130,9 @@ export const confirmPublish = createServerFn({ method: "POST" })
     if (!r.canPublish) return { ok: false as const, error: "Only account owners and admins can publish." };
     const job = await ownJob(supabaseAdmin, data.workspaceId, data.jobId);
     if (!job || job.status !== "done" || job.payload.step !== "review") return { ok: false as const, error: "This draft isn't ready to create yet." };
+    const { reelPlaceholderGuard } = await import("./placeholder-guard.server");
+    const textCheck = await reelPlaceholderGuard(supabaseAdmin, data.workspaceId, job.payload.key);
+    if (textCheck.blocked) return { ok: false as const, error: textCheck.error ?? "Replace the placeholder text first." };
     await supabaseAdmin.from("meta_jobs").update({ status: "queued", attempts: 0, run_after: new Date().toISOString(), payload: { ...job.payload, confirmed: true } as never }).eq("id", job.id);
     return { ok: true as const };
   });
@@ -145,6 +146,9 @@ export const retryPublish = createServerFn({ method: "POST" })
     if (!r.canPublish) return { ok: false as const, error: "Only account owners and admins can publish." };
     const job = await ownJob(supabaseAdmin, data.workspaceId, data.jobId);
     if (!job || job.status !== "failed") return { ok: false as const, error: "Nothing to retry." };
+    const { reelPlaceholderGuard } = await import("./placeholder-guard.server");
+    const textCheck = await reelPlaceholderGuard(supabaseAdmin, data.workspaceId, job.payload.key);
+    if (textCheck.blocked) return { ok: false as const, error: textCheck.error ?? "Replace the placeholder text first." };
     // A processing timeout restarts its 20-minute window.
     const payload = { ...job.payload, error: null, ...(job.payload.step === "processing" ? { videoStartedAt: new Date().toISOString() } : {}) };
     await supabaseAdmin.from("meta_jobs").update({ status: "queued", attempts: 0, run_after: new Date().toISOString(), payload: payload as never, last_error: null }).eq("id", job.id);

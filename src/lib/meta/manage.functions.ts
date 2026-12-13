@@ -163,6 +163,9 @@ export const swapMetaVideo = createServerFn({ method: "POST" })
     if (!s.canManage) return { ok: false as const, error: "Only account owners and admins can swap videos." };
     const a = await adContext(s, data.workspaceId, data.adId);
     if (!a) return { ok: false as const, error: "That ad isn't in your ad account." };
+    const { reelPlaceholderGuard } = await import("./placeholder-guard.server");
+    const textCheck = await reelPlaceholderGuard(s.db, data.workspaceId, data.key);
+    if (textCheck.blocked) return { ok: false as const, error: textCheck.error ?? "Replace the placeholder text first." };
     const { reelVideoUrl } = await import("./publish.server");
     if (!(await reelVideoUrl(s.db, data.workspaceId, data.key))) return { ok: false as const, error: "That reel has no exported MP4 yet." };
     const payload: PublishPayload = { key: data.key, reelId: data.key.split(":")[1]!, title: data.title || "Reel", userId: context.userId, where: a.where, ad: data.ad, step: "upload", mode: data.mode, ...(data.mode === "swap" ? { targetAdId: data.adId } : {}), error: null };

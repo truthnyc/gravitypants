@@ -1,6 +1,6 @@
 import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { KitAgainButton } from "@/components/templates/KitAgain";
 import { TRIAL, planById } from "@/lib/stillframe/plans-config";
 import { getSignupChoice } from "@/lib/stillframe/signup-choice";
@@ -31,7 +31,8 @@ import { FORMAT_SIZE } from "@/render/formats";
 import { hasExportableBackground } from "@/lib/stillframe/export-validation";
 import { loadImages } from "@/render/images";
 import { saveReelSummary } from "@/lib/reels/thumbnail";
-import { placeholderPhotos, placeholderWarning } from "@/lib/stillframe/placeholder-text";
+import { placeholderBlock } from "@/lib/stillframe/placeholder-text";
+import { PlaceholderBlockNotice } from "@/components/reel/PlaceholderBlockNotice";
 import { ensureFonts, layoutFrame, mediaPaths, renderAt, restTime, videoDuration, type BrandStyle } from "@/render/renderFrame";
 import { exportHtml5 } from "@/render/exportHtml5";
 import { safeClickUrl } from "@/render/html5-doc";
@@ -214,7 +215,7 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
   const watermark = useRef(false);
 
   const start = async () => {
-    if (!images || !files.length) return;
+    if (!images || !files.length || placeholderBlock(frames, "export", targets.map((t) => t.format)).blocked) return;
     // Server-side check right before starting.
     try {
       const st = await fetchExportStatus();
@@ -374,8 +375,7 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
     changeSizes(n);
   };
 
-  const [placeholderCheck, setPlaceholderCheck] = useState<number[] | null>(null);
-  const navigate = useNavigate();
+  const placeholders = placeholderBlock(frames, "export", targets.map((t) => t.format));
   const player = useReelPlayer({ project, frames });
   const [previewKey, setPreviewKey] = useState<string | null>(null);
   const previewT = targets.find((t) => t.key === previewKey) ?? targets[0] ?? { key: "4x5", name: "Portrait", ratio: "4:5", format: "4:5" as Format, width: 1080, height: 1350 };
@@ -383,23 +383,11 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
   const ready = open && !running && doneCount > 0;
   const overall = files.length ? files.reduce((n, f) => n + (state[f.job]?.progress ?? 0), 0) / files.length : 0;
   void videos; void gifs;
-  const exportButton = (<>
-    <Dialog open={!!placeholderCheck} onOpenChange={(o) => !o && setPlaceholderCheck(null)}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Some slides still have placeholder text</DialogTitle>
-          <DialogDescription>{placeholderCheck ? `${placeholderWarning(placeholderCheck)} Viewers will see it exactly as written.` : ""}</DialogDescription>
-        </DialogHeader>
-        <div className="flex justify-end gap-2">
-          <AppButton variant="ghost" onClick={() => { setPlaceholderCheck(null); void navigate({ to: "/app/ad/$id/edit", params: { id: project.id } }); }}>Fix text</AppButton>
-          <AppButton onClick={() => { setPlaceholderCheck(null); void start(); }}>Export anyway</AppButton>
-        </div>
-      </DialogContent>
-    </Dialog>
-    <AppButton size="lg" disabled={!files.length || blocked || !images || !fontsReady || running} onClick={() => exportStatus && !exportStatus.allowed ? setPlanSheet(exportStatus.reason ?? "no_plan") : placeholderPhotos(frames, targets.map((t) => t.format)).length ? setPlaceholderCheck(placeholderPhotos(frames, targets.map((t) => t.format))) : void start()}>
+  const exportButton = (
+    <AppButton size="lg" disabled={!files.length || blocked || placeholders.blocked || !images || !fontsReady || running} onClick={() => exportStatus && !exportStatus.allowed ? setPlanSheet(exportStatus.reason ?? "no_plan") : void start()}>
       {!files.length ? "Choose a size" : running ? "Exporting…" : `Export ${files.length} ${files.length === 1 ? "file" : "files"}`}
     </AppButton>
-  </>);
+  );
   const remainingSummary = [
     exportStatus?.limit != null ? exportStatus.trial
       ? `Free · ${Math.max(0, exportStatus.limit - (exportStatus.used ?? 0))} of ${exportStatus.limit} exports left`
@@ -447,6 +435,7 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
       }
       panel={
     <StudioPanel step="export" title={ready ? "Your files are ready" : "Where will this reel play?"} footer={footer}>
+      <PlaceholderBlockNotice issues={placeholders.issues} editId={project.id} />
       {ready ? (
         <>
           <p className="mb-4 text-[14px] leading-normal text-ap-body">Download them one by one or all together. Files stay in Exports for 30 days, where GIFs can also be sent to Klaviyo.</p>

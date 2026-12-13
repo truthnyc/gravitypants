@@ -10,6 +10,7 @@ import { getMediaUrl } from "@/lib/stillframe/media";
 import { DEFAULT_FONT, fontFamilyOf, videoDuration } from "./renderFrame";
 import { ExportCancelled, type RenderInput } from "./exportMedia";
 import { bannerHtml, type Html5Doc } from "./html5-doc";
+import { assertNoPlaceholderText } from "@/lib/stillframe/placeholder-text";
 
 /** The banner could not be made small enough for ad platforms. */
 export class Html5TooLarge extends Error {}
@@ -57,6 +58,7 @@ async function googleFaces(family: string, weight: number, text: string) {
 }
 
 export async function exportHtml5(input: RenderInput, opts: Html5Options, signal: AbortSignal, onProgress: (p: number) => void): Promise<Blob> {
+  assertNoPlaceholderText(input.frames, [input.format]);
   const { project, frames, brand, images } = input;
   const all = allFormatFrames(frames);
 

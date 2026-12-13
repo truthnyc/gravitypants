@@ -1,3 +1,5 @@
+import { placeholderIssues } from "@/lib/stillframe/placeholder-text";
+import { PlaceholderBlockNotice } from "@/components/reel/PlaceholderBlockNotice";
 import { photoScale, RESET_FRAMING } from "@/lib/stillframe/framing";
 import { useKitLogoInDoc } from "@/lib/stillframe/apply-kit";
 import { useKitApplication } from "./use-kit-application";
@@ -107,7 +109,7 @@ const PREVIEW_SHAPES: Format[] = ["9:16", "4:5", "1:1", "5:4", "16:9"];
 
 const DRAWER_KEY = "gp.editDrawer";
 
-export function Editor({ initial, readOnly = false, banner, exportDisabled = false }: { initial: EditorDoc; readOnly?: boolean; banner?: import("react").ReactNode; exportDisabled?: boolean }) {
+export function Editor({ initial, readOnly = false, banner, exportDisabled = false, focus }: { initial: EditorDoc; readOnly?: boolean; banner?: import("react").ReactNode; exportDisabled?: boolean; focus?: { frame?: number | undefined; panel?: "headline" | "subline" | undefined; format?: Format | undefined } | undefined }) {
   const { doc, apply, undo, redo, canUndo, canRedo } = useEditorDoc(initial);
   const compact = useCompactEditor();
   const shellRef = useRef<HTMLDivElement>(null);
@@ -259,6 +261,17 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     },
     [frames],
   );
+
+  useEffect(() => {
+    if (!focus?.frame) return;
+    selectFrame(focus.frame - 1);
+    setSelected(focus.panel ?? "headline");
+    setOverride(null);
+    setFormat(focus.format ?? null);
+    setDrawerOpen(true);
+    // Follow the requested photo/panel once the compact drawer initialization has settled.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus?.frame, focus?.panel, focus?.format, compact]);
 
   // keep the still preview on the selected frame when its timing changes
   useEffect(() => {
@@ -849,8 +862,10 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
       />
     </div>
   );
-  const notice = (format !== doc.project.primary_format || here || elsewhere.length > 0) ? (
+  const placeholders = placeholderIssues(doc.frames, doc.project.formats);
+  const notice = (placeholders.length || format !== doc.project.primary_format || here || elsewhere.length > 0) ? (
     <>
+      <PlaceholderBlockNotice issues={placeholders} editId={doc.project.id} />
       {format !== doc.project.primary_format && (
         <div role="status" className="flex max-w-[560px] flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-[8px] bg-ap-amber-soft px-3.5 py-2 text-[13px] text-ap-amber shadow-ap-soft">
           <span className="nums">{mode === "auto"
@@ -1012,6 +1027,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
             onPasteStyle={pasteStyle}
             onDelete={(i) => deleteFrame(i)}
             progress={progress}
+            warningFrames={[...new Set([...placeholders.map((issue) => issue.photo - 1), ...fitIssues.map((issue) => issue.frame)])]}
           />
         </div>
       </EditTimeline>

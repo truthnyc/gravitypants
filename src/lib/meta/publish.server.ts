@@ -1,5 +1,6 @@
 // Server-only Publish to Meta: resumable steps run by the meta_jobs worker. Everything is created PAUSED.
 import { call, context, MetaApiError, MetaThrottled, type Ctx } from "./sync.server";
+import { reelPlaceholderGuard } from "./placeholder-guard.server";
 import { friendlyMetaError } from "./errors";
 import { META_FIELDS, pickVideoFile, toMinorUnits, withUtm, type PublishPayload, type PublishStep } from "./publish";
 
@@ -83,6 +84,8 @@ export type StepResult = { status: "queued" | "done" | "failed"; payload: Publis
 
 /** Runs the next publish step. Progress lives in the payload so a retry resumes where it failed. */
 export async function runPublishStep(db: Db, ws: string, p: PublishPayload): Promise<StepResult> {
+  const textCheck = await reelPlaceholderGuard(db, ws, p.key);
+  if (textCheck.blocked) return fail(p, p.step, "Placeholder text", textCheck.error ?? "Replace the placeholder text first.");
   const c = await context(db, ws);
   if (!c) return { status: "failed", payload: { ...p, error: { step: p.step, title: "Meta isn't set up", message: "Choose an ad account on Channels." } }, error: "no ad account" };
   const { data: conn } = await db.from("meta_connections").select("page_id, instagram_id, pixel_id, ad_account_currency").eq("workspace_id", ws).maybeSingle();

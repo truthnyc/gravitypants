@@ -26,3 +26,4 @@
 - Workspace deletion (owner, Delete My Account, staff) runs `preserveWorkspaceReels` in `reel-retention.server.ts` first: brands with live/in-review/Showcase reels move to editorial workspaces and referenced files are copied and re-pointed, so wiping the old prefix never breaks public reels.
 
 - Kit selection and open-time repair share the pure `applyKitToDoc` helper; identity changes update stored size overrides without changing layout, and the editor hook checks each kit revision once so Undo stays effective. Missing kit fonts keep the reel's existing fonts; logo replacements win until explicitly cleared.
+- Placeholder protection shares `placeholder-text.ts` across Edit, Export, encoders, Shopify and new Meta publishing/jobs; empty or removed text is valid, while saved downloads and staff template preparation/rendering remain untouched.
