@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { setFrameText, textAt, type TextFrame } from "./frame-text";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -132,15 +133,15 @@ export const adminPublishedDetail = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const db = await adminDb(context as Ctx);
-    const { data: p } = await db.from("projects").select("id, workspace_id, brand_kit_id").eq("id", data.projectId).single();
-    const { data: frames } = await db.from("frames").select("id, sort_order, photo, headline, subline").eq("project_id", data.projectId).order("sort_order");
+    const { data: p } = await db.from("projects").select("id, workspace_id, brand_kit_id, primary_format").eq("id", data.projectId).single();
+    const { data: frames } = await db.from("frames").select("id, sort_order, photo, headline, subline, format_overrides").eq("project_id", data.projectId).order("sort_order");
     let kit: any = null;
     if (p?.brand_kit_id) kit = (await db.from("brand_kits").select("id, name, colors, headline_font, subline_font, logo_url, logo_dark_url, workspace_id").eq("id", p.brand_kit_id).maybeSingle()).data;
     const kitUsers = kit ? (await db.from("projects").select("id", { count: "exact", head: true }).eq("brand_kit_id", kit.id).is("deleted_at", null)).count ?? 1 : 0;
     return {
       frames: await Promise.all((frames ?? []).map(async (f: any) => ({
         id: f.id as string, n: f.sort_order as number, photo: await signed(db, f.photo?.path ?? f.photo?.url),
-        headline: (f.headline?.text ?? null) as string | null, subline: (f.subline?.text ?? null) as string | null,
+        headline: f.headline ? textAt(f, p?.primary_format, "headline") : null, subline: f.subline ? textAt(f, p?.primary_format, "subline") : null,
       }))),
       kit: kit ? { id: kit.id as string, name: kit.name as string, colors: (kit.colors ?? []) as string[], headline_font: kit.headline_font as string | null, subline_font: kit.subline_font as string | null, logo: await signed(db, kit.logo_url), logoDark: await signed(db, kit.logo_dark_url), sharedWith: kitUsers } : null,
     };
@@ -158,15 +159,19 @@ export const adminPublishedSave = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const db = await adminDb(context as Ctx);
     if (data.reelId) await db.from("directory_reels").update({ display_title: data.title || null, description: data.description || null }).eq("id", data.reelId).eq("ad_id", data.projectId);
-    const { data: frames } = await db.from("frames").select("id, headline, subline").eq("project_id", data.projectId);
+    const { data: frames } = await db.from("frames").select("id, headline, subline, format_overrides").eq("project_id", data.projectId);
+    const { data: proj } = await db.from("projects").select("primary_format, formats").eq("id", data.projectId).single();
+    const main = (proj?.primary_format as string | undefined) ?? "9:16";
+    const sizes = (proj?.formats as string[] | null) ?? [];
     const own = new Map((frames ?? []).map((f: any) => [f.id, f]));
     for (const f of data.frames) {
       const cur: any = own.get(f.id);
       if (!cur) continue;
-      const patch: Record<string, unknown> = {};
-      if (cur.headline && f.headline !== null && f.headline !== cur.headline.text) patch["headline"] = { ...cur.headline, text: f.headline };
-      if (cur.subline && f.subline !== null && f.subline !== cur.subline.text) patch["subline"] = { ...cur.subline, text: f.subline };
-      if (Object.keys(patch).length) await db.from("frames").update(patch).eq("id", f.id);
+      // Shared writer: base, main size and sizes sharing its words change together.
+      let next: TextFrame = cur;
+      if (cur.headline && f.headline !== null && f.headline !== textAt(cur, main, "headline")) next = setFrameText(next, main, main, "headline", f.headline, sizes);
+      if (cur.subline && f.subline !== null && f.subline !== textAt(cur, main, "subline")) next = setFrameText(next, main, main, "subline", f.subline, sizes);
+      if (next !== cur) await db.from("frames").update({ headline: next.headline, subline: next.subline, format_overrides: next.format_overrides ?? {} } as never).eq("id", f.id);
     }
     if (data.kit) {
       const { data: p } = await db.from("projects").select("brand_kit_id").eq("id", data.projectId).single();

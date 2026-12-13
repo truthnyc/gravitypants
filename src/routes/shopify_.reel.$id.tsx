@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { frameWords } from "@/lib/stillframe/frame-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getShopifyConfig } from "@/lib/shopify/config.functions";
 import { OUTSIDE_ADMIN_MESSAGE, shopifyFetch } from "@/lib/shopify/bridge";
@@ -288,7 +289,7 @@ function Player({ project, images, slide }: { project: ProjectWithFrames; images
 }
 
 function WordsPanel({ project, busy, onSave }: { project: ProjectWithFrames; busy: boolean; onSave: (f: { headline: string; subline: string }[], signoff: string) => void }) {
-  const [frames, setFrames] = useState(project.frames.map((f) => ({ headline: f.headline?.text ?? "", subline: f.subline?.text ?? "" })));
+  const [frames, setFrames] = useState(project.frames.map((f) => frameWords(f, project.primary_format)));
   const [signoff, setSignoff] = useState(project.end_card?.cta_text ?? "");
   const input = "w-full rounded border border-input bg-background px-3 py-2 text-sm";
   return (

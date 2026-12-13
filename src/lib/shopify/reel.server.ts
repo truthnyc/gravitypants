@@ -1,5 +1,6 @@
 // Server-only: copy Shopify photos into private media storage and save reels for a shop's workspace.
 import type { ProjectWithFrames } from "@/lib/stillframe/types";
+import { syncBaseText } from "@/lib/stillframe/frame-text";
 import type { shopFromRequest } from "./session.server";
 import { adminGraphql } from "./shopify.server";
 import { productPrice, type PickedProduct } from "./reel-build";
@@ -35,7 +36,8 @@ export async function copyImage(admin: Admin, ws: string, stamp: string, n: numb
 }
 
 function frameRows(projectId: string, reel: ProjectWithFrames) {
-  return reel.frames.map((f, i) => ({
+  // Save boundary: base words always equal the main size's words, without changing any size.
+  return reel.frames.map((f0, i) => syncBaseText(f0, reel.primary_format, reel.formats)).map((f, i) => ({
     id: f.id || crypto.randomUUID(),
     project_id: projectId,
     sort_order: i,

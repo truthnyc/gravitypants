@@ -1,4 +1,6 @@
 // Spots starter text left in a reel (template placeholders such as "Your headline"), client-safe.
+import { rawTextAt, type TextFrame } from "./frame-text";
+
 const STARTER = [/^your headline$/i, /^a short line$/i, /lorem ipsum/i, /^headline( here)?$/i, /^your (text|brand|tagline)( here)?$/i, /\[[^\]]+\]/, /^type (something|here)/i];
 
 export const isPlaceholderText = (t: string | null | undefined) => !!t && STARTER.some((r) => r.test(t.trim()));
@@ -12,9 +14,8 @@ export function placeholderIssues(frames: PF[], formats?: readonly string[]): Pl
     const own = frame.format_overrides ?? {};
     const sizes: (string | undefined)[] = formats?.length ? [...formats] : Object.keys(own).length ? Object.keys(own) : [undefined];
     return sizes.flatMap((format) => (["headline", "subline"] as const).flatMap((panel) => {
-      const override = format ? own[format]?.[panel] : undefined;
-      // Null removes the element; an empty string replaces the base text too.
-      const text = override === null ? null : override?.text !== undefined ? override.text : frame[panel]?.text;
+      // Shared resolver: null removes the element; a size's own text (even empty) replaces the base.
+      const text = rawTextAt(frame as TextFrame, format, panel);
       return isPlaceholderText(text) ? [{ photo: i + 1, panel, ...(format ? { format } : {}) }] : [];
     }));
   });

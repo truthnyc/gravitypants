@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { CopySuggest } from "./CopySuggest";
+import { frameWords } from "@/lib/stillframe/frame-text";
 import { uploadMedia } from "@/lib/stillframe/media";
 import { clampFrameSeconds, matchingPace, FRAME_MIN_SECONDS, FRAME_MAX_SECONDS } from "./frame-timing";
 
@@ -186,7 +187,7 @@ export function Inspector({
             <PhotoPanel part={section} onEditBackground={onEditBackground} photo={frame.photo ?? {}} frameIndex={frameIndex} brandName={brandName} brandColors={brandColors} image={image} keyframe={keyframe} onKeyframe={onKeyframe} actions={actions} />
           )}
           {(section === "headline" || section === "subline") && (
-            <TextPanel el={section} ai={{ projectId: doc.project.id, format: String(format), photoPath: frame.photo?.path ?? null, others: doc.frames.filter((f) => f !== frame).map((f) => [f.headline?.text, f.subline?.text].filter(Boolean).join(" — ")) }} frameIndex={frameIndex} headline={frame.headline} subline={frame.subline} brandColors={brandColors} brandName={brandName} actions={actions} />
+            <TextPanel el={section} ai={{ projectId: doc.project.id, format: String(format), photoPath: frame.photo?.path ?? null, others: doc.frames.filter((f, i) => i !== frameIndex).map((f) => { const w = frameWords(f, format); return [w.headline, w.subline].filter(Boolean).join(" — "); }) }} frameIndex={frameIndex} headline={frame.headline} subline={frame.subline} brandColors={brandColors} brandName={brandName} actions={actions} />
           )}
           {section === "logo" && (
             <LogoPanel logo={doc.project.logo} format={format} frame={frame} frameIndex={frameIndex} hasLogo={hasLogo} actions={actions} kitName={kits.find((k) => k.id === kitId)?.name ?? null} kitPosition={kit?.default_logo_positions?.[format] ?? null} />

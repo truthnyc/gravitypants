@@ -1,10 +1,10 @@
 import { normalizeBrief, type KitBrief } from "./kit-brief";
+import { frameWords, type TextFrame } from "./frame-text";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { planTier } from "./plan";
 import { cleanVoice } from "./kit-style";
-import { isPlaceholderText } from "./placeholder-text";
 import { DRAFT_MAX_PHOTOS, type DraftVariant } from "./draft-reel";
 import type { KitVoice } from "./types";
 
@@ -34,8 +34,8 @@ export const draftReel = createServerFn({ method: "POST" })
       const when = Number.isNaN(reset.getTime()) ? "at midnight UTC" : `on ${reset.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })} at 00:00 UTC`;
       return { variants: [], error: `Your workspace has used its 20 drafts today. Drafting is available again ${when}.`, ...(resetsAt ? { resetsAt } : {}) };
     }
-    const { data: frames } = await context.supabase.from("frames").select("photo, headline, subline").eq("project_id", project.id).order("sort_order").limit(DRAFT_MAX_PHOTOS);
-    const list = (frames ?? []) as { photo: { path?: string | null } | null; headline: { text?: string } | null; subline: { text?: string } | null }[];
+    const { data: frames } = await context.supabase.from("frames").select("photo, headline, subline, format_overrides").eq("project_id", project.id).order("sort_order").limit(DRAFT_MAX_PHOTOS);
+    const list = (frames ?? []) as ({ photo: { path?: string | null } | null } & TextFrame)[];
     if (!list.some((f) => f.photo?.path)) return { variants: [], error: "Add photos first, then draft the reel." };
     let voice: KitVoice | null = null;
     let brief: KitBrief | null = null;
@@ -48,7 +48,6 @@ export const draftReel = createServerFn({ method: "POST" })
       const { data: settings } = await context.supabase.from("brand_kit").select("brief").eq("workspace_id", project.workspace_id).maybeSingle();
       brief = normalizeBrief(settings?.brief);
     }
-    const own = (t: { text?: string } | null) => (t?.text && !isPlaceholderText(t.text) ? t.text.trim().slice(0, 200) : "");
     const photos = await Promise.all(list.map(async (f) => {
       const path = f.photo?.path;
       let url: string | null = null;
@@ -57,7 +56,9 @@ export const draftReel = createServerFn({ method: "POST" })
         const { data: signed } = await context.supabase.storage.from("media").createSignedUrl(path, 600, { transform: { width: 512, height: 512, resize: "contain", quality: 70 } });
         url = signed?.signedUrl ?? null;
       }
-      return { url, headline: own(f.headline), subline: own(f.subline) };
+      // The words the main size shows (shared resolver), never a stored placeholder.
+      const words = frameWords(f, project.primary_format);
+      return { url, headline: words.headline.trim().slice(0, 200), subline: words.subline.trim().slice(0, 200) };
     }));
     const { draftReelCopy, DraftError } = await import("./draft-reel.server");
     try {

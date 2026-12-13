@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { rawTextAt } from "./frame-text";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { settingsFromDoc, slugify, type TemplateDoc } from "./template-doc";
@@ -315,8 +316,8 @@ export const adminTemplateFromAd = createServerFn({ method: "POST" })
         transition_in: (i === 0 ? "none" : TR[f.transition_in?.type] ?? "fade") as any,
         text_animation: (TA[f.headline?.animation ?? "none"] ?? "none") as any,
         photo_motion: (PM[f.photo?.movement] ?? "none") as any,
-        headline_placeholder: String(f.headline?.text ?? "").slice(0, 120),
-        subline_placeholder: String(f.subline?.text ?? "").slice(0, 160),
+        headline_placeholder: String(rawTextAt(f, p.primary_format, "headline") ?? "").slice(0, 120),
+        subline_placeholder: String(rawTextAt(f, p.primary_format, "subline") ?? "").slice(0, 160),
         sample_photo: null,
         photo_focus: f.photo?.focus ?? { x: 0.5, y: 0.5 },
         photo_zoom: Math.min(3, Math.max(1, Number(f.photo?.zoom ?? 1))),

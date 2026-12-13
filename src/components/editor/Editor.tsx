@@ -42,6 +42,7 @@ import { frameStarts, transitionDuration } from "@/render/renderFrame";
 import { checkFit, type FitIssue } from "./fit-check";
 import { DraftReelButton, DraftReelDialog, DraftReelOffer, reelHasNoOwnText } from "./DraftReel";
 import { applyDraftToDoc } from "@/lib/stillframe/draft-reel";
+import { setFrameText } from "@/lib/stillframe/frame-text";
 import { formatMode, frameForFormat, patchPhotoForFormat, patchTextForFormat, patchLogoForFormat, patchFrameVisual } from "@/lib/stillframe/format-settings";
 import { customizeFormat, resetFormatToAuto } from "@/lib/stillframe/main-size";
 import { resolveDoc } from "@/render/renderFrame";
@@ -380,7 +381,8 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
         frames: d.frames.map((f, j) => {
           if (j === idx) {
             const next = patchTextForFormat(f, format, el, { ...current, animation: patch.animation ?? f[el]?.animation ?? base.animation ?? "none" });
-            return next;
+            // Words go through the shared writer so the base and every size sharing them stay identical.
+            return patch.text !== undefined ? setFrameText(next, d.project.primary_format, format, el, patch.text ?? "", d.project.formats) : next;
           }
           if (shareStyle) {
             // Visual style shares within this size; only an explicit animation edit crosses sizes.

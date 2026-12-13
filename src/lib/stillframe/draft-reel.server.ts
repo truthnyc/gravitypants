@@ -31,12 +31,13 @@ const SCHEMA = {
             items: {
               type: "object",
               additionalProperties: false,
-              required: ["photo", "headline", "headline_short", "subline", "position"],
+              required: ["photo", "headline", "headline_short", "subline", "subline_short", "position"],
               properties: {
                 photo: { type: "integer" },
                 headline: { type: "string" },
                 headline_short: { type: "string" },
                 subline: { type: "string" },
+                subline_short: { type: "string" },
                 position: { type: "string", enum: ANCHORS as string[] },
               },
             },
@@ -59,7 +60,7 @@ export async function draftReelCopy(s: DraftSubject): Promise<DraftVariant[]> {
     ...(grounded ? [BRIEF_RULES, FACT_RULES] : []),
     "You plan a short social video ad made of the attached product photos, shown one after another.",
     `Write ${DRAFT_VARIANTS} different drafts. Each draft lists every photo once, in the order that tells the best short story (open strong, end on the clearest product shot).`,
-    "Per photo: a headline of 2 to 6 words, headline_short (2 to 4 words, same idea, for small sizes), an optional subline of 4 to 10 words (empty string when not needed; at most every other photo), and the position for the text: the one of the nine anchors where the photo is plainest (sky, wall, empty table), never over the product or a face.",
+    "Per photo: a headline of 2 to 6 words, headline_short (2 to 4 words, same idea, for small sizes), a subline of 4 to 10 words for every photo that adds to the headline, subline_short (3 to 6 words, same idea, for small sizes), and the position for the text: the one of the nine anchors where the photo is plainest (sky, wall, empty table), never over the product or a face.",
     "The lines across a draft read as one story, without repeating words. Plain, warm, confident. No emoji, no hashtags, no quotation marks.",
     "Never mention prices, discounts, sales, percentages, materials, awards or any fact not visible in the photos or given below. Only describe what is visible or already written.",
     s.voice?.tone ? `Brand tone: ${s.voice.tone}` : "",

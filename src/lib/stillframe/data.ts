@@ -1,4 +1,5 @@
 import { normalizeBrief } from "./kit-brief";
+import { setFrameText, stripHiddenPlaceholders, syncBaseText } from "./frame-text";
 import type { Format } from "./types";
 import { customFromOverrides } from "./format-settings";
 import { applyKitStyleToDoc, cleanVoice } from "./kit-style";
@@ -166,7 +167,8 @@ export function framePayloadFromPhoto(photo: UploadedPhoto, index: number) {
     headline:
       index === 0
         ? {
-            text: "[Your headline]",
+            // Empty until typed; the editor shows the hint only as an empty-state placeholder.
+            text: "",
             size_px: 108,
             color: "#FFFFFF",
             animation: "rise",
@@ -268,6 +270,7 @@ async function insertCopy(source0: ProjectWithFrames, name: string, photos?: Upl
 
   const frames = source.frames.map((frame, index) => {
     const replacement = photos?.[index];
+    const sf = syncBaseText(frame, source.primary_format, source.formats);
     return {
       project_id: project.id,
       sort_order: index,
@@ -282,16 +285,16 @@ async function insertCopy(source0: ProjectWithFrames, name: string, photos?: Upl
           }
         : frame.photo,
       transition_in: frame.transition_in,
-      headline: frame.headline,
-      subline: frame.subline,
+      headline: sf.headline,
+      subline: sf.subline,
       logo_visible: frame.logo_visible,
       logo_variant: frame.logo_variant ?? null,
       format_overrides: replacement
-        ? Object.fromEntries(Object.entries(frame.format_overrides ?? {}).map(([format, own]) => {
+        ? Object.fromEntries(Object.entries(sf.format_overrides ?? {}).map(([format, own]) => {
             const { asset_id: _id, path: _path, url: _url, name: _name, ...photo } = own.photo ?? {};
             return [format, { ...own, photo }];
           }))
-        : frame.format_overrides ?? {},
+        : sf.format_overrides ?? {},
     };
   });
 
@@ -360,11 +363,16 @@ export async function saveEditorDoc(prev: EditorDoc, next: EditorDoc) {
     if (JSON.stringify(prev.project[key]) !== JSON.stringify(next.project[key])) patch[key] = next.project[key];
   }
   if (Object.keys(patch).length) {
-    const { error } = await supabase.from("projects").update(patch as never).eq("id", next.project.id);
+    const { data: savedProject, error } = await supabase.from("projects").update(patch as never).eq("id", next.project.id).select("id");
     if (error) throw error;
+    if (!savedProject?.length) throw new Error("Your changes could not be saved.");
   }
 
-  const frameRow = (f: Frame, sortOrder: number) => ({
+  const main = next.project.primary_format;
+  const sizes = next.project.formats ?? [];
+  const frameRow = (f0: Frame, sortOrder: number) => {
+    const f = stripHiddenPlaceholders(syncBaseText(f0, main, sizes), main, sizes);
+    return {
     id: f.id,
     project_id: next.project.id,
     sort_order: sortOrder,
@@ -376,9 +384,10 @@ export async function saveEditorDoc(prev: EditorDoc, next: EditorDoc) {
     logo_visible: f.logo_visible,
     logo_variant: f.logo_variant ?? null,
     format_overrides: f.format_overrides ?? {},
-  });
+  }; };
   const before = new Map(prev.frames.map((f, i) => [f.id, JSON.stringify(frameRow(f, i))]));
   const rows = next.frames.map(frameRow).filter((f) => before.get(f.id) !== JSON.stringify(f));
+  // Fail loudly when a write is refused, so "Saved" never shows for words that were not stored.
   const keep = new Set(next.frames.map((f) => f.id));
   const removed = prev.frames.filter((f) => !keep.has(f.id)).map((f) => f.id);
 
@@ -387,8 +396,9 @@ export async function saveEditorDoc(prev: EditorDoc, next: EditorDoc) {
     if (error) throw error;
   }
   if (rows.length) {
-    const { error } = await supabase.from("frames").upsert(rows as never);
+    const { data: savedRows, error } = await supabase.from("frames").upsert(rows as never).select("id");
     if (error) throw error;
+    if ((savedRows?.length ?? 0) !== rows.length) throw new Error("Some changes could not be saved.");
   }
 }
 
@@ -840,6 +850,12 @@ export function useTemplateAccess() {
 
 export type CustomSlide = { photo: UploadedPhoto | null; headline: string; subline: string };
 
+/** Typed slide words written through the shared writer, so the main size, base and shared sizes agree. */
+function wordsOnFrame(frame: Frame, main: Format, s: CustomSlide): Frame {
+  const withHead = setFrameText(frame, main, main, "headline", s.headline.trim());
+  return setFrameText(withHead, main, main, "subline", s.subline.trim());
+}
+
 /** New ad from a customized template: one frame per slide, typed text only (never placeholders). */
 export function useCreateAdFromCustomization() {
   const queryClient = useQueryClient();
@@ -851,11 +867,12 @@ export function useCreateAdFromCustomization() {
       source.frames = source.frames.map((f, i) => {
         const s = slides[i]!;
         const style = template.settings.frames[Math.min(i, template.settings.frames.length - 1)];
-        return {
+        const next = {
           ...f,
-          headline: s.headline.trim() ? { ...(style?.headline ?? f.headline ?? {}), text: s.headline.trim() } : null,
-          subline: s.subline.trim() ? { ...(style?.subline ?? f.subline ?? {}), text: s.subline.trim() } : null,
+          headline: s.headline.trim() ? { ...(style?.headline ?? f.headline ?? {}) } : (f.headline ?? null),
+          subline: s.subline.trim() ? { ...(style?.subline ?? f.subline ?? {}) } : (f.subline ?? null),
         };
+        return wordsOnFrame(next, format, s);
       });
       const photos = slides.map((s) => s.photo) as UploadedPhoto[];
       return insertCopy(source, source.name, photos, await kitById(source.brand_kit_id));
@@ -877,11 +894,12 @@ export function useCreateAdFromDraft() {
       source.frames = source.frames.map((f, i) => {
         const s = slides[i]!;
         const style = template.settings.frames[Math.min(i, template.settings.frames.length - 1)];
-        return {
+        const next = {
           ...f,
-          headline: s.headline.trim() ? { ...(style?.headline ?? f.headline ?? {}), text: s.headline.trim() } : null,
-          subline: s.subline.trim() ? { ...(style?.subline ?? f.subline ?? {}), text: s.subline.trim() } : null,
+          headline: s.headline.trim() ? { ...(style?.headline ?? f.headline ?? {}) } : (f.headline ?? null),
+          subline: s.subline.trim() ? { ...(style?.subline ?? f.subline ?? {}) } : (f.subline ?? null),
         };
+        return wordsOnFrame(next, format, s);
       });
       return insertCopy(source, name.slice(0, 80) || source.name, slides.map((s) => s.photo) as UploadedPhoto[], await kitById(kitId));
     },

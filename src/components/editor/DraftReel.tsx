@@ -8,7 +8,7 @@ import { AppButton } from "@/components/app-ui";
 import { RenderCanvas, useLoopTime } from "@/components/templates/TemplateRender";
 import { draftReel } from "@/lib/stillframe/draft-reel.functions";
 import { fitDraft, type DraftVariant } from "@/lib/stillframe/draft-reel";
-import { isPlaceholderText } from "@/lib/stillframe/placeholder-text";
+import { frameWords } from "@/lib/stillframe/frame-text";
 import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
 import type { EditorDoc } from "@/lib/stillframe/data";
 import type { ProjectWithFrames } from "@/lib/stillframe/types";
@@ -20,7 +20,7 @@ const STEPS = ["Looking at your photos", "Writing three drafts", "Checking text 
 
 /** True when no photo has text the person wrote yet: the moment to offer a draft. */
 export function reelHasNoOwnText(doc: EditorDoc) {
-  return doc.frames.every((f) => ![f.headline?.text, f.subline?.text].some((t) => t?.trim() && !isPlaceholderText(t)));
+  return doc.frames.every((f) => { const w = frameWords(f, doc.project.primary_format); return !w.headline.trim() && !w.subline.trim(); });
 }
 
 /** Top-bar button; free plans open the shared upgrade prompt, like Suggest. */
@@ -169,6 +169,9 @@ function VariantCard({ ready, onUse }: { ready: Ready; onUse: () => void }) {
           <li key={f.photo} className="truncate"><span className="tabular-nums text-ap-muted">Photo {f.photo} · </span>{f.headline}{f.subline && <span className="text-ap-muted"> — {f.subline}</span>}</li>
         ))}
       </ol>
+      {!!ready.variant.sublinesDropped?.length && (
+        <p className="text-[12px] text-ap-muted">Photo{ready.variant.sublinesDropped.length === 1 ? "" : "s"} <span className="tabular-nums">{ready.variant.sublinesDropped.join(", ")}</span>: subline removed to fit</p>
+      )}
       <AppButton className="mt-auto" onClick={onUse}>Use this draft</AppButton>
     </div>
   );

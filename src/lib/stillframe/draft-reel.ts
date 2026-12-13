@@ -1,16 +1,17 @@
 import { factsSupported, unsafeBriefCopy, type KitBrief } from "./kit-brief";
 import { ANCHORS } from "@/render/renderFrame";
 import { dropBanned } from "./kit-style";
-import { isPlaceholderText } from "./placeholder-text";
+import { setFrameText, textAt } from "./frame-text";
 import type { EditorDoc } from "./data";
-import type { Format, Frame, TextSettings } from "./types";
+import type { Frame } from "./types";
 
 /** "Draft this reel": pure rules shared by the server (cleaning AI output) and the editor (applying + fitting). */
 export const DRAFT_MAX_PHOTOS = 12;
 export const DRAFT_VARIANTS = 3;
 
-export type DraftFrame = { photo: number; headline: string; headline_short: string; subline: string; position: string | null };
-export type DraftVariant = { name: string; frames: DraftFrame[] };
+export type DraftFrame = { photo: number; headline: string; headline_short: string; subline: string; subline_short?: string; position: string | null };
+/** `sublinesDropped`: photos whose subline fit repair had to remove, shown on the draft card. */
+export type DraftVariant = { name: string; frames: DraftFrame[]; sublinesDropped?: number[] };
 
 const PRICE_OR_DEAL = /[$€£¥₹]\s?\d|\d\s?[$€£¥₹]|\d+\s?%|\b(sale|discount(ed)?|coupon|promo|percent|bogo|clearance|\d+\s?off)\b/i;
 
@@ -51,7 +52,8 @@ export function cleanVariants(raw: unknown, photoCount: number, banned: string[]
         // A headline dropped by the guardrails falls back to its clean short version.
         headline: cleanLine(o["headline"], 6, banned, userText, context) || short,
         headline_short: short,
-        subline: cleanLine(o["subline"], 10, banned, userText, context),
+        subline: cleanLine(o["subline"], 10, banned, userText, context) || cleanLine(o["subline_short"], 6, banned, userText, context),
+        subline_short: cleanLine(o["subline_short"], 6, banned, userText, context),
         position: (ANCHORS as string[]).includes(pos) ? pos : null,
       });
     }
@@ -62,20 +64,13 @@ export function cleanVariants(raw: unknown, photoCount: number, banned: string[]
   return out;
 }
 
-const hasOwnText = (t: TextSettings | null | undefined) => !!t?.text?.trim() && !isPlaceholderText(t.text);
-
-function withText(t: TextSettings | null, text: string, position: string | null, isHeadline: boolean): TextSettings | null {
-  if (!t && !text) return t;
-  const next: TextSettings = { ...(t ?? { keep_under_headline: true }), text };
-  if (isHeadline && position) next.position = position;
-  return next;
-}
-
 /**
  * Applies one variant: photo order, text and text position. Photo crop/framing, styles, colours,
  * animation, pace and logo are untouched. Text the user wrote stays unless `replaceText`.
  */
 export function applyDraftToDoc(doc: EditorDoc, variant: DraftVariant, opts: { replaceText: boolean }): EditorDoc {
+  const main = doc.project?.primary_format ?? "9:16";
+  const sizes = doc.project?.formats ?? [];
   const n = Math.min(doc.frames.length, DRAFT_MAX_PHOTOS);
   const head = doc.frames.slice(0, n);
   const tail = doc.frames.slice(n);
@@ -85,47 +80,60 @@ export function applyDraftToDoc(doc: EditorDoc, variant: DraftVariant, opts: { r
     const src = head[d.photo - 1];
     if (!src || used.has(d.photo)) continue;
     used.add(d.photo);
-    const keepH = !opts.replaceText && hasOwnText(src.headline);
-    const keepS = !opts.replaceText && hasOwnText(src.subline);
-    const position = d.position;
-    const headline = keepH ? (position && src.headline ? { ...src.headline, position } : src.headline) : withText(src.headline, d.headline, position, true);
-    const subline = keepS ? src.subline : withText(src.subline, d.subline, null, false);
-    const overrides: Partial<Record<Format, NonNullable<Frame["format_overrides"]>[Format]>> = {};
-    for (const [f, own] of Object.entries(src.format_overrides ?? {}) as [Format, NonNullable<Frame["format_overrides"]>[Format]][]) {
-      const o = { ...own };
-      if (o?.headline) o.headline = { ...o.headline, ...(keepH || o.headline.text === undefined ? {} : { text: d.headline }), ...(position ? { position } : {}) };
-      if (o?.subline && !keepS && o.subline.text !== undefined) o.subline = { ...o.subline, text: d.subline };
-      overrides[f] = o;
+    // "Own text" is what the main size shows; a stored placeholder never counts.
+    const keepH = !opts.replaceText && !!textAt(src, main, "headline").trim();
+    const keepS = !opts.replaceText && !!textAt(src, main, "subline").trim();
+    let next: Frame = src;
+    if (!keepH && (src.headline || d.headline)) next = setFrameText({ ...next, headline: next.headline ?? {} }, main, main, "headline", d.headline, sizes);
+    if (!keepS && (src.subline || d.subline)) next = setFrameText({ ...next, subline: next.subline ?? { keep_under_headline: true } }, main, main, "subline", d.subline, sizes);
+    if (d.position && next.headline) {
+      const overrides = Object.fromEntries(Object.entries(next.format_overrides ?? {}).map(([f, own]) => [f, own?.headline ? { ...own, headline: { ...own.headline, position: d.position! } } : own]));
+      next = { ...next, headline: { ...next.headline, position: d.position }, ...(next.format_overrides ? { format_overrides: overrides as NonNullable<Frame["format_overrides"]> } : {}) };
     }
-    ordered.push({ ...src, headline, subline, ...(src.format_overrides ? { format_overrides: overrides as NonNullable<Frame["format_overrides"]> } : {}) });
+    ordered.push(next);
   }
   head.forEach((f, i) => { if (!used.has(i + 1)) ordered.push(f); });
   const frames = [...ordered, ...tail].map((f, i) => ({ ...f, sort_order: i }));
   return { ...doc, frames };
 }
 
+/** Shortens a line at a word boundary to at most `words` words. */
+export function trimWords(line: string, words: number): string {
+  const parts = line.trim().split(/\s+/).filter(Boolean);
+  return parts.length <= words ? line.trim() : parts.slice(0, words).join(" ").replace(/[,;:\u2014-]+$/, "");
+}
+
 /**
  * Runs the editor's fit check on a drafted reel and repairs frames that don't fit at any size:
- * shorter headline first, then no subline, then no new text. `check` returns frame indexes with problems.
+ * shorter headline, then shorter subline, then no subline, then no new text. `check` returns frame indexes with problems.
  */
 export function fitDraft(doc: EditorDoc, variant: DraftVariant, opts: { replaceText: boolean }, check: (d: EditorDoc) => number[]): { variant: DraftVariant; doc: EditorDoc } | null {
   let v: DraftVariant = { ...variant, frames: variant.frames.map((f) => ({ ...f })) };
+  const original = new Map(variant.frames.map((f) => [f.photo, f.subline]));
   const before = new Set(check(doc).map((i) => doc.frames[i]?.id));
-  for (let step = 0; step < 3; step++) {
+  const done = (): DraftVariant => {
+    const dropped = v.frames.filter((f) => original.get(f.photo) && !f.subline).map((f) => f.photo).sort((x, y) => x - y);
+    return { ...v, sublinesDropped: dropped };
+  };
+  for (let step = 0; step < 4; step++) {
     const drafted = applyDraftToDoc(doc, v, opts);
     // Only problems the draft introduced count; existing ones are the user's to fix.
     const bad = check(drafted).filter((i) => !before.has(drafted.frames[i]?.id));
-    if (!bad.length) return v.frames.some((f) => f.headline || f.subline) ? { variant: v, doc: drafted } : null;
+    if (!bad.length) return v.frames.some((f) => f.headline || f.subline) ? { variant: done(), doc: drafted } : null;
     const badPhotos = new Set(bad.map((i) => v.frames[i]?.photo));
     v = { ...v, frames: v.frames.map((f) => {
       if (!badPhotos.has(f.photo)) return f;
       if (step === 0 && f.headline_short && f.headline_short !== f.headline) return { ...f, headline: f.headline_short };
-      if (step <= 1 && f.subline) return { ...f, subline: "" };
+      if (step <= 1 && f.subline) {
+        const shorter = f.subline_short && f.subline_short !== f.subline ? f.subline_short : trimWords(f.subline, Math.max(3, f.subline.split(/\s+/).length - 3));
+        if (shorter && shorter !== f.subline) return { ...f, subline: shorter, subline_short: "" };
+      }
+      if (step <= 2 && f.subline) return { ...f, subline: "" };
       return { ...f, headline: "", headline_short: "", subline: "" };
     }) };
   }
   const drafted = applyDraftToDoc(doc, v, opts);
   const still = check(drafted).filter((i) => !before.has(drafted.frames[i]?.id));
   if (still.length || !v.frames.some((f) => f.headline || f.subline)) return null;
-  return { variant: v, doc: drafted };
+  return { variant: done(), doc: drafted };
 }

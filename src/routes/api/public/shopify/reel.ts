@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { setFrameText } from "@/lib/stillframe/frame-text";
 import { z } from "zod";
 import { handle, json, listTemplates, shopFromRequest } from "@/lib/shopify/session.server";
 import { copyImage, fetchProducts, loadReel, replaceReel } from "@/lib/shopify/reel.server";
@@ -6,7 +7,7 @@ import { addSlides, appendReelSlides, applyReelStyle, buildReel, changeSize, for
 import { setKitLogo, storeLogo } from "@/lib/shopify/branding.server";
 import { MAX_SLIDES } from "@/lib/stillframe/template-doc";
 import type { Template } from "@/lib/stillframe/data";
-import type { Format, ProjectWithFrames } from "@/lib/stillframe/types";
+import type { Format, Frame, ProjectWithFrames } from "@/lib/stillframe/types";
 import { fetchGoogleFonts } from "@/lib/stillframe/font-list.server";
 
 const id = z.string().uuid();
@@ -79,18 +80,19 @@ export const Route = createFileRoute("/api/public/shopify/reel")({
             });
             await replaceReel(ctx.admin, ctx.ws, b.id, next);
           };
-          const items = itemsFromFrames(p.frames);
+          const items = itemsFromFrames(p.frames, p.primary_format);
           let notice: string | null = null;
 
           if (b.action === "words") {
             for (const [i, f] of p.frames.entries()) {
               const w = b.frames[i];
               if (!w) continue;
-              const headline = f.headline ? { ...f.headline, text: w.headline } : null;
-              const subline = w.subline.trim()
-                ? { ...(f.subline ?? { ...(f.headline ?? {}), size_px: Math.round((f.headline?.size_px ?? 96) * 0.55), keep_under_headline: true }), text: w.subline, same_on_all: false }
-                : null;
-              await ctx.admin.from("frames").update({ headline, subline } as never).eq("id", f.id).eq("project_id", b.id);
+              // Shared writer: base, main size and sizes sharing its words change together.
+              const main = p.primary_format;
+              let next: Frame = f;
+              if (f.headline || w.headline.trim()) next = setFrameText({ ...next, headline: next.headline ?? {} }, main, main, "headline", w.headline, p.formats);
+              if (f.subline || w.subline.trim()) next = setFrameText({ ...next, subline: next.subline ?? { ...(f.headline ?? {}), text: "", size_px: Math.round((f.headline?.size_px ?? 96) * 0.55), keep_under_headline: true, same_on_all: false } }, main, main, "subline", w.subline.trim(), p.formats);
+              await ctx.admin.from("frames").update({ headline: next.headline, subline: next.subline, format_overrides: next.format_overrides ?? {} } as never).eq("id", f.id).eq("project_id", b.id);
             }
             const s = b.signoff.trim();
             await ctx.admin.from("projects").update({ end_card: { ...p.end_card, enabled: Boolean(p.end_card?.enabled) && Boolean(s), cta_text: s } } as never).eq("id", b.id).eq("workspace_id", ctx.ws);

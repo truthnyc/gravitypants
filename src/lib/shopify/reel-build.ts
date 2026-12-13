@@ -1,5 +1,6 @@
 /* Pure rules for turning picked Shopify products into a reel. Used by the server routes and tests. */
 import { DEFAULT_LOGO, type Format, type Frame, type LogoSettings, type ProjectWithFrames, type TextSettings } from "@/lib/stillframe/types";
+import { frameWords } from "@/lib/stillframe/frame-text";
 import type { Template, TemplateFrame } from "@/lib/stillframe/data";
 import { sourceFromTemplate } from "@/lib/stillframe/template-source";
 import { MAX_SLIDES } from "@/lib/stillframe/template-doc";
@@ -143,11 +144,11 @@ export function buildReel(template: Template, items: ReelItem[], o: BuildOptions
 }
 
 /** Words and photos currently on a reel, so a template or slide change keeps them. */
-export function itemsFromFrames(frames: Pick<Frame, "photo" | "headline" | "subline">[]): ReelItem[] {
+export function itemsFromFrames(frames: Pick<Frame, "photo" | "headline" | "subline" | "format_overrides">[], main?: Format): ReelItem[] {
   return frames.map((f) => ({
     path: f.photo?.path ?? "",
-    headline: f.headline?.text ?? "",
-    subline: f.subline?.text || null,
+    headline: frameWords(f, main).headline,
+    subline: frameWords(f, main).subline || null,
     productId: ((f.photo as { shopify_product_id?: string } | null)?.shopify_product_id) ?? null,
   }));
 }
@@ -238,7 +239,7 @@ export function appendReelSlides(reel: ProjectWithFrames, more: ReelItem[]): { r
 }
 
 export function resetReelStyle(reel: ProjectWithFrames, template: Template): ProjectWithFrames {
-  const next = buildReel(template, itemsFromFrames(reel.frames), {
+  const next = buildReel(template, itemsFromFrames(reel.frames, reel.primary_format), {
     workspaceId: reel.workspace_id, shopName: reel.end_card.cta_text ?? "", name: reel.name,
     format: reel.primary_format, logoPath: reel.logo.path ?? null, signoff: Boolean(reel.end_card.enabled),
   });

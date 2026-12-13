@@ -1,4 +1,5 @@
 import { TagPicker } from "@/components/directory/TagPicker";
+import { frameWords } from "@/lib/stillframe/frame-text";
 import { capMoodTags } from "@/lib/directory/tag-kinds";
 import { mergeKeywords } from "@/lib/directory/keywords";
 import { canFinishShare, initialShareTarget } from "@/lib/directory/share-form";
@@ -50,7 +51,7 @@ async function makePoster(doc: EditorDoc, brand: BrandStyle, frame = 0): Promise
 
 function suggestionsFrom(doc: EditorDoc) {
   const photoNames = doc.frames.map((f) => (f.photo?.name ?? "").replace(/\.[a-z0-9]{2,5}$/i, "").replace(/\b(img|dsc|image|photo|screenshot|copy|final|edit)\b/gi, " ").replace(/[_\d]+/g, " "));
-  const words = [...photoNames, ...doc.frames.flatMap((f) => [f.headline?.text, f.subline?.text]), doc.project.name].join(" ");
+  const words = [...photoNames, ...doc.frames.flatMap((f) => Object.values(frameWords(f, doc.project.primary_format))), doc.project.name].join(" ");
   const stop = new Set(["the", "and", "for", "with", "your", "our", "you", "new", "from", "this", "that", "are", "all", "now", "get"]);
   return [...new Set(words.toLowerCase().match(/[a-z][a-z'-]{2,}/g) ?? [])].filter((w) => !stop.has(w)).slice(0, 8);
 }
@@ -102,7 +103,7 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
   const suggestMoods = async (replace: boolean) => {
     setSuggesting(true);
     try {
-      const photoText = doc.frames.flatMap((f) => [f.headline?.text, f.subline?.text, f.photo?.name]).filter(Boolean).join(" · ").slice(0, 500);
+      const photoText = doc.frames.flatMap((f) => [...Object.values(frameWords(f, doc.project.primary_format)), f.photo?.name]).filter(Boolean).join(" · ").slice(0, 500);
       const res = await suggestFn({ data: { adId: doc.project.id, brand: targetBrand?.name ?? name.trim(), category: targetBrand?.category ?? (category || "Other"), title: aimTitle.trim() || undefined, description: (desc.trim() || photoText) || undefined, tags, moodsOnly: true } });
       if (res.moods.length) setMoods((cur) => { const keepOthers = replace ? cur.filter((m) => kindOf(m) !== "mood") : cur; return capMoodTags([...new Set([...keepOthers, ...res.moods.slice(0, 3)])], kindOf); });
       else if (replace) toast("No mood suggestions right now.");

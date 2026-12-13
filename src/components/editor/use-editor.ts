@@ -1,4 +1,5 @@
 import type { BrandStyle } from "@/render/renderFrame";
+import { toast } from "sonner";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { projectKeys, saveEditorDoc, type EditorDoc } from "@/lib/stillframe/data";
@@ -80,10 +81,13 @@ export function useAutosave(doc: EditorDoc, enabled = true) {
       } catch (error) {
         console.error("Editor autosave failed", error);
         setStatus("error");
+        toast.error("Your latest changes were not saved.", { id: "editor-autosave", description: "Check your connection, then retry.", action: { label: "Retry", onClick: () => { setStatus("saving"); void flushRef.current(); } } });
       }
     });
     return chain.current;
   }, [queryClient]);
+  const flushRef = useRef(flush);
+  flushRef.current = flush;
 
   useEffect(() => {
     if (!enabled || doc === saved.current) return;
