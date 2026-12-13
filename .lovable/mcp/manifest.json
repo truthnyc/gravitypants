@@ -183,7 +183,7 @@
       {
         "name": "list_ad_copy",
         "title": "Read ad copy",
-        "description": "Read each frame's headline and subline for an ad you can access, with frame ids for editing.",
+        "description": "Read each frame's headline and subline (as shown at the ad's main size) for an ad you can access, with frame ids for editing. Sizes showing different words are listed under other_sizes.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -209,7 +209,7 @@
       {
         "name": "update_ad_copy",
         "title": "Edit ad copy",
-        "description": "Change the headline and/or subline text of one frame in an ad you can edit. Styling is kept. Use list_ad_copy first.",
+        "description": "Change the headline and/or subline text of one frame in an ad you can edit, at the ad's main size and every size sharing its words. Styling is kept. Use list_ad_copy first.",
         "annotations": {
           "readOnlyHint": false,
           "destructiveHint": false,
