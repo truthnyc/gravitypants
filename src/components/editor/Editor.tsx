@@ -865,6 +865,18 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
       />
     </div>
   );
+  const brandKitSelector = (
+    <div className="shrink-0 border-b border-ap-hairline px-4 py-2">
+      <BrandKitRow
+        embedded
+        className="mb-0 w-full bg-transparent px-0 py-0"
+        kits={kits ?? []}
+        kitId={doc.project.brand_kit_id ?? null}
+        onKit={actions.onKit}
+        disabled={readOnly}
+      />
+    </div>
+  );
   const notice = (format !== doc.project.primary_format || here || elsewhere.length > 0) ? (
     <>
       {format !== doc.project.primary_format && (
@@ -926,16 +938,6 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
         }
       />
       <EditStepStrip adId={doc.project.id} />
-      <div className="shrink-0 border-b border-ap-hairline px-3 py-2 md:px-4">
-        <BrandKitRow
-          embedded
-          className="mb-0 w-full max-w-[420px] bg-transparent px-0 py-0"
-          kits={kits ?? []}
-          kitId={doc.project.brand_kit_id ?? null}
-          onKit={actions.onKit}
-          disabled={readOnly}
-        />
-      </div>
       {banner}
       <input
         ref={replaceRef}
@@ -950,7 +952,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
       />
       <div className={cn("flex min-h-0 flex-1", compact && "flex-col")}>
         {!compact && <EditRail value={section} onChange={pickRail} open={drawerOpen} onToggle={() => setDrawerOpen((v) => !v)} compact={false} ownStyle={ownStyle} />}
-        {!compact && <EditDrawer open={drawerOpen} compact={false} onClose={() => setDrawerOpen(false)} section={section} eyebrow={eyebrow}>{inspector}</EditDrawer>}
+        {!compact && <EditDrawer open={drawerOpen} compact={false} onClose={() => setDrawerOpen(false)} section={section} eyebrow={eyebrow} header={brandKitSelector}>{inspector}</EditDrawer>}
         <section aria-label="Preview" className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ap-card">
           <div className="flex h-[52px] shrink-0 items-center gap-3 px-3 md:px-4">
             <span className="hidden shrink-0 whitespace-nowrap text-[12px] font-semibold text-ap-badge md:inline">Preview as</span>
@@ -1025,7 +1027,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
               </div>
             </EditCanvas>
           </div>
-          {compact && <EditDrawer open={drawerOpen} compact onClose={() => setDrawerOpen(false)} section={section} eyebrow={eyebrow}>{inspector}</EditDrawer>}
+          {compact && <EditDrawer open={drawerOpen} compact onClose={() => setDrawerOpen(false)} section={section} eyebrow={eyebrow} header={brandKitSelector}>{inspector}</EditDrawer>}
         </section>
       </div>
       <EditTimeline playing={playing} onTogglePlay={togglePlay} time={time} total={total} frames={frames.length}>

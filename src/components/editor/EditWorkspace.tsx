@@ -123,7 +123,7 @@ function DrawerHead({ section, eyebrow, onClose, closeIcon }: { section: RailKey
   );
 }
 
-export function EditDrawer({ open, compact, onClose, section, eyebrow, children }: { open: boolean; compact: boolean; onClose: () => void; section: RailKey | null; eyebrow: string; children: ReactNode }) {
+export function EditDrawer({ open, compact, onClose, section, eyebrow, header, children }: { open: boolean; compact: boolean; onClose: () => void; section: RailKey | null; eyebrow: string; header?: ReactNode; children: ReactNode }) {
   // Each panel keeps its own scroll position.
   const scroll = useRef<HTMLDivElement>(null);
   const saved = useRef<Record<string, number>>({});
@@ -141,6 +141,7 @@ export function EditDrawer({ open, compact, onClose, section, eyebrow, children 
     if (!open) return null;
     return (
       <div role="dialog" aria-label="Settings" className="absolute inset-x-0 bottom-0 z-30 flex max-h-[60%] flex-col rounded-t-[12px] border-t border-ap-hairline bg-ap-card shadow-ap-soft">
+        {header}
         <DrawerHead section={section} eyebrow={eyebrow} onClose={onClose} closeIcon={<X className="size-[18px]" strokeWidth={1.7} />} />
         {body}
       </div>
@@ -149,6 +150,7 @@ export function EditDrawer({ open, compact, onClose, section, eyebrow, children 
   return (
     <aside aria-label="Settings" aria-hidden={!open} inert={!open} className={cn("shrink-0 overflow-hidden border-ap-hairline bg-ap-card transition-[width] duration-[280ms] ease-out motion-reduce:transition-none", open ? "w-[352px] border-r" : "w-0")}>
       <div className="flex h-full w-[352px] flex-col" inert={!open || undefined}>
+        {header}
         <DrawerHead section={section} eyebrow={eyebrow} onClose={onClose} closeIcon={<ChevronLeft className="size-[18px]" strokeWidth={1.7} />} />
         {body}
       </div>
