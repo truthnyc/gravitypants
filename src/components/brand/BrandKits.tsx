@@ -66,9 +66,9 @@ export function BrandKitsSection() {
   if (!enabled) {
     return (
       <section className="rounded-sm bg-card p-6 shadow-card">
-        <h2 className="text-[17px] font-semibold">Brand kits come with a paid plan</h2>
+        <h2 className="text-[17px] font-semibold">Named brand kits are on Business and Team</h2>
         <p className="mt-1 max-w-[520px] text-[14px] text-secondary-text">
-          Save your logos, colors and fonts as kits and put them on any reel in one tap. On the Team plan everyone in your team shares them.
+          Save several kits, each with its own logo, colors, fonts, text style and voice, and put one on any reel in one tap. On the Team plan everyone in your team shares them.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button className="h-11 lg:h-9" onClick={() => openUpgrade("brand_kits")}><Plus strokeWidth={1.7} /> New kit</Button>

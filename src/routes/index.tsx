@@ -217,11 +217,11 @@ type Tab = (typeof tabs)[number];
 const tabCopy: Record<Tab, { title: string; body: string }> = {
   "Edit in a tap": {
     title: "Tap it. Change it.",
-    body: "Photos, words, logos, timing and transitions each have their own simple controls. You only see the settings you need.",
+    body: "Photos, words, logos, timing and transitions each have their own simple controls. You see the everyday settings first, with the rest under Fine-tune.",
   },
   "Brand kit": {
     title: "Keep every ad on brand.",
-    body: "Save your logo, colors and fonts in a brand kit. They are already in place when you start a new ad.",
+    body: "Save your logo, colors and fonts once. Your default brand kit is already selected when you start a new reel from photos, and a brand check before export points out anything off brand.",
   },
   Motion: {
     title: "Add just enough movement.",
@@ -446,16 +446,13 @@ function SpotlightArt({ active }: { active: Tab }) {
         <b>Headline</b>
         <span>New season. New color.</span>
         <small>
-          Size <b>108 px</b>
-        </small>
-        <div className="home-edit-progress">
-          <i />
-        </div>
-        <small>
-          Animation <b>Rise up</b>
+          Style <b>Brand style</b>
         </small>
         <small>
-          Same on all frames <i />
+          Position <b>Center</b>
+        </small>
+        <small>
+          Fine-tune <b>Font, size, animation</b>
         </small>
       </div>
     </div>

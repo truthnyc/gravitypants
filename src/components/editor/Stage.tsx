@@ -251,11 +251,7 @@ export function Stage({
         onPointerUp={up}
         onDoubleClick={() => (el === "headline" || el === "subline") && setEditing(el)}
       >
-        {empty && editing !== el && (
-          <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-sm text-[12px] font-medium text-background [text-shadow:0_1px_2px_rgb(0_0_0/0.5)]">
-            {el === "headline" ? "Add a headline" : "Add a subline"}
-          </span>
-        )}
+        {/* Empty text shows its hint only in the panel text box, never on the canvas. */}
         <Tag el={el} active={active} className={cn("absolute -top-[22px] left-[-2px]", !active && "opacity-0 group-hover/el:opacity-100")} />
         {active && draggable && !editing && (
           <span

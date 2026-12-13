@@ -29,6 +29,8 @@ export const YEARLY_LABEL = "2 months free";
 
 /** Plan families that may buy export packs. */
 export const PACK_TIERS: readonly string[] = ["starter", "simple", "business", "team"];
+/** Plan families with several named brand kits (style and voice); mirrors SQL brand_kits_enabled(). */
+export const NAMED_KIT_TIERS: readonly string[] = ["simple", "business", "team"];
 /** Plan families with HTML5 export and Aimanté insights. */
 export const HTML5_TIERS: readonly string[] = ["business", "team"];
 
@@ -170,7 +172,9 @@ export const COMPARE: CompareGroup[] = [
   {
     group: "Brand & reuse",
     rows: [
-      { label: "Brand kit", cells: all(true) },
+      { label: "Logo, colors and fonts", cells: all(true) },
+      { label: "Creative brief for AI suggestions", cells: byPlan(false, () => true) },
+      { label: "Named brand kits with text style and voice", cells: byPlan(false, (p) => NAMED_KIT_TIERS.includes(p.id)) },
       ...["Duplicate with new photos", "Save as template"].map((label) => ({ label, cells: all(true) })),
     ],
   },
@@ -190,14 +194,15 @@ export const FAQ: { q: string; a: string; href?: "/referrals" }[] = [
   { q: "How do I send a reel to Shopify?", a: "On Team, connect your store in Channels, open the reel from Reels and choose Send to Shopify. Choose an exported video or GIF and pick the products once. You can also send selected reels together from Reels." },
   { q: "Can I use my reels in Klaviyo email?", a: "Yes, on Team. Connect Klaviyo in Channels using your own private key with Images access. Export a GIF, open the reel and choose Send to Klaviyo to add it to your image library. This does not send an email or start a flow." },
   { q: "Can a Meta ad go live by mistake?", a: "New ads start paused. Review the video, copy, audience and budget before creating them; only the workspace owner can explicitly choose Go live. Set a maximum daily budget in Channels. Meta reviews ads on its own schedule." },
-  { q: "Can I create a reel from a product link?", a: "Yes, on every paid plan. In New ad, choose your size and brand kit and paste a product-page link. Gravity Pants reads the name, price when available, photos and page details. Review What we understood: keep or remove facts and photos, edit what makes the product different and add a must-say line. Then generate three stories, each with a different template matched to its slide count and your selected brand kit. Choose one to open in the editor. The drafts use facts checked against the page, with checks for clichés and unsupported claims; review the result before exporting. Some websites block page reading, so you can use your own photos instead. Product-link AI creation is not included on Free." },
-  { q: "Can I try it before paying?", a: "Yes. Every account starts on the Free plan, with no time limit and no card. Your first export has no watermark, and you get 5 more exports with a small Gravity Pants mark. Your reels and brand kit stay saved, and a reel on Aimanté stays live." },
+  { q: "Can I create a reel from a product link?", a: "Yes, on every paid plan. In New reel, choose Start from a template or a product link, pick your size and brand kit and paste a product-page link. Gravity Pants reads the name, price when available, photos and page details. Review What we understood: keep or remove facts and photos, edit what makes the product different and add a must-say line. Then generate three stories, each with a different template matched to its slide count and your selected brand kit. Choose one to open in the editor. The drafts use facts checked against the page, with checks for clichés and unsupported claims; review the result before exporting. Some websites block page reading, so you can use your own photos instead. Product-link AI creation is not included on Free." },
+  { q: "Can I try it before paying?", a: "Yes. Every account starts on the Free plan, with no time limit and no card. Your first export has no watermark, and you get 5 more exports with a small Gravity Pants mark. Your reels and brand settings stay saved, and a reel on Aimanté stays live." },
+  { q: "What is the difference between brand settings and brand kits?", a: "Every plan saves your logo, colors and fonts. Every paid plan adds a creative brief that AI suggestions read. Business and Team can save several named brand kits, each with its own text style, allowed colors, default positions, motion and voice; Team shares them with teammates." },
   { q: "What if I need more than 5 exports on Starter?", a: "For a busy month, buy a pack from Account → Billing: 5 exports for $25, 10 for $45 or 20 for $80. Packs never expire and are available on every paid plan. If you regularly need 20 or more, Business is the better deal: 30 exports a month for $49, about $1.63 a reel." },
   { q: "What if I run out of storage?", a: `Free includes 1 GB, Starter 5 GB, Business 20 GB and Team 50 GB for your photos and exports. We email you at 80%. You can free up space from Account → Billing → Free up space, which lists your largest files and keeps anything still used by an ad or a published reel. Or, on any paid plan, add ${STORAGE_ADDON.gb} GB for $${STORAGE_ADDON.price} a month and remove it anytime. Uploads keep working either way.` },
   { q: "How does the referral program work?", a: `${REFERRAL_NOTE} Your link, your credits and the friends who joined are all in Account → Billing. The reward lands when your friend's first export finishes — signing up alone doesn't trigger it.`, href: "/referrals" },
   { q: "What kind of photos work best?", a: "Clear product photos with some space around the product work best. Phone photos are fine: three to five of them make a good reel." },
   { q: "Which formats can I export?", a: "Choose Vertical 9:16 for Reels, Stories and TikTok; Portrait 4:5, recommended for Instagram, Facebook and LinkedIn feeds; Square 1:1 for square posts; Wide 5:4 for websites, Facebook and LinkedIn feeds; or Landscape 16:9 for banners and YouTube. Custom sizes are available too. Each selected shape exports as MP4, GIF or both. HTML5 is on Business and Team." },
-  { q: "Can the AI write my headlines?", a: "Yes, on every paid plan. In the editor, click Suggest headline or Suggest subline under the text box and pick one of three short options written from your photo and brand. Add a direction like holiday or playful, or ask for more options. Nothing changes until you click one, and it never makes up prices or discounts. AI suggestions are not part of the Free plan." },
+  { q: "Can the AI write my headlines?", a: "Yes, on every paid plan. In the editor, click Suggest headline or Suggest subline under the text box and pick one of three short options written from your photo and brand, using your brand voice and creative brief when you have them. Add a direction like holiday or playful, or ask for more options. Nothing changes until you click one, and it never makes up prices, discounts or facts. AI suggestions are not part of the Free plan." },
   { q: "Can I cancel anytime?", a: "Yes. Cancel from Account → Billing in the app whenever you like. You keep full access until the end of the period you've already paid for, and we don't charge you again." },
   { q: "Do I own the reels I make?", a: "Yes. Every reel you export is yours to use wherever you like, forever — including reels made on the Free plan. We never claim any rights over your photos or your finished videos." },
   { q: "Do you offer discounts?", a: "Yes. Registered nonprofits get 10% off any plan: write to help@gravitypants.com with proof of status. Yearly billing also gives you 2 months free on every plan." },

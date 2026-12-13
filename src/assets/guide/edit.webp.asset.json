@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "asset_id": "359556e1-3522-4f6d-bbd6-7e7c6da90fb6",
+  "asset_id": "cfaeab04-b508-400b-acfa-dc953d394c56",
   "project_id": "4f242291-4ce3-4b10-9afe-98cd7661d4c7",
-  "url": "/__l5e/assets-v1/359556e1-3522-4f6d-bbd6-7e7c6da90fb6/tutorial-edit-studio.webp",
-  "r2_key": "a/v1/4f242291-4ce3-4b10-9afe-98cd7661d4c7/359556e1-3522-4f6d-bbd6-7e7c6da90fb6/tutorial-edit-studio.webp",
-  "original_filename": "tutorial-edit-studio.webp",
-  "size": 67710,
+  "url": "/__l5e/assets-v1/cfaeab04-b508-400b-acfa-dc953d394c56/tutorial-edit-finetune.webp",
+  "r2_key": "a/v1/4f242291-4ce3-4b10-9afe-98cd7661d4c7/cfaeab04-b508-400b-acfa-dc953d394c56/tutorial-edit-finetune.webp",
+  "original_filename": "tutorial-edit-finetune.webp",
+  "size": 35930,
   "content_type": "image/webp",
-  "created_at": "2026-11-02T15:24:43Z"
+  "created_at": "2026-12-13T21:32:06Z"
 }

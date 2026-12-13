@@ -15,8 +15,8 @@ import support from "@/assets/guide/support.webp.asset.json";
 type Screenshot = { url: string; width: number; height: number; alt: string };
 const screenshots: Partial<Record<GuideSectionData["illustration"], Screenshot>> = {
   start: { url: start.url, width: 1152, height: 205, alt: "Reels: New reel from photos, Choose Photos and Start from a template." },
-  create: { url: create.url, width: 1440, height: 870, alt: "Studio Format step with Vertical, Portrait, Square, Landscape and Wide main size choices." },
-  edit: { url: edit.url, width: 1440, height: 870, alt: "Studio Edit step with the side bar, Headline panel, reel preview and timeline." },
+  create: { url: create.url, width: 1440, height: 870, alt: "New reel screen with three chosen photos, main size choices and the brand kit, ready for Create reel." },
+  edit: { url: edit.url, width: 1440, height: 870, alt: "Studio Edit step with the Headline panel showing Suggest headline, Style, Position and a closed Fine-tune section, beside the preview and timeline." },
   templates: { url: templates.url, width: 1152, height: 820, alt: "Templates page with template tabs and real reel previews." },
   brand: { url: brand.url, width: 896, height: 420, alt: "Brand Kit page showing saved kits, logos and headline and subline fonts." },
   export: { url: exportScreen.url, width: 1440, height: 870, alt: "Studio Export step with a reel preview, main and additional sizes, MP4 and GIF choices." },

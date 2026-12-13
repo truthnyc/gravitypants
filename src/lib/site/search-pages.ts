@@ -1,3 +1,4 @@
+import { SALE_PLANS } from "@/lib/stillframe/plans-config";
 import photo1 from "@/assets/site/purl-soho-photo-1.webp.asset.json";
 import photo2 from "@/assets/site/purl-soho-photo-2.webp.asset.json";
 import photo3 from "@/assets/site/purl-soho-photo-3.webp.asset.json";
@@ -361,8 +362,8 @@ export const SEARCH_PAGES: SearchPage[] = [
     ] },
     faqs: [
       { q: "Which sizes do ads need?", a: "Meta uses 9:16, 4:5 and 1:1. Google and websites use 16:9 and 5:4. You get them all from one edit." },
-      { q: "How much does it cost?", a: "Your first ad is free. Plans start at $35 a month for 10 ads." },
-      { q: "Do I need a designer?", a: "No. Save your brand kit once and every ad starts on brand." },
+      { q: "How much does it cost?", a: `Your first ad is free. Plans start at $${SALE_PLANS[0]!.monthly} a month for ${SALE_PLANS[0]!.monthlyExports} ads.` },
+      { q: "Do I need a designer?", a: "No. Save your logo, colors and fonts once and every new reel starts with them." },
     ],
     related: ["/tiktok-video-from-photos", "/instagram-reels-from-photos", "/shopify-product-videos"],
   },

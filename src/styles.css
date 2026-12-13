@@ -8465,3 +8465,21 @@ p.concept-reel-notice {
 .home-step-channels small {
   color: var(--ap-muted);
 }
+
+/* How it works: Off brand marker and Export brand-check line in the illustrations. */
+.features-drawer-offbrand {
+  margin-left: 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ap-amber) 12%, transparent);
+  padding: 1px 6px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--ap-ink);
+}
+.features-export-check {
+  display: block;
+  color: var(--ap-amber);
+  font-size: 12px;
+  font-weight: 500;
+}
