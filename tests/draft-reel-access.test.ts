@@ -7,6 +7,11 @@ vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 const ai = vi.hoisted(() => vi.fn(async () => [{ name: "Story", frames: [] }]));
 vi.mock("@/lib/stillframe/draft-reel.server", () => ({ draftReelCopy: ai, DraftError: class extends Error {} }));
+const flag = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/stillframe/draft-reel-flag", async (orig) => {
+  const real = await orig<typeof import("@/lib/stillframe/draft-reel-flag")>();
+  return { ...real, get DRAFT_REEL_FOR_CUSTOMERS() { return flag.on; } };
+});
 import { draftReel } from "@/lib/stillframe/draft-reel.functions";
 
 const projectId = "11111111-1111-4111-8111-111111111111";
@@ -29,7 +34,7 @@ function client({ plan = "team", admin = false, allowed = true, claimError = fal
   });
   return { rpc, from, storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: "https://example.com/photo.jpg" } }) }) } };
 }
-beforeEach(() => ai.mockClear());
+beforeEach(() => { ai.mockClear(); flag.on = true; });
 describe("drafting server access", () => {
   it("blocks Free plans before claiming allowance or calling AI", async () => {
     const supabase = client({ plan: "trial" });
@@ -69,6 +74,27 @@ describe("drafting server access", () => {
   });
   it("permits verified staff on a Free workspace", async () => {
     const supabase = client({ plan: "trial", admin: true });
+    await invoke({ data: { projectId, brand: "Test" }, context: { supabase } });
+    expect(ai).toHaveBeenCalledTimes(1);
+  });
+});
+describe("Draft this reel hidden from customers", () => {
+  it("ships switched off for customers and visible to staff", async () => {
+    const real = await vi.importActual<typeof import("@/lib/stillframe/draft-reel-flag")>("@/lib/stillframe/draft-reel-flag");
+    expect(real.DRAFT_REEL_FOR_CUSTOMERS).toBe(false);
+    expect(real.canUseDraftReel(false)).toBe(false);
+    expect(real.canUseDraftReel(true)).toBe(true);
+  });
+  it("refuses a paid non-staff caller with no claim and no AI call", async () => {
+    flag.on = false;
+    const supabase = client({ plan: "team" });
+    await expect(invoke({ data: { projectId, brand: "Test" }, context: { supabase } })).rejects.toThrow("Not available");
+    expect(supabase.rpc).not.toHaveBeenCalledWith("claim_reel_draft", expect.anything());
+    expect(ai).not.toHaveBeenCalled();
+  });
+  it("still lets staff draft while the flag is off", async () => {
+    flag.on = false;
+    const supabase = client({ plan: "team", admin: true });
     await invoke({ data: { projectId, brand: "Test" }, context: { supabase } });
     expect(ai).toHaveBeenCalledTimes(1);
   });

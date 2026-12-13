@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { planTier } from "./plan";
+import { DRAFT_REEL_FOR_CUSTOMERS, canUseDraftReel } from "./draft-reel-flag";
 import { cleanVoice } from "./kit-style";
 import { DRAFT_MAX_PHOTOS, type DraftVariant } from "./draft-reel";
 import type { KitVoice } from "./types";
@@ -21,6 +22,8 @@ export const draftReel = createServerFn({ method: "POST" })
       context.supabase.rpc("effective_billing", { _ws: project.workspace_id }),
       context.supabase.rpc("is_platform_admin"),
     ]);
+    // Hidden from customers while the flag is off: refuse before any claim or AI call.
+    if (!canUseDraftReel(admin === true, DRAFT_REEL_FOR_CUSTOMERS)) throw new Error("Not available");
     if (!admin && planTier(billing as never) == null) return { locked: true };
     // Commit the attempt before reading/signing photos or calling AI. Closing the
     // dialog discards the answer, never this claim. Concurrent requests share SQL's atomic cap.

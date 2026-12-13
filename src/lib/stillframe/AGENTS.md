@@ -32,3 +32,4 @@
 
 - Creative briefs use `kit-brief.ts` for validation and copy safety; AI reads named-kit then workspace brief through caller RLS, keeping transient reel notes out of saved kits and preventing browser-provided brand facts.
 - Reel words: every writer uses `setFrameText`/`syncBaseText` and every reader `textAt`/`frameWords` in `frame-text.ts`, so the base text always equals the main size's words, sizes either share or own their words, and editor, previews, exports, Shopify, Share and assistant tools never disagree; starter text is never stored for new frames.
+- "Draft this reel" visibility: `draft-reel-flag.ts` is the single switch; while off, the editor hides the button/offer/dialog and `draftReel` refuses non-staff before claiming allowance or calling AI.

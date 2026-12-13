@@ -16,7 +16,7 @@ import { EditToolbar } from "./EditToolbar";
 import { EditCanvas, EditDrawer, EditRail, EditStepStrip, EditTimeline, EditTopBar, useCompactEditor, type RailKey } from "./EditWorkspace";
 import { FORMAT_SIZE } from "@/render/formats";
 import { AdMenu } from "@/components/app-ui/StudioLayout";
-import { effectiveKit, framePayloadFromPhoto, useBrandKit, useBrandKits, useSaveBrandKit, useTemplateName, type EditorDoc } from "@/lib/stillframe/data";
+import { effectiveKit, framePayloadFromPhoto, useBrandKit, useBrandKits, useSaveBrandKit, useTemplateName, useIsPlatformAdmin, type EditorDoc } from "@/lib/stillframe/data";
 import { ACCEPTED_IMAGE_TYPES, uploadMedia } from "@/lib/stillframe/media";
 import { registerCustomFonts } from "@/lib/stillframe/fonts";
 import {
@@ -40,6 +40,7 @@ import { cn } from "@/lib/utils";
 import { changeFrameLength } from "./frame-timing";
 import { frameStarts, transitionDuration } from "@/render/renderFrame";
 import { checkFit, type FitIssue } from "./fit-check";
+import { canUseDraftReel } from "@/lib/stillframe/draft-reel-flag";
 import { DraftReelButton, DraftReelDialog, DraftReelOffer, reelHasNoOwnText } from "./DraftReel";
 import { applyDraftToDoc } from "@/lib/stillframe/draft-reel";
 import { setFrameText } from "@/lib/stillframe/frame-text";
@@ -245,6 +246,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   // Fit warnings: lay every frame out at each size (debounced, and again when fonts finish loading).
   const [fitIssues, setFitIssues] = useState<FitIssue[]>([]);
   const [draftOpen, setDraftOpen] = useState(false);
+  const canDraft = canUseDraftReel(useIsPlatformAdmin().data === true);
   const [fontsTick, setFontsTick] = useState(0);
   useEffect(() => {
     if (typeof document === "undefined" || !document.fonts) return;
@@ -921,12 +923,12 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
         isMac={isMac}
         next={nextBtn}
         menu={<AdMenu doc={doc} readOnly={readOnly} />}
-        draft={!readOnly && doc.frames.some((f) => f.photo?.path) ? <DraftReelButton onOpen={() => setDraftOpen(true)} /> : null}
+        draft={canDraft && !readOnly && doc.frames.some((f) => f.photo?.path) ? <DraftReelButton onOpen={() => setDraftOpen(true)} /> : null}
       />
       <EditStepStrip adId={doc.project.id} />
       {banner}
-      {!readOnly && doc.frames.some((f) => f.photo?.path) && reelHasNoOwnText(doc) && <DraftReelOffer projectId={doc.project.id} onOpen={() => setDraftOpen(true)} />}
-      {!readOnly && <DraftReelDialog open={draftOpen} onOpenChange={setDraftOpen} doc={doc} images={images} brand={named?.name ?? ""}
+      {canDraft && !readOnly && doc.frames.some((f) => f.photo?.path) && reelHasNoOwnText(doc) && <DraftReelOffer projectId={doc.project.id} onOpen={() => setDraftOpen(true)} />}
+      {canDraft && !readOnly && <DraftReelDialog open={draftOpen} onOpenChange={setDraftOpen} doc={doc} images={images} brand={named?.name ?? ""}
         onUse={(v, replaceText) => { apply((d) => applyDraftToDoc(d, v, { replaceText })); setFrameIndex(0); toast(`${v.name} applied`, { action: { label: "Undo", onClick: () => undo() } }); }} />}
       <input
         ref={replaceRef}
