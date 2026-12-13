@@ -19,14 +19,13 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { supabase } from "@/integrations/supabase/client";
 import { effectiveKit, useBrandKit, useBrandKits } from "@/lib/stillframe/data";
 import { MEDIA_BUCKET } from "@/lib/stillframe/media";
-import { deliverFile, downloadsBlockedHere, saveBlob, saveFromUrl } from "@/lib/stillframe/download";
+import { deliverFile, downloadsBlockedHere, saveBlob } from "@/lib/stillframe/download";
 
 const SAFARI_PREVIEW = "Safari doesn't allow downloads inside the editor preview. Open the preview in its own tab, or download from your live site.";
 import { FontLoadError, registerCustomFonts } from "@/lib/stillframe/fonts";
 import { nearestFormat, slugify } from "@/lib/stillframe/channels";
 import { sizeIdOf, sizeLabel } from "@/lib/stillframe/main-size";
-import { useSaveDoc } from "@/components/app-ui/AdPills";
-import { CUSTOM_MAX, CUSTOM_MIN, CUSTOM_PRESETS, EXPORT_SIZES, PLATFORMS, customError, exportFileName, platformState, ratioLabel, sizeLabelForFile, togglePlatform, type SizeId } from "@/lib/stillframe/export-sizes";
+import { CUSTOM_MAX, CUSTOM_MIN, CUSTOM_PRESETS, EXPORT_SIZES, PLATFORMS, customError, exportFileName, platformState, ratioLabel, togglePlatform, type SizeId } from "@/lib/stillframe/export-sizes";
 import { formatSeconds, type Format, type Frame, type Project } from "@/lib/stillframe/types";
 import { FORMAT_SIZE } from "@/render/formats";
 import { hasExportableBackground } from "@/lib/stillframe/export-validation";
@@ -41,7 +40,6 @@ import { cn } from "@/lib/utils";
 import { fetchExportStatus, useExportStatus, useRefreshBilling } from "@/lib/stillframe/billing";
 import { ExportFooter } from "./ExportFooter";
 import { ReferralNote } from "@/components/billing/ReferralCard";
-import { KlaviyoDisconnect, KlaviyoSend } from "./KlaviyoSend";
 import { Switch } from "@/components/ui/switch";
 import { RadioGroup } from "@/components/ui/radio-group";
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
@@ -201,7 +199,6 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
   const [state, setState] = useState<Record<string, JobState>>({});
   const [running, setRunning] = useState(false);
   const abort = useRef<AbortController | null>(null);
-  const [historyVersion, setHistoryVersion] = useState(0);
 
   const { data: exportStatus } = useExportStatus();
   const refreshBilling = useRefreshBilling();
@@ -336,8 +333,7 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
             saved = !error;
             if (error) console.error("Export save failed", error.message);
           }
-          if (saved) setHistoryVersion((v) => v + 1);
-          else toast.error("Your file downloaded, but we couldn't save a copy to your account. Export again to share it.");
+          if (!saved) toast.error("Your file downloaded, but we couldn't save a copy to your account. Export again to share it.");
         }
       } catch (e) {
         if (e instanceof ExportCancelled || ac.signal.aborted) set(key, { status: "cancelled" });
@@ -381,7 +377,6 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
   const [placeholderCheck, setPlaceholderCheck] = useState<number[] | null>(null);
   const navigate = useNavigate();
   const player = useReelPlayer({ project, frames });
-  const saveDoc = useSaveDoc({ project, frames });
   const [previewKey, setPreviewKey] = useState<string | null>(null);
   const previewT = targets.find((t) => t.key === previewKey) ?? targets[0] ?? { key: "4x5", name: "Portrait", ratio: "4:5", format: "4:5" as Format, width: 1080, height: 1350 };
   const doneCount = files.filter((f) => state[f.job]?.blob).length;
@@ -429,7 +424,7 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
       adId={project.id}
       step="export"
       title={{ name: project.name, status: "saved" }}
-      menu={<AdMenu doc={doc} set={saveDoc} exports={<PreviousExports projectId={project.id} workspaceId={project.workspace_id} version={historyVersion} />} />}
+      menu={<AdMenu doc={doc} />}
       next={nextButton}
       stage={
         <>
@@ -903,95 +898,5 @@ function FileList({ files, state }: { files: FileRow[]; state: Record<string, Jo
         );
       })}
     </div>
-  );
-}
-
-/* ================================================================== history */
-
-type PastExport = { stamp: string; files: string[] };
-
-function PreviousExports({ projectId, workspaceId, version }: { projectId: string; workspaceId: string; version: number }) {
-  // The reel's own workspace, where exports are saved, not whichever workspace is selected.
-  const [items, setItems] = useState<PastExport[]>([]);
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      const root = `${workspaceId}/exports/${projectId}`;
-      const { data: folders } = await supabase.storage.from(MEDIA_BUCKET).list(root, { limit: 50, sortBy: { column: "name", order: "desc" } });
-      const out: PastExport[] = [];
-      for (const f of folders ?? []) {
-        if (f.id) continue; // files, not folders
-        const { data: files } = await supabase.storage.from(MEDIA_BUCKET).list(`${root}/${f.name}`, { limit: 100 });
-        const names = (files ?? []).filter((x) => x.id).map((x) => x.name);
-        if (names.length) out.push({ stamp: f.name, files: names });
-      }
-      if (alive) setItems(out);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [projectId, workspaceId, version]);
-
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const download = async (stamp: string, name: string) => {
-    const { data, error } = await supabase.storage.from(MEDIA_BUCKET).createSignedUrl(`${workspaceId}/exports/${projectId}/${stamp}/${name}`, 300, { download: name });
-    if (error || !data) { toast.error("That file couldn't be downloaded. Try again."); return; }
-    if (downloadsBlockedHere()) { toast.error(SAFARI_PREVIEW); return; }
-    // Outside the preview, the saved link itself tells the browser to save, so Safari's click rules don't matter.
-    if (window.self === window.top) { saveFromUrl(data.signedUrl, name); return; }
-    // Inside the preview frame, fetch to a file first: leaving for another site there is blocked.
-    try {
-      const res = await fetch(data.signedUrl);
-      if (!res.ok) throw new Error(String(res.status));
-      saveBlob(await res.blob(), name);
-    } catch { toast.error("That file couldn't be downloaded. Try again."); }
-  };
-  const parse = (stamp: string) => new Date(stamp.replace(/T(\d\d)-(\d\d)-(\d\d)-(\d+)Z/, "T$1:$2:$3.$4Z"));
-  const when = (stamp: string) => {
-    const d = parse(stamp);
-    return isNaN(d.getTime()) ? stamp : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-  };
-  const daysLeft = (stamp: string) => {
-    const d = parse(stamp);
-    if (isNaN(d.getTime())) return null;
-    const left = Math.max(0, Math.ceil(30 - (Date.now() - d.getTime()) / 86_400_000));
-    return left <= 1 ? "Deleted within a day" : `${left} days left`;
-  };
-  return (
-    <>
-      <Button variant="ghost" data-cta="export-history" onClick={() => setHistoryOpen(true)} className="h-7 px-0 text-[13px] font-normal text-ap-muted">
-        Exports ({items.length})
-      </Button>
-      <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-[640px]">
-          <DialogHeader><DialogTitle>Exports ({items.length})</DialogTitle><DialogDescription>Kept for 30 days</DialogDescription></DialogHeader>
-          {!items.length && <p className="text-[14px] text-ap-muted">No previous exports</p>}
-          <KlaviyoDisconnect />
-          <div className="space-y-3">
-        {items.map((it) => (
-          <div key={it.stamp} className="rounded-[14px] bg-ap-panel p-3">
-            <div className="mb-2 flex justify-between gap-2 text-[12px] text-secondary-text nums">
-              <span>{when(it.stamp)}</span>
-              <span>{daysLeft(it.stamp)}</span>
-            </div>
-            <ul className="space-y-1">
-              {it.files.map((n) => (
-                <li key={n} className="flex items-center justify-between gap-2 text-[13px]">
-                  <span className="truncate">{n}{sizeLabelForFile(n) && <span className="ml-2 text-secondary-text">{sizeLabelForFile(n)}</span>}</span>
-                  <span className="flex shrink-0 items-center gap-1">
-                    {/\.gif$/i.test(n) && <KlaviyoSend projectId={projectId} stamp={it.stamp} name={n} />}
-                    <Button variant="ghost" size="sm" onClick={() => void download(it.stamp, n)}>
-                      <Download strokeWidth={1.7} /> Download
-                    </Button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
   );
 }

@@ -10,8 +10,9 @@ import { GravityPantsLogo } from "@/components/GravityPantsLogo";
 import type { EditorDoc } from "@/lib/stillframe/data";
 import type { Format } from "@/lib/stillframe/types";
 import { cn } from "@/lib/utils";
-import { AdPills } from "./AdPills";
-import { PublishToGravityPants } from "@/components/admin/PublishToGravityPants";
+import { KitAgainButton } from "@/components/templates/KitAgain";
+import { useMakeGlobalTemplate } from "@/components/admin/MakeGlobalTemplate";
+import { Button } from "@/components/ui/button";
 
 /** True below 1000px wide, where every step stacks (same breakpoint as Edit). */
 export function useCompactStudio() {
@@ -50,15 +51,15 @@ export function StudioTopBar({ adId, step, title, undo, menu, next }: { adId: st
             <button type="button" onClick={undo.onRedo} disabled={!undo.canRedo} aria-label="Redo" title={`Redo (${isMac ? "⇧⌘Z" : "Ctrl+Shift+Z"})`} className="grid size-9 min-h-0 min-w-0 place-items-center rounded-lg text-ap-ink hover:bg-ap-panel disabled:opacity-35 disabled:hover:bg-transparent"><Redo2 className="size-[18px]" strokeWidth={1.7} /></button>
           </>
         )}
-        <Popover>
+        <HelpMenu />
+        {menu && <Popover>
           <PopoverTrigger asChild>
             <button type="button" aria-label="More" className="grid size-9 min-h-0 min-w-0 place-items-center rounded-lg text-ap-ink hover:bg-ap-panel"><MoreHorizontal className="size-[18px]" strokeWidth={1.7} /></button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-[300px] space-y-3 p-3">
             {menu}
-            <div className="flex items-center justify-between border-t border-ap-hairline pt-3 text-[13px] text-ap-muted">Help <HelpMenu /></div>
           </PopoverContent>
-        </Popover>
+        </Popover>}
         {next}
       </div>
     </header>
@@ -257,20 +258,17 @@ export function StudioShell({ adId, step, title, undo, menu, next, banner, panel
   );
 }
 
-/** The ⋯ menu shared by every step: Brand kit, Format and Exports (Help is added by the top bar). */
-export function AdMenu({ doc, set, readOnly, exports, extra }: { doc: EditorDoc; set: (next: EditorDoc) => void; readOnly?: boolean | undefined; exports?: ReactNode; extra?: ReactNode }) {
+/** Shared archive, reuse and staff rows; document editing stays in the step panels. */
+export function AdMenu({ doc, readOnly }: { doc: EditorDoc; readOnly?: boolean | undefined }) {
+  const global = useMakeGlobalTemplate();
   return (
     <>
-      <div className="space-y-1.5">
-        <p className="text-[12px] font-semibold text-ap-badge">Brand kit · Format</p>
-        <AdPills doc={doc} set={set} readOnly={readOnly} />
-      </div>
-      {extra}
-      <PublishToGravityPants projectId={doc.project.id} />
-      <div className="flex items-center justify-between border-t border-ap-hairline pt-3 text-[13px] text-ap-muted">
+      <div className="flex items-center justify-between text-[13px] text-ap-muted">
         Exports
-        {exports ?? <Link to="/app/reels" search={{ tab: "exports" }} className="text-ap-blue hover:text-ap-blue-hover">See the list</Link>}
+        <Link to="/app/reels" search={{ tab: "exports" }} className="text-ap-blue hover:text-ap-blue-hover">See the list</Link>
       </div>
+      {!readOnly && <KitAgainButton adId={doc.project.id} templateId={doc.project.template_id} />}
+      {global.isAdmin && <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => void global.run(doc.project.id)}>Make global template</Button>}
     </>
   );
 }

@@ -6,11 +6,11 @@ import { AppSegmented } from "@/components/app-ui";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Link } from "@tanstack/react-router";
 import { AppButton } from "@/components/app-ui";
-import { AdPills, useMainSizeChange } from "@/components/app-ui/AdPills";
+import { useMainSizeChange } from "@/components/app-ui/AdPills";
 import { EditToolbar } from "./EditToolbar";
 import { EditCanvas, EditDrawer, EditRail, EditStepStrip, EditTimeline, EditTopBar, useCompactEditor, type RailKey } from "./EditWorkspace";
 import { FORMAT_SIZE } from "@/render/formats";
-import { KitAgainButton } from "@/components/templates/KitAgain";
+import { AdMenu } from "@/components/app-ui/StudioLayout";
 import { effectiveKit, framePayloadFromPhoto, useBrandKit, useBrandKits, useSaveBrandKit, useTemplateName, type EditorDoc } from "@/lib/stillframe/data";
 import type { NamedBrandKit } from "@/lib/stillframe/types";
 import { ACCEPTED_IMAGE_TYPES, uploadMedia } from "@/lib/stillframe/media";
@@ -28,7 +28,6 @@ import {
 } from "@/lib/stillframe/types";
 import { ALL_FORMATS } from "@/render/formats";
 import { DEFAULT_FONT, END_CARD_SECONDS, endCardOf, frameIndexAt, restTime, videoDuration, type Anchor, type BrandStyle } from "@/render/renderFrame";
-import { StaffMenu } from "./EditorHeader";
 import { FrameRail } from "./FrameRail";
 import { BrandKitRow, Inspector, type InspectorActions } from "./Inspector";
 import { Stage } from "./Stage";
@@ -921,21 +920,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
         onRedo={redo}
         isMac={isMac}
         next={nextBtn}
-        menu={
-          <>
-            <div className="space-y-1.5">
-              <p className="text-[12px] font-semibold text-ap-badge">Brand kit · Format</p>
-              <AdPills doc={doc} images={images} set={(next) => { setFormat(null); apply(() => next); }} onKit={(id) => actions.onKit(id)} readOnly={readOnly} />
-            </div>
-            {!readOnly && (
-              <div className="flex flex-wrap items-center gap-2 border-t border-ap-hairline pt-3">
-                <AppButton asChild variant="ghost" size="sm"><Link to="/app/ad/$id/photos" params={{ id: doc.project.id }}>Replace all photos…</Link></AppButton>
-                <KitAgainButton adId={doc.project.id} templateId={doc.project.template_id} />
-                <StaffMenu adId={doc.project.id} />
-              </div>
-            )}
-          </>
-        }
+        menu={<AdMenu doc={doc} readOnly={readOnly} />}
       />
       <EditStepStrip adId={doc.project.id} />
       {banner}

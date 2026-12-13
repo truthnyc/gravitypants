@@ -9,7 +9,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { ChevronDown, CircleCheck, Download, X } from "lucide-react";
 import { AppButton, AppField, AppInput, AppSelect, AppSwitch, AppTag } from "@/components/app-ui";
-import { useSaveDoc } from "@/components/app-ui/AdPills";
+import { PublishToGravityPants } from "@/components/admin/PublishToGravityPants";
 import { AdMenu, FrameStrip, StageBar, StageChip, StudioBottom, StudioCanvas, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
 import { MAIN_SIZES, sizeLabel } from "@/lib/stillframe/main-size";
 const pxOf = (f: string) => MAIN_SIZES.find((s) => s.format === f) ?? MAIN_SIZES[0]!;
@@ -173,7 +173,6 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
     void makePoster(doc, player.brand, thumbFrame).then((b) => { if (b) { url = URL.createObjectURL(b); setThumb(url); } }).catch(() => undefined);
     return () => { if (url) URL.revokeObjectURL(url); };
   }, [doc, player.brand, thumbFrame]);
-  const saveDoc = useSaveDoc(doc);
   const graceEnd = ctx.plan.endedAt ? new Date(new Date(ctx.plan.endedAt).getTime() + GRACE_DAYS * 86_400_000) : null;
 
   return (
@@ -181,7 +180,7 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
       adId={doc.project.id}
       step="share"
       title={{ name: doc.project.name }}
-      menu={<AdMenu doc={doc} set={saveDoc} />}
+      menu={<AdMenu doc={doc} />}
       next={<AppButton asChild><Link to="/app/reels">Done</Link></AppButton>}
       stage={
         <>
@@ -334,6 +333,8 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
           </fieldset>
         )}
       </section>
+
+      <PublishToGravityPants projectId={doc.project.id} />
 
       {ctx.reel && <p className="mt-4 text-[13px] text-ap-muted">Status now: <AppTag>{ctx.reel.status === "in_review" ? "In review" : ctx.reel.status === "live" ? "Live in the Directory" : ctx.reel.status === "hidden" ? "Hidden" : "Private"}</AppTag></p>}
 

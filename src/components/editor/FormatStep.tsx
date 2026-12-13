@@ -81,7 +81,7 @@ export function FormatStep({ initial, readOnly = false }: { initial: EditorDoc; 
       adId={doc.project.id}
       step="format"
       title={{ name: doc.project.name, onRename: (name) => apply((d) => ({ ...d, project: { ...d.project, name } })), status: readOnly ? undefined : status, readOnly }}
-      menu={<AdMenu doc={doc} set={set} readOnly={readOnly} />}
+      menu={<AdMenu doc={doc} readOnly={readOnly} />}
       next={<AppButton asChild><Link to="/app/ad/$id/photos" params={{ id: doc.project.id }}>Next: Photos <ChevronRight className="size-4" strokeWidth={1.7} /></Link></AppButton>}
       panel={
         <StudioPanel step="format" title={TITLE} footer={hint(main)}>

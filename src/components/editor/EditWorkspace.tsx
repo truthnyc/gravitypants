@@ -5,7 +5,6 @@ import type { InspectorSection } from "./Inspector";
 import { SECTION_DOT, SECTION_LABEL } from "./EditToolbar";
 import { AdName, STEPS, StepBar, type StepTitleInfo } from "@/components/app-ui/StepShell";
 import { HelpMenu } from "@/components/stillframe/HelpMenu";
-import { PublishToGravityPants } from "@/components/admin/PublishToGravityPants";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { GravityPantsLogo } from "@/components/GravityPantsLogo";
@@ -60,16 +59,15 @@ export function EditTopBar({ adId, title, canUndo, canRedo, onUndo, onRedo, isMa
       <div className="flex shrink-0 items-center gap-1">
         <button type="button" onClick={onUndo} disabled={!canUndo} aria-label="Undo" title={`Undo (${mod}Z)`} className="grid size-9 min-h-0 min-w-0 place-items-center rounded-lg text-ap-ink hover:bg-ap-panel disabled:opacity-35 disabled:hover:bg-transparent"><Undo2 className="size-[18px]" strokeWidth={1.7} /></button>
         <button type="button" onClick={onRedo} disabled={!canRedo} aria-label="Redo" title={`Redo (${isMac ? "⇧⌘Z" : "Ctrl+Shift+Z"})`} className="grid size-9 min-h-0 min-w-0 place-items-center rounded-lg text-ap-ink hover:bg-ap-panel disabled:opacity-35 disabled:hover:bg-transparent"><Redo2 className="size-[18px]" strokeWidth={1.7} /></button>
-        <Popover>
+        <HelpMenu />
+        {menu && <Popover>
           <PopoverTrigger asChild>
             <button type="button" aria-label="More" className="grid size-9 min-h-0 min-w-0 place-items-center rounded-lg text-ap-ink hover:bg-ap-panel"><MoreHorizontal className="size-[18px]" strokeWidth={1.7} /></button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-[300px] space-y-3 p-3">
             {menu}
-            <PublishToGravityPants projectId={adId} />
-            <div className="flex items-center justify-between border-t border-ap-hairline pt-3 text-[13px] text-ap-muted">Help <HelpMenu /></div>
           </PopoverContent>
-        </Popover>
+        </Popover>}
         {next}
       </div>
     </header>

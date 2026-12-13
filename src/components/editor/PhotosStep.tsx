@@ -85,7 +85,7 @@ export function PhotosStep({ initial, readOnly = false }: { initial: EditorDoc; 
       step="photos"
       title={{ name: doc.project.name, onRename: (name) => apply((d) => ({ ...d, project: { ...d.project, name } })), status: readOnly ? undefined : status, readOnly }}
       undo={readOnly ? undefined : { canUndo, canRedo, onUndo: undo, onRedo: redo }}
-      menu={<AdMenu doc={doc} set={set} readOnly={readOnly} />}
+      menu={<AdMenu doc={doc} readOnly={readOnly} />}
       next={<AppButton asChild><Link to="/app/ad/$id/edit" params={{ id: doc.project.id }}>Next: Edit <ChevronRight className="size-4" strokeWidth={1.7} /></Link></AppButton>}
       panel={
         <StudioPanel step="photos" title="Add your photos">

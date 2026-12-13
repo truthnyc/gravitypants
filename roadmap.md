@@ -176,3 +176,7 @@
 - [x] Enforce Team access for website connections, sending and unified Results; verified OAuth returns and queued Meta work recheck billing, downloads and standalone Aimanté insights unchanged.
 - [x] Update Pricing, Features, How it works, brand information and shared public/in-app tutorials and FAQs.
 - [x] Verify real signed-in reel and Team screens, non-Team upgrade screens/dialogs and phone layouts; relevant tests pass. Full suite: 704 passed, 3 skipped, 6 unrelated failures (font-loading, gtm, page-structured-data, video-schema-stable, video-sitemap). Not published; no provider connections or sends performed.
+
+# Editor top-bar cleanup
+- [x] Simplify both menus, move Help beside More, and move staff publishing under Directory sharing without changing save or undo behavior.
+- [x] Checked all five steps as staff and a normal user at 1440, 1280 and 390px; Help opens, staff rows stay private, the publishing dialog opens/cancels without sending, and empty New reel menus stay hidden. No runtime errors or horizontal overflow; 24 tests pass. Not published.
