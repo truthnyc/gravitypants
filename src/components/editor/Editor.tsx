@@ -1,3 +1,4 @@
+import { frameBrandMarkers, resetFrameToBrand } from "@/lib/stillframe/kit-compliance";
 import { placeholderIssues } from "@/lib/stillframe/placeholder-text";
 import { PlaceholderBlockNotice } from "@/components/reel/PlaceholderBlockNotice";
 import { photoScale, RESET_FRAMING } from "@/lib/stillframe/framing";
@@ -184,6 +185,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   const named = kits?.find((k) => k.id === doc.project.brand_kit_id) ?? null;
   const kit = useMemo(() => (settings ? effectiveKit(settings, named) : settings), [settings, named]);
 
+  const complianceKit = useMemo(() => named ? { ...named, default_logo_positions: kit?.default_logo_positions ?? {}, ...(kit ? { logo_size_pct: kit.logo_size_pct } : {}) } : null, [named, kit]);
   const applyKit = useKitApplication(doc, kits, apply, undo, readOnly);
   const brand = useMemo<BrandStyle>(
     () => ({ color: kit?.colors[0] ?? null, font: kit?.body_font ?? null, endCard: kit?.end_card ?? null }),
@@ -676,6 +678,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   updateTextRef.current = updateText;
 
   const actions: InspectorActions = {
+    onResetBrand: (part) => { if (!named || readOnly) return; apply((d) => resetFrameToBrand(d, complianceKit ?? named, idx, part)); toast("Brand style restored.", { action: { label: "Undo", onClick: undo } }); },
     onKit: (id) => applyKit(kits?.find((k) => k.id === id) ?? null),
     onUseKitLogo: () => { if (named && !readOnly) apply((d) => useKitLogoInDoc(d, named)); },
     onPhoto: updatePhoto,
@@ -818,6 +821,9 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   };
   const clearSelection = () => { setOverride("none"); setAdjusting(false); setKeyframe(null); };
   const ownStyle = { headline: frame?.headline?.same_on_all === false, subline: frame?.subline?.same_on_all === false };
+  const offBrand = frameBrandMarkers(doc, complianceKit, idx, format);
+  const offBrandFrames = doc.frames.flatMap((_, i) => doc.project.formats.some((f) => Object.values(frameBrandMarkers(doc, complianceKit, i, f)).some(Boolean)) ? [i] : []);
+  const panelOffBrand = section === "headline" || section === "subline" || section === "logo" ? offBrand[section] : false;
   const eyebrow = section === "logo" ? "Whole video" : `Frame ${idx + 1} of ${frames.length}`;
   const px = FORMAT_SIZE[format];
   const frameStart = frameStarts(frames)[idx] ?? 0;
@@ -831,6 +837,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     <div className={cn(readOnly && "pointer-events-none select-none")} aria-readonly={readOnly || undefined}>
       <Inspector
         embedded
+        offBrand={offBrand}
         hideKit
         doc={displayDoc}
         endSeconds={endSeconds}
@@ -925,7 +932,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
       />
       <div className={cn("flex min-h-0 flex-1", compact && "flex-col")}>
         {!compact && <EditRail value={section} onChange={pickRail} open={drawerOpen} onToggle={() => setDrawerOpen((v) => !v)} compact={false} ownStyle={ownStyle} />}
-        {!compact && <EditDrawer open={drawerOpen} compact={false} onClose={() => setDrawerOpen(false)} section={section} eyebrow={eyebrow} header={brandKitSelector}>{inspector}</EditDrawer>}
+        {!compact && <EditDrawer offBrand={panelOffBrand} open={drawerOpen} compact={false} onClose={() => setDrawerOpen(false)} section={section} eyebrow={eyebrow} header={brandKitSelector}>{inspector}</EditDrawer>}
         <section aria-label="Preview" className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ap-card">
           <div className="flex h-[52px] shrink-0 items-center gap-3 px-3 md:px-4">
             <span className="hidden shrink-0 whitespace-nowrap text-[12px] font-semibold text-ap-badge md:inline">Preview as</span>
@@ -1000,7 +1007,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
               </div>
             </EditCanvas>
           </div>
-          {compact && <EditDrawer open={drawerOpen} compact onClose={() => setDrawerOpen(false)} section={section} eyebrow={eyebrow} header={brandKitSelector}>{inspector}</EditDrawer>}
+          {compact && <EditDrawer offBrand={panelOffBrand} open={drawerOpen} compact onClose={() => setDrawerOpen(false)} section={section} eyebrow={eyebrow} header={brandKitSelector}>{inspector}</EditDrawer>}
         </section>
       </div>
       <EditTimeline playing={playing} onTogglePlay={togglePlay} time={time} total={total} frames={frames.length}>
@@ -1027,6 +1034,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
             onPasteStyle={pasteStyle}
             onDelete={(i) => deleteFrame(i)}
             progress={progress}
+            offBrandFrames={offBrandFrames}
             warningFrames={[...new Set([...placeholders.map((issue) => issue.photo - 1), ...fitIssues.map((issue) => issue.frame)])]}
           />
         </div>

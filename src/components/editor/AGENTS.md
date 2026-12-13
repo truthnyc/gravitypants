@@ -5,3 +5,5 @@
 - Format, Photos, Export and Share use `StudioShell` parts from `src/components/app-ui/StudioLayout.tsx` (56px top bar, 428px panel, same canvas fit rule, 116px bottom bar) so the preview never moves between steps; Edit composes the same sizes with its rail + drawer.
 
 - All five reel steps share AdMenu archive/reuse/staff rows; Help is a top-bar control and staff publishing stays in Share, so controls do not duplicate document editing.
+
+- Edit drawer Fine-tune preferences hydrate from browser storage; kit-compliance.ts compares only defined kit properties and resets one panel across sizes through the shared style helpers in a single editor undo action.

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { kitSwatches } from "@/lib/stillframe/kit-style";
+import { hasKitStyle, kitSwatches } from "@/lib/stillframe/kit-style";
 import { CENTER_FRAMING, clampScale, isReframed, photoScale, RESET_FRAMING, SCALE_MAX, SCALE_MIN } from "@/lib/stillframe/framing";
 import { gradientPresets, normalizeHex, photoName, photoPalette } from "@/lib/stillframe/palette";
 import { ArrowUpRight, ChevronDown, ChevronRight, Clock, Crop, Play, Image as ImageIcon, Minus, Plus, RefreshCw, Shapes, Sparkles, TextQuote, Type } from "lucide-react";
@@ -70,6 +70,7 @@ export function fileName(path?: string | null) {
 
 export type InspectorActions = {
   onKit: (id: string | null) => void;
+  onResetBrand?: (part: "headline" | "subline" | "logo") => void;
   onUseKitLogo?: () => void;
   onPhoto: (patch: Partial<PhotoSettings>, key?: string) => void;
   onText: (el: "headline" | "subline", patch: Partial<TextSettings>, key?: string) => void;
@@ -121,7 +122,9 @@ export function Inspector({
   onKeyframe = () => {},
   section,
   onEditBackground,
+  offBrand = { headline: false, subline: false, logo: false },
 }: {
+  offBrand?: { headline: boolean; subline: boolean; logo: boolean };
   /** Photo panel footer: jump to the Background panel. */
   onEditBackground?: (() => void) | undefined;
   /** Drawer mode: show only this element's panel, without the tab bar. */
@@ -170,6 +173,7 @@ export function Inspector({
 
   const allowedColors = kitSwatches(kits.find((k) => k.id === kitId));
   return (
+    <BrandPanelContext.Provider value={{ defined: hasKitStyle(kits.find((k) => k.id === kitId)?.style), offBrand }}>
     <KitSwatchContext.Provider value={allowedColors}>
     <aside className={cn("flex shrink-0 flex-col", embedded ? "w-full" : "overflow-y-auto bg-inspector p-4")}>
       {!hideKit && <BrandKitRow embedded={embedded} kits={kits} kitId={kitId} onKit={actions.onKit} />}
@@ -240,6 +244,7 @@ export function Inspector({
       </>)}
     </aside>
     </KitSwatchContext.Provider>
+    </BrandPanelContext.Provider>
   );
 }
 
@@ -463,6 +468,34 @@ function Collapse({ label, open, onToggle, children }: { label: string; open: bo
 }
 
 
+const BrandPanelContext = createContext({ defined: false, offBrand: { headline: false, subline: false, logo: false } });
+
+/** Hydrate saved browser preferences after rendering to keep SSR stable. */
+function FineTune({ panel, children }: { panel: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const key = `gp-fine-tune:${panel}`;
+  useEffect(() => { try { setOpen(localStorage.getItem(key) === "open"); } catch { /* private browser */ } }, [key]);
+  return <div className="border-t border-ap-hairline pt-4">
+    <Button variant="ghost" size="sm" className="w-full justify-between px-0 text-ap-ink" aria-expanded={open} onClick={() => {
+      const next = !open; setOpen(next); try { localStorage.setItem(key, next ? "open" : "closed"); } catch { /* private browser */ }
+    }}>Fine-tune <ChevronDown className={cn("size-4", open && "rotate-180")} strokeWidth={1.7} /></Button>
+    <Reveal open={open}><div className="space-y-4 pt-3">{children}</div></Reveal>
+  </div>;
+}
+
+function BrandStyleChoice({ part, actions }: { part: "headline" | "subline"; actions: InspectorActions }) {
+  const brand = useContext(BrandPanelContext);
+  const [custom, setCustom] = useState(false);
+  return <Field label="Style"><Segmented value={brand.defined && !brand.offBrand[part] && !custom ? "brand" : "custom"}
+    options={[...(brand.defined ? [{ value: "brand", label: "Brand style" }] : []), { value: "custom", label: "Custom" }]}
+    onChange={(value) => { setCustom(value === "custom"); if (value === "brand") actions.onResetBrand?.(part); }} /></Field>;
+}
+
+function BrandReset({ part, actions }: { part: "headline" | "subline" | "logo"; actions: InspectorActions }) {
+  const brand = useContext(BrandPanelContext);
+  return brand.offBrand[part] ? <Button variant="ghost" size="sm" className="text-link" onClick={() => actions.onResetBrand?.(part)}><RefreshCw className="size-3.5" strokeWidth={1.7} />Reset to brand style</Button> : null;
+}
+
 function PhotoPanel({
   part,
   onEditBackground,
@@ -534,13 +567,6 @@ function PhotoPanel({
 
   return (
     <>
-      <ScopeControl
-        value={scope}
-        onChange={(v) => {
-          setScope(v);
-          if (v === "all") actions.onPhotoAll?.({ fit, background: bgMode, background_color: photo.background_color ?? null, movement: move, movement_intensity: photo.movement_intensity ?? "standard", zoom_start: photo.zoom_start ?? 1, zoom_end: photo.zoom_end ?? 1, pan_x: photo.pan_x ?? 0, pan_y: photo.pan_y ?? 0 });
-        }}
-      />
       {showPhoto && (<>
       <div className="flex items-center gap-3">
         <div className="size-16 shrink-0 overflow-hidden rounded-sm bg-control-fill">
@@ -556,29 +582,7 @@ function PhotoPanel({
       <Field label="Fill the frame">
         <Segmented value={fit} options={[{ value: "fill", label: "Fill (crop)" }, { value: "fit", label: "Fit (whole photo)" }]} onChange={(v) => send({ fit: v })} />
       </Field>
-      <Field label="Scale" value={`${scale}%`}>
-        <ElementSlider
-          name="Scale"
-          color="var(--el-photo)"
-          min={SCALE_MIN}
-          max={SCALE_MAX}
-          value={scale}
-          onChange={(v, k) => actions.onPhoto({ scale: clampScale(v) }, k)}
-          left={<button type="button" aria-label="Scale down" className="grid size-7 place-items-center rounded-lg bg-ap-panel text-ap-ink hover:bg-ap-segment-hover" onClick={() => actions.onPhoto({ scale: clampScale(scale - 5) })}><Minus className="size-3.5" strokeWidth={1.7} /></button>}
-          right={<button type="button" aria-label="Scale up" className="grid size-7 place-items-center rounded-lg bg-ap-panel text-ap-ink hover:bg-ap-segment-hover" onClick={() => actions.onPhoto({ scale: clampScale(scale + 5) })}><Plus className="size-3.5" strokeWidth={1.7} /></button>}
-        />
-        <p className="text-[12px] leading-snug text-secondary-text">Below 100% the background shows around the photo.</p>
-        <div className="flex items-center gap-4">
-          <button type="button" className="text-[12px] font-medium text-link" onClick={() => actions.onPhoto(CENTER_FRAMING)}>
-            Center photo at {scale}%
-          </button>
-          {moved && (
-            <button type="button" className="text-[12px] font-medium text-link" onClick={() => actions.onPhoto(RESET_FRAMING)}>
-              Reset framing
-            </button>
-          )}
-        </div>
-      </Field>
+
       </>)}
 
       {part === "background" && fit === "fill" && (
@@ -587,6 +591,51 @@ function PhotoPanel({
           <button type="button" className="font-semibold text-ap-blue" onClick={() => send({ fit: "fit" })}>Fit the photo</button> to show it.
         </div>
       )}
+
+
+      {showPhoto && (<>
+      <Field label="Movement">
+        <div className="flex flex-wrap gap-1.5">
+          {MOVEMENTS.filter((m) => (m.value !== "pan_up" && m.value !== "pan_down") || move === m.value).map((m) => (
+            <button
+              key={m.value}
+              type="button"
+              onClick={() => chooseMove(m.value)}
+              aria-pressed={move === m.value}
+              className={cn("h-9 rounded-lg px-4 text-[14px] font-medium", move === m.value ? "bg-ap-blue text-ap-card" : "bg-ap-panel text-ap-ink hover:bg-ap-segment-hover")}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+        <Reveal open={move !== "none" && move !== "custom"}>
+          <div className="pt-2">
+            <Field label="Amount">
+              <Segmented value={photo.movement_intensity ?? "standard"} options={INTENSITIES} onChange={(v) => { send({ movement_intensity: v }); actions.onPlayFrame?.(); }} />
+            </Field>
+          </div>
+        </Reveal>
+      </Field>
+
+
+      <Reveal open={move === "custom"}>
+            <div className="space-y-2 pt-2">
+              <Segmented value={keyframe ?? "start"} options={[{ value: "start", label: "Start framing" }, { value: "end", label: "End framing" }]} onChange={(v) => onKeyframe(v)} />
+              <p className="text-[12px] leading-snug text-secondary-text">Drag and zoom the photo on the preview to set where the movement starts and where it ends.</p>
+              <Button variant="default" size="sm" onClick={() => { onKeyframe(null); actions.onPlayFrame?.(); }}>
+                <Play strokeWidth={1.7} /> Preview movement
+              </Button>
+            </div>
+          </Reveal>
+      <FineTune panel="photo">
+      <ScopeControl
+        value={scope}
+        onChange={(v) => {
+          setScope(v);
+          if (v === "all") actions.onPhotoAll?.({ fit, background: bgMode, background_color: photo.background_color ?? null, movement: move, movement_intensity: photo.movement_intensity ?? "standard", zoom_start: photo.zoom_start ?? 1, zoom_end: photo.zoom_end ?? 1, pan_x: photo.pan_x ?? 0, pan_y: photo.pan_y ?? 0 });
+        }}
+      />
+
       {showBg && (
         <Field label="Background">
           <Segmented
@@ -632,41 +681,29 @@ function PhotoPanel({
           </Reveal>
         </Field>
       )}
-
-      {showPhoto && (<>
-      <Field label="Movement">
-        <div className="flex flex-wrap gap-1.5">
-          {MOVEMENTS.filter((m) => (m.value !== "pan_up" && m.value !== "pan_down") || move === m.value).map((m) => (
-            <button
-              key={m.value}
-              type="button"
-              onClick={() => chooseMove(m.value)}
-              aria-pressed={move === m.value}
-              className={cn("h-9 rounded-lg px-4 text-[14px] font-medium", move === m.value ? "bg-ap-blue text-ap-card" : "bg-ap-panel text-ap-ink hover:bg-ap-segment-hover")}
-            >
-              {m.label}
+      <Field label="Scale" value={`${scale}%`}>
+        <ElementSlider
+          name="Scale"
+          color="var(--el-photo)"
+          min={SCALE_MIN}
+          max={SCALE_MAX}
+          value={scale}
+          onChange={(v, k) => actions.onPhoto({ scale: clampScale(v) }, k)}
+          left={<button type="button" aria-label="Scale down" className="grid size-7 place-items-center rounded-lg bg-ap-panel text-ap-ink hover:bg-ap-segment-hover" onClick={() => actions.onPhoto({ scale: clampScale(scale - 5) })}><Minus className="size-3.5" strokeWidth={1.7} /></button>}
+          right={<button type="button" aria-label="Scale up" className="grid size-7 place-items-center rounded-lg bg-ap-panel text-ap-ink hover:bg-ap-segment-hover" onClick={() => actions.onPhoto({ scale: clampScale(scale + 5) })}><Plus className="size-3.5" strokeWidth={1.7} /></button>}
+        />
+        <p className="text-[12px] leading-snug text-secondary-text">Below 100% the background shows around the photo.</p>
+        <div className="flex items-center gap-4">
+          <button type="button" className="text-[12px] font-medium text-link" onClick={() => actions.onPhoto(CENTER_FRAMING)}>
+            Center photo at {scale}%
+          </button>
+          {moved && (
+            <button type="button" className="text-[12px] font-medium text-link" onClick={() => actions.onPhoto(RESET_FRAMING)}>
+              Reset framing
             </button>
-          ))}
+          )}
         </div>
-        <Reveal open={move !== "none" && move !== "custom"}>
-          <div className="pt-2">
-            <Field label="Amount">
-              <Segmented value={photo.movement_intensity ?? "standard"} options={INTENSITIES} onChange={(v) => { send({ movement_intensity: v }); actions.onPlayFrame?.(); }} />
-            </Field>
-          </div>
-        </Reveal>
       </Field>
-
-
-      <Reveal open={move === "custom"}>
-            <div className="space-y-2 pt-2">
-              <Segmented value={keyframe ?? "start"} options={[{ value: "start", label: "Start framing" }, { value: "end", label: "End framing" }]} onChange={(v) => onKeyframe(v)} />
-              <p className="text-[12px] leading-snug text-secondary-text">Drag and zoom the photo on the preview to set where the movement starts and where it ends.</p>
-              <Button variant="default" size="sm" onClick={() => { onKeyframe(null); actions.onPlayFrame?.(); }}>
-                <Play strokeWidth={1.7} /> Preview movement
-              </Button>
-            </div>
-          </Reveal>
       <Collapse label="Look: brightness" open={adjust} onToggle={() => setAdjust((v) => !v)}>
         <Field label="Brightness" value={brightness > 0 ? `+${brightness}` : brightness}>
           <ElementSlider
@@ -689,6 +726,7 @@ function PhotoPanel({
           <Button variant="plain" size="sm" onClick={onEditBackground}>Edit <ChevronRight className="size-3.5" strokeWidth={1.7} /></Button>
         </div>
       )}
+      </FineTune>
       </>)}
     </>
   );
@@ -1050,40 +1088,12 @@ function TextPanel({ el, ai, frameIndex, headline, subline, brandColors, brandNa
   };
   return (
     <>
-      <div className={cn("space-y-2 rounded-[4px] p-3", own ? "" : "bg-ap-panel")} style={own ? { background: `color-mix(in srgb, ${tint} 10%, transparent)` } : undefined}>
-        <div className="text-[13px] font-medium text-ap-ink">{isHead ? "Headline" : "Subline"} style applies to</div>
-        <Segmented value={own ? "frame" : "all"} options={[{ value: "all", label: "All frames" }, { value: "frame", label: `Only frame ${frameIndex + 1}` }]} onChange={setScope} />
-        {own ? (
-          <p className="text-[12px] leading-snug text-ap-body">
-            <span className="mr-1.5 inline-block size-2 rounded-full align-middle" style={{ background: tint }} />
-            Frame {frameIndex + 1} has its own {label} style.{" "}
-            <button type="button" className="font-medium text-link" onClick={match}>Match other frames</button>
-          </p>
-        ) : (
-          <p className="text-[12px] leading-snug text-secondary-text">Style changes apply to every frame that doesn't have its own. Words always stay per frame.</p>
-        )}
-      </div>
       {!isHead && <p className="text-[13px] text-ap-muted">Optional</p>}
-      {!isHead && <SublineImageField t={raw} tint={tint} onChange={set} />}
       {(isHead || raw.mode !== "image") && (<>
       <Textarea value={raw.text ?? ""} placeholder={isHead ? "Add a headline" : "Add a line under the headline"} aria-label={isHead ? "Headline" : "Subline"} onChange={(e) => set({ text: e.target.value }, `${el}-text`)} className={cn("rounded-sm text-[15px]", isHead ? "min-h-[72px]" : "min-h-[56px]")} />
       <CopySuggest part={el} {...ai} brand={brandName} headline={h.text ?? undefined} current={raw.text ?? undefined} onPick={(text) => set({ text }, `${el}-ai`)} />
-      <FontField el={el} t={t} brandName={brandName} actions={actions} onChange={set} />
-      {weights.length > 1 && (
-        <Field label="Weight">
-          <Segmented
-            value={String(closestWeight(weights, weight))}
-            options={weights.map((w) => ({ value: String(w), label: WEIGHT_NAMES[w] ?? String(w) }))}
-            onChange={(v) => { const w = Number(v); void loadFont(family, w).then(() => set({ font_weight: w })); set({ font_weight: w }); }}
-          />
-        </Field>
-      )}
-      <SizeField el={el} t={t} onChange={set} />
-      <ColorField el={el} t={t} brandColors={brandColors} onChange={set} />
-      <Field label="Align">
-        <Segmented value={align} options={[{ value: "auto", label: "Auto" }, { value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" }]}
-          onChange={(v) => set({ align: v === "auto" ? null : (v as "left" | "center" | "right") })} />
-      </Field>
+      <BrandStyleChoice part={el} actions={actions} />
+      <BrandReset part={el} actions={actions} />
       </>)}
       {isHead ? (
         <Field label="Position">
@@ -1109,6 +1119,41 @@ function TextPanel({ el, ai, frameIndex, headline, subline, brandColors, brandNa
           )}
         </>
       )}
+      <FineTune panel={el}>
+      <div className={cn("space-y-2 rounded-[4px] p-3", own ? "" : "bg-ap-panel")} style={own ? { background: `color-mix(in srgb, ${tint} 10%, transparent)` } : undefined}>
+        <div className="text-[13px] font-medium text-ap-ink">{isHead ? "Headline" : "Subline"} style applies to</div>
+        <Segmented value={own ? "frame" : "all"} options={[{ value: "all", label: "All frames" }, { value: "frame", label: `Only frame ${frameIndex + 1}` }]} onChange={setScope} />
+        {own ? (
+          <p className="text-[12px] leading-snug text-ap-body">
+            <span className="mr-1.5 inline-block size-2 rounded-full align-middle" style={{ background: tint }} />
+            Frame {frameIndex + 1} has its own {label} style.{" "}
+            <button type="button" className="font-medium text-link" onClick={match}>Match other frames</button>
+          </p>
+        ) : (
+          <p className="text-[12px] leading-snug text-secondary-text">Style changes apply to every frame that doesn't have its own. Words always stay per frame.</p>
+        )}
+      </div>
+
+      {!isHead && <SublineImageField t={raw} tint={tint} onChange={set} />}
+      {(isHead || raw.mode !== "image") && <div className="space-y-4">
+      <FontField el={el} t={t} brandName={brandName} actions={actions} onChange={set} />
+      {weights.length > 1 && (
+        <Field label="Weight">
+          <Segmented
+            value={String(closestWeight(weights, weight))}
+            options={weights.map((w) => ({ value: String(w), label: WEIGHT_NAMES[w] ?? String(w) }))}
+            onChange={(v) => { const w = Number(v); void loadFont(family, w).then(() => set({ font_weight: w })); set({ font_weight: w }); }}
+          />
+        </Field>
+      )}
+      <SizeField el={el} t={t} onChange={set} />
+      <ColorField el={el} t={t} brandColors={brandColors} onChange={set} />
+      <Field label="Align">
+        <Segmented value={align} options={[{ value: "auto", label: "Auto" }, { value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" }]}
+          onChange={(v) => set({ align: v === "auto" ? null : (v as "left" | "center" | "right") })} />
+      </Field>
+
+      </div>}
       <AnimationField value={isHead || subline ? t.animation ?? "none" : "fade"} onPick={(a) => { set({ animation: a }); if (a !== "none") actions.onPlayFrame?.(); }} />
       {(isHead || raw.mode !== "image") && <Collapse label="More text options" open={more} onToggle={() => setMore((v) => !v)}>
         <Field label="Letter spacing" value={`${spacing > 0 ? "+" : ""}${spacing}`}>
@@ -1117,13 +1162,14 @@ function TextPanel({ el, ai, frameIndex, headline, subline, brandColors, brandNa
         <Field label="Line height" value={lineHeight.toFixed(2)}>
           <ElementSlider name={`${isHead ? "Headline" : "Subline"} line height`} color={tint} min={80} max={200} value={Math.round(lineHeight * 100)} onChange={(v, k) => set({ line_height: v / 100 }, k)} />
         </Field>
-        {!isHead && (
+        {(
           <label className="flex items-center justify-between gap-3">
             <span className="text-[13px]">All capitals</span>
             <Switch checked={Boolean(t.all_caps)} onCheckedChange={(v) => set({ all_caps: v })} className="data-[state=checked]:bg-toggle-on" />
           </label>
         )}
       </Collapse>}
+      </FineTune>
     </>
   );
 }
@@ -1235,6 +1281,33 @@ function LogoPanel({
     <>
       <input ref={mainInput} type="file" accept={LOGO_TYPES.join(",")} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; pick(f, "auto"); }} />
       <input ref={variantInput} type="file" accept={LOGO_TYPES.join(",")} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; pick(f, wanted.current); }} />
+      <label className="flex items-center justify-between gap-3">
+        <span className="block text-[14px] font-semibold">Show logo</span>
+        <Switch checked={on} onCheckedChange={(v) => actions.onLogo({ enabled: v })} className="data-[state=checked]:bg-toggle-on" />
+      </label>
+      {on && hasLogo && (
+        <>
+          <Field label="Show on">
+            <Segmented
+              value={show}
+              options={[{ value: "all", label: "All" }, { value: "first_last", label: "First & last" }, { value: "selected", label: `Frame ${frameIndex + 1}` }]}
+              onChange={(v) => actions.onLogoScope(v)}
+            />
+            <Reveal open={show === "selected"}>
+              <div className="pt-2"><ToggleRow label={`Show on frame ${frameIndex + 1}`} checked={frame.logo_visible} onChange={actions.onLogoVisible} /></div>
+            </Reveal>
+          </Field>
+          <Field label={`Position on ${format}`}>
+            <PositionGrid
+              value={logo.frame_positions?.[frame.id]?.[format] ?? logo.positions?.[format] ?? kitPosition ?? "top-right"}
+              color={ACCENT}
+              onChange={(a) => actions.onLogo({ positions: { ...logo.positions, [format]: a }, frame_positions: clearFormat() })}
+            />
+          </Field>
+        </>
+      )}
+      <BrandReset part="logo" actions={actions} />
+      <FineTune panel="logo">
       <div className="rounded-[4px] border border-ap-hairline p-3">
         <div className="flex items-center gap-3">
           <span className={cn("flex h-12 w-16 shrink-0 items-center justify-center rounded-[4px]", mainIsLight ? "checker-dark" : "checker")}>
@@ -1256,12 +1329,8 @@ function LogoPanel({
           </span>
         </label>
       </div>
-      <label className="flex items-center justify-between gap-3">
-        <span className="block text-[14px] font-semibold">Show logo</span>
-        <Switch checked={on} onCheckedChange={(v) => actions.onLogo({ enabled: v })} className="data-[state=checked]:bg-toggle-on" />
-      </label>
-      {on && hasLogo && (
-        <>
+
+      {on && hasLogo && <>
           <Field label="Versions">
             <div className="flex gap-2">
               {versionCard("light", light, "Light · dark photos")}
@@ -1285,25 +1354,9 @@ function LogoPanel({
           <Field label="See-through">
             <Segmented value={logo.opacity ?? "solid"} options={[{ value: "solid", label: "Solid" }, { value: "soft", label: "Soft" }]} onChange={(v) => actions.onLogo({ opacity: v })} />
           </Field>
-          <Field label="Show on">
-            <Segmented
-              value={show}
-              options={[{ value: "all", label: "All" }, { value: "first_last", label: "First & last" }, { value: "selected", label: `Frame ${frameIndex + 1}` }]}
-              onChange={(v) => actions.onLogoScope(v)}
-            />
-            <Reveal open={show === "selected"}>
-              <div className="pt-2"><ToggleRow label={`Show on frame ${frameIndex + 1}`} checked={frame.logo_visible} onChange={actions.onLogoVisible} /></div>
-            </Reveal>
-          </Field>
-          <Field label={`Position on ${format}`}>
-            <PositionGrid
-              value={logo.frame_positions?.[frame.id]?.[format] ?? logo.positions?.[format] ?? kitPosition ?? "top-right"}
-              color={ACCENT}
-              onChange={(a) => actions.onLogo({ positions: { ...logo.positions, [format]: a }, frame_positions: clearFormat() })}
-            />
-          </Field>
-        </>
-      )}
+
+      </>}
+      </FineTune>
       <div className="flex items-center justify-between gap-3 border-t border-ap-hairline pt-4">
         <p className="text-[12px] leading-snug text-ap-muted">Fonts, colours and logos for every ad live in your Brand kit.</p>
         <a href="/app/brand" target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-ap-blue">Open Brand kit <ArrowUpRight className="size-3.5" strokeWidth={1.7} /></a>

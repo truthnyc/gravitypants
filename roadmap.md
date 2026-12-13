@@ -192,3 +192,7 @@
 
 ## Brand kit style and voice
 - [x] Optional kit style/voice columns, Brand kit editor sections, new-reel styling, explicit Apply style toast, kit-only swatches, voice in copy suggestions with banned-word filter; tests. Not published.
+
+# Edit panel simplification
+- [x] Regroup text, photo and logo controls with remembered Fine-tune, Photo-only Background access, kit compliance markers and one-step reset.
+- [x] Verify a signed-in test reel at 1440/1280/390, all-size reset read-back, one-step Undo, remembered Fine-tune, background access and all four panels; no runtime errors. Full suite: 791 passed, 3 skipped; preview healthy. Not published.

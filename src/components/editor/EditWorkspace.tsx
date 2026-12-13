@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Image as ImageIcon, MoreHorizontal, PaintBucket, PanelLeftClose, PanelLeftOpen, Pause, Play, Redo2, Shapes, TextQuote, Type, Undo2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Image as ImageIcon, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Pause, Play, Redo2, Shapes, TextQuote, Type, Undo2, X } from "lucide-react";
 import type { InspectorSection } from "./Inspector";
 import { SECTION_DOT, SECTION_LABEL } from "./EditToolbar";
 import { AdName, STEPS, StepBar, type StepTitleInfo } from "@/components/app-ui/StepShell";
@@ -19,7 +19,6 @@ const RAIL_ON: Record<RailKey, string> = {
   logo: "bg-ap-dot-logo/10 text-ap-dot-logo",
 };
 const RAIL: { key: RailKey; icon: typeof ImageIcon }[] = [
-  { key: "background", icon: PaintBucket },
   { key: "photo", icon: ImageIcon },
   { key: "headline", icon: Type },
   { key: "subline", icon: TextQuote },
@@ -106,7 +105,7 @@ export function EditRail({ value, onChange, open, onToggle, compact, ownStyle }:
   );
 }
 
-function DrawerHead({ section, eyebrow, onClose, closeIcon }: { section: RailKey | null; eyebrow: string; onClose: () => void; closeIcon: ReactNode }) {
+function DrawerHead({ section, eyebrow, onClose, closeIcon, offBrand }: { section: RailKey | null; eyebrow: string; onClose: () => void; closeIcon: ReactNode; offBrand?: boolean | undefined }) {
   return (
     <div className="flex h-[60px] shrink-0 items-center justify-between gap-2 border-b border-ap-hairline px-5">
       <div className="min-w-0">
@@ -114,6 +113,7 @@ function DrawerHead({ section, eyebrow, onClose, closeIcon }: { section: RailKey
         <div className="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.015em] text-ap-ink">
           {section && <span aria-hidden className={cn("size-2.5 rounded-full", SECTION_DOT[section])} />}
           {section ? SECTION_LABEL[section] : "Nothing selected"}
+          {offBrand && <span className="shrink-0 rounded-sm bg-ap-amber/10 px-1.5 py-0.5 text-[11px] font-medium text-ap-ink">Off brand</span>}
         </div>
       </div>
       <button type="button" onClick={onClose} aria-label="Hide panel" className="grid size-9 min-h-0 min-w-0 place-items-center rounded-lg text-ap-muted hover:bg-ap-panel hover:text-ap-ink">{closeIcon}</button>
@@ -121,7 +121,7 @@ function DrawerHead({ section, eyebrow, onClose, closeIcon }: { section: RailKey
   );
 }
 
-export function EditDrawer({ open, compact, onClose, section, eyebrow, header, children }: { open: boolean; compact: boolean; onClose: () => void; section: RailKey | null; eyebrow: string; header?: ReactNode; children: ReactNode }) {
+export function EditDrawer({ open, compact, onClose, section, eyebrow, header, children, offBrand }: { open: boolean; compact: boolean; onClose: () => void; section: RailKey | null; eyebrow: string; header?: ReactNode; children: ReactNode; offBrand?: boolean | undefined }) {
   // Each panel keeps its own scroll position.
   const scroll = useRef<HTMLDivElement>(null);
   const saved = useRef<Record<string, number>>({});
@@ -140,7 +140,7 @@ export function EditDrawer({ open, compact, onClose, section, eyebrow, header, c
     return (
       <div role="dialog" aria-label="Settings" className="absolute inset-x-0 bottom-0 z-30 flex max-h-[60%] flex-col rounded-t-[12px] border-t border-ap-hairline bg-ap-card shadow-ap-soft">
         {header}
-        <DrawerHead section={section} eyebrow={eyebrow} onClose={onClose} closeIcon={<X className="size-[18px]" strokeWidth={1.7} />} />
+        <DrawerHead offBrand={offBrand} section={section} eyebrow={eyebrow} onClose={onClose} closeIcon={<X className="size-[18px]" strokeWidth={1.7} />} />
         {body}
       </div>
     );
@@ -149,7 +149,7 @@ export function EditDrawer({ open, compact, onClose, section, eyebrow, header, c
     <aside aria-label="Settings" aria-hidden={!open} inert={!open} className={cn("shrink-0 overflow-hidden border-ap-hairline bg-ap-card transition-[width] duration-[280ms] ease-out motion-reduce:transition-none", open ? "w-[352px] border-r" : "w-0")}>
       <div className="flex h-full w-[352px] flex-col" inert={!open || undefined}>
         {header}
-        <DrawerHead section={section} eyebrow={eyebrow} onClose={onClose} closeIcon={<ChevronLeft className="size-[18px]" strokeWidth={1.7} />} />
+        <DrawerHead offBrand={offBrand} section={section} eyebrow={eyebrow} onClose={onClose} closeIcon={<ChevronLeft className="size-[18px]" strokeWidth={1.7} />} />
         {body}
       </div>
     </aside>

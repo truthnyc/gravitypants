@@ -30,9 +30,10 @@ type Props = {
   /** 0–1 playback progress through the current frame; shown as a thin bar while playing. */
   progress?: number | null;
   warningFrames?: number[];
+  offBrandFrames?: number[];
 };
 
-export function FrameRail({ doc, format, frameIndex, images, version, uploading, onSelect, onReorder, onAddFiles, canPaste, onDuplicate, onReplacePhoto, onAddColorFrame, onRemovePhoto, onCopyStyle, onPasteStyle, onDelete, actionsForFrame, endSeconds, progress, warningFrames = [] }: Props) {
+export function FrameRail({ doc, format, frameIndex, images, version, uploading, onSelect, onReorder, onAddFiles, canPaste, onDuplicate, onReplacePhoto, onAddColorFrame, onRemovePhoto, onCopyStyle, onPasteStyle, onDelete, actionsForFrame, endSeconds, progress, warningFrames = [], offBrandFrames = [] }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
@@ -71,6 +72,7 @@ export function FrameRail({ doc, format, frameIndex, images, version, uploading,
                   {doc.frames[i]?.subline?.same_on_all === false && <span className="size-2 rounded-full bg-ap-dot-subline ring-1 ring-background" />}
                 </span>
               )}
+              {offBrandFrames.includes(i) && <span aria-label="Off brand" title="Off brand" className="absolute bottom-1 left-1 size-2 rounded-full bg-ap-amber ring-1 ring-background" />}
               {warningFrames.includes(i) && <span aria-label="Photo needs attention" className="absolute bottom-1 right-1 size-1.5 rounded-full bg-ap-amber" />}
               {progress != null && i === frameIndex && <span aria-hidden className="absolute inset-y-0 w-[2px] -translate-x-1/2 bg-ap-blue" style={{ left: `${Math.max(0, Math.min(1, progress)) * 100}%` }} />}
             </Button>
