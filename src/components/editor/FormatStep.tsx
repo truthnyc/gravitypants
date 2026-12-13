@@ -11,6 +11,7 @@ import type { Format } from "@/lib/stillframe/types";
 import { FormatChooser } from "./FormatChooser";
 import { FromLink } from "./FromLink";
 import { useAutosave, useEditorDoc } from "./use-editor";
+import { useKitApplication } from "./use-kit-application";
 
 const TITLE = "What are you making?";
 const LEAD = "Pick your main size. You'll design in it, and you can change it any time.";
@@ -69,13 +70,15 @@ export function NewAdFormatStep() {
 
 /** Format step for an existing ad: changing the size re-fits the layout. */
 export function FormatStep({ initial, readOnly = false }: { initial: EditorDoc; readOnly?: boolean }) {
-  const { doc, apply } = useEditorDoc(initial);
+  const { doc, apply, undo } = useEditorDoc(initial);
+  const { data: kits } = useBrandKits();
+  const applyKit = useKitApplication(doc, kits, apply, undo, readOnly);
   const status = useAutosave(doc, !readOnly);
   const set = (next: EditorDoc) => apply(() => next);
   const change = useMainSizeChange(doc, set);
   const templateName = useTemplateName(doc.project.template_id);
   const main = doc.project.primary_format;
-  const kit = (id: string | null) => set({ ...doc, project: { ...doc.project, brand_kit_id: id, logo: { ...doc.project.logo, kit_stamp: null } } });
+  const kit = (id: string | null) => applyKit(kits?.find((k) => k.id === id) ?? null);
   return (
     <StudioShell
       adId={doc.project.id}

@@ -180,3 +180,8 @@
 # Editor top-bar cleanup
 - [x] Simplify both menus, move Help beside More, and move staff publishing under Directory sharing without changing save or undo behavior.
 - [x] Checked all five steps as staff and a normal user at 1440, 1280 and 390px; Help opens, staff rows stay private, the publishing dialog opens/cancels without sending, and empty New reel menus stay hidden. No runtime errors or horizontal overflow; 24 tests pass. Not published.
+
+# Brand kit size override repair
+- [x] Share kit application between Edit and Format, refresh per-size logo/font identity, preserve replaced logos and missing fonts, and repair stale linked reels once with autosave/Undo.
+- [x] Thirty regression tests pass; normal test reel verifies all-five-size saved repair, one-step Undo/Redo, switching in Edit/Format, reload, export preview, replaced-logo notice and Use the kit logo. Test records removed; not published.
+- [ ] Verify and autosave repair on the real Ciutadella Bag: stale Purl Soho square logo confirmed, but requester session is read-only with different workspace kits; signing in as its owner requires unavailable approval. No real client record changed.

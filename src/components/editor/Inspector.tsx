@@ -69,6 +69,7 @@ export function fileName(path?: string | null) {
 
 export type InspectorActions = {
   onKit: (id: string | null) => void;
+  onUseKitLogo?: () => void;
   onPhoto: (patch: Partial<PhotoSettings>, key?: string) => void;
   onText: (el: "headline" | "subline", patch: Partial<TextSettings>, key?: string) => void;
   /** Drop the current frame's own headline/subline style and use the shared one again. */
@@ -1214,10 +1215,11 @@ function LogoPanel({
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-medium">{fileName ?? "No logo yet"}</span>
-            <span className="block text-[12px] text-secondary-text">{main ? (own ? "Used on this video" : `Used on this video · from ${kitName ?? "your Brand kit"}`) : "Add a PNG, SVG, JPG or WebP"}</span>
+            <span className="block text-[12px] text-secondary-text">{main ? (own ? "Replaced on this video" : `Used on this video · from ${kitName ?? "your Brand kit"}`) : "Add a PNG, SVG, JPG or WebP"}</span>
           </span>
           <Button variant="primary" size="sm" onClick={() => mainInput.current?.click()}>{main ? "Replace" : "Add logo"}</Button>
         </div>
+        {own && kitName && actions.onUseKitLogo && <Button variant="ghost" size="sm" className="mt-2" onClick={actions.onUseKitLogo}>Use the kit logo</Button>}
         {error && <p role="alert" className="mt-2 text-[12px] text-destructive">{error}</p>}
         <label className="mt-3 flex items-start gap-2">
           <input type="checkbox" checked={toKit} onChange={(e) => setToKit(e.target.checked)} disabled={!kitName} className="mt-0.5 size-4 accent-[var(--ap-blue)]" />

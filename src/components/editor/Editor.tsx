@@ -1,4 +1,6 @@
 import { photoScale, RESET_FRAMING } from "@/lib/stillframe/framing";
+import { useKitLogoInDoc } from "@/lib/stillframe/apply-kit";
+import { useKitApplication } from "./use-kit-application";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ChevronRight } from "lucide-react";
@@ -12,7 +14,6 @@ import { EditCanvas, EditDrawer, EditRail, EditStepStrip, EditTimeline, EditTopB
 import { FORMAT_SIZE } from "@/render/formats";
 import { AdMenu } from "@/components/app-ui/StudioLayout";
 import { effectiveKit, framePayloadFromPhoto, useBrandKit, useBrandKits, useSaveBrandKit, useTemplateName, type EditorDoc } from "@/lib/stillframe/data";
-import type { NamedBrandKit } from "@/lib/stillframe/types";
 import { ACCEPTED_IMAGE_TYPES, uploadMedia } from "@/lib/stillframe/media";
 import { registerCustomFonts } from "@/lib/stillframe/fonts";
 import {
@@ -181,36 +182,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   const named = kits?.find((k) => k.id === doc.project.brand_kit_id) ?? null;
   const kit = useMemo(() => (settings ? effectiveKit(settings, named) : settings), [settings, named]);
 
-  /** Puts a kit's logo, fonts and colors on the reel; null keeps the reel as it is but unlinks it. */
-  const applyKit = useCallback(
-    (k: NamedBrandKit | null) =>
-      apply((d) => {
-        if (!k) return { ...d, project: { ...d.project, brand_kit_id: null, logo: { ...d.project.logo, kit_stamp: null } } };
-        const hasLogo = Boolean(k.logo_url || k.logo_dark_url);
-        const logo = {
-          ...d.project.logo,
-          ...(hasLogo ? { path: k.logo_url ?? k.logo_dark_url, dark_path: k.logo_url ?? null, light_path: k.logo_dark_url ?? null } : {}),
-          // The reel's own replaced logo wins over the kit's.
-          ...(d.project.logo.override_dark_path ? { dark_path: d.project.logo.override_dark_path, path: d.project.logo.override_dark_path } : {}),
-          ...(d.project.logo.override_light_path ? { light_path: d.project.logo.override_light_path, ...(d.project.logo.override_dark_path || hasLogo ? {} : { path: d.project.logo.override_light_path }) } : {}),
-          kit_stamp: k.updated_at,
-        };
-        const font = (t: TextSettings | null, family: string | null) => (t && family ? { ...t, font_family: family } : t);
-        return {
-          ...d,
-          project: { ...d.project, brand_kit_id: k.id, logo },
-          frames: d.frames.map((f) => ({ ...f, headline: font(f.headline, k.headline_font), subline: font(f.subline, k.subline_font) })),
-        };
-      }),
-    [apply],
-  );
-
-  // Later edits to the chosen kit flow into this reel the next time it's open.
-  useEffect(() => {
-    if (readOnly || !named) return;
-    if (doc.project.logo.kit_stamp !== named.updated_at) applyKit(named);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [named?.id, named?.updated_at]);
+  const applyKit = useKitApplication(doc, kits, apply, undo, readOnly);
   const brand = useMemo<BrandStyle>(
     () => ({ color: kit?.colors[0] ?? null, font: kit?.body_font ?? null, endCard: kit?.end_card ?? null }),
     [kit?.colors, kit?.body_font, kit?.end_card],
@@ -692,6 +664,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
 
   const actions: InspectorActions = {
     onKit: (id) => applyKit(kits?.find((k) => k.id === id) ?? null),
+    onUseKitLogo: () => { if (named && !readOnly) apply((d) => useKitLogoInDoc(d, named)); },
     onPhoto: updatePhoto,
     onText: updateText,
     onMatchText: matchText,
