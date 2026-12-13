@@ -624,6 +624,13 @@
       "when": 1797181556275,
       "tag": "0088_brand_kit_style_voice_check",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797187749413,
+      "tag": "0089_workspace_daily_reel_drafts",
+      "breakpoints": true
     }
   ]
 }

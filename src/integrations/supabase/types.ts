@@ -2558,6 +2558,33 @@ export type Database = {
           },
         ]
       }
+      reel_draft_usage: {
+        Row: {
+          attempts: number
+          draft_day: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          draft_day: string
+          workspace_id: string
+        }
+        Update: {
+          attempts?: number
+          draft_day?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reel_draft_usage_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reel_products: {
         Row: {
           availability: string
@@ -3467,6 +3494,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_reel_draft: { Args: { _ws: string }; Returns: Json }
       complete_meta_deletion: { Args: { _user_id: string }; Returns: string }
       consume_brand_request_limit: {
         Args: { _visitor_hash: string }

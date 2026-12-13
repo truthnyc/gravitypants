@@ -61,6 +61,7 @@ export function DraftReelDialog({ open, onOpenChange, doc, images, brand, onUse 
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resetsAt, setResetsAt] = useState<string | null>(null);
   const [raw, setRaw] = useState<DraftVariant[]>([]);
   const [replaceText, setReplaceText] = useState(false);
   const runId = useRef(0);
@@ -68,7 +69,7 @@ export function DraftReelDialog({ open, onOpenChange, doc, images, brand, onUse 
 
   const start = async () => {
     const id = ++runId.current;
-    setBusy(true); setError(null); setRaw([]); setStep(0);
+    setBusy(true); setError(null); setResetsAt(null); setRaw([]); setStep(0);
     const timer = setInterval(() => setStep((s) => Math.min(1, s + 1)), 4000);
     try {
       const res = await run({ data: { projectId: doc.project.id, brand } });
@@ -76,6 +77,7 @@ export function DraftReelDialog({ open, onOpenChange, doc, images, brand, onUse 
       if ("locked" in res) { onOpenChange(false); openUpgrade("ai_copy"); return; }
       setStep(2);
       if (res.error) setError(res.error);
+      if (res.resetsAt) setResetsAt(res.resetsAt);
       setRaw(res.variants);
     } catch {
       if (id === runId.current) setError("Couldn't draft this reel right now. Please try again.");
@@ -118,7 +120,7 @@ export function DraftReelDialog({ open, onOpenChange, doc, images, brand, onUse 
         {(error || noneFit) && !busy && (
           <div role="alert" className="mt-2 flex flex-wrap items-center gap-3 rounded-[4px] border border-ap-hairline bg-ap-panel p-3 text-[14px] text-ap-body">
             <span className="flex-1">{error ?? "None of the drafts fit every size of this reel."} Your reel is unchanged.</span>
-            <AppButton size="sm" variant="ghost" onClick={() => void start()}><RefreshCw className="size-4" strokeWidth={1.7} /> Try again</AppButton>
+            {!resetsAt && <AppButton size="sm" variant="ghost" onClick={() => void start()}><RefreshCw className="size-4" strokeWidth={1.7} /> Try again</AppButton>}
           </div>
         )}
         {!busy && ready.length > 0 && (

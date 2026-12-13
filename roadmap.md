@@ -199,3 +199,4 @@
 
 ## Draft this reel
 - [x] AI draft of order, text and position (3 variants, previews, single undo, Replace my text, paid-gated, fit repair); tests. Not published.
+- [x] Add atomic server-counted 20 attempts per workspace/UTC day, cancelled-attempt counting, staff exemption and reset message; 16 drafting tests pass including Free-plan rejection, and signed-in capped workspace shows next-midnight notice without AI. Temporary fixtures removed; preview healthy. Estimated per press (three variants): 0.5–1 Lovable credit at 6 photos, 1–2 at 12, variable with text/reasoning. Not published.

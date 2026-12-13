@@ -7,7 +7,7 @@ import { isPlaceholderText } from "./placeholder-text";
 import { DRAFT_MAX_PHOTOS, type DraftVariant } from "./draft-reel";
 import type { KitVoice } from "./types";
 
-type Result = { locked: true } | { variants: DraftVariant[]; error?: string };
+type Result = { locked: true } | { variants: DraftVariant[]; error?: string; resetsAt?: string };
 
 /** Signed-in, paid plans: three AI drafts for the whole reel. Reel, photos and kit are read through RLS as the caller. */
 export const draftReel = createServerFn({ method: "POST" })
@@ -21,6 +21,18 @@ export const draftReel = createServerFn({ method: "POST" })
       context.supabase.rpc("is_platform_admin"),
     ]);
     if (!admin && planTier(billing as never) == null) return { locked: true };
+    // Commit the attempt before reading/signing photos or calling AI. Closing the
+    // dialog discards the answer, never this claim. Concurrent requests share SQL's atomic cap.
+    const { data: claim, error: claimError } = await context.supabase.rpc("claim_reel_draft", { _ws: project.workspace_id });
+    if (claimError || !claim || typeof claim !== "object" || Array.isArray(claim)) {
+      return { variants: [], error: "Couldn't check your drafting allowance. Please try again." };
+    }
+    if (claim['allowed'] !== true) {
+      const resetsAt = typeof claim['resetsAt'] === "string" ? claim['resetsAt'] : "";
+      const reset = new Date(resetsAt);
+      const when = Number.isNaN(reset.getTime()) ? "at midnight UTC" : `on ${reset.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })} at 00:00 UTC`;
+      return { variants: [], error: `Your workspace has used its 20 drafts today. Drafting is available again ${when}.`, ...(resetsAt ? { resetsAt } : {}) };
+    }
     const { data: frames } = await context.supabase.from("frames").select("photo, headline, subline").eq("project_id", project.id).order("sort_order").limit(DRAFT_MAX_PHOTOS);
     const list = (frames ?? []) as { photo: { path?: string | null } | null; headline: { text?: string } | null; subline: { text?: string } | null }[];
     if (!list.some((f) => f.photo?.path)) return { variants: [], error: "Add photos first, then draft the reel." };
