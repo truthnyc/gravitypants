@@ -189,3 +189,6 @@
 # Placeholder text export and advertising block
 - [x] Reuse per-size text detection to block Export and new Meta publishing, with photo/panel Edit links and timeline markers; keep empty text, saved downloads and staff templates valid. Shared encoders and Shopify export start also block before encoding or spending allowance.
 - [x] Read new-ad, confirm/retry, video swap and queued Meta paths and add checks; read existing downloads, legacy site media and staff template paths without changing settled exports/ads. Full suite: 780 passed, 3 skipped; build OK. Signed-in customer verifies square override block, Edit headline link/dot, cleared textbox autosave and enabled Export, plus phone layout without overflow or runtime errors. Meta delivery not exercised against a live ad account. Do not publish.
+
+## Brand kit style and voice
+- [x] Optional kit style/voice columns, Brand kit editor sections, new-reel styling, explicit Apply style toast, kit-only swatches, voice in copy suggestions with banned-word filter; tests. Not published.

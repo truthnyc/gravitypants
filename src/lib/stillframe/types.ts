@@ -213,4 +213,31 @@ export type NamedBrandKit = {
   is_default: boolean;
   created_by: string | null;
   updated_at: string;
+  /** Optional look; null/absent keeps today's behaviour. */
+  style?: KitStyle | null;
+  /** Optional voice for copy suggestions. */
+  voice?: KitVoice | null;
 };
+
+export type KitTextSize = "s" | "m" | "l";
+export type KitTextStyle = {
+  weight?: number | null;
+  size?: KitTextSize | null;
+  all_caps?: boolean | null;
+  letter_spacing?: number | null;
+  align?: "left" | "center" | "right" | null;
+  animation?: TextSettings["animation"] | null;
+};
+export type KitStyle = {
+  headline?: KitTextStyle | null;
+  subline?: KitTextStyle | null;
+  /** When true, text colour swatches show only the kit colours (+ white/black if chosen). */
+  colors_allowed?: boolean | null;
+  include_white?: boolean | null;
+  include_black?: boolean | null;
+  positions?: Partial<Record<Format, string>> | null;
+  subline_with_headline?: boolean | null;
+  pace?: Pace | null;
+  transition?: TransitionSettings["type"] | null;
+};
+export type KitVoice = { tone?: string | null; examples?: string[] | null; banned?: string[] | null };

@@ -1,0 +1,104 @@
+import type { EditorDoc } from "./data";
+import { FORMAT_RATIO, type Format, type FrameVisualSettings, type KitStyle, type KitTextStyle, type KitVoice, type NamedBrandKit, type TextSettings } from "./types";
+
+/** Text size as % of the frame's shorter side. */
+export const KIT_SIZE_PCT = { headline: { s: 6, m: 8, l: 10 }, subline: { s: 3.5, m: 4.5, l: 5.5 } } as const;
+export const KIT_FORMATS: Format[] = ["9:16", "4:5", "1:1", "5:4", "16:9"];
+export const VOICE_LIMITS = { tone: 280, examples: 5, example: 160, banned: 50, word: 40 } as const;
+
+/** size_px is measured against a 1080px-wide frame; convert a shorter-side % for this ratio. */
+export function kitSizePx(part: "headline" | "subline", size: KitTextStyle["size"], format: Format): number | null {
+  if (!size) return null;
+  const r = FORMAT_RATIO[format]; // width / height
+  const shorterOverWidth = r >= 1 ? 1 / r : 1;
+  return Math.round(KIT_SIZE_PCT[part][size] * shorterOverWidth * 10.8);
+}
+
+const set = <T,>(v: T | null | undefined) => v !== null && v !== undefined;
+
+export function hasKitStyle(style: KitStyle | null | undefined): boolean {
+  if (!style) return false;
+  const text = (t?: KitTextStyle | null) => Boolean(t && Object.values(t).some(set));
+  return text(style.headline) || text(style.subline) || Boolean(style.colors_allowed)
+    || Boolean(style.positions && Object.values(style.positions).some(Boolean))
+    || set(style.subline_with_headline) || set(style.pace) || set(style.transition);
+}
+
+function styled<T extends Omit<TextSettings, "animation"> | null | undefined>(text: T, part: "headline" | "subline", k: KitStyle, format: Format): T {
+  if (!text) return text;
+  const t = k[part] ?? {};
+  const out: TextSettings = { ...text };
+  if (set(t.weight)) out.font_weight = t.weight!;
+  const px = kitSizePx(part, t.size, format);
+  if (px != null) out.size_px = px;
+  if (set(t.all_caps)) out.all_caps = t.all_caps!;
+  if (set(t.letter_spacing)) out.letter_spacing = t.letter_spacing!;
+  if (set(t.align)) out.align = t.align!;
+  const pos = k.positions?.[format];
+  if (part === "headline" && pos) out.position = pos;
+  if (part === "subline" && set(k.subline_with_headline)) out.keep_under_headline = k.subline_with_headline!;
+  return out as T;
+}
+
+/** Writes only what the kit sets, at the base and every size. Text, colours, photos and logo stay. */
+export function applyKitStyleToDoc(doc: EditorDoc, kit: NamedBrandKit | null | undefined): EditorDoc {
+  const k = kit?.style;
+  if (!k || !hasKitStyle(k)) return doc;
+  const main = doc.project.primary_format;
+  const frames = doc.frames.map((frame, i) => {
+    const headline = styled(frame.headline, "headline", k, main);
+    const subline = styled(frame.subline, "subline", k, main);
+    if (headline && set(k.headline?.animation)) headline.animation = k.headline!.animation!;
+    if (subline && set(k.subline?.animation)) subline.animation = k.subline!.animation!;
+    const overrides: Partial<Record<Format, FrameVisualSettings>> = { ...(frame.format_overrides ?? {}) };
+    // Sizes with their own stored settings get the kit style for that size; Auto sizes adapt from the main size.
+    for (const f of Object.keys(overrides) as Format[]) {
+      const own = overrides[f] ?? {};
+      overrides[f] = {
+        ...own,
+        headline: styled(own.headline !== undefined ? own.headline : stripAnim(frame.headline), "headline", k, f),
+        subline: styled(own.subline !== undefined ? own.subline : stripAnim(frame.subline), "subline", k, f),
+      };
+    }
+    return { ...frame, headline, subline, format_overrides: overrides,
+      ...(i > 0 && k.transition ? { transition_in: { ...frame.transition_in, type: k.transition } } : {}) };
+  });
+  return { ...doc, project: { ...doc.project, ...(k.pace ? { pace: k.pace } : {}) }, frames };
+}
+
+function stripAnim(t: TextSettings | null): Omit<TextSettings, "animation"> | null {
+  if (!t) return t;
+  const { animation: _a, ...rest } = t;
+  return rest;
+}
+
+/** Allowed text colours, or null when the kit doesn't restrict them. */
+export function kitSwatches(kit: NamedBrandKit | null | undefined): string[] | null {
+  const k = kit?.style;
+  if (!k?.colors_allowed) return null;
+  const out = (kit?.colors ?? []).map((c) => c.toUpperCase());
+  if (k.include_white) out.push("#FFFFFF");
+  if (k.include_black) out.push("#000000");
+  return Array.from(new Set(out));
+}
+
+const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Removes any option containing a banned word or phrase (whole words, any case or accents). */
+export function dropBanned(options: string[], banned: string[] | null | undefined): string[] {
+  const list = (banned ?? []).map((w) => fold(w).trim()).filter(Boolean);
+  if (!list.length) return options;
+  return options.filter((o) => {
+    const words = ` ${fold(o).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+    return !list.some((b) => words.includes(` ${b.replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `));
+  });
+}
+
+/** Normalises a voice to its limits; returns null when empty. */
+export function cleanVoice(v: KitVoice | null | undefined): KitVoice | null {
+  if (!v) return null;
+  const tone = (v.tone ?? "").trim().slice(0, VOICE_LIMITS.tone);
+  const examples = (v.examples ?? []).map((e) => e.trim().slice(0, VOICE_LIMITS.example)).filter(Boolean).slice(0, VOICE_LIMITS.examples);
+  const banned = Array.from(new Set((v.banned ?? []).map((w) => w.trim().slice(0, VOICE_LIMITS.word)).filter(Boolean))).slice(0, VOICE_LIMITS.banned);
+  return tone || examples.length || banned.length ? { tone: tone || null, examples, banned } : null;
+}

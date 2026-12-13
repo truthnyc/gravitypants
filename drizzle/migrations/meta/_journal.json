@@ -610,6 +610,20 @@
       "when": 1797013322614,
       "tag": "0086_free_plan_matches_full_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797181378040,
+      "tag": "0087_brand_kit_style_voice",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797181556275,
+      "tag": "0088_brand_kit_style_voice_check",
+      "breakpoints": true
     }
   ]
 }

@@ -18,6 +18,7 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { FontPicker } from "@/components/stillframe/FontPicker";
 import { MediaImage } from "@/components/stillframe/MediaImage";
+import { KitStyleFields } from "./KitStyleFields";
 import {
   useBrandKits,
   useCanEditKits,
@@ -34,7 +35,7 @@ import type { NamedBrandKit } from "@/lib/stillframe/types";
 import { DEFAULT_FONT } from "@/render/renderFrame";
 import { cn } from "@/lib/utils";
 
-const EMPTY: KitDraft = { name: "", logo_url: null, logo_dark_url: null, colors: [], headline_font: null, subline_font: null };
+const EMPTY: KitDraft = { name: "", logo_url: null, logo_dark_url: null, colors: [], headline_font: null, subline_font: null, style: null, voice: null };
 const toDraft = (k: NamedBrandKit): KitDraft => ({
   name: k.name,
   logo_url: k.logo_url,
@@ -42,6 +43,8 @@ const toDraft = (k: NamedBrandKit): KitDraft => ({
   colors: k.colors,
   headline_font: k.headline_font,
   subline_font: k.subline_font,
+  style: k.style ?? null,
+  voice: k.voice ?? null,
 });
 
 export function BrandKitsSection() {
@@ -300,6 +303,8 @@ function KitEditor({
           <FontField label="Headline font" family={draft.headline_font} weight={700} onChange={(f) => set({ headline_font: f })} />
           <FontField label="Subline font" family={draft.subline_font} weight={500} onChange={(f) => set({ subline_font: f })} />
         </div>
+
+        <KitStyleFields style={draft.style} voice={draft.voice} onStyle={(style) => set({ style })} onVoice={(voice) => set({ voice })} />
 
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>Cancel</Button>

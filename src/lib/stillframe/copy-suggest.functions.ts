@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { planTier } from "./plan";
+import { cleanVoice } from "./kit-style";
+import type { KitVoice } from "./types";
 
 /** Signed-in: suggest three headline or subline options for one frame. Access is checked by reading the ad and photo through RLS. */
 export const suggestFrameCopy = createServerFn({ method: "POST" })
@@ -18,7 +20,7 @@ export const suggestFrameCopy = createServerFn({ method: "POST" })
     hint: z.string().trim().max(200).optional(),
   }).parse(d))
   .handler(async ({ data, context }) => {
-    const { data: project } = await context.supabase.from("projects").select("id, workspace_id").eq("id", data.projectId).maybeSingle();
+    const { data: project } = await context.supabase.from("projects").select("id, workspace_id, brand_kit_id").eq("id", data.projectId).maybeSingle();
     if (!project) throw new Error("Not authorized");
     // Free plan has no AI writing: check the paying plan on the server, never trust the browser.
     const [{ data: billing }, { data: admin }] = await Promise.all([
@@ -31,9 +33,15 @@ export const suggestFrameCopy = createServerFn({ method: "POST" })
       const { data: signed } = await context.supabase.storage.from("media").createSignedUrl(data.photoPath, 600);
       imageUrl = signed?.signedUrl ?? null;
     }
+    // The kit's voice is read here from the reel's own linked kit (RLS as the caller), never taken from the browser.
+    let voice: KitVoice | null = null;
+    if (project.brand_kit_id) {
+      const { data: kit } = await context.supabase.from("brand_kits").select("voice").eq("id", project.brand_kit_id).maybeSingle();
+      voice = cleanVoice((kit?.voice ?? null) as KitVoice | null);
+    }
     const { writeCopy } = await import("./copy-suggest.server");
     try {
-      return { options: await writeCopy({ ...data, imageUrl }) };
+      return { options: await writeCopy({ ...data, imageUrl, voice }) };
     } catch {
       return { options: [] as string[], error: "Couldn't write suggestions right now. Please try again." };
     }

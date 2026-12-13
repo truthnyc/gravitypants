@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import type { EditorDoc } from "@/lib/stillframe/data";
 import type { NamedBrandKit } from "@/lib/stillframe/types";
 import { applyKitToDoc, needsKitRepair } from "@/lib/stillframe/apply-kit";
+import { applyKitStyleToDoc, hasKitStyle } from "@/lib/stillframe/kit-style";
 
 export function useKitApplication(doc: EditorDoc, kits: NamedBrandKit[] | undefined,
   apply: (change: (doc: EditorDoc) => EditorDoc) => void, undo: () => void, readOnly: boolean) {
@@ -12,7 +13,17 @@ export function useKitApplication(doc: EditorDoc, kits: NamedBrandKit[] | undefi
     if (readOnly) return;
     if (kit) checked.current.add(`${kit.id}:${kit.updated_at}`);
     apply((current) => applyKitToDoc(current, kit));
-    if (kit) toast(`${kit.name} applied: logo and fonts.`, { duration: 6000, action: { label: "Undo", onClick: undo } });
+    if (!kit) return;
+    const styleIt = () => {
+      apply((current) => applyKitStyleToDoc(current, kit));
+      toast(`${kit.name} style applied.`, { duration: 6000, action: { label: "Undo", onClick: undo } });
+    };
+    // Existing reels are never restyled silently: the kit's style is a separate, explicit step.
+    toast(`${kit.name} applied: logo and fonts.`, {
+      duration: 8000,
+      action: { label: "Undo", onClick: undo },
+      ...(hasKitStyle(kit.style) ? { cancel: { label: `Apply ${kit.name} style to this reel`, onClick: styleIt } } : {}),
+    });
   }, [apply, undo, readOnly]);
 
   useEffect(() => {

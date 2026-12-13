@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { kitSwatches } from "@/lib/stillframe/kit-style";
 import { CENTER_FRAMING, clampScale, isReframed, photoScale, RESET_FRAMING, SCALE_MAX, SCALE_MIN } from "@/lib/stillframe/framing";
 import { gradientPresets, normalizeHex, photoName, photoPalette } from "@/lib/stillframe/palette";
 import { ArrowUpRight, ChevronDown, ChevronRight, Clock, Crop, Play, Image as ImageIcon, Minus, Plus, RefreshCw, Shapes, Sparkles, TextQuote, Type } from "lucide-react";
@@ -167,7 +168,9 @@ export function Inspector({
     { key: "logo", label: "Logo", el: "logo" },
   ];
 
+  const allowedColors = kitSwatches(kits.find((k) => k.id === kitId));
   return (
+    <KitSwatchContext.Provider value={allowedColors}>
     <aside className={cn("flex shrink-0 flex-col", embedded ? "w-full" : "overflow-y-auto bg-inspector p-4")}>
       {!hideKit && <BrandKitRow embedded={embedded} kits={kits} kitId={kitId} onKit={actions.onKit} />}
       {section ? (
@@ -236,6 +239,7 @@ export function Inspector({
       </div>
       </>)}
     </aside>
+    </KitSwatchContext.Provider>
   );
 }
 
@@ -848,12 +852,35 @@ export function SizeField({ el, t, onChange }: { el: "headline" | "subline"; t: 
   );
 }
 
+/** Kit-allowed text colours for the reel being edited; null means unrestricted. */
+const KitSwatchContext = createContext<string[] | null>(null);
+
 export function ColorField({ el, t, brandColors, onChange, remember = true }: { el: "headline" | "subline"; t: TextSettings; brandColors: string[]; onChange: (p: Partial<TextSettings>, k?: string) => void; remember?: boolean }) {
   const current = (t.color ?? "#FFFFFF").toUpperCase();
   const [recent, setRecent] = useState<string[]>([]);
   useEffect(() => {
     if (remember) { try { setRecent(JSON.parse(localStorage.getItem(RECENT_TEXT) ?? "[]").slice(0, 4)); } catch { /* ignore */ } }
   }, [remember]);
+  const allowed = useContext(KitSwatchContext);
+  if (allowed) {
+    const outside = !allowed.includes(current);
+    return (
+      <Field label="Color">
+        <div className="flex flex-wrap items-center gap-2">
+          {allowed.map((c) => (
+            <button key={c} type="button" aria-label={`Color ${c}`} aria-pressed={current === c} onClick={() => onChange({ color: c })}
+              className={cn("size-8 rounded-full border border-border lg:size-7", current === c && "ring-2 ring-offset-2")}
+              style={{ background: c, ["--tw-ring-color" as string]: ACCENT }} />
+          ))}
+          {outside && (
+            <span className="flex items-center gap-1.5 text-[12px] text-secondary-text">
+              <span className="size-5 rounded-full border border-border" style={{ background: current }} /> Not in kit
+            </span>
+          )}
+        </div>
+      </Field>
+    );
+  }
   const base = [...brandColors, ...TEXT_SWATCHES];
   const swatches = [...new Set([...base, ...recent, ...(base.includes(current) || recent.includes(current) ? [] : [current])])];
   return (

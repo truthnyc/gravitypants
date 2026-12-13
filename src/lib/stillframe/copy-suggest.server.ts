@@ -1,4 +1,6 @@
 import { gatewayText } from "@/lib/ai/gateway.server";
+import { dropBanned } from "./kit-style";
+import type { KitVoice } from "./types";
 
 export type CopySubject = {
   part: "headline" | "subline";
@@ -9,6 +11,8 @@ export type CopySubject = {
   current?: string | undefined;
   others: string[];
   hint?: string | undefined;
+  /** The linked kit's voice, read on the server. */
+  voice?: KitVoice | null | undefined;
 };
 
 /** Word limits per part, kept short so lines fit square and portrait frames. */
@@ -21,6 +25,9 @@ export async function writeCopy(s: CopySubject): Promise<string[]> {
     `You write the ${s.part} for one frame of a short social video ad.`,
     `Write 3 different options, each ${w.min} to ${w.max} words. Plain, warm, confident. No emoji, no hashtags, no quotation marks.`,
     "Never mention prices, discounts, sales, percentages, materials, awards or other facts that are not visible in the photo or given below.",
+    s.voice?.tone ? `Brand tone: ${s.voice.tone}` : "",
+    s.voice?.examples?.length ? `Lines in this brand's voice (match the voice, don't copy them): ${s.voice.examples.join(" | ")}` : "",
+    s.voice?.banned?.length ? `Never use these words: ${s.voice.banned.join(", ")}.` : "",
     s.part === "subline" ? "The subline sits under the headline and adds to it; don't repeat its words." : "",
     "If other frames are listed, make this frame fit their story without repeating them.",
     'Reply with JSON only, like {"options":["...","...","..."]}.',
@@ -38,7 +45,7 @@ export async function writeCopy(s: CopySubject): Promise<string[]> {
     ? [{ type: "text" as const, text: lines }, { type: "image" as const, image: new URL(s.imageUrl) }]
     : lines;
   const text = await gatewayText(system, [{ role: "user", content }]);
-  return parseOptions(text, w.max);
+  return dropBanned(parseOptions(text, w.max), s.voice?.banned);
 }
 
 /** Pull clean, short, distinct options out of the model reply. */

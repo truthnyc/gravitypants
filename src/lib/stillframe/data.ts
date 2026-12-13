@@ -1,5 +1,6 @@
 import type { Format } from "./types";
 import { customFromOverrides } from "./format-settings";
+import { applyKitStyleToDoc, cleanVoice } from "./kit-style";
 import { getWorkspaceId } from "./workspace";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -201,7 +202,7 @@ export function useCreateAdFromPhotos() {
           name: "Untitled reel",
           primary_format: "9:16",
           formats: ["9:16"],
-          pace: "standard",
+          pace: named?.style?.pace ?? "standard",
           logo: { ...logoFromBrandKit(kit), kit_stamp: named?.updated_at ?? null },
           end_card: kit?.end_card ?? {},
           brand_kit_id: named?.id ?? null,
@@ -220,7 +221,7 @@ export function useCreateAdFromPhotos() {
             });
             if (!kit.headline_font) delete (payload.headline as { font_family?: string }).font_family;
           }
-          return { ...payload, project_id: project.id };
+          return { ...styleNewFrame(payload, named, "9:16", i), project_id: project.id };
         }),
       );
       if (framesError) throw framesError;
@@ -231,7 +232,20 @@ export function useCreateAdFromPhotos() {
   });
 }
 
-async function insertCopy(source: ProjectWithFrames, name: string, photos?: UploadedPhoto[]) {
+/** New reels only: start from the kit's style (no-op for kits without style). */
+export function styleNewSource(source: ProjectWithFrames, kit: NamedBrandKit | null | undefined): ProjectWithFrames {
+  if (!kit?.style) return source;
+  const doc = applyKitStyleToDoc({ project: source, frames: source.frames }, kit);
+  return { ...doc.project, frames: doc.frames };
+}
+
+async function kitById(id: string | null | undefined): Promise<NamedBrandKit | null> {
+  if (!id) return null;
+  return (await fetchBrandKits().catch(() => [])).find((k) => k.id === id) ?? null;
+}
+
+async function insertCopy(source0: ProjectWithFrames, name: string, photos?: UploadedPhoto[], kit?: NamedBrandKit | null) {
+  const source = kit ? styleNewSource(source0, kit) : source0;
   const { data: project, error } = await supabase
     .from("projects")
     .insert({
@@ -476,12 +490,15 @@ export function useBrandKits() {
   return useQuery({ queryKey: [...brandKitsKey, getWorkspaceId()], queryFn: fetchBrandKits });
 }
 
-export type KitDraft = Pick<NamedBrandKit, "name" | "logo_url" | "logo_dark_url" | "colors" | "headline_font" | "subline_font">;
+export type KitDraft = Pick<NamedBrandKit, "name" | "logo_url" | "logo_dark_url" | "colors" | "headline_font" | "subline_font"> & Partial<Pick<NamedBrandKit, "style" | "voice">>;
 
 export function useSaveBrandKit() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, draft }: { id?: string | undefined; draft: KitDraft }) => {
+    mutationFn: async ({ id, draft: raw }: { id?: string | undefined; draft: KitDraft }) => {
+      // Only write style/voice when the caller provides them, so other saves never wipe them.
+      const { style, voice, ...rest } = raw;
+      const draft = { ...rest, ...(style !== undefined ? { style } : {}), ...(voice !== undefined ? { voice: cleanVoice(voice) } : {}) } as never;
       if (id) {
         const { error } = await supabase.from("brand_kits").update(draft).eq("id", id);
         if (error) throw error;
@@ -491,7 +508,7 @@ export function useSaveBrandKit() {
       const existing = await fetchBrandKits();
       const { data, error } = await supabase
         .from("brand_kits")
-        .insert({ ...draft, workspace_id: ws, is_default: existing.length === 0 })
+        .insert({ ...(draft as object), workspace_id: ws, is_default: existing.length === 0 } as never)
         .select("id")
         .single();
       if (error) throw error;
@@ -751,7 +768,8 @@ export function useCreateAdFromTemplate() {
   return useMutation({
     mutationFn: async ({ template, files, onProgress }: { template: Template; files: File[]; onProgress?: (items: UploadProgress[]) => void }) => {
       const uploaded = await uploadAll(files, onProgress);
-      return insertCopy(sourceFromTemplate(template, uploaded.length), "Untitled ad", uploaded);
+      const source = sourceFromTemplate(template, uploaded.length);
+      return insertCopy(source, "Untitled ad", uploaded, await kitById(source.brand_kit_id));
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: projectKeys.all }),
   });
@@ -768,7 +786,7 @@ export function useCreateAdFromFormat() {
         source.formats = [format];
         source.brand_kit_id = kitId;
         source.logo = { ...source.logo, kit_stamp: null };
-        return insertCopy(source, source.name);
+        return insertCopy(source, source.name, undefined, await kitById(kitId));
       }
       const [settings, kits] = await Promise.all([fetchBrandKit(), fetchBrandKits()]);
       const named = kits.find((k) => k.id === kitId) ?? null;
@@ -780,7 +798,7 @@ export function useCreateAdFromFormat() {
           name: "Untitled reel",
           primary_format: format,
           formats: [format],
-          pace: "standard",
+          pace: named?.style?.pace ?? "standard",
           logo: { ...logoFromBrandKit(kit), kit_stamp: null },
           end_card: kit?.end_card ?? {},
           brand_kit_id: named?.id ?? null,
@@ -838,7 +856,7 @@ export function useCreateAdFromCustomization() {
         };
       });
       const photos = slides.map((s) => s.photo) as UploadedPhoto[];
-      return insertCopy(source, source.name, photos);
+      return insertCopy(source, source.name, photos, await kitById(source.brand_kit_id));
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: projectKeys.all }),
   });
@@ -863,7 +881,7 @@ export function useCreateAdFromDraft() {
           subline: s.subline.trim() ? { ...(style?.subline ?? f.subline ?? {}), text: s.subline.trim() } : null,
         };
       });
-      return insertCopy(source, name.slice(0, 80) || source.name, slides.map((s) => s.photo) as UploadedPhoto[]);
+      return insertCopy(source, name.slice(0, 80) || source.name, slides.map((s) => s.photo) as UploadedPhoto[], await kitById(kitId));
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: projectKeys.all }),
   });
@@ -880,4 +898,15 @@ export function useTemplateName(id: string | null | undefined) {
       return (data?.name as string | undefined) ?? null;
     },
   }).data ?? null;
+}
+
+/** Styles one new frame row from the kit (photos path). */
+function styleNewFrame<T extends object>(payload: T, kit: NamedBrandKit | null | undefined, format: Format, index: number): T {
+  if (!kit?.style) return payload;
+  const frame = { ...(payload as unknown as Frame), id: "new", project_id: "new" };
+  const doc = applyKitStyleToDoc({ project: { primary_format: format, formats: [format], pace: "standard" } as Project, frames: [frame] }, kit);
+  const out = doc.frames[0]!;
+  const { id: _i, project_id: _p, ...rest } = out;
+  const t = kit.style.transition;
+  return { ...payload, ...rest, ...(index > 0 && t ? { transition_in: { ...frame.transition_in, type: t } } : {}) } as T;
 }

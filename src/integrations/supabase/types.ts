@@ -216,8 +216,10 @@ export type Database = {
           logo_dark_url: string | null
           logo_url: string | null
           name: string
+          style: Json | null
           subline_font: string | null
           updated_at: string
+          voice: Json | null
           workspace_id: string
         }
         ComputedFields: never
@@ -231,8 +233,10 @@ export type Database = {
           logo_dark_url?: string | null
           logo_url?: string | null
           name?: string
+          style?: Json | null
           subline_font?: string | null
           updated_at?: string
+          voice?: Json | null
           workspace_id: string
         }
         Update: {
@@ -245,8 +249,10 @@ export type Database = {
           logo_dark_url?: string | null
           logo_url?: string | null
           name?: string
+          style?: Json | null
           subline_font?: string | null
           updated_at?: string
+          voice?: Json | null
           workspace_id?: string
         }
         Relationships: [
