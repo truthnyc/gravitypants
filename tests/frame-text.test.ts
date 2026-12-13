@@ -140,3 +140,13 @@ describe("assistant tools use the shared reader and writer", () => {
     expect(textAt(patch, "9:16", "headline")).toBe("bag");
   });
 });
+
+describe("main size comes from primary_format, never the order of formats", () => {
+  it("syncs the base from 1:1 when formats lists 9:16 first", () => {
+    const f = reelFrame();
+    const project = { primary_format: "1:1", formats: ["9:16", "1:1"] };
+    const fixed = syncBaseText(f, project.primary_format, project.formats);
+    expect(fixed.headline?.text).toBe("Your day, a little bluer");
+    expect(textAt(fixed, "9:16", "headline")).toBe("bag");
+  });
+});
