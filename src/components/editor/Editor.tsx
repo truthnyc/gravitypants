@@ -114,7 +114,7 @@ const PREVIEW_SHAPES: Format[] = ["9:16", "4:5", "1:1", "5:4", "16:9"];
 
 const DRAWER_KEY = "gp.editDrawer";
 
-export function Editor({ initial, readOnly = false, banner, exportDisabled = false, focus }: { initial: EditorDoc; readOnly?: boolean; banner?: import("react").ReactNode; exportDisabled?: boolean; focus?: { frame?: number | undefined; panel?: "headline" | "subline" | undefined; format?: Format | undefined } | undefined }) {
+export function Editor({ initial, readOnly = false, banner, exportDisabled = false, focus }: { initial: EditorDoc; readOnly?: boolean; banner?: import("react").ReactNode; exportDisabled?: boolean; focus?: { frame?: number | undefined; panel?: "headline" | "subline" | "logo" | undefined; format?: Format | undefined } | undefined }) {
   const { doc, apply, undo, redo, canUndo, canRedo } = useEditorDoc(initial);
   const compact = useCompactEditor();
   const shellRef = useRef<HTMLDivElement>(null);

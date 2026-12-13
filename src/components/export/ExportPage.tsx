@@ -33,6 +33,12 @@ import { loadImages } from "@/render/images";
 import { saveReelSummary } from "@/lib/reels/thumbnail";
 import { placeholderBlock } from "@/lib/stillframe/placeholder-text";
 import { PlaceholderBlockNotice } from "@/components/reel/PlaceholderBlockNotice";
+import { BrandCheckNotice } from "./BrandCheckNotice";
+import { applyBrandFix, brandCheck, type BrandCheckItem } from "@/lib/stillframe/brand-check";
+import { checkFit } from "@/components/editor/fit-check";
+import { averageLuma, drawPhoto, resolveFrame } from "@/render/renderFrame";
+import { projectKeys, saveEditorDoc } from "@/lib/stillframe/data";
+import { useQueryClient } from "@tanstack/react-query";
 import { ensureFonts, layoutFrame, mediaPaths, renderAt, restTime, videoDuration, type BrandStyle } from "@/render/renderFrame";
 import { exportHtml5 } from "@/render/exportHtml5";
 import { safeClickUrl } from "@/render/html5-doc";
@@ -193,6 +199,42 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
     return out;
   }, [frames, images, targets, project]);
   const blocked = issues.some((i) => i.blocking);
+
+  /* ---------------- brand check (warnings only) */
+  const named = useMemo(() => kits?.find((k) => k.id === project.brand_kit_id) ?? null, [kits, project.brand_kit_id]);
+  const checkKit = useMemo(() => named ? { ...named, default_logo_positions: kit?.default_logo_positions ?? {}, ...(kit ? { logo_size_pct: kit.logo_size_pct } : {}) } : null, [named, kit]);
+  const brandItems = useMemo<BrandCheckItem[]>(() => {
+    if (!images || typeof document === "undefined") return [];
+    const doc = { project, frames };
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const measure = (i: number, format: Format, el: "headline" | "subline") => {
+      if (!ctx) return null;
+      const { width, height } = FORMAT_SIZE[format];
+      const W = width / 4, H = height / 4;
+      canvas.width = W; canvas.height = H;
+      const r = resolveFrame(ctx, project, frames, i, format, W, H, images);
+      const box = r.layout[el];
+      if (!r.frame || !box || box.image) return null;
+      drawPhoto(ctx, r.frame, W, H, 0.5, images);
+      return averageLuma(ctx, box);
+    };
+    return brandCheck(doc, checkKit, [...new Set(targets.map((t) => t.format))], { fit: checkFit(doc, images), measure });
+  }, [project, frames, images, targets, checkKit]);
+  const qc = useQueryClient();
+  const [fixing, setFixing] = useState(false);
+  const fixBrand = async (item: BrandCheckItem) => {
+    if (!checkKit) return;
+    const prev = { project, frames };
+    setFixing(true);
+    try {
+      await saveEditorDoc(prev, applyBrandFix(prev, checkKit, item));
+      await qc.invalidateQueries({ queryKey: projectKeys.detail(project.id) });
+      toast.success("Fixed and saved.");
+    } catch {
+      toast.error("That fix could not be saved. Try again.");
+    } finally { setFixing(false); }
+  };
   const cropWarn = useMemo(() => new Set(issues.filter((i) => i.text_off).map((i) => i.format)), [issues]);
 
   /* ---------------- export run */
@@ -436,6 +478,7 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
       panel={
     <StudioPanel step="export" title={ready ? "Your files are ready" : "Where will this reel play?"} footer={footer}>
       <PlaceholderBlockNotice issues={placeholders.issues} editId={project.id} />
+      {!ready && <BrandCheckNotice items={brandItems} editId={project.id} onFix={(item) => void fixBrand(item)} busy={fixing} />}
       {ready ? (
         <>
           <p className="mb-4 text-[14px] leading-normal text-ap-body">Download them one by one or all together. Files stay in Exports for 30 days, where GIFs can also be sent to Klaviyo.</p>

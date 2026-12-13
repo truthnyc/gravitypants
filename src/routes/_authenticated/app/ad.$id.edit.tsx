@@ -9,7 +9,7 @@ import { z } from "zod";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 
 export const Route = createFileRoute("/_authenticated/app/ad/$id/edit")({
-  validateSearch: (search) => z.object({ frame: z.coerce.number().int().min(1).catch(1).optional(), panel: z.enum(["headline", "subline"]).catch("headline").optional(), format: z.enum(["9:16", "4:5", "1:1", "5:4", "16:9"]).optional().catch(undefined) }).parse(search),
+  validateSearch: (search) => z.object({ frame: z.coerce.number().int().min(1).catch(1).optional(), panel: z.enum(["headline", "subline", "logo"]).catch("headline").optional(), format: z.enum(["9:16", "4:5", "1:1", "5:4", "16:9"]).optional().catch(undefined) }).parse(search),
   head: () => ({
     meta: [
       { title: "Edit reel — Gravity Pants" },

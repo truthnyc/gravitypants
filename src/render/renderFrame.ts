@@ -454,7 +454,7 @@ function drawBlurred(ctx: CanvasRenderingContext2D, img: HTMLImageElement, W: nu
   ctx.restore();
 }
 
-function drawPhoto(
+export function drawPhoto(
   ctx: CanvasRenderingContext2D,
   frame: Frame,
   W: number,
@@ -599,7 +599,7 @@ function drawText(ctx: CanvasRenderingContext2D, b: TextBlock, localT: number, H
   ctx.restore();
 }
 
-function averageLuma(ctx: CanvasRenderingContext2D, box: Box) {
+export function averageLuma(ctx: CanvasRenderingContext2D, box: Box) {
   try {
     const x = Math.max(0, Math.floor(box.x));
     const y = Math.max(0, Math.floor(box.y));
