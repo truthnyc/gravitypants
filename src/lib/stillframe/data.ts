@@ -232,10 +232,10 @@ export function useCreateAdFromPhotos() {
   });
 }
 
-/** New reels only: start from the kit's style (no-op for kits without style). */
+/** New template reels: the template's layout wins; the kit fills only what it leaves unset. */
 export function styleNewSource(source: ProjectWithFrames, kit: NamedBrandKit | null | undefined): ProjectWithFrames {
   if (!kit?.style) return source;
-  const doc = applyKitStyleToDoc({ project: source, frames: source.frames }, kit);
+  const doc = applyKitStyleToDoc({ project: source, frames: source.frames }, kit, "fill");
   return { ...doc.project, frames: doc.frames };
 }
 

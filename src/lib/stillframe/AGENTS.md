@@ -27,4 +27,4 @@
 
 - Kit selection and open-time repair share the pure `applyKitToDoc` helper; identity changes update stored size overrides without changing layout, and the editor hook checks each kit revision once so Undo stays effective. Missing kit fonts keep the reel's existing fonts; logo replacements win until explicitly cleared.
 - Placeholder protection shares `placeholder-text.ts` across Edit, Export, encoders, Shopify and new Meta publishing/jobs; empty or removed text is valid, while saved downloads and staff template preparation/rendering remain untouched.
-- Kit style (`kit-style.ts`) styles only new reels at creation or on explicit "Apply style"; kit switching stays identity-only via `applyKitToDoc`. Kit voice is read server-side from the reel's linked kit and banned words are filtered in code after the AI reply.
+- Kit style (`kit-style.ts`) styles only new reels at creation (template reels in "fill" mode so template layout wins; photo-only reels fully) or on explicit "Apply style" (override); kit switching stays identity-only via `applyKitToDoc`. Kit voice is read server-side from the reel's linked kit and banned words are filtered in code after the AI reply.

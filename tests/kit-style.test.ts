@@ -68,3 +68,31 @@ describe("kit style", () => {
     expect(dropBanned(options, [])).toEqual(options);
   });
 });
+
+describe("kit style on template reels", () => {
+  const styledKit = kit({ style: {
+    headline: { weight: 700, size: "l", align: "left", animation: "rise" },
+    subline: { size: "s", animation: "fade" }, positions: { "9:16": "top-left" }, pace: "fast", transition: "fade",
+  } });
+
+  it("keeps the template's layout and fills only what it leaves unset", () => {
+    const out = applyKitStyleToDoc(doc(), styledKit, "fill");
+    const h = out.frames[0]!.headline!;
+    expect(h.size_px).toBe(70);          // template size wins
+    expect(h.position).toBe("center");   // template position wins
+    expect(h.animation).toBe("fade");    // template animation wins
+    expect(h.align).toBe("left");        // unset in template -> kit
+    expect(h.font_weight).toBe(700);
+    expect(out.frames[0]!.subline!.animation).toBe("fade"); // unset -> kit
+    expect(out.frames[1]!.transition_in.type).toBe("cut");  // template transition wins
+    expect(out.project.pace).toBe("standard");              // template pace wins
+    expect(out.frames[0]!.format_overrides!["1:1"]!.headline!.size_px).toBe(50);
+  });
+
+  it("explicit Apply style still overrides the template", () => {
+    const out = applyKitStyleToDoc(doc(), styledKit);
+    expect(out.frames[0]!.headline!.position).toBe("top-left");
+    expect(out.frames[0]!.headline!.animation).toBe("rise");
+    expect(out.project.pace).toBe("fast");
+  });
+});

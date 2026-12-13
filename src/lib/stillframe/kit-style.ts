@@ -24,46 +24,49 @@ export function hasKitStyle(style: KitStyle | null | undefined): boolean {
     || set(style.subline_with_headline) || set(style.pace) || set(style.transition);
 }
 
-function styled<T extends Omit<TextSettings, "animation"> | null | undefined>(text: T, part: "headline" | "subline", k: KitStyle, format: Format): T {
+export type KitStyleMode = "override" | "fill";
+
+function styled<T extends Omit<TextSettings, "animation"> | null | undefined>(text: T, part: "headline" | "subline", k: KitStyle, format: Format, mode: KitStyleMode = "override"): T {
   if (!text) return text;
   const t = k[part] ?? {};
-  const out: TextSettings = { ...text };
-  if (set(t.weight)) out.font_weight = t.weight!;
-  const px = kitSizePx(part, t.size, format);
-  if (px != null) out.size_px = px;
-  if (set(t.all_caps)) out.all_caps = t.all_caps!;
-  if (set(t.letter_spacing)) out.letter_spacing = t.letter_spacing!;
-  if (set(t.align)) out.align = t.align!;
-  const pos = k.positions?.[format];
-  if (part === "headline" && pos) out.position = pos;
-  if (part === "subline" && set(k.subline_with_headline)) out.keep_under_headline = k.subline_with_headline!;
+  const out = { ...text } as Record<string, unknown>;
+  // "fill": a template's own value wins; the kit only fills what it leaves unset.
+  const put = (key: string, v: unknown) => { if (set(v) && (mode === "override" || !set(out[key]))) out[key] = v; };
+  put("font_weight", t.weight);
+  put("size_px", kitSizePx(part, t.size, format));
+  put("all_caps", t.all_caps);
+  put("letter_spacing", t.letter_spacing);
+  put("align", t.align);
+  if (part === "headline") put("position", k.positions?.[format] || null);
+  if (part === "subline") put("keep_under_headline", k.subline_with_headline);
   return out as T;
 }
 
 /** Writes only what the kit sets, at the base and every size. Text, colours, photos and logo stay. */
-export function applyKitStyleToDoc(doc: EditorDoc, kit: NamedBrandKit | null | undefined): EditorDoc {
+export function applyKitStyleToDoc(doc: EditorDoc, kit: NamedBrandKit | null | undefined, mode: KitStyleMode = "override"): EditorDoc {
   const k = kit?.style;
   if (!k || !hasKitStyle(k)) return doc;
   const main = doc.project.primary_format;
   const frames = doc.frames.map((frame, i) => {
-    const headline = styled(frame.headline, "headline", k, main);
-    const subline = styled(frame.subline, "subline", k, main);
-    if (headline && set(k.headline?.animation)) headline.animation = k.headline!.animation!;
-    if (subline && set(k.subline?.animation)) subline.animation = k.subline!.animation!;
+    const headline = styled(frame.headline, "headline", k, main, mode);
+    const subline = styled(frame.subline, "subline", k, main, mode);
+    const fill = mode === "fill";
+    if (headline && set(k.headline?.animation) && !(fill && set(headline.animation))) headline.animation = k.headline!.animation!;
+    if (subline && set(k.subline?.animation) && !(fill && set(subline.animation))) subline.animation = k.subline!.animation!;
     const overrides: Partial<Record<Format, FrameVisualSettings>> = { ...(frame.format_overrides ?? {}) };
     // Sizes with their own stored settings get the kit style for that size; Auto sizes adapt from the main size.
     for (const f of Object.keys(overrides) as Format[]) {
       const own = overrides[f] ?? {};
       overrides[f] = {
         ...own,
-        headline: styled(own.headline !== undefined ? own.headline : stripAnim(frame.headline), "headline", k, f),
-        subline: styled(own.subline !== undefined ? own.subline : stripAnim(frame.subline), "subline", k, f),
+        headline: styled(own.headline !== undefined ? own.headline : stripAnim(frame.headline), "headline", k, f, mode),
+        subline: styled(own.subline !== undefined ? own.subline : stripAnim(frame.subline), "subline", k, f, mode),
       };
     }
     return { ...frame, headline, subline, format_overrides: overrides,
-      ...(i > 0 && k.transition ? { transition_in: { ...frame.transition_in, type: k.transition } } : {}) };
+      ...(i > 0 && k.transition && !(fill && frame.transition_in?.type) ? { transition_in: { ...frame.transition_in, type: k.transition } } : {}) };
   });
-  return { ...doc, project: { ...doc.project, ...(k.pace ? { pace: k.pace } : {}) }, frames };
+  return { ...doc, project: { ...doc.project, ...(k.pace && !(mode === "fill" && doc.project.pace) ? { pace: k.pace } : {}) }, frames };
 }
 
 function stripAnim(t: TextSettings | null): Omit<TextSettings, "animation"> | null {
