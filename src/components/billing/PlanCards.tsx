@@ -5,14 +5,11 @@ import { Button } from "@/components/ui/button";
 import { CheckoutDialog, type CheckoutTarget } from "@/components/billing/CheckoutDialog";
 import { currentWorkspaceId, isPaid, money, useBilling, useManageBilling, usePlans, type Plan } from "@/lib/stillframe/billing";
 import { cn } from "@/lib/utils";
+import { PLANS } from "@/lib/stillframe/plans-config";
 
 const FEATURE: Record<string, string[]> = {
-  starter: ["5 exports every month", "1 seat"],
-  starter_yearly: ["5 exports every month", "1 seat"],
   simple: ["10 exports every month", "1 seat"],
   simple_yearly: ["10 exports every month", "1 seat"],
-  business: ["30 exports every month", "1 seat", "HTML5 export", "Aimanté insights"],
-  business_yearly: ["30 exports every month", "1 seat", "HTML5 export", "Aimanté insights"],
   team: ["150 shared exports every month", "You + 4 teammates", "HTML5 export", "Shared brand kits and templates", "Priority support"],
   team_yearly: ["150 shared exports every month", "You + 4 teammates", "HTML5 export", "Shared brand kits and templates", "Priority support"],
 };
@@ -52,6 +49,11 @@ export function PlanCards({ compact = false }: { compact?: boolean }) {
         {(plans ?? []).filter((p) => !p.id.startsWith("simple") || (paid && billing?.plan === p.id)).map((p) => {
           const current = paid && billing?.plan === p.id;
           const cta = CTA[p.id] ?? { label: `Choose ${p.name}`, variant: "plain" as const };
+          const tier = p.id.replace(/_yearly$/, "");
+          // Approved Starter/Business copy is shared with Pricing and the checkout catalogue.
+          const features = tier === "starter" || tier === "business"
+            ? PLANS.find((plan) => plan.id === tier)?.features ?? []
+            : FEATURE[p.id] ?? [];
           return (
             <div key={p.id} className={cn("flex flex-col rounded-sm bg-card shadow-card", compact ? "p-5" : "p-5 sm:p-7")}>
               <div className="flex items-center gap-2">
@@ -66,7 +68,7 @@ export function PlanCards({ compact = false }: { compact?: boolean }) {
               </div>
               <div className="my-4 hairline-b" />
               <div className="space-y-2">
-                {(FEATURE[p.id] ?? []).map((f) => (
+                {features.map((f) => (
                   <p key={f} className="flex items-center gap-2 text-[14px]">
                     <Check className="size-4 shrink-0 text-primary" strokeWidth={1.7} />
                     {f}

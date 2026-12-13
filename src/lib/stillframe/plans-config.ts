@@ -63,7 +63,7 @@ export const PLANS: PlanConfig[] = [
     monthly: 19,
     yearly: 190,
     team: false,
-    features: ["1 seat", "5 exports a month", "No watermark", "MP4 and GIF", "Brand kit: logo, colors, fonts", "Every Google Font", "AI product-link creation: review facts and photos, choose from 3 drafts", "AI headline and subline suggestions"],
+    features: ["1 seat", "5 exports a month", "No watermark", "MP4 and GIF", "Brand settings: logo, colors, fonts and creative brief", "Every Google Font", "AI product-link creation: review facts and photos, choose from 3 drafts", "AI headline and subline suggestions"],
   },
   {
     id: "simple",
@@ -88,7 +88,7 @@ export const PLANS: PlanConfig[] = [
     monthly: 49,
     yearly: 490,
     team: false,
-    features: ["Everything in Starter", "30 exports a month", "AI product-link creation: review facts and photos, choose from 3 drafts", "AI headline and subline suggestions", "HTML5 export", "Aimanté insights"],
+    features: ["Everything in Starter", "30 exports a month", "Named brand kits with text style and voice", "AI product-link creation: review facts and photos, choose from 3 drafts", "AI headline and subline suggestions", "HTML5 export", "Aimanté insights"],
   },
   {
     id: "team",

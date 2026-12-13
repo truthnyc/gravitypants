@@ -1,4 +1,7 @@
 # Suite regression fixes
+## Approved plan-card wording
+- [x] Align Starter/Business public and in-app cards with shared checkout catalogue copy; upgrade prompts already agree, 22 billing tests pass and Pricing verified at 1440/390px. Stripe preview/live products hold separate outdated descriptions, left unchanged as requested; actual checkout still reads those provider descriptions. Prices, limits, rules, Team and Simple unchanged. Not published.
+
 - [x] Correct the six stale font, measurement and search-metadata tests; full suite passes (716 passed, 3 skipped). Application behavior unchanged; not published.
 
 # Header search monitoring fix
