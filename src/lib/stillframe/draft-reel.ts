@@ -1,0 +1,128 @@
+import { ANCHORS } from "@/render/renderFrame";
+import { dropBanned } from "./kit-style";
+import { isPlaceholderText } from "./placeholder-text";
+import type { EditorDoc } from "./data";
+import type { Format, Frame, TextSettings } from "./types";
+
+/** "Draft this reel": pure rules shared by the server (cleaning AI output) and the editor (applying + fitting). */
+export const DRAFT_MAX_PHOTOS = 12;
+export const DRAFT_VARIANTS = 3;
+
+export type DraftFrame = { photo: number; headline: string; headline_short: string; subline: string; position: string | null };
+export type DraftVariant = { name: string; frames: DraftFrame[] };
+
+const PRICE_OR_DEAL = /[$€£¥₹]\s?\d|\d\s?[$€£¥₹]|\d+\s?%|\b(sale|discount(ed)?|coupon|promo|percent|bogo|clearance|\d+\s?off)\b/i;
+
+/** A line making a price, discount or deal claim, unless the user already wrote it. */
+export function inventsDeal(line: string, userText: string[]): boolean {
+  if (!PRICE_OR_DEAL.test(line)) return false;
+  const own = userText.join(" ").toLowerCase();
+  return !own.includes(line.trim().toLowerCase());
+}
+
+function cleanLine(raw: unknown, maxWords: number, banned: string[] | null | undefined, userText: string[]): string {
+  const line = String(raw ?? "").replace(/["“”#]/g, "").replace(/\s+/g, " ").trim();
+  if (!line || line.split(" ").length > maxWords + 2) return "";
+  if (inventsDeal(line, userText)) return "";
+  return dropBanned([line], banned)[0] ?? "";
+}
+
+/** Validates AI variants: a full photo order, known anchors, short lines, banned words and invented deals removed. */
+export function cleanVariants(raw: unknown, photoCount: number, banned: string[] | null | undefined, userText: string[]): DraftVariant[] {
+  const list = (raw as { variants?: unknown })?.variants;
+  if (!Array.isArray(list)) return [];
+  const out: DraftVariant[] = [];
+  for (const v of list.slice(0, DRAFT_VARIANTS)) {
+    const frames = Array.isArray((v as { frames?: unknown })?.frames) ? (v as { frames: unknown[] }).frames : [];
+    const seen = new Set<number>();
+    const cleaned: DraftFrame[] = [];
+    for (const f of frames) {
+      const o = f as Record<string, unknown>;
+      const photo = Number(o["photo"]);
+      if (!Number.isInteger(photo) || photo < 1 || photo > photoCount || seen.has(photo)) continue;
+      seen.add(photo);
+      const pos = String(o["position"] ?? "");
+      const short = cleanLine(o["headline_short"], 4, banned, userText);
+      cleaned.push({
+        photo,
+        // A headline dropped by the guardrails falls back to its clean short version.
+        headline: cleanLine(o["headline"], 6, banned, userText) || short,
+        headline_short: short,
+        subline: cleanLine(o["subline"], 10, banned, userText),
+        position: (ANCHORS as string[]).includes(pos) ? pos : null,
+      });
+    }
+    // Any photo the AI skipped keeps its place at the end with no new text.
+    for (let p = 1; p <= photoCount; p++) if (!seen.has(p)) cleaned.push({ photo: p, headline: "", headline_short: "", subline: "", position: null });
+    if (cleaned.some((c) => c.headline || c.subline)) out.push({ name: String((v as { name?: unknown })?.name ?? "").trim().slice(0, 40) || `Draft ${out.length + 1}`, frames: cleaned });
+  }
+  return out;
+}
+
+const hasOwnText = (t: TextSettings | null | undefined) => !!t?.text?.trim() && !isPlaceholderText(t.text);
+
+function withText(t: TextSettings | null, text: string, position: string | null, isHeadline: boolean): TextSettings | null {
+  if (!t && !text) return t;
+  const next: TextSettings = { ...(t ?? { keep_under_headline: true }), text };
+  if (isHeadline && position) next.position = position;
+  return next;
+}
+
+/**
+ * Applies one variant: photo order, text and text position. Photo crop/framing, styles, colours,
+ * animation, pace and logo are untouched. Text the user wrote stays unless `replaceText`.
+ */
+export function applyDraftToDoc(doc: EditorDoc, variant: DraftVariant, opts: { replaceText: boolean }): EditorDoc {
+  const n = Math.min(doc.frames.length, DRAFT_MAX_PHOTOS);
+  const head = doc.frames.slice(0, n);
+  const tail = doc.frames.slice(n);
+  const used = new Set<number>();
+  const ordered: Frame[] = [];
+  for (const d of variant.frames) {
+    const src = head[d.photo - 1];
+    if (!src || used.has(d.photo)) continue;
+    used.add(d.photo);
+    const keepH = !opts.replaceText && hasOwnText(src.headline);
+    const keepS = !opts.replaceText && hasOwnText(src.subline);
+    const position = d.position;
+    const headline = keepH ? (position && src.headline ? { ...src.headline, position } : src.headline) : withText(src.headline, d.headline, position, true);
+    const subline = keepS ? src.subline : withText(src.subline, d.subline, null, false);
+    const overrides: Partial<Record<Format, NonNullable<Frame["format_overrides"]>[Format]>> = {};
+    for (const [f, own] of Object.entries(src.format_overrides ?? {}) as [Format, NonNullable<Frame["format_overrides"]>[Format]][]) {
+      const o = { ...own };
+      if (o?.headline) o.headline = { ...o.headline, ...(keepH || o.headline.text === undefined ? {} : { text: d.headline }), ...(position ? { position } : {}) };
+      if (o?.subline && !keepS && o.subline.text !== undefined) o.subline = { ...o.subline, text: d.subline };
+      overrides[f] = o;
+    }
+    ordered.push({ ...src, headline, subline, ...(src.format_overrides ? { format_overrides: overrides as NonNullable<Frame["format_overrides"]> } : {}) });
+  }
+  head.forEach((f, i) => { if (!used.has(i + 1)) ordered.push(f); });
+  const frames = [...ordered, ...tail].map((f, i) => ({ ...f, sort_order: i }));
+  return { ...doc, frames };
+}
+
+/**
+ * Runs the editor's fit check on a drafted reel and repairs frames that don't fit at any size:
+ * shorter headline first, then no subline, then no new text. `check` returns frame indexes with problems.
+ */
+export function fitDraft(doc: EditorDoc, variant: DraftVariant, opts: { replaceText: boolean }, check: (d: EditorDoc) => number[]): { variant: DraftVariant; doc: EditorDoc } | null {
+  let v: DraftVariant = { ...variant, frames: variant.frames.map((f) => ({ ...f })) };
+  const before = new Set(check(doc).map((i) => doc.frames[i]?.id));
+  for (let step = 0; step < 3; step++) {
+    const drafted = applyDraftToDoc(doc, v, opts);
+    // Only problems the draft introduced count; existing ones are the user's to fix.
+    const bad = check(drafted).filter((i) => !before.has(drafted.frames[i]?.id));
+    if (!bad.length) return v.frames.some((f) => f.headline || f.subline) ? { variant: v, doc: drafted } : null;
+    const badPhotos = new Set(bad.map((i) => v.frames[i]?.photo));
+    v = { ...v, frames: v.frames.map((f) => {
+      if (!badPhotos.has(f.photo)) return f;
+      if (step === 0 && f.headline_short && f.headline_short !== f.headline) return { ...f, headline: f.headline_short };
+      if (step <= 1 && f.subline) return { ...f, subline: "" };
+      return { ...f, headline: "", headline_short: "", subline: "" };
+    }) };
+  }
+  const drafted = applyDraftToDoc(doc, v, opts);
+  const still = check(drafted).filter((i) => !before.has(drafted.frames[i]?.id));
+  if (still.length || !v.frames.some((f) => f.headline || f.subline)) return null;
+  return { variant: v, doc: drafted };
+}

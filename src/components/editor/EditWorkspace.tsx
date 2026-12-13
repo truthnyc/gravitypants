@@ -40,8 +40,8 @@ export function useCompactEditor() {
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 
-export function EditTopBar({ adId, title, canUndo, canRedo, onUndo, onRedo, isMac, next, menu }: {
-  adId: string; title: StepTitleInfo; canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void; isMac: boolean; next: ReactNode; menu: ReactNode;
+export function EditTopBar({ adId, title, canUndo, canRedo, onUndo, onRedo, isMac, next, menu, draft }: {
+  adId: string; title: StepTitleInfo; canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void; isMac: boolean; next: ReactNode; menu: ReactNode; draft?: ReactNode;
 }) {
   const current = STEPS.findIndex((s) => s.key === "edit");
   const mod = isMac ? "⌘" : "Ctrl+";
@@ -58,6 +58,7 @@ export function EditTopBar({ adId, title, canUndo, canRedo, onUndo, onRedo, isMa
       <div className="flex shrink-0 items-center gap-1">
         <button type="button" onClick={onUndo} disabled={!canUndo} aria-label="Undo" title={`Undo (${mod}Z)`} className="grid size-9 min-h-0 min-w-0 place-items-center rounded-lg text-ap-ink hover:bg-ap-panel disabled:opacity-35 disabled:hover:bg-transparent"><Undo2 className="size-[18px]" strokeWidth={1.7} /></button>
         <button type="button" onClick={onRedo} disabled={!canRedo} aria-label="Redo" title={`Redo (${isMac ? "⇧⌘Z" : "Ctrl+Shift+Z"})`} className="grid size-9 min-h-0 min-w-0 place-items-center rounded-lg text-ap-ink hover:bg-ap-panel disabled:opacity-35 disabled:hover:bg-transparent"><Redo2 className="size-[18px]" strokeWidth={1.7} /></button>
+        {draft}
         <HelpMenu />
         {menu && <Popover>
           <PopoverTrigger asChild>

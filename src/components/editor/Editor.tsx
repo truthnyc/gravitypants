@@ -40,6 +40,8 @@ import { cn } from "@/lib/utils";
 import { changeFrameLength } from "./frame-timing";
 import { frameStarts, transitionDuration } from "@/render/renderFrame";
 import { checkFit, type FitIssue } from "./fit-check";
+import { DraftReelButton, DraftReelDialog, DraftReelOffer, reelHasNoOwnText } from "./DraftReel";
+import { applyDraftToDoc } from "@/lib/stillframe/draft-reel";
 import { formatMode, frameForFormat, patchPhotoForFormat, patchTextForFormat, patchLogoForFormat, patchFrameVisual } from "@/lib/stillframe/format-settings";
 import { customizeFormat, resetFormatToAuto } from "@/lib/stillframe/main-size";
 import { resolveDoc } from "@/render/renderFrame";
@@ -241,6 +243,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
 
   // Fit warnings: lay every frame out at each size (debounced, and again when fonts finish loading).
   const [fitIssues, setFitIssues] = useState<FitIssue[]>([]);
+  const [draftOpen, setDraftOpen] = useState(false);
   const [fontsTick, setFontsTick] = useState(0);
   useEffect(() => {
     if (typeof document === "undefined" || !document.fonts) return;
@@ -916,9 +919,13 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
         isMac={isMac}
         next={nextBtn}
         menu={<AdMenu doc={doc} readOnly={readOnly} />}
+        draft={!readOnly && doc.frames.some((f) => f.photo?.path) ? <DraftReelButton onOpen={() => setDraftOpen(true)} /> : null}
       />
       <EditStepStrip adId={doc.project.id} />
       {banner}
+      {!readOnly && doc.frames.some((f) => f.photo?.path) && reelHasNoOwnText(doc) && <DraftReelOffer projectId={doc.project.id} onOpen={() => setDraftOpen(true)} />}
+      {!readOnly && <DraftReelDialog open={draftOpen} onOpenChange={setDraftOpen} doc={doc} images={images} brand={named?.name ?? ""}
+        onUse={(v, replaceText) => { apply((d) => applyDraftToDoc(d, v, { replaceText })); setFrameIndex(0); toast(`${v.name} applied`, { action: { label: "Undo", onClick: () => undo() } }); }} />}
       <input
         ref={replaceRef}
         type="file"
