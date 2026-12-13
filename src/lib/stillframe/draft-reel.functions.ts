@@ -1,3 +1,4 @@
+import { normalizeBrief, type KitBrief } from "./kit-brief";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -12,7 +13,7 @@ type Result = { locked: true } | { variants: DraftVariant[]; error?: string; res
 /** Signed-in, paid plans: three AI drafts for the whole reel. Reel, photos and kit are read through RLS as the caller. */
 export const draftReel = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid(), brand: z.string().trim().max(120) }).parse(d))
+  .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid(), brand: z.string().trim().max(120), note: z.string().trim().max(200).optional() }).parse(d))
   .handler(async ({ data, context }): Promise<Result> => {
     const { data: project } = await context.supabase.from("projects").select("id, workspace_id, brand_kit_id, primary_format").eq("id", data.projectId).maybeSingle();
     if (!project) throw new Error("Not authorized");
@@ -37,9 +38,15 @@ export const draftReel = createServerFn({ method: "POST" })
     const list = (frames ?? []) as { photo: { path?: string | null } | null; headline: { text?: string } | null; subline: { text?: string } | null }[];
     if (!list.some((f) => f.photo?.path)) return { variants: [], error: "Add photos first, then draft the reel." };
     let voice: KitVoice | null = null;
+    let brief: KitBrief | null = null;
     if (project.brand_kit_id) {
-      const { data: kit } = await context.supabase.from("brand_kits").select("voice").eq("id", project.brand_kit_id).maybeSingle();
+      const { data: kit } = await context.supabase.from("brand_kits").select("voice, brief").eq("id", project.brand_kit_id).maybeSingle();
       voice = cleanVoice((kit?.voice ?? null) as KitVoice | null);
+      brief = normalizeBrief(kit?.brief);
+    }
+    if (!brief) {
+      const { data: settings } = await context.supabase.from("brand_kit").select("brief").eq("workspace_id", project.workspace_id).maybeSingle();
+      brief = normalizeBrief(settings?.brief);
     }
     const own = (t: { text?: string } | null) => (t?.text && !isPlaceholderText(t.text) ? t.text.trim().slice(0, 200) : "");
     const photos = await Promise.all(list.map(async (f) => {
@@ -54,7 +61,7 @@ export const draftReel = createServerFn({ method: "POST" })
     }));
     const { draftReelCopy, DraftError } = await import("./draft-reel.server");
     try {
-      const variants = await draftReelCopy({ brand: data.brand, format: project.primary_format, photos, voice });
+      const variants = await draftReelCopy({ brand: data.brand, format: project.primary_format, photos, voice, brief, ...(data.note ? { note: data.note } : {}) });
       return variants.length ? { variants } : { variants, error: "No usable drafts this time. Please try again." };
     } catch (e) {
       return { variants: [], error: e instanceof DraftError ? e.message : "Couldn't draft this reel right now. Please try again." };

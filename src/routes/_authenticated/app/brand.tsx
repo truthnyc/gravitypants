@@ -1,3 +1,5 @@
+import { CreativeBriefFields } from "@/components/brand/CreativeBriefFields";
+import { usePlanAccess } from "@/lib/stillframe/plan";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useBlocker } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -69,6 +71,7 @@ function BrandKitPage() {
 
 function BrandKitEditor({ kit }: { kit: BrandKit }) {
   const update = useUpdateBrandKit();
+  const paid = usePlanAccess().canUse("ai_copy");
   // Settings save as you change them; a failed save stays on screen until it is retried.
   const [failed, setFailed] = useState<Partial<BrandKit> | null>(null);
   const save = (patch: Partial<BrandKit>) =>
@@ -92,6 +95,7 @@ function BrandKitEditor({ kit }: { kit: BrandKit }) {
           <button type="button" onClick={() => save(failed)} disabled={update.isPending} className="rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground disabled:opacity-60">Try again</button>
         </div>
       )}
+      {paid && <WorkspaceBrief kit={kit} save={save} />}
       <h2 className="pt-4 text-[17px] font-semibold">Every ad</h2>
       <PlacementCard kit={kit} save={save} />
       <EndCardCard kit={kit} save={save} />
@@ -257,4 +261,9 @@ function LogoPreview({ format, anchor, size }: { format: Format; anchor: string;
       <figcaption className="text-[12px] text-secondary-text nums">Preview · {format} {FORMAT_USE[format].use}</figcaption>
     </figure>
   );
+}
+
+function WorkspaceBrief({ kit, save }: SaveProps) {
+ const [brief, setBrief] = useState(kit.brief ?? {});
+ return <div onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget) && JSON.stringify(brief) !== JSON.stringify(kit.brief ?? {})) save({brief}); }}><CreativeBriefFields brief={brief} onChange={setBrief} /></div>;
 }

@@ -200,3 +200,6 @@
 ## Draft this reel
 - [x] AI draft of order, text and position (3 variants, previews, single undo, Replace my text, paid-gated, fit repair); tests. Not published.
 - [x] Add atomic server-counted 20 attempts per workspace/UTC day, cancelled-attempt counting, staff exemption and reset message; 16 drafting tests pass including Free-plan rejection, and signed-in capped workspace shows next-midnight notice without AI. Temporary fixtures removed; preview healthy. Estimated per press (three variants): 0.5–1 Lovable credit at 6 photos, 1–2 at 12, variable with text/reasoning. Not published.
+
+## Creative brief
+- [x] Optional named/workspace brief with database-enforced 1,500-character/5-message limits; transient Draft note; server-read grounding and same-pass evidence checks for Draft/Suggest. Starter and named-kit saves survive reload; real drafts and chosen text autosave verified on desktop/phone. Full suite: 819 passed, 3 skipped. Temporary fixtures removed. Not published.

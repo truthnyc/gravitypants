@@ -1,3 +1,4 @@
+import { normalizeBrief, type KitBrief } from "./kit-brief";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -35,13 +36,19 @@ export const suggestFrameCopy = createServerFn({ method: "POST" })
     }
     // The kit's voice is read here from the reel's own linked kit (RLS as the caller), never taken from the browser.
     let voice: KitVoice | null = null;
+    let brief: KitBrief | null = null;
     if (project.brand_kit_id) {
-      const { data: kit } = await context.supabase.from("brand_kits").select("voice").eq("id", project.brand_kit_id).maybeSingle();
+      const { data: kit } = await context.supabase.from("brand_kits").select("voice, brief").eq("id", project.brand_kit_id).maybeSingle();
       voice = cleanVoice((kit?.voice ?? null) as KitVoice | null);
+      brief = normalizeBrief(kit?.brief);
+    }
+    if (!brief) {
+      const { data: settings } = await context.supabase.from("brand_kit").select("brief").eq("workspace_id", project.workspace_id).maybeSingle();
+      brief = normalizeBrief(settings?.brief);
     }
     const { writeCopy } = await import("./copy-suggest.server");
     try {
-      return { options: await writeCopy({ ...data, imageUrl, voice }) };
+      return { options: await writeCopy({ ...data, imageUrl, voice, brief }) };
     } catch {
       return { options: [] as string[], error: "Couldn't write suggestions right now. Please try again." };
     }

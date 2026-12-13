@@ -186,6 +186,7 @@ export type BrandLogo = { id: string; path: string; name: string; role: BrandLog
 export type CustomFont = { family: string; path: string };
 
 export type BrandKit = {
+  brief?: import("./kit-brief").KitBrief | null;
   id: string;
   workspace_id: string;
   logos: BrandLogo[];
@@ -202,6 +203,7 @@ export const PACE_SECONDS: Record<Pace, number> = { relaxed: 3.5, standard: 2.5,
 
 /** A named, shareable brand kit (brand_kits table). Logos are brand-assets paths. */
 export type NamedBrandKit = {
+  brief?: import("./kit-brief").KitBrief | null;
   id: string;
   workspace_id: string;
   name: string;

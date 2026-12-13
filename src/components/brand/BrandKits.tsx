@@ -1,3 +1,4 @@
+import { CreativeBriefFields } from "./CreativeBriefFields";
 import { useEffect, useRef, useState } from "react";
 import { openUpgrade } from "@/lib/stillframe/plan";
 import { Link } from "@tanstack/react-router";
@@ -35,7 +36,7 @@ import type { NamedBrandKit } from "@/lib/stillframe/types";
 import { DEFAULT_FONT } from "@/render/renderFrame";
 import { cn } from "@/lib/utils";
 
-const EMPTY: KitDraft = { name: "", logo_url: null, logo_dark_url: null, colors: [], headline_font: null, subline_font: null, style: null, voice: null };
+const EMPTY: KitDraft = { name: "", logo_url: null, logo_dark_url: null, colors: [], headline_font: null, subline_font: null, style: null, voice: null, brief: null };
 const toDraft = (k: NamedBrandKit): KitDraft => ({
   name: k.name,
   logo_url: k.logo_url,
@@ -45,6 +46,7 @@ const toDraft = (k: NamedBrandKit): KitDraft => ({
   subline_font: k.subline_font,
   style: k.style ?? null,
   voice: k.voice ?? null,
+  brief: k.brief ?? null,
 });
 
 export function BrandKitsSection() {
@@ -304,6 +306,7 @@ function KitEditor({
           <FontField label="Subline font" family={draft.subline_font} weight={500} onChange={(f) => set({ subline_font: f })} />
         </div>
 
+        <CreativeBriefFields brief={draft.brief} onChange={(brief) => set({ brief })} />
         <KitStyleFields style={draft.style} voice={draft.voice} onStyle={(style) => set({ style })} onVoice={(voice) => set({ voice })} />
 
         <div className="mt-6 flex justify-end gap-2">

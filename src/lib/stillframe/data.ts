@@ -1,3 +1,4 @@
+import { normalizeBrief } from "./kit-brief";
 import type { Format } from "./types";
 import { customFromOverrides } from "./format-settings";
 import { applyKitStyleToDoc, cleanVoice } from "./kit-style";
@@ -429,6 +430,7 @@ export function useUpdateBrandKit() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (patch: Partial<BrandKit>) => {
+      if (patch.brief !== undefined) patch = { ...patch, brief: normalizeBrief(patch.brief) };
       const { error } = await supabase
         .from("brand_kit")
         .update(patch as never)
@@ -490,15 +492,15 @@ export function useBrandKits() {
   return useQuery({ queryKey: [...brandKitsKey, getWorkspaceId()], queryFn: fetchBrandKits });
 }
 
-export type KitDraft = Pick<NamedBrandKit, "name" | "logo_url" | "logo_dark_url" | "colors" | "headline_font" | "subline_font"> & Partial<Pick<NamedBrandKit, "style" | "voice">>;
+export type KitDraft = Pick<NamedBrandKit, "name" | "logo_url" | "logo_dark_url" | "colors" | "headline_font" | "subline_font"> & Partial<Pick<NamedBrandKit, "style" | "voice" | "brief">>;
 
 export function useSaveBrandKit() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, draft: raw }: { id?: string | undefined; draft: KitDraft }) => {
       // Only write style/voice when the caller provides them, so other saves never wipe them.
-      const { style, voice, ...rest } = raw;
-      const draft = { ...rest, ...(style !== undefined ? { style } : {}), ...(voice !== undefined ? { voice: cleanVoice(voice) } : {}) } as never;
+      const { style, voice, brief, ...rest } = raw;
+      const draft = { ...rest, ...(brief !== undefined ? { brief: normalizeBrief(brief) } : {}), ...(style !== undefined ? { style } : {}), ...(voice !== undefined ? { voice: cleanVoice(voice) } : {}) } as never;
       if (id) {
         const { error } = await supabase.from("brand_kits").update(draft).eq("id", id);
         if (error) throw error;

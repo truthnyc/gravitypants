@@ -1,9 +1,11 @@
+import { BRIEF_RULES, FACT_RULES, factsSupported, briefPromptBlock, unsafeBriefCopy, type KitBrief } from "./kit-brief";
 import { gatewayText } from "@/lib/ai/gateway.server";
 import { dropBanned } from "./kit-style";
 import type { KitVoice } from "./types";
 
 export type CopySubject = {
   part: "headline" | "subline";
+  brief?: KitBrief | null;
   brand: string;
   format: string;
   imageUrl: string | null;
@@ -22,6 +24,7 @@ export const COPY_WORDS = { headline: { min: 2, max: 6 }, subline: { min: 4, max
 export async function writeCopy(s: CopySubject): Promise<string[]> {
   const w = COPY_WORDS[s.part];
   const system = [
+    ...(s.brief || s.hint ? [BRIEF_RULES, FACT_RULES] : []),
     `You write the ${s.part} for one frame of a short social video ad.`,
     `Write 3 different options, each ${w.min} to ${w.max} words. Plain, warm, confident. No emoji, no hashtags, no quotation marks.`,
     "Never mention prices, discounts, sales, percentages, materials, awards or other facts that are not visible in the photo or given below.",
@@ -30,7 +33,7 @@ export async function writeCopy(s: CopySubject): Promise<string[]> {
     s.voice?.banned?.length ? `Never use these words: ${s.voice.banned.join(", ")}.` : "",
     s.part === "subline" ? "The subline sits under the headline and adds to it; don't repeat its words." : "",
     "If other frames are listed, make this frame fit their story without repeating them.",
-    'Reply with JSON only, like {"options":["...","...","..."]}.',
+    s.brief || s.hint ? 'Reply with JSON only: {"options":[{"text":"...","facts":[{"claim":"...","source":"brief","quote":"..."}]}]}. Every option requires facts (an empty list for no factual claims).' : 'Reply with JSON only, like {"options":["...","...","..."]}.',
   ].filter(Boolean).join("\n");
   const lines = [
     `Brand: ${s.brand}`,
@@ -38,14 +41,23 @@ export async function writeCopy(s: CopySubject): Promise<string[]> {
     s.part === "subline" && s.headline ? `Headline on this frame: ${s.headline}` : "",
     s.current ? `Current ${s.part} (write something different): ${s.current}` : "",
     s.others.length ? `Text on other frames: ${s.others.join(" | ")}` : "",
-    s.hint ? `Direction from the user: ${s.hint}` : "",
+    s.brief || s.hint ? briefPromptBlock(s.brief, s.hint) : "",
     s.imageUrl ? "The frame's photo is attached." : "This frame has no photo, only a colour background.",
   ].filter(Boolean).join("\n");
   const content = s.imageUrl
     ? [{ type: "text" as const, text: lines }, { type: "image" as const, image: new URL(s.imageUrl) }]
     : lines;
   const text = await gatewayText(system, [{ role: "user", content }]);
-  return dropBanned(parseOptions(text, w.max), s.voice?.banned);
+  let cleanText = text;
+  if (s.brief || s.hint) {
+    try {
+      const parsed = JSON.parse(text) as {options?: unknown};
+      const list = Array.isArray(parsed.options) ? parsed.options : [];
+      cleanText = JSON.stringify({options:list.filter(o => o && typeof o === "object" && factsSupported(o.facts, s.brief, s.hint ?? "", !!s.imageUrl)).map(o => o.text)});
+    } catch { return []; }
+  }
+  const options = dropBanned(parseOptions(cleanText, s.brief || s.hint ? w.max - 2 : w.max), s.voice?.banned);
+  return s.brief || s.hint ? options.filter(line => !unsafeBriefCopy(line, s.brief, s.hint)) : options;
 }
 
 /** Pull clean, short, distinct options out of the model reply. */

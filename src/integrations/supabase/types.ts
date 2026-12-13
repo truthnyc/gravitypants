@@ -162,6 +162,7 @@ export type Database = {
       brand_kit: {
         Row: {
           body_font: string | null
+          brief: Json | null
           colors: string[]
           created_at: string
           custom_fonts: NonNullable<Json>
@@ -177,6 +178,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           body_font?: string | null
+          brief?: Json | null
           colors?: string[]
           created_at?: string
           custom_fonts?: NonNullable<Json>
@@ -191,6 +193,7 @@ export type Database = {
         }
         Update: {
           body_font?: string | null
+          brief?: Json | null
           colors?: string[]
           created_at?: string
           custom_fonts?: NonNullable<Json>
@@ -207,6 +210,7 @@ export type Database = {
       }
       brand_kits: {
         Row: {
+          brief: Json | null
           colors: string[]
           created_at: string
           created_by: string | null
@@ -224,6 +228,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          brief?: Json | null
           colors?: string[]
           created_at?: string
           created_by?: string | null
@@ -240,6 +245,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          brief?: Json | null
           colors?: string[]
           created_at?: string
           created_by?: string | null
@@ -3468,6 +3474,7 @@ export type Database = {
       billing_source: { Args: { _ws: string }; Returns: string }
       brand_kits_enabled: { Args: { _ws: string }; Returns: boolean }
       brand_visible: { Args: { _brand: string }; Returns: boolean }
+      brief_ok: { Args: { b: Json }; Returns: boolean }
       can_save_export: {
         Args: { _stamp: string; _ws: string }
         Returns: boolean

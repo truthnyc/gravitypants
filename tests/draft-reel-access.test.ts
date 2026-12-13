@@ -61,6 +61,12 @@ describe("drafting server access", () => {
     if (claimOrder === undefined || aiOrder === undefined) throw new Error("Missing calls");
     expect(claimOrder).toBeLessThan(aiOrder);
   });
+  it("permits Starter with the workspace brief and a transient note", async () => {
+    const supabase = client({ plan: "starter" });
+    await invoke({ data: { projectId, brand: "Test", note: "From $48" } as { projectId: string; brand: string }, context: { supabase } });
+    expect(ai).toHaveBeenCalledWith(expect.objectContaining({ note: "From $48", brief: null }));
+    expect(supabase.from).toHaveBeenCalledWith("brand_kit");
+  });
   it("permits verified staff on a Free workspace", async () => {
     const supabase = client({ plan: "trial", admin: true });
     await invoke({ data: { projectId, brand: "Test" }, context: { supabase } });

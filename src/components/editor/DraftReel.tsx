@@ -1,3 +1,4 @@
+import { Input } from "@/components/ui/input";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Pause, Play, RefreshCw, Sparkles } from "lucide-react";
@@ -58,6 +59,8 @@ export function DraftReelDialog({ open, onOpenChange, doc, images, brand, onUse 
   onUse: (variant: DraftVariant, replaceText: boolean) => void;
 }) {
   const run = useServerFn(draftReel);
+  const [note, setNote] = useState("");
+  const [started, setStarted] = useState(false);
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,11 +71,12 @@ export function DraftReelDialog({ open, onOpenChange, doc, images, brand, onUse 
   const hasOwn = !reelHasNoOwnText(doc);
 
   const start = async () => {
+    setStarted(true);
     const id = ++runId.current;
     setBusy(true); setError(null); setResetsAt(null); setRaw([]); setStep(0);
     const timer = setInterval(() => setStep((s) => Math.min(1, s + 1)), 4000);
     try {
-      const res = await run({ data: { projectId: doc.project.id, brand } });
+      const res = await run({ data: { projectId: doc.project.id, brand, note } });
       if (id !== runId.current) return; // closed or restarted: the late answer is discarded
       if ("locked" in res) { onOpenChange(false); openUpgrade("ai_copy"); return; }
       setStep(2);
@@ -88,7 +92,7 @@ export function DraftReelDialog({ open, onOpenChange, doc, images, brand, onUse 
   };
 
   useEffect(() => {
-    if (open) void start();
+    if (open) { setNote(""); setStarted(false); setRaw([]); setError(null); setBusy(false); setResetsAt(null); }
     else runId.current++;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -107,6 +111,8 @@ export function DraftReelDialog({ open, onOpenChange, doc, images, brand, onUse 
       <DialogContent className="max-h-[92dvh] w-[min(1040px,calc(100vw-24px))] max-w-none overflow-y-auto rounded-[14px] p-5">
         <DialogTitle className="text-[19px] font-semibold text-ap-ink">Draft this reel</DialogTitle>
         <DialogDescription className="text-[14px] text-ap-muted">Three drafts from your photos, in your brand kit's style and voice. Photo framing stays as it is.</DialogDescription>
+        <label className="block space-y-1 text-[14px] text-ap-body"><span>What is this reel about?</span><Input value={note} maxLength={200} disabled={busy} onChange={e => setNote(e.target.value)} className="text-[16px]" /></label>
+        {!started && <AppButton onClick={() => void start()}>Draft</AppButton>}
         {busy && (
           <ol className="mt-2 space-y-2" aria-live="polite">
             {STEPS.map((s, i) => (

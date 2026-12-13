@@ -1,3 +1,4 @@
+import { factsSupported, unsafeBriefCopy, type KitBrief } from "./kit-brief";
 import { ANCHORS } from "@/render/renderFrame";
 import { dropBanned } from "./kit-style";
 import { isPlaceholderText } from "./placeholder-text";
@@ -20,15 +21,16 @@ export function inventsDeal(line: string, userText: string[]): boolean {
   return !own.includes(line.trim().toLowerCase());
 }
 
-function cleanLine(raw: unknown, maxWords: number, banned: string[] | null | undefined, userText: string[]): string {
+type BriefContext = { brief: KitBrief | null; note: string; photos?: boolean[] };
+function cleanLine(raw: unknown, maxWords: number, banned: string[] | null | undefined, userText: string[], context?: BriefContext): string {
   const line = String(raw ?? "").replace(/["“”#]/g, "").replace(/\s+/g, " ").trim();
-  if (!line || line.split(" ").length > maxWords + 2) return "";
-  if (inventsDeal(line, userText)) return "";
+  if (!line || line.split(" ").length > maxWords + (context ? 0 : 2)) return "";
+  if (context ? unsafeBriefCopy(line, context.brief, context.note) : inventsDeal(line, userText)) return "";
   return dropBanned([line], banned)[0] ?? "";
 }
 
 /** Validates AI variants: a full photo order, known anchors, short lines, banned words and invented deals removed. */
-export function cleanVariants(raw: unknown, photoCount: number, banned: string[] | null | undefined, userText: string[]): DraftVariant[] {
+export function cleanVariants(raw: unknown, photoCount: number, banned: string[] | null | undefined, userText: string[], context?: BriefContext): DraftVariant[] {
   const list = (raw as { variants?: unknown })?.variants;
   if (!Array.isArray(list)) return [];
   const out: DraftVariant[] = [];
@@ -41,14 +43,15 @@ export function cleanVariants(raw: unknown, photoCount: number, banned: string[]
       const photo = Number(o["photo"]);
       if (!Number.isInteger(photo) || photo < 1 || photo > photoCount || seen.has(photo)) continue;
       seen.add(photo);
+      if (context?.photos && !factsSupported(o["facts"], context.brief, context.note, context.photos[photo - 1] === true)) { cleaned.push({photo,headline:"",headline_short:"",subline:"",position:null}); continue; }
       const pos = String(o["position"] ?? "");
-      const short = cleanLine(o["headline_short"], 4, banned, userText);
+      const short = cleanLine(o["headline_short"], 4, banned, userText, context);
       cleaned.push({
         photo,
         // A headline dropped by the guardrails falls back to its clean short version.
-        headline: cleanLine(o["headline"], 6, banned, userText) || short,
+        headline: cleanLine(o["headline"], 6, banned, userText, context) || short,
         headline_short: short,
-        subline: cleanLine(o["subline"], 10, banned, userText),
+        subline: cleanLine(o["subline"], 10, banned, userText, context),
         position: (ANCHORS as string[]).includes(pos) ? pos : null,
       });
     }
