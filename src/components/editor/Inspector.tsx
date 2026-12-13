@@ -240,24 +240,25 @@ export function Inspector({
 
 /* ---------------- Brand kit */
 
-function BrandKitRow({ kits, kitId, onKit, embedded }: { kits: NamedBrandKit[]; kitId: string | null; onKit: (id: string | null) => void; embedded?: boolean }) {
+export function BrandKitRow({ kits, kitId, onKit, embedded, disabled = false, className }: { kits: NamedBrandKit[]; kitId: string | null; onKit: (id: string | null) => void; embedded?: boolean; disabled?: boolean; className?: string }) {
   const current = kits.find((k) => k.id === kitId);
   return (
-    <div className={cn("mb-3 flex items-center gap-3", embedded ? "mb-4 rounded-[14px] bg-ap-panel px-4 py-2.5" : "rounded-sm bg-card px-3 py-2 shadow-card")}>
-      <span className="text-[13px] font-semibold">Brand kit</span>
+    <div className={cn("mb-3 flex items-center gap-3", embedded ? "mb-4 rounded-sm bg-ap-panel px-4 py-2.5" : "rounded-sm bg-card px-3 py-2 shadow-card", className)}>
+      <span className="shrink-0 text-[13px] font-semibold">Brand kit</span>
       {kits.length ? (
         <select
           aria-label="Brand kit"
           value={current?.id ?? ""}
+          disabled={disabled}
           onChange={(e) => onKit(e.target.value || null)}
-          className={cn("ml-auto min-w-0 max-w-[60%] truncate", embedded ? "h-10 rounded-[12px] border border-ap-hairline bg-ap-card px-3 text-[14px]" : "h-11 rounded-sm bg-control-fill px-2 text-[16px] lg:h-8 lg:text-[13px]")}
+          className={cn("ml-auto min-w-0 max-w-[60%] truncate disabled:opacity-50", embedded ? "h-10 rounded-sm border border-ap-hairline bg-ap-card px-3 text-[16px]" : "h-11 rounded-sm bg-control-fill px-2 text-[16px] lg:h-8 lg:text-[13px]")}
         >
           <option value="">None</option>
           {kits.map((k) => (
             <option key={k.id} value={k.id}>{k.name}</option>
           ))}
         </select>
-      ) : (
+      ) : disabled ? <span className="ml-auto text-[13px] text-secondary-text">None</span> : (
         <Link to="/app/brand" className="ml-auto flex h-11 items-center text-[13px] font-medium text-link lg:h-8">Create a brand kit</Link>
       )}
     </div>

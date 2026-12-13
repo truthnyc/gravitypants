@@ -30,7 +30,7 @@ import { ALL_FORMATS } from "@/render/formats";
 import { DEFAULT_FONT, END_CARD_SECONDS, endCardOf, frameIndexAt, restTime, videoDuration, type Anchor, type BrandStyle } from "@/render/renderFrame";
 import { StaffMenu } from "./EditorHeader";
 import { FrameRail } from "./FrameRail";
-import { Inspector, type InspectorActions } from "./Inspector";
+import { BrandKitRow, Inspector, type InspectorActions } from "./Inspector";
 import { Stage } from "./Stage";
 import { useAutosave, useEditorDoc, useRenderAssets, type ElementKey } from "./use-editor";
 import { cn } from "@/lib/utils";
@@ -926,6 +926,16 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
         }
       />
       <EditStepStrip adId={doc.project.id} />
+      <div className="shrink-0 border-b border-ap-hairline px-3 py-2 md:px-4">
+        <BrandKitRow
+          embedded
+          className="mb-0 w-full max-w-[420px] bg-transparent px-0 py-0"
+          kits={kits ?? []}
+          kitId={doc.project.brand_kit_id ?? null}
+          onKit={actions.onKit}
+          disabled={readOnly}
+        />
+      </div>
       {banner}
       <input
         ref={replaceRef}
