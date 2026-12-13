@@ -203,3 +203,6 @@
 
 ## Creative brief
 - [x] Optional named/workspace brief with database-enforced 1,500-character/5-message limits; transient Draft note; server-read grounding and same-pass evidence checks for Draft/Suggest. Starter and named-kit saves survive reload; real drafts and chosen text autosave verified on desktop/phone. Full suite: 819 passed, 3 skipped. Temporary fixtures removed. Not published.
+
+## Reel words: one source of truth
+- [x] Shared writer/reader for words; base text = main size; repair of existing reels (visible words unchanged, hidden starter text cleared); no stored starter text on new frames; Draft returns and maps both lines, shortens sublines before dropping and lists photos that lost one; Saved only after confirmed writes, error with Retry otherwise. Real draft verified through reload; full suite 837. Not published.
