@@ -4,13 +4,14 @@ import { ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { AppButton } from "@/components/app-ui";
 import { useMainSizeChange } from "@/components/app-ui/AdPills";
-import { AdMenu, EmptyStrip, StageBar, StageChip, StudioBottom, StudioCanvas, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
+import { AdMenu, EmptyStrip, FrameStrip, StageBar, StageChip, StudioBottom, StudioCanvas, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
 import { useBrandKits, useCreateAdFromFormat, useTemplateName, type EditorDoc, type Template } from "@/lib/stillframe/data";
 import { MAIN_SIZES, sizeLabel } from "@/lib/stillframe/main-size";
 import type { Format } from "@/lib/stillframe/types";
 import { FormatChooser } from "./FormatChooser";
 import { FromLink } from "./FromLink";
-import { useAutosave, useEditorDoc } from "./use-editor";
+import { useAutosave, useEditorDoc, useRenderAssets } from "./use-editor";
+import { useReelPlayer } from "./ReelPreview";
 import { useKitApplication } from "./use-kit-application";
 
 const TITLE = "What are you making?";
@@ -79,6 +80,10 @@ export function FormatStep({ initial, readOnly = false }: { initial: EditorDoc; 
   const templateName = useTemplateName(doc.project.template_id);
   const main = doc.project.primary_format;
   const kit = (id: string | null) => applyKit(kits?.find((k) => k.id === id) ?? null);
+  // An existing reel shows its own frames here, never the blank "Start blank" placeholder.
+  const player = useReelPlayer(doc);
+  const { images, version } = useRenderAssets(doc, player.brand);
+  const px = MAIN_SIZES.find((x) => x.format === main)!;
   return (
     <StudioShell
       adId={doc.project.id}
@@ -92,8 +97,18 @@ export function FormatStep({ initial, readOnly = false }: { initial: EditorDoc; 
           <FormatChooser format={main} onFormat={change} kitId={doc.project.brand_kit_id ?? null} onKit={kit} readOnly={readOnly} />
         </StudioPanel>
       }
-      stage={<FormatStage format={main} templateName={templateName ?? "Start blank"} />}
-      bottom={formatBottom}
+      stage={<>
+        <StageBar label="Main size"><StageChip on>{sizeLabel(main)}</StageChip>{templateName && <span className="ml-2 text-[13px] text-ap-muted">{templateName}</span>}</StageBar>
+        <StudioCanvas ratio={px.width / px.height} label={`${main} · ${px.width} × ${px.height}`}>
+          <div className="grid h-full w-full place-items-center">{player.preview}</div>
+        </StudioCanvas>
+      </>}
+      bottom={
+        <StudioBottom playing={player.playing} onTogglePlay={player.toggle} time={player.time} total={player.total} disabled={!doc.frames.length}
+          right={<span className="tabular-nums">{doc.frames.length} {doc.frames.length === 1 ? "frame" : "frames"} · {player.total.toFixed(1)} sec</span>}>
+          <FrameStrip doc={doc} format={main} images={images} version={version} current={player.frameIndex} onSelect={player.seek} />
+        </StudioBottom>
+      }
     />
   );
 }

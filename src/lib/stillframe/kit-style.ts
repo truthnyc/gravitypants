@@ -1,5 +1,6 @@
 import type { EditorDoc } from "./data";
-import { FORMAT_RATIO, type Format, type FrameVisualSettings, type KitStyle, type KitTextStyle, type KitVoice, type NamedBrandKit, type TextSettings } from "./types";
+import { textAt } from "./frame-text";
+import { FORMAT_RATIO, type Format, type Frame, type FrameVisualSettings, type KitStyle, type KitTextStyle, type KitVoice, type NamedBrandKit, type TextSettings } from "./types";
 
 /** Text size as % of the frame's shorter side. */
 export const KIT_SIZE_PCT = { headline: { s: 6, m: 8, l: 10 }, subline: { s: 3.5, m: 4.5, l: 5.5 } } as const;
@@ -104,4 +105,32 @@ export function cleanVoice(v: KitVoice | null | undefined): KitVoice | null {
   const examples = (v.examples ?? []).map((e) => e.trim().slice(0, VOICE_LIMITS.example)).filter(Boolean).slice(0, VOICE_LIMITS.examples);
   const banned = Array.from(new Set((v.banned ?? []).map((w) => w.trim().slice(0, VOICE_LIMITS.word)).filter(Boolean))).slice(0, VOICE_LIMITS.banned);
   return tone || examples.length || banned.length ? { tone: tone || null, examples, banned } : null;
+}
+
+/**
+ * Reels started from photos (no template) pick up the kit's text style the moment a frame's
+ * headline or subline first gets words, without pressing "Apply style". Only that element is
+ * restyled; words, photos, pace and transitions stay as they are.
+ */
+export function styleNewText(prev: EditorDoc, next: EditorDoc, kit: NamedBrandKit | null | undefined): EditorDoc {
+  if (next.project.template_id || !kit?.style || !hasKitStyle(kit.style)) return next;
+  const main = next.project.primary_format;
+  const words = (f: Frame | undefined, el: "headline" | "subline") => (f ? textAt(f, main, el).trim() : "");
+  const fresh = next.frames.map((f, i) => (["headline", "subline"] as const).filter((el) => words(f, el) && !words(prev.frames.find((p) => p.id === f.id) ?? prev.frames[i], el)));
+  if (!fresh.some((els) => els.length)) return next;
+  const styledDoc = applyKitStyleToDoc(next, kit);
+  return { ...next, frames: next.frames.map((f, i) => {
+    const els = fresh[i] ?? [];
+    const s = styledDoc.frames[i];
+    if (!els.length || !s) return f;
+    let out: Frame = { ...f, format_overrides: { ...(f.format_overrides ?? {}) } };
+    for (const el of els) {
+      out = { ...out, [el]: s[el] };
+      for (const fmt of Object.keys(out.format_overrides ?? {}) as Format[]) {
+        const own = out.format_overrides![fmt];
+        if (own && own[el] !== undefined && own[el] !== null) out.format_overrides![fmt] = { ...own, [el]: s.format_overrides?.[fmt]?.[el] ?? own[el] };
+      }
+    }
+    return out;
+  }) };
 }

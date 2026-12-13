@@ -8,7 +8,7 @@ export const APP_NAV = [
   { label: "Results", to: "/app/results" },
 ] as const;
 export function appNavActive(path: string, to: string): boolean {
-  if (to === "/app/reels") return path === to || path.startsWith("/app/reel/") || path.startsWith("/app/ad/") || path === "/app/new" || path.startsWith("/app/templates");
+  if (to === "/app/reels") return path === to || path.startsWith("/app/reel/") || path.startsWith("/app/ad/") || path.startsWith("/app/new") || path.startsWith("/app/templates");
   return path === to || path.startsWith(`${to}/`);
 }
 export function legacyAppDestination(href: string): string {

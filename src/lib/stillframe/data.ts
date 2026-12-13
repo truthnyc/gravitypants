@@ -190,12 +190,17 @@ export function useCreateAdFromPhotos() {
     mutationFn: async ({
       files,
       onProgress,
+      format = "9:16",
+      kitId,
     }: {
       files: File[];
       onProgress?: (items: UploadProgress[]) => void;
+      format?: Format;
+      /** undefined = the workspace default kit; null = no kit. */
+      kitId?: string | null;
     }) => {
       const uploaded = await uploadAll(files, onProgress);
-      const [settings, named] = await Promise.all([fetchBrandKit(), fetchDefaultKit()]);
+      const [settings, named] = await Promise.all([fetchBrandKit(), kitId === undefined ? fetchDefaultKit() : kitById(kitId)]);
       const kit = settings ? effectiveKit(settings, named) : null;
 
       const { data: project, error } = await supabase
@@ -203,8 +208,8 @@ export function useCreateAdFromPhotos() {
         .insert({
           workspace_id: getWorkspaceId(),
           name: "Untitled reel",
-          primary_format: "9:16",
-          formats: ["9:16"],
+          primary_format: format,
+          formats: [format],
           pace: named?.style?.pace ?? "standard",
           logo: { ...logoFromBrandKit(kit), kit_stamp: named?.updated_at ?? null },
           end_card: kit?.end_card ?? {},
@@ -224,7 +229,7 @@ export function useCreateAdFromPhotos() {
             });
             if (!kit.headline_font) delete (payload.headline as { font_family?: string }).font_family;
           }
-          return { ...styleNewFrame(payload, named, "9:16", i), project_id: project.id };
+          return { ...styleNewFrame(payload, named, format, i), project_id: project.id };
         }),
       );
       if (framesError) throw framesError;
@@ -232,6 +237,19 @@ export function useCreateAdFromPhotos() {
       return project.id as string;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: projectKeys.all }),
+  });
+}
+
+/** Size history for the New reel screen's main-size preset. */
+export function useReelSizeRows() {
+  return useQuery({
+    queryKey: ["reel-size-rows", getWorkspaceId()],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("projects").select("brand_kit_id, primary_format, created_at, deleted_at")
+        .eq("workspace_id", getWorkspaceId()).eq("is_template", false).order("created_at", { ascending: false }).limit(500);
+      if (error) throw error;
+      return (data ?? []) as import("./new-reel").ReelSizeRow[];
+    },
   });
 }
 
@@ -921,7 +939,7 @@ export function useTemplateName(id: string | null | undefined) {
 }
 
 /** Styles one new frame row from the kit (photos path). */
-function styleNewFrame<T extends object>(payload: T, kit: NamedBrandKit | null | undefined, format: Format, index: number): T {
+export function styleNewFrame<T extends object>(payload: T, kit: NamedBrandKit | null | undefined, format: Format, index: number): T {
   if (!kit?.style) return payload;
   const frame = { ...(payload as unknown as Frame), id: "new", project_id: "new" };
   const doc = applyKitStyleToDoc({ project: { primary_format: format, formats: [format], pace: "standard" } as Project, frames: [frame] }, kit);

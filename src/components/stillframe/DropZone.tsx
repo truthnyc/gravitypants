@@ -7,6 +7,7 @@ import { isAcceptedImage } from "@/lib/stillframe/media";
 import { useCreateAdFromPhotos, useCreateAdFromTemplate, type Template, type UploadProgress } from "@/lib/stillframe/data";
 import { StartFromDialog } from "@/components/templates/TemplateDialogs";
 import { templateForExample } from "@/lib/site/example-template";
+import { stashNewReelPhotos } from "@/lib/stillframe/new-reel";
 
 /** Shared "new reel from photos" flow: optional template pick, upload, then open the editor. */
 export function useNewAdFromPhotos() {
@@ -27,7 +28,11 @@ export function useNewAdFromPhotos() {
     if (example) {
       sessionStorage.removeItem("gravity-pants:example");
       void create(images, example);
-    } else setPending(images);
+    } else {
+      // Every other start goes through the one New reel screen (kit, size and photos together).
+      stashNewReelPhotos(images);
+      navigate({ to: "/app/new" });
+    }
   }
 
   async function create(images: File[], template: Template | null) {

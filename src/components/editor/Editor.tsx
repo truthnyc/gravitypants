@@ -44,6 +44,7 @@ import { canUseDraftReel } from "@/lib/stillframe/draft-reel-flag";
 import { DraftReelButton, DraftReelDialog, DraftReelOffer, reelHasNoOwnText } from "./DraftReel";
 import { applyDraftToDoc } from "@/lib/stillframe/draft-reel";
 import { setFrameText } from "@/lib/stillframe/frame-text";
+import { styleNewText } from "@/lib/stillframe/kit-style";
 import { formatMode, frameForFormat, patchPhotoForFormat, patchTextForFormat, patchLogoForFormat, patchFrameVisual } from "@/lib/stillframe/format-settings";
 import { customizeFormat, resetFormatToAuto } from "@/lib/stillframe/main-size";
 import { resolveDoc } from "@/render/renderFrame";
@@ -371,7 +372,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
 
   const updateText = (el: "headline" | "subline", patch: Partial<TextSettings>, key?: string) => {
     const base = el === "headline" ? NEW_HEADLINE : NEW_SUBLINE;
-    applyV((d) => {
+    applyV((d) => styleNewText(d, ((d: EditorDoc): EditorDoc => {
       const target = d.frames[idx];
       if (!target) return d;
       const effective = frameForFormat(target, format);
@@ -394,7 +395,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
           return f;
         }),
       };
-    }, key ? `${key}:${format}` : undefined);
+    })(d), named), key ? `${key}:${format}` : undefined);
   };
   // Drop this frame's own style: take the shared style from a frame that still uses it.
   const matchText = (el: "headline" | "subline") => {

@@ -136,6 +136,7 @@ import { Route as AuthenticatedAppAdminSplatRouteImport } from './routes/_authen
 import { Route as AuthenticatedAppClaimIndexRouteImport } from './routes/_authenticated/app/claim.index'
 import { Route as AuthenticatedAppClaimIdRouteImport } from './routes/_authenticated/app/claim.$id'
 import { Route as AuthenticatedAppJoinWsRouteImport } from './routes/_authenticated/app/join.$ws'
+import { Route as AuthenticatedAppNewFormatRouteImport } from './routes/_authenticated/app/new_.format'
 import { Route as AuthenticatedAppReelKeyRouteImport } from './routes/_authenticated/app/reel.$key'
 import { Route as AuthenticatedAppTemplatesIndexRouteImport } from './routes/_authenticated/app/templates.index'
 import { Route as AuthenticatedAppTemplatesSlugRouteImport } from './routes/_authenticated/app/templates.$slug'
@@ -836,6 +837,12 @@ const AuthenticatedAppJoinWsRoute = AuthenticatedAppJoinWsRouteImport.update({
   path: '/join/$ws',
   getParentRoute: () => AuthenticatedAppRouteRoute,
 } as any)
+const AuthenticatedAppNewFormatRoute =
+  AuthenticatedAppNewFormatRouteImport.update({
+    id: '/new_/format',
+    path: '/new/format',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppReelKeyRoute = AuthenticatedAppReelKeyRouteImport.update({
   id: '/reel/$key',
   path: '/reel/$key',
@@ -1141,6 +1148,7 @@ export interface FileRoutesByFullPath {
   '/app/admin/$': typeof AuthenticatedAppAdminSplatRoute
   '/app/claim/$id': typeof AuthenticatedAppClaimIdRoute
   '/app/join/$ws': typeof AuthenticatedAppJoinWsRoute
+  '/app/new/format': typeof AuthenticatedAppNewFormatRoute
   '/app/reel/$key': typeof AuthenticatedAppReelKeyRoute
   '/app/templates/$slug': typeof AuthenticatedAppTemplatesSlugRoute
   '/api/public/jobs/meta-nightly': typeof ApiPublicJobsMetaNightlyRoute
@@ -1298,6 +1306,7 @@ export interface FileRoutesByTo {
   '/app/admin/$': typeof AuthenticatedAppAdminSplatRoute
   '/app/claim/$id': typeof AuthenticatedAppClaimIdRoute
   '/app/join/$ws': typeof AuthenticatedAppJoinWsRoute
+  '/app/new/format': typeof AuthenticatedAppNewFormatRoute
   '/app/reel/$key': typeof AuthenticatedAppReelKeyRoute
   '/app/templates/$slug': typeof AuthenticatedAppTemplatesSlugRoute
   '/api/public/jobs/meta-nightly': typeof ApiPublicJobsMetaNightlyRoute
@@ -1460,6 +1469,7 @@ export interface FileRoutesById {
   '/_authenticated/app/admin/$': typeof AuthenticatedAppAdminSplatRoute
   '/_authenticated/app/claim/$id': typeof AuthenticatedAppClaimIdRoute
   '/_authenticated/app/join/$ws': typeof AuthenticatedAppJoinWsRoute
+  '/_authenticated/app/new_/format': typeof AuthenticatedAppNewFormatRoute
   '/_authenticated/app/reel/$key': typeof AuthenticatedAppReelKeyRoute
   '/_authenticated/app/templates/$slug': typeof AuthenticatedAppTemplatesSlugRoute
   '/api/public/jobs/meta-nightly': typeof ApiPublicJobsMetaNightlyRoute
@@ -1622,6 +1632,7 @@ export interface FileRouteTypes {
     | '/app/admin/$'
     | '/app/claim/$id'
     | '/app/join/$ws'
+    | '/app/new/format'
     | '/app/reel/$key'
     | '/app/templates/$slug'
     | '/api/public/jobs/meta-nightly'
@@ -1779,6 +1790,7 @@ export interface FileRouteTypes {
     | '/app/admin/$'
     | '/app/claim/$id'
     | '/app/join/$ws'
+    | '/app/new/format'
     | '/app/reel/$key'
     | '/app/templates/$slug'
     | '/api/public/jobs/meta-nightly'
@@ -1940,6 +1952,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/admin/$'
     | '/_authenticated/app/claim/$id'
     | '/_authenticated/app/join/$ws'
+    | '/_authenticated/app/new_/format'
     | '/_authenticated/app/reel/$key'
     | '/_authenticated/app/templates/$slug'
     | '/api/public/jobs/meta-nightly'
@@ -2963,6 +2976,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppJoinWsRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/app/new_/format': {
+      id: '/_authenticated/app/new_/format'
+      path: '/new/format'
+      fullPath: '/app/new/format'
+      preLoaderRoute: typeof AuthenticatedAppNewFormatRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/app/reel/$key': {
       id: '/_authenticated/app/reel/$key'
       path: '/reel/$key'
@@ -3295,6 +3315,7 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppAdminSplatRoute: typeof AuthenticatedAppAdminSplatRoute
   AuthenticatedAppClaimIdRoute: typeof AuthenticatedAppClaimIdRoute
   AuthenticatedAppJoinWsRoute: typeof AuthenticatedAppJoinWsRoute
+  AuthenticatedAppNewFormatRoute: typeof AuthenticatedAppNewFormatRoute
   AuthenticatedAppReelKeyRoute: typeof AuthenticatedAppReelKeyRoute
   AuthenticatedAppTemplatesSlugRoute: typeof AuthenticatedAppTemplatesSlugRoute
   AuthenticatedAppClaimIndexRoute: typeof AuthenticatedAppClaimIndexRoute
@@ -3332,6 +3353,7 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppAdminSplatRoute: AuthenticatedAppAdminSplatRoute,
   AuthenticatedAppClaimIdRoute: AuthenticatedAppClaimIdRoute,
   AuthenticatedAppJoinWsRoute: AuthenticatedAppJoinWsRoute,
+  AuthenticatedAppNewFormatRoute: AuthenticatedAppNewFormatRoute,
   AuthenticatedAppReelKeyRoute: AuthenticatedAppReelKeyRoute,
   AuthenticatedAppTemplatesSlugRoute: AuthenticatedAppTemplatesSlugRoute,
   AuthenticatedAppClaimIndexRoute: AuthenticatedAppClaimIndexRoute,

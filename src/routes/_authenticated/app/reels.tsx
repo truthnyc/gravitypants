@@ -128,9 +128,9 @@ function ReelsPage() {
         <h1 className="text-[34px] font-bold leading-none tracking-[-0.02em]">Reels</h1>
         <div className="flex flex-wrap gap-2">
           <Link to="/app/templates" className="inline-flex h-10 items-center rounded-lg border border-border px-4 text-[14px] font-medium">Start from a template</Link>
-          <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[14px] font-medium text-primary-foreground">
+          <Link to="/app/new" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[14px] font-medium text-primary-foreground">
             <Plus size={16} strokeWidth={1.7} />{busy ? "Uploading…" : "New reel from photos"}
-          </button>
+          </Link>
         </div>
       </header>
 
