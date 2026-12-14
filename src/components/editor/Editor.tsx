@@ -386,7 +386,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
             // Keep the previous words in place so the shared writer can see which sizes were following them.
             const prevText = rawTextAt(f, format, el);
             const styled = { ...current, animation: patch.animation ?? f[el]?.animation ?? base.animation ?? "none" };
-            const next = patchTextForFormat(f, format, el, patch.text !== undefined ? { ...styled, text: prevText ?? styled.text } : styled);
+            const next = patchTextForFormat(f, format, el, patch.text !== undefined ? { ...styled, text: prevText ?? styled.text ?? "" } : styled);
             // Words go through the shared writer so the base and every size sharing them stay identical.
             return patch.text !== undefined ? setFrameText(next, d.project.primary_format, format, el, patch.text ?? "", d.project.formats) : next;
           }
