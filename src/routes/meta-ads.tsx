@@ -93,16 +93,10 @@ function MetaAdsMarketing() {
               <a href="#how-it-works" className="text-[15px] text-link hover:underline">See how it works</a>
             </div>
           </div>
-          <div className="mx-auto w-[260px] rounded-[36px] bg-site-ink p-2.5 shadow-ap-soft">
-            <div className="relative aspect-[9/16] overflow-hidden rounded-[28px] bg-ap-media [&_video]:absolute [&_video]:inset-0 [&_video]:!h-full [&_video]:!w-full [&_video]:object-cover [&>*:first-child]:!absolute [&>*:first-child]:inset-0 [&>*:first-child]:!m-0 [&>*:first-child]:!h-full [&>*:first-child]:!w-full [&>*:first-child]:!max-w-none [&>*:first-child]:!p-0 [&>*:first-child]:!rounded-none">
-              <FeaturedAdVideo />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-site-ink/70 to-transparent p-4 pt-12 text-ap-card">
-                <p className="text-[12px] font-semibold">yourbrand <span className="font-normal opacity-80">· Sponsored</span></p>
-                <p className="mt-1 text-[12px] opacity-90">Made by hand, made to last.</p>
-                <span className="mt-3 block rounded-lg bg-ap-card/90 py-1.5 text-center text-[12px] font-semibold text-site-ink">Shop now</span>
-              </div>
-            </div>
-          </div>
+          <figure className="mx-auto w-full max-w-[300px]">
+            <FeaturedAdVideo />
+            <figcaption className="mt-4 text-center text-[13px] text-site-secondary">Ready for Reels and the feed</figcaption>
+          </figure>
         </section>
 
         <section id="how-it-works" className="scroll-mt-24 bg-ap-panel py-16 md:py-20">
