@@ -46,7 +46,7 @@ function BrandKit() {
   const q = useQuery({ queryKey: ["directory-account", ws], queryFn: () => load({ data: { workspaceId: ws } }) });
   const d = q.data;
   return (
-    <main className="acct mx-auto flex w-full max-w-[780px] flex-col gap-4 px-4 pb-20 pt-9 sm:px-6">
+    <main className="acct mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-4 md:px-6 pb-20 pt-9 sm:px-6">
       <h1 className="acct-h1">Brand kit</h1>
       <AccountTabs />
       {q.isLoading ? <div className="h-40 rounded-[24px] bg-ap-card" aria-busy="true" /> : !d ? (

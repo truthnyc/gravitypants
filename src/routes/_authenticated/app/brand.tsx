@@ -64,7 +64,7 @@ function Card({ title, hint, children }: { title: string; hint?: string; childre
 function BrandKitPage() {
   const { data: kit, isLoading } = useBrandKit();
   if (isLoading || !kit) {
-    return <main className="mx-auto max-w-[960px] px-4 py-6 text-[13px] text-secondary-text sm:px-8 sm:py-10">Loading your Brand kit…</main>;
+    return <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-6 text-[13px] text-secondary-text sm:px-8 sm:py-10">Loading your Brand kit…</main>;
   }
   return <BrandKitEditor kit={kit} />;
 }
@@ -83,7 +83,7 @@ function BrandKitEditor({ kit }: { kit: BrandKit }) {
   useBlocker({ shouldBlockFn: () => failed !== null && !window.confirm("You have unsaved changes. Leave anyway?"), enableBeforeUnload: () => dirty });
 
   return (
-    <main className="mx-auto max-w-[960px] space-y-5 px-4 pb-16 pt-6 sm:px-8 sm:pt-8">
+    <main className="mx-auto max-w-[1280px] space-y-5 px-4 md:px-6 pb-16 pt-6 sm:px-8 sm:pt-8">
       <div>
         <h1 className="text-[22px] font-bold tracking-[-0.02em]">Brand kit</h1>
         <p className="mt-1 text-[14px] text-secondary-text">Save logos, colors and fonts as kits. New ads start with your default kit.</p>

@@ -110,7 +110,7 @@ function ReelsPage() {
 
   return (
     <main
-      className="px-4 py-7 sm:px-8 sm:py-10 lg:px-12"
+      className="mx-auto max-w-[1280px] px-4 py-7 sm:py-10 md:px-6"
       onDragOver={(e) => { if (!few && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
       onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }}
       onDrop={(e) => { if (few) return; e.preventDefault(); setDragging(false); void startFromFiles(Array.from(e.dataTransfer.files)); }}

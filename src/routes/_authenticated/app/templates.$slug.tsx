@@ -59,7 +59,7 @@ function Customize() {
   if ((isLoading && !example) || (from && fromLoading)) return <main className="px-4 py-10 sm:px-8"><p className="text-[13px] text-secondary-text">Loading…</p></main>;
   if (!t) {
     return (
-      <main className="mx-auto max-w-[720px] px-4 py-10 sm:px-8">
+      <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10 sm:px-8">
         <h1 className="text-[22px] font-bold">That template isn't available</h1>
         <p className="mt-1 text-[14px] text-secondary-text">It may have been deleted or isn't shared with this workspace.</p>
         <Link to="/app/templates" className="mt-4 inline-flex h-11 items-center rounded-lg bg-control-fill px-4 text-[14px] font-medium">See all templates</Link>
@@ -68,7 +68,7 @@ function Customize() {
   }
   if (t.source === "system" && !plan.canUseTemplate(t.audience)) {
     return (
-      <main className="mx-auto max-w-[720px] px-4 py-10 sm:px-8">
+      <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10 sm:px-8">
         <h1 className="text-[22px] font-bold">{t.name} comes with a paid plan</h1>
         <p className="mt-1 text-[14px] text-secondary-text">Upgrade to use this template for your reels.</p>
         <div className="mt-4 flex gap-2">
@@ -181,7 +181,7 @@ function CustomizeTemplate({ template: t, slug, fromAd }: { template: Template; 
   }
 
   return (
-    <main className="mx-auto max-w-[1120px] px-4 pb-48 pt-6 sm:px-8 sm:pt-8 md:pb-16">
+    <main className="mx-auto max-w-[1280px] px-4 md:px-6 pb-48 pt-6 sm:px-8 sm:pt-8 md:pb-16">
       <Link to="/app/templates" className="-ml-1 inline-flex h-11 items-center gap-0.5 text-[14px] text-link">
         <ChevronLeft className="size-4" strokeWidth={1.7} /> Templates
       </Link>

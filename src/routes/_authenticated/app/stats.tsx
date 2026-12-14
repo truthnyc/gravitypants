@@ -55,7 +55,7 @@ export function StatsPage({ tabs }: { tabs?: React.ReactNode } = {}) {
   const s = q.data && q.data.allowed ? q.data : null;
 
   return (
-    <main className="mx-auto max-w-[1100px] px-5 py-10 font-ap text-ap-ink">
+    <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10 font-ap text-ap-ink">
       {tabs}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>

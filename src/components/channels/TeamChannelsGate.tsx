@@ -5,8 +5,8 @@ import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
 
 export function TeamChannelsGate({ children, title = "Channels" }: { children: ReactNode; title?: string }) {
   const access = usePlanAccess();
-  if (access.isPending) return <main className="mx-auto max-w-[1100px] px-5 py-10"><div className="h-24 animate-pulse rounded bg-control-fill" aria-label="Loading plan" /></main>;
-  if (!access.canUse("channels")) return <main className="mx-auto max-w-[1100px] px-5 py-10">
+  if (access.isPending) return <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10"><div className="h-24 animate-pulse rounded bg-control-fill" aria-label="Loading plan" /></main>;
+  if (!access.canUse("channels")) return <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10">
     <h1 className="text-[28px] font-semibold">{title}</h1>
     <div className="mt-8 max-w-xl space-y-4">
       <LockKeyhole className="size-6 text-secondary-text" strokeWidth={1.7} />

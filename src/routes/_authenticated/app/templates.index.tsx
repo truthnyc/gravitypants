@@ -50,7 +50,7 @@ function TemplatesPage() {
   const list = tab === "system" ? system : tab === "mine" ? mine : team;
 
   return (
-    <main className="mx-auto max-w-[1120px] px-4 pb-16 pt-6 sm:px-8 sm:pt-8">
+    <main className="mx-auto max-w-[1280px] px-4 md:px-6 pb-16 pt-6 sm:px-8 sm:pt-8">
       <Link to="/app/reels" className="-ml-1 inline-flex h-11 items-center gap-0.5 text-[14px] text-link focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-primary">
         <ChevronLeft className="size-4" strokeWidth={1.7} /> Back
       </Link>

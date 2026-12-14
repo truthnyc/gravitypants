@@ -33,7 +33,7 @@ function Channels() {
   const [, setMetaConnected] = useState(false), [busy, setBusy] = useState(false);
   const connect = useServerFn(startMetaConnect);
   const retry = async () => { setBusy(true); try { const r = await connect({ data: { workspaceId: getWorkspaceId(), origin: window.location.origin } }); if (r.ok) window.location.href = r.url; else toast.error(r.error); } catch { toast.error("Couldn't start. Try again."); } finally { setBusy(false); } };
-  return <main className="mx-auto max-w-[1120px] px-4 pb-16 pt-6 sm:px-8 sm:pt-8">
+  return <main className="mx-auto max-w-[1280px] px-4 md:px-6 pb-16 pt-6 sm:px-8 sm:pt-8">
     <h1 className="text-[22px] font-semibold">Channels</h1>
     <p className="mb-5 mt-1 text-[14px] text-secondary-text">Connect your store, email and ad accounts.</p>
     <div className="mb-5 space-y-3">

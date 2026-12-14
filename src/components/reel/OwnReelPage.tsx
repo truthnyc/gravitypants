@@ -95,13 +95,13 @@ export function OwnReelPage({ id }: { id: string }) {
     window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);
   }); // re-binds with current neighbours
 
-  if (q.isSuccess && !s) return <main className="mx-auto max-w-[1080px] px-6 py-10"><p className="text-[15px]">This reel isn't in your workspace.</p><BackLink /></main>;
-  if (q.isError && !card) return <main className="mx-auto max-w-[1080px] px-6 py-10" role="alert"><p className="text-[15px]">This reel couldn't load. <button type="button" className="text-link" onClick={() => void q.refetch()}>Try again</button></p><BackLink /></main>;
+  if (q.isSuccess && !s) return <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10"><p className="text-[15px]">This reel isn't in your workspace.</p><BackLink /></main>;
+  if (q.isError && !card) return <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10" role="alert"><p className="text-[15px]">This reel couldn't load. <button type="button" className="text-link" onClick={() => void q.refetch()}>Try again</button></p><BackLink /></main>;
 
   const name = s?.name ?? card?.name ?? "";
   const refresh = () => void q.refetch();
   return (
-    <main className="mx-auto max-w-[1080px] px-4 py-6 sm:px-6">
+    <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-6 sm:px-6">
       <div className="flex items-center justify-between gap-2">
         <BackLink list={search.list} />
         <div className="flex items-center gap-1">

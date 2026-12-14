@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/app/help")({
 function HelpPage() {
   const [open, setOpen] = useState(false);
   return (
-    <main className="mx-auto max-w-[720px] px-4 py-8 sm:px-6">
+    <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-8 sm:px-6">
       <h1 className="text-[28px] font-bold tracking-[-0.02em]">Help</h1>
       <div className="mt-6 flex items-start gap-4 rounded-sm border border-ap-hairline bg-ap-card p-5">
         <BookOpen className="mt-1 size-5 shrink-0 text-ap-blue" strokeWidth={1.7} aria-hidden="true" />

@@ -51,7 +51,7 @@ function StoragePage() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-[780px] flex-col gap-4 px-4 pb-20 pt-9 sm:px-6">
+    <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-4 md:px-6 pb-20 pt-9 sm:px-6">
       <div>
         <h1 className="text-[28px] font-semibold">Free up space</h1>
         {data && (

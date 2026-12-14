@@ -30,8 +30,8 @@ export const Route = createFileRoute("/_authenticated/app/reel/$key")({
   // Own reels load their small summary inside the page (card data shows instantly); brand-page reels keep the full read.
   loader: ({ context, params }) => params.key.startsWith("own:") ? undefined : context.queryClient.ensureQueryData(reelQuery(params.key)),
   component: ReelPage,
-  errorComponent: ({ error }) => <main className="mx-auto max-w-[880px] px-6 py-10" role="alert"><p className="text-[15px]">{error instanceof Error ? error.message : "This reel couldn't load."}</p><BackLink /></main>,
-  notFoundComponent: () => <main className="mx-auto max-w-[880px] px-6 py-10"><p>Reel not found.</p><BackLink /></main>,
+  errorComponent: ({ error }) => <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10" role="alert"><p className="text-[15px]">{error instanceof Error ? error.message : "This reel couldn't load."}</p><BackLink /></main>,
+  notFoundComponent: () => <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10"><p>Reel not found.</p><BackLink /></main>,
 });
 
 function BackLink() {
@@ -50,10 +50,10 @@ function ReelPage() {
 
 function BrandReelPage({ reelKey: key }: { reelKey: string }) {
   const { data: reel } = useSuspenseQuery(reelQuery(key));
-  if (!reel) return <main className="mx-auto max-w-[880px] px-6 py-10"><p className="text-[15px]">This reel isn't in your workspace.</p><BackLink /></main>;
+  if (!reel) return <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10"><p className="text-[15px]">This reel isn't in your workspace.</p><BackLink /></main>;
   const custom = reel.frames.filter((f) => f.custom).length;
   return (
-    <main className="mx-auto max-w-[880px] px-6 py-8">
+    <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-8">
       <BackLink />
       <h1 className="mt-3 text-[28px] font-semibold tracking-tight">{reel.title}</h1>
       <PlaceholderWarning photos={reel.placeholders} editId={reel.editId} />

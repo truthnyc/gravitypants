@@ -40,11 +40,11 @@ function ClaimPage() {
     else if (shopify) toast.error("Shopify didn't connect. Try again.");
   }, [shopify]);
 
-  if (claim === undefined) return <main className="mx-auto max-w-[880px] px-5 py-16 text-secondary-text">Loading your reel…</main>;
-  if (claim === null) return <main className="mx-auto max-w-[880px] px-5 py-16"><h1 className="text-[28px] font-semibold">This reel isn't in your account</h1></main>;
+  if (claim === undefined) return <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-16 text-secondary-text">Loading your reel…</main>;
+  if (claim === null) return <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-16"><h1 className="text-[28px] font-semibold">This reel isn't in your account</h1></main>;
 
   return (
-    <main className="mx-auto max-w-[880px] px-5 py-12 sm:py-16">
+    <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-12 sm:py-16">
       <p className="text-[13px] font-semibold text-ap-blue">Your approved reel</p>
       <h1 className="mt-2 text-[clamp(28px,4vw,40px)] font-semibold tracking-[-0.03em]">{claim.brand}, your reel is in your account.</h1>
       <p className="mt-3 max-w-[620px] text-[16px] text-secondary-text">It's yours to use on your store and channels. It doesn't use any of your exports.</p>

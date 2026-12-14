@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/app/contact")({
 function ContactPage() {
   const [open, setOpen] = useState(false);
   return (
-    <main className="acct mx-auto flex w-full max-w-[780px] flex-col gap-4 px-4 pb-20 pt-9 sm:px-6">
+    <main className="acct mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-4 md:px-6 pb-20 pt-9 sm:px-6">
       <h1 className="acct-h1">Contact Gravity Pants</h1>
       <section className="acct-card">
         <h2 className="text-[20px] font-semibold">Send us a message</h2>

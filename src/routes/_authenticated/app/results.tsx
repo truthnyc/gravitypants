@@ -53,7 +53,7 @@ function ResultsPage() {
     void navigate({ search: (p) => ({ ...p, range: v.range, from: custom ? v.from || today : "", to: custom ? v.to || today : "" }), replace: true });
   };
   return (
-    <main className="mx-auto max-w-[1100px] px-5 py-10 font-ap text-ap-ink">
+    <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10 font-ap text-ap-ink">
       <h1 className="text-[32px] font-semibold tracking-[-0.035em]">Results</h1>
       <p className="mt-1 text-[15px] text-ap-muted">How your reels perform, from Aimanté and your product pages to Facebook and Instagram ads.</p>
       <div role="tablist" aria-label="Results" className="mt-6 flex gap-1 border-b border-ap-hairline">
