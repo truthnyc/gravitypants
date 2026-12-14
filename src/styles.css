@@ -1906,7 +1906,7 @@
 .home-features-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(3, 300px);
+  grid-template-rows: repeat(3, minmax(300px, auto));
   gap: 24px;
 }
 .home-feature {
@@ -2006,21 +2006,28 @@
 .home-export-art {
   display: flex;
   gap: 12px;
+  flex-shrink: 0;
 }
 .home-export-art span {
   flex: 1;
+  min-width: 0;
+  container-type: inline-size;
   background: var(--site-page);
   padding: 12px;
   border-radius: 14px;
   display: flex;
   flex-direction: column;
+  gap: 4px;
 }
 .home-export-art b {
   color: var(--site-eyebrow);
-  font-size: 22px;
+  font-size: min(22px, 22cqi);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 .home-export-art small {
   color: var(--site-secondary);
+  line-height: 1.4;
 }
 .home-font-art {
   display: flex;
