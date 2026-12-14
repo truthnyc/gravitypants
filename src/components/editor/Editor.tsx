@@ -43,7 +43,7 @@ import { checkFit, type FitIssue } from "./fit-check";
 import { canUseDraftReel } from "@/lib/stillframe/draft-reel-flag";
 import { DraftReelButton, DraftReelDialog, DraftReelOffer, reelHasNoOwnText } from "./DraftReel";
 import { applyDraftToDoc } from "@/lib/stillframe/draft-reel";
-import { setFrameText } from "@/lib/stillframe/frame-text";
+import { setFrameText, rawTextAt } from "@/lib/stillframe/frame-text";
 import { styleNewText } from "@/lib/stillframe/kit-style";
 import { formatMode, frameForFormat, patchPhotoForFormat, patchTextForFormat, patchLogoForFormat, patchFrameVisual } from "@/lib/stillframe/format-settings";
 import { customizeFormat, resetFormatToAuto } from "@/lib/stillframe/main-size";
@@ -383,7 +383,10 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
         ...d,
         frames: d.frames.map((f, j) => {
           if (j === idx) {
-            const next = patchTextForFormat(f, format, el, { ...current, animation: patch.animation ?? f[el]?.animation ?? base.animation ?? "none" });
+            // Keep the previous words in place so the shared writer can see which sizes were following them.
+            const prevText = rawTextAt(f, format, el);
+            const styled = { ...current, animation: patch.animation ?? f[el]?.animation ?? base.animation ?? "none" };
+            const next = patchTextForFormat(f, format, el, patch.text !== undefined ? { ...styled, text: prevText ?? styled.text } : styled);
             // Words go through the shared writer so the base and every size sharing them stay identical.
             return patch.text !== undefined ? setFrameText(next, d.project.primary_format, format, el, patch.text ?? "", d.project.formats) : next;
           }
