@@ -135,3 +135,22 @@ export function videoFileLabel(name: string, exportedAt: string | null): string 
 }
 
 export const videoLabel = (name: string) => { const r = videoRatio(name); const m = /_(\d+)x(\d+)\.mp4$/i.exec(name); return r && m ? `${r === "other" ? "" : `${r} · `}${m[1]}×${m[2]} MP4` : name; };
+
+/** The calendar day (YYYY-MM-DD) an instant falls on in the ad account's time zone. */
+export function dateInZone(iso: string | null | undefined, tz: string | null | undefined): string {
+  if (!iso) return "";
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return iso.slice(0, 10);
+  try { return new Intl.DateTimeFormat("en-CA", { timeZone: tz || "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(t); } catch { return iso.slice(0, 10); }
+}
+
+/** 23:59 on that day in the ad account's time zone, as Meta expects it: "2026-12-15T23:59:00-08:00". */
+export function endOfDayInZone(date: string, tz: string | null | undefined): string {
+  let offset = "+00:00";
+  try {
+    const name = new Intl.DateTimeFormat("en-US", { timeZone: tz || "UTC", timeZoneName: "longOffset" }).formatToParts(new Date(`${date}T23:59:00Z`)).find((p) => p.type === "timeZoneName")?.value ?? "";
+    const m = /GMT([+-]\d{2}):?(\d{2})?/.exec(name);
+    if (m) offset = `${m[1]}:${m[2] ?? "00"}`;
+  } catch { /* unknown zone: keep UTC */ }
+  return `${date}T23:59:00${offset}`;
+}

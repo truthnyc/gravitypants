@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { META_FIELDS, resolveBudget, toMinorUnits, fromMinorUnits } from "../src/lib/meta/publish";
+import { META_FIELDS, dateInZone, endOfDayInZone, budgetProblem, resolveBudget, toMinorUnits, fromMinorUnits } from "../src/lib/meta/publish";
 import { buildTree } from "../src/lib/meta/reporting";
 
 // A fake Graph API that, like Meta, rejects fields a level doesn't have.
@@ -59,5 +59,23 @@ describe("Meta budget and end date", () => {
     const a = tree.find((n) => n.id === "c1")!; const b = tree.find((n) => n.id === "c2")!;
     expect([a.budgetHere, a.children[0]!.budgetHere]).toEqual([true, false]);
     expect([b.budgetHere, b.children[0]!.budgetHere]).toEqual([false, true]);
+  });
+
+  it("moves the ad set end date by one day in the ad account time zone and back", () => {
+    const meta = fakeMeta();
+    const tz = "America/Los_Angeles";
+    meta.post("s1", { end_time: endOfDayInZone("2026-12-16", tz) });
+    expect(endOfDayInZone("2026-12-16", tz)).toBe("2026-12-16T23:59:00-08:00");
+    expect(dateInZone(meta.get("s1", META_FIELDS.adset)["end_time"], tz)).toBe("2026-12-16");
+    meta.post("s1", { end_time: endOfDayInZone("2026-12-15", tz) });
+    expect(dateInZone(meta.get("s1", META_FIELDS.adset)["end_time"], tz)).toBe("2026-12-15");
+    expect(endOfDayInZone("2026-07-01", "Australia/Sydney")).toBe("2026-07-01T23:59:00+10:00");
+    expect(() => meta.post("c1", { end_time: "x" })).toThrow();
+  });
+
+  it("blocks a daily budget above the workspace maximum and sends cents", () => {
+    expect(budgetProblem(6, 5)).toContain("maximum");
+    expect(budgetProblem(5, 5)).toBeNull();
+    expect(toMinorUnits(6, "USD")).toBe(600);
   });
 });

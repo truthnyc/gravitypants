@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { META_FIELDS, budgetProblem, resolveBudget, fromMinorUnits, toMinorUnits, type PublishAd, type PublishPayload } from "./publish";
+import { META_FIELDS, dateInZone, endOfDayInZone, budgetProblem, resolveBudget, fromMinorUnits, toMinorUnits, type PublishAd, type PublishPayload } from "./publish";
 import { friendlyMetaError } from "./errors";
 import { resolvedIds } from "./reporting";
 
@@ -11,7 +11,7 @@ const metaId = z.string().regex(/^\d{1,30}$/);
 const level = z.enum(["campaign", "adset", "ad"]);
 const reelKey = z.string().regex(/^(own|dir|site):[0-9a-f-]{36}$/);
 const adCopy = z.object({ message: z.string().trim().min(1).max(2000), headline: z.string().trim().min(1).max(255), cta: z.enum(["SHOP_NOW", "LEARN_MORE", "SIGN_UP"]), link: z.string().url().max(1000).refine((u) => u.startsWith("https://"), "Use an https address") });
-type Fail = { ok: false; error: string; reconnect?: boolean };
+type Fail = { ok: false; error: string; details?: string | null; reconnect?: boolean };
 
 async function setup(context: any, workspaceId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -27,7 +27,7 @@ async function setup(context: any, workspaceId: string) {
   const { context: metaContext } = await import("./sync.server");
   const c = await metaContext(db, workspaceId);
   const { data: conn } = await db.from("meta_connections").select("max_daily_budget, ad_account_currency").eq("workspace_id", workspaceId).maybeSingle();
-  return { db, c, isOwner: ws?.owner_id === context.userId, canManage: !!isAdmin, max: conn?.max_daily_budget == null ? null : Number(conn.max_daily_budget), currency: (conn?.ad_account_currency as string) ?? "USD" };
+  return { db, c, isOwner: ws?.owner_id === context.userId, canManage: !!isAdmin, max: conn?.max_daily_budget == null ? null : Number(conn.max_daily_budget), currency: (conn?.ad_account_currency as string) ?? "USD", timezone: (c?.timezone as string | null | undefined) ?? null };
 }
 
 async function own(db: any, ws: string, lvl: string, id: string) {
@@ -39,7 +39,7 @@ async function metaFail(e: unknown, db: any, ws: string): Promise<Fail> {
   if (e instanceof MetaApiError) {
     const f = friendlyMetaError(e.provider);
     if (f.reconnect) { const { markReconnect } = await import("./publish.server"); await markReconnect(db, ws); }
-    return { ok: false, error: `${f.title}: ${f.message}`, reconnect: f.reconnect };
+    return { ok: false, error: `${f.title}. ${f.message}`, details: f.details, reconnect: f.reconnect };
   }
   return { ok: false, error: "Meta didn't accept the change. Try again." };
 }
@@ -72,10 +72,12 @@ export const getMetaObjectDetails = createServerFn({ method: "POST" })
       }
       let budget = null as null | { level: "campaign" | "adset"; id: string; kind: "daily" | "lifetime"; amount: number };
       let endTime: string | null = null;
+      let endDate = "";
       if (adsetId && campaignId) {
         const b = await budgetOwner(s.c.ctx, { id: adsetId, campaignId });
         budget = { level: b.level, id: b.id, kind: b.kind, amount: fromMinorUnits(b.minor, s.currency) };
         endTime = b.endTime;
+        endDate = dateInZone(b.endTime, s.timezone);
       }
       let copy: PublishAd | null = null;
       if (data.level === "ad") {
@@ -94,7 +96,7 @@ export const getMetaObjectDetails = createServerFn({ method: "POST" })
       return {
         ok: true as const, level: data.level, id: data.id, name: row.name as string | null,
         status: (live?.["status"] as string | undefined) ?? null, effectiveStatus: (live?.["effective_status"] as string | undefined) ?? null,
-        adsetId, campaignId, budget, endTime, copy, currency: s.currency, maxDailyBudget: s.max, isOwner: s.isOwner, canManage: s.canManage,
+        adsetId, campaignId, budget, endTime, endDate, timezone: s.timezone, copy, currency: s.currency, maxDailyBudget: s.max, isOwner: s.isOwner, canManage: s.canManage,
       };
     } catch (e) { return metaFail(e, s.db, data.workspaceId); }
   });
@@ -137,9 +139,9 @@ export const updateMetaBudget = createServerFn({ method: "POST" })
         await refetchObject(s.db, data.workspaceId, s.c.ctx, b.level, b.id);
       }
       if (data.endDate !== undefined) {
-        const to = data.endDate ? new Date(`${data.endDate}T23:59:00Z`).toISOString() : "0";
+        const to = data.endDate ? endOfDayInZone(data.endDate, s.timezone) : "0";
         await logged(s.db, data.workspaceId, context.userId, "end_date_adset", s.c.ctx, `/${data.adsetId}`, "end_time", { method: "POST", params: { end_time: to } }, data.adsetId,
-          { field: "end date", from: b.endTime ? b.endTime.slice(0, 10) : "none", to: data.endDate ?? "none", level: "adset", name: set.name });
+          { field: "end date", from: dateInZone(b.endTime, s.timezone) || "none", to: data.endDate ?? "none", level: "adset", name: set.name });
         await refetchObject(s.db, data.workspaceId, s.c.ctx, "adset", data.adsetId);
       }
       return { ok: true as const };

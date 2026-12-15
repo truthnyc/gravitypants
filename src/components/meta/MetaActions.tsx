@@ -79,7 +79,7 @@ function ActionDialog({ mode, level, id, name, onClose, onDone }: { mode: Exclud
       <DialogContent className="max-h-[90vh] max-w-[560px] overflow-y-auto font-ap">
         <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{name}</DialogDescription></DialogHeader>
         {!d ? <p className="flex items-center gap-2 text-[14px] text-ap-muted"><Loader2 size={14} strokeWidth={1.7} className="animate-spin" /> Checking with Meta…</p>
-          : !d.ok ? <p role="alert" className="text-[14px] text-destructive">{d.error}</p>
+          : !d.ok ? <ErrorNote error={d.error} details={d.details} />
           : mode === "pause" || mode === "resume" ? <StatusForm d={d} active={mode === "resume"} onDone={onDone} onClose={onClose} />
           : mode === "budget" || mode === "end" ? <BudgetForm d={d} part={mode} onDone={onDone} />
           : <AdForm d={d} swap={mode === "swap"} onDone={onDone} />}
@@ -87,6 +87,17 @@ function ActionDialog({ mode, level, id, name, onClose, onDone }: { mode: Exclud
     </Dialog>
   );
 }
+
+/** Plain-language error; Meta's own wording stays folded under "Details". */
+function ErrorNote({ error, details }: { error: string; details?: string | null | undefined }) {
+  return (
+    <div role="alert" className="mt-3 text-[14px] text-destructive">
+      <p>{error}</p>
+      {details && <details className="mt-1 text-[12px] text-ap-muted"><summary className="cursor-pointer">Details</summary><p className="mt-1 break-words">{details}</p></details>}
+    </div>
+  );
+}
+type Failed = { error: string; details?: string | null | undefined } | null;
 
 type D = Extract<Awaited<ReturnType<typeof getMetaObjectDetails>>, { ok: true }>;
 const money = (n: number, c: string) => new Intl.NumberFormat(undefined, { style: "currency", currency: c }).format(n);
@@ -111,10 +122,11 @@ function StatusForm({ d, active, onDone, onClose }: { d: D; active: boolean; onD
 function BudgetForm({ d, part, onDone }: { d: D; part: "budget" | "end"; onDone: () => void }) {
   const save = useServerFn(updateMetaBudget);
   const [amount, setAmount] = useState(d.budget ? String(d.budget.amount) : "");
-  const [end, setEnd] = useState(d.endTime ? d.endTime.slice(0, 10) : "");
+  const [end, setEnd] = useState(d.endDate);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<Failed>(null);
   if (!d.adsetId || (part === "budget" && !d.budget)) return <p className="text-[14px] text-ap-muted">{part === "budget" ? "This budget isn't available." : "This ad set's end date isn't available."}</p>;
-  if (part === "end") return <EndForm d={d} end={end} setEnd={setEnd} busy={busy} setBusy={setBusy} save={save} onDone={onDone} />;
+  if (part === "end") return <EndForm d={d} end={end} setEnd={setEnd} busy={busy} setBusy={setBusy} failed={failed} setFailed={setFailed} save={save} onDone={onDone} />;
   if (!d.budget) return null;
   const n = Number(amount);
   const daily = d.budget.kind === "daily";
@@ -123,10 +135,10 @@ function BudgetForm({ d, part, onDone }: { d: D; part: "budget" | "end"; onDone:
   const go = async () => {
     if (!Number.isFinite(n) || n <= 0) { toast.error("Enter a budget above zero."); return; }
     if (over) return;
-    setBusy(true);
+    setBusy(true); setFailed(null);
     const r = await save({ data: { workspaceId: getWorkspaceId(), adsetId: d.adsetId!, ...(n !== d.budget!.amount ? { budget: n } : {}) } }).catch(() => ({ ok: false as const, error: "Couldn't reach Meta." }));
     setBusy(false);
-    if (r.ok) { toast.success("Saved in Meta."); onDone(); } else toast.error(r.error);
+    if (r.ok) { toast.success("Saved in Meta."); onDone(); } else setFailed(r);
   };
   return (
     <>
@@ -136,25 +148,27 @@ function BudgetForm({ d, part, onDone }: { d: D; part: "budget" | "end"; onDone:
       {daily && <p className={`mt-1 text-[12px] tabular-nums ${over ? "text-destructive" : "text-ap-muted"}`}>{d.maxDailyBudget == null ? "No maximum daily budget set on Channels." : `${over ? "Above your maximum. " : ""}Maximum: ${money(d.maxDailyBudget, d.currency)} per day.`}</p>}
       <p className="mt-2 text-[12px] text-ap-muted">End dates are set on each ad set, from its "⋯" menu.</p>
       <p className={`mt-3 rounded-sm p-3 text-[13px] ${big ? "bg-ap-soft-blue" : "text-ap-muted"}`}>{LEARNING}</p>
+      {failed && <ErrorNote error={failed.error} details={failed.details} />}
       <DialogFooter><Button onClick={go} disabled={busy || over}>Save changes</Button></DialogFooter>
     </>
   );
 }
 
-function EndForm({ d, end, setEnd, busy, setBusy, save, onDone }: { d: D; end: string; setEnd: (s: string) => void; busy: boolean; setBusy: (b: boolean) => void; save: ReturnType<typeof useServerFn<typeof updateMetaBudget>>; onDone: () => void }) {
-  const current = d.endTime ? d.endTime.slice(0, 10) : "";
+function EndForm({ d, end, setEnd, busy, setBusy, failed, setFailed, save, onDone }: { d: D; end: string; setEnd: (s: string) => void; busy: boolean; setBusy: (b: boolean) => void; failed: Failed; setFailed: (f: Failed) => void; save: ReturnType<typeof useServerFn<typeof updateMetaBudget>>; onDone: () => void }) {
+  const current = d.endDate;
   const go = async () => {
     if (end === current) { onDone(); return; }
-    setBusy(true);
+    setBusy(true); setFailed(null);
     const r = await save({ data: { workspaceId: getWorkspaceId(), adsetId: d.adsetId!, endDate: end || null } }).catch(() => ({ ok: false as const, error: "Couldn't reach Meta." }));
     setBusy(false);
-    if (r.ok) { toast.success("Saved in Meta."); onDone(); } else toast.error(r.error);
+    if (r.ok) { toast.success("Saved in Meta."); onDone(); } else setFailed(r);
   };
   return (
     <>
       <label className={label} htmlFor="mb-end">End date for this ad set</label>
       <input id="mb-end" type="date" value={end} onChange={(e) => setEnd(e.target.value)} className={`${field} tabular-nums`} />
-      <p className="mt-1 text-[12px] text-ap-muted">Leave empty to run with no end date.</p>
+      <p className="mt-1 text-[12px] text-ap-muted">Ends at 11:59 pm that day{d.timezone ? ` in your ad account's time zone (${d.timezone.replace(/_/g, " ")})` : ""}. Leave empty to run with no end date.</p>
+      {failed && <ErrorNote error={failed.error} details={failed.details} />}
       <DialogFooter><Button onClick={go} disabled={busy}>Save end date</Button></DialogFooter>
     </>
   );
