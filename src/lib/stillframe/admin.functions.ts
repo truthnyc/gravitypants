@@ -8,6 +8,7 @@ import { deliverMarketingEmail, marketingRawEmail, marketingSendInput, marketing
 import { assertSendableHtml, prepareEmailHtml } from "./marketing-html";
 import { campaignInput, campaignApprovalInput, campaignContentUrl, checkCampaignAudience, deliverCampaign, type CampaignReview } from "./marketing-campaign";
 import { assertClientActionResult } from "./client-bulk";
+import { adminTeamInviteInput, inviteErrorMessage } from "./team-invite";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Ctx = { supabase: any; userId: string };
@@ -562,8 +563,14 @@ export const adminClient = createServerFn({ method: "POST" })
       }
     }
     await log(db, ctx.userId, "view_client", data.id, client.name);
+    const [{ data: pending }, { data: seatCount }] = await Promise.all([
+      db.from("workspace_invites").select("id, email, role, expires_at").eq("workspace_id", data.id).is("accepted_at", null).gt("expires_at", new Date().toISOString()).order("created_at"),
+      db.rpc("workspace_seats", { _ws: data.id }),
+    ]);
     return {
       client,
+      seats: (seatCount ?? 1) as number,
+      invites: (pending ?? []) as { id: string; email: string; role: string; expires_at: string }[],
       members: (mem ?? []).map((m: any) => {
         const u = users.find((x) => x.id === m.user_id);
         return { userId: m.user_id as string, email: u?.email ?? "", role: m.role as string, lastSignIn: u?.last_sign_in_at ?? null, source: (srcById.get(m.user_id) ?? null) as Record<string, string | null> | null };
@@ -591,6 +598,66 @@ export const adminLogOpen = createServerFn({ method: "POST" })
   });
 
 const reason = z.string().trim().min(3).max(300);
+
+const INVITE_ORIGIN = "https://gravitypants.com";
+
+async function sendTeamInvite(db: any, ws: string, email: string, token: string, key: string) {
+  const { data: w } = await db.from("workspaces").select("name").eq("id", ws).single();
+  const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+  await sendTemplateEmail("invite", email, {
+    templateData: { inviterName: "Gravity Pants support", workspaceName: w?.name ?? undefined, acceptUrl: `${INVITE_ORIGIN}/invite/${token}` },
+    idempotencyKey: key,
+  });
+}
+
+/** Staff invite someone to any client's team. The database still enforces the plan's seats and the one-team rule. */
+export const adminTeamInvite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => adminTeamInviteInput.parse(d))
+  .handler(async ({ data, context }): Promise<{ ok: true } | { error: string }> => {
+    const ctx = context as any as Ctx;
+    const db = await adminDb(ctx);
+    const { data: ws } = await db.from("workspaces").select("id").eq("id", data.id).maybeSingle();
+    if (!ws) return { error: "This client no longer exists." };
+    const { data: mem } = await db.from("workspace_members").select("user_id").eq("workspace_id", data.id);
+    const ids = new Set((mem ?? []).map((m: any) => m.user_id as string));
+    if ((await allUsers(db)).some((u) => u.email.toLowerCase() === data.email && ids.has(u.id))) return { error: "That person is already on this team." };
+    const { data: existing } = await db.from("workspace_invites").select("id").eq("workspace_id", data.id).eq("email", data.email).is("accepted_at", null).gt("expires_at", new Date().toISOString()).maybeSingle();
+    if (existing) return { error: "That person already has a pending invite." };
+    const { data: inv, error } = await db.from("workspace_invites").insert({ workspace_id: data.id, email: data.email, role: data.role, invited_by: ctx.userId }).select("token").single();
+    if (error || !inv) return { error: inviteErrorMessage(error?.message ?? "") };
+    await log(db, ctx.userId, "team_invite", data.id, `${data.email} · ${data.role}`);
+    try {
+      await sendTeamInvite(db, data.id, data.email, inv.token, `invite-${inv.token}`);
+    } catch (e) {
+      console.error("Invite email failed:", e);
+      return { error: "The invite was created but the email couldn't be sent. Try Resend in a moment." };
+    }
+    return { ok: true };
+  });
+
+/** Staff resend or cancel a pending invite on a client's team. */
+export const adminTeamInviteChange = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ inviteId: z.string().uuid(), action: z.enum(["resend", "cancel"]) }).parse(d))
+  .handler(async ({ data, context }): Promise<{ ok: true } | { error: string }> => {
+    const ctx = context as any as Ctx;
+    const db = await adminDb(ctx);
+    const { data: inv } = await db.from("workspace_invites").select("id, token, email, workspace_id").eq("id", data.inviteId).is("accepted_at", null).maybeSingle();
+    if (!inv) return { error: "That invite is no longer pending." };
+    if (data.action === "cancel") {
+      await db.from("workspace_invites").delete().eq("id", inv.id);
+      await log(db, ctx.userId, "team_invite_cancel", inv.workspace_id, inv.email);
+      return { ok: true };
+    }
+    try {
+      await sendTeamInvite(db, inv.workspace_id, inv.email, inv.token, `invite-resend-${inv.token}-${Date.now()}`);
+    } catch {
+      return { error: "Couldn't send the email. Please try again." };
+    }
+    await log(db, ctx.userId, "team_invite_resend", inv.workspace_id, inv.email);
+    return { ok: true };
+  });
 
 export const adminSupport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

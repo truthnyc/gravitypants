@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, fmtBytes, fmtDate, fmtDateTime, fmtMoney, Pill, planLabel, statusLabel, statusTone } from "@/components/admin/AdminShell";
 import { MediaImage } from "@/components/stillframe/MediaImage";
-import { adminAction, adminClient, adminSupport } from "@/lib/stillframe/admin.functions";
+import { adminAction, adminClient, adminSupport, adminTeamInvite, adminTeamInviteChange } from "@/lib/stillframe/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/clients_/$id")({
   head: () => ({ meta: [
@@ -110,7 +110,7 @@ function ClientPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card><JoinPasswordCard workspaceId={c.id} /></Card>
         <Card>
-          <h2 className="mb-2 text-[15px] font-semibold">Members</h2>
+          <h2 className="mb-2 text-[15px] font-semibold">Members <span className="font-normal text-secondary-text nums">· {data.members.length + data.invites.length} of {data.seats} seats</span></h2>
           <ul className="divide-y divide-border text-[14px]">
             {data.members.map((m: { userId: string; email: string; role: string; lastSignIn: string | null; source: Record<string, string | null> | null }) => (
               <li key={m.userId} className="py-2">
@@ -129,6 +129,7 @@ function ClientPage() {
               </li>
             ))}
           </ul>
+          <TeamInvites id={id} seats={data.seats} used={data.members.length + data.invites.length} invites={data.invites} onChange={() => void refetch()} />
         </Card>
         <Card>
           <div className="mb-2 flex items-center justify-between">
@@ -291,5 +292,73 @@ function ActionDialog({ act, name, id, onClose, onDone }: { act: Act; name: stri
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+type PendingInvite = { id: string; email: string; role: string; expires_at: string };
+
+/** Staff add people to this client's team; the plan's seat limit still applies on the server. */
+function TeamInvites({ id, seats, used, invites, onChange }: { id: string; seats: number; used: number; invites: PendingInvite[]; onChange: () => void }) {
+  const invite = useServerFn(adminTeamInvite);
+  const change = useServerFn(adminTeamInviteChange);
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<"editor" | "admin">("editor");
+  const [busy, setBusy] = useState(false);
+  const full = used >= seats;
+
+  const done = (r: { ok: true } | { error: string }, okText: string) => {
+    if ("error" in r) toast.error(r.error);
+    else toast(okText);
+    onChange();
+  };
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const r = await invite({ data: { id, email, role } });
+      if ("ok" in r) setEmail("");
+      done(r, "Invite sent");
+    } catch (err) {
+      toast.error(err instanceof Error && err.message.includes("email") ? "That email address doesn't look right." : "That didn't work");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const act = async (inviteId: string, action: "resend" | "cancel") => {
+    try {
+      done(await change({ data: { inviteId, action } }), action === "resend" ? "Invite sent again" : "Invite cancelled");
+    } catch {
+      toast.error("That didn't work");
+    }
+  };
+
+  return (
+    <div className="mt-3 border-t border-border pt-3 text-[14px]">
+      {invites.length > 0 && (
+        <ul className="mb-3 divide-y divide-border">
+          {invites.map((i) => (
+            <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span className="min-w-0 break-all">{i.email} <span className="text-secondary-text">· {i.role} · invited, expires {fmtDate(i.expires_at)}</span></span>
+              <span className="flex gap-1">
+                <Button variant="plain" size="sm" onClick={() => void act(i.id, "resend")}>Resend</Button>
+                <Button variant="plain" size="sm" onClick={() => void act(i.id, "cancel")}>Cancel</Button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form onSubmit={(e) => void send(e)} className="flex flex-wrap items-center gap-2">
+        <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" aria-label="Email to invite" className="h-9 min-w-0 flex-1 basis-48" />
+        <div className="flex gap-1" role="group" aria-label="Role">
+          {(["editor", "admin"] as const).map((r) => (
+            <Button key={r} type="button" variant={role === r ? "default" : "plain"} size="sm" aria-pressed={role === r} onClick={() => setRole(r)}>{r === "editor" ? "Editor" : "Admin"}</Button>
+          ))}
+        </div>
+        <Button type="submit" size="sm" disabled={busy || full || !email.trim()}>Invite to team</Button>
+      </form>
+      <p className="mt-2 text-[13px] text-secondary-text">
+        {full ? "Every seat on this plan is taken. Give this client a plan with more seats, or remove someone, to invite more people." : "They get an email with a link to join this client's team."}
+      </p>
+    </div>
   );
 }
