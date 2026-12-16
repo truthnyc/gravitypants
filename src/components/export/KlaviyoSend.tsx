@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
 import { Mail } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ export function KlaviyoSend({
   const status = useServerFn(getKlaviyoStatus);
   const connect = useServerFn(connectKlaviyo);
   const send = useServerFn(sendGifToKlaviyo);
+  const qc = useQueryClient();
   const [checked, setChecked] = useState<boolean | null>(null);
   const connected = connectedProp !== undefined ? connectedProp : checked;
   const [open, setOpen] = useState(false);
@@ -45,7 +47,7 @@ export function KlaviyoSend({
     setBusy(true);
     try {
       const r = await send({ data: { workspaceId: getWorkspaceId(), projectId, stamp, name } });
-      if (r.ok) { setSent(true); toast.success("Sent to your Klaviyo image library"); } else toast.error(r.error);
+      if (r.ok) { setSent(true); toast.success("Sent to your Klaviyo image library"); void qc.invalidateQueries({ queryKey: ["reel-channels"] }); void qc.invalidateQueries({ queryKey: ["reel-summary"] }); } else toast.error(r.error);
     } catch { toast.error("Couldn't send to Klaviyo. Try again."); }
     setBusy(false);
   };
