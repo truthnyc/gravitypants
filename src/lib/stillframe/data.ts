@@ -1,3 +1,4 @@
+import { mainPhoto } from "./main-photo";
 import { normalizeBrief } from "./kit-brief";
 import { setFrameText, stripHiddenPlaceholders, syncBaseText } from "./frame-text";
 import type { Format } from "./types";
@@ -753,7 +754,7 @@ export function useSaveTemplate() {
         visibility,
         source: visibility === "team" ? "team" : "user",
         format: project.primary_format,
-        thumbnail_url: project.thumbnail_url ?? project.frames[0]?.photo.path ?? null,
+        thumbnail_url: (project.frames[0] ? mainPhoto(project.frames[0], project.primary_format).path : null) ?? project.thumbnail_url ?? null,
         settings: templateFromProject(project) as never,
       });
       if (error) throw error;

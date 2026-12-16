@@ -1,3 +1,4 @@
+import { mainPhoto } from "./main-photo";
 import { normalizeBrief, type KitBrief } from "./kit-brief";
 import { frameWords, type TextFrame } from "./frame-text";
 import { createServerFn } from "@tanstack/react-start";
@@ -38,7 +39,8 @@ export const draftReel = createServerFn({ method: "POST" })
       return { variants: [], error: `Your workspace has used its 20 drafts today. Drafting is available again ${when}.`, ...(resetsAt ? { resetsAt } : {}) };
     }
     const { data: frames } = await context.supabase.from("frames").select("photo, headline, subline, format_overrides").eq("project_id", project.id).order("sort_order").limit(DRAFT_MAX_PHOTOS);
-    const list = (frames ?? []) as ({ photo: { path?: string | null } | null } & TextFrame)[];
+    // Read the photo each slide shows at the main size, not a stale base photo.
+    const list = ((frames ?? []) as ({ photo: { path?: string | null } | null } & TextFrame)[]).map((f) => ({ ...f, photo: mainPhoto(f, project.primary_format) as { path?: string | null } }));
     if (!list.some((f) => f.photo?.path)) return { variants: [], error: "Add photos first, then draft the reel." };
     let voice: KitVoice | null = null;
     let brief: KitBrief | null = null;
