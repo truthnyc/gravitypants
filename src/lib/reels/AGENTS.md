@@ -1,0 +1,1 @@
+- Reel pictures: `projects.cover_frame_id` picks the poster slide via `coverIndex()` in `src/lib/reels/cover.ts`; `saveReelPoster` in `thumbnail.ts` is the only poster writer (Export pick, backfill on Export open, after export) so every list shows the same picture.
