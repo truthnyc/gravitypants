@@ -30,7 +30,8 @@ import { formatSeconds, type Format, type Frame, type Project } from "@/lib/stil
 import { FORMAT_SIZE } from "@/render/formats";
 import { hasExportableBackground } from "@/lib/stillframe/export-validation";
 import { loadImages } from "@/render/images";
-import { saveReelSummary } from "@/lib/reels/thumbnail";
+import { saveReelPoster, saveReelSummary } from "@/lib/reels/thumbnail";
+import { coverIndex } from "@/lib/reels/cover";
 import { placeholderBlock } from "@/lib/stillframe/placeholder-text";
 import { PlaceholderBlockNotice } from "@/components/reel/PlaceholderBlockNotice";
 import { BrandCheckNotice } from "./BrandCheckNotice";
@@ -222,6 +223,33 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
     return brandCheck(doc, checkKit, [...new Set(targets.map((t) => t.format))], { fit: checkFit(doc, images), measure });
   }, [project, frames, images, targets, checkKit]);
   const qc = useQueryClient();
+  // Thumbnail: the slide shown for this reel across the app. Picking one saves the picture straight away.
+  const [coverId, setCoverId] = useState<string | null>(project.cover_frame_id ?? null);
+  const [savingCover, setSavingCover] = useState(false);
+  const coverAt = coverIndex(frames, coverId);
+  const refreshPictures = () => {
+    void qc.invalidateQueries({ queryKey: ["reels"] });
+    void qc.invalidateQueries({ queryKey: ["reel-summary"] });
+    void qc.invalidateQueries({ queryKey: projectKeys.detail(project.id), refetchType: "none" });
+  };
+  const pickCover = async (id: string) => {
+    if (!images || !fontsReady || savingCover || id === frames[coverAt]?.id) return;
+    const before = coverId;
+    setCoverId(id);
+    setSavingCover(true);
+    const ok = await saveReelPoster({ ws: project.workspace_id, project, frames, brand, images, coverId: id });
+    setSavingCover(false);
+    if (ok) { toast.success("Thumbnail updated"); refreshPictures(); }
+    else { setCoverId(before); toast.error("Couldn't save the thumbnail. Check your connection and try again."); }
+  };
+  // Reels exported before pictures were saved show a plain photo elsewhere: give them their real picture once.
+  const posterFilled = useRef(false);
+  useEffect(() => {
+    if (posterFilled.current || project.thumb_path || !images || !fontsReady || !frames.length) return;
+    posterFilled.current = true;
+    void saveReelPoster({ ws: project.workspace_id, project, frames, brand, images }).then((ok) => { if (ok) refreshPictures(); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project.thumb_path, images, fontsReady, frames.length]);
   const [fixing, setFixing] = useState(false);
   const fixBrand = async (item: BrandCheckItem) => {
     if (!checkKit) return;
@@ -388,7 +416,7 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
       }
     }
     track({ status: failure ? "failed" : counted ? "done" : "cancelled", error: failure, total_bytes: totalBytes });
-    if (counted && images) void saveReelSummary({ ws, project, frames, brand, images, stamp, files, jobs });
+    if (counted && images) void saveReelSummary({ ws, project, frames, brand, images, stamp, files, jobs, coverId });
     // A single finished file downloads straight away — no extra click needed.
     if (!ac.signal.aborted && doneFiles.length === 1 && files.length === 1 && !downloadsBlockedHere()) saveBlob(doneFiles[0]!.blob, doneFiles[0]!.name);
     setState((prev) =>
@@ -497,6 +525,22 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
         </>
       ) : (
         <>
+          {frames.length > 1 && (
+            <div className="mb-5">
+              <p className="mb-0.5 text-[12px] font-semibold text-ap-badge">Thumbnail</p>
+              <p className="mb-2 text-[13px] text-ap-body">Pick the slide that shows for this reel in Reels and Exports.</p>
+              <div role="radiogroup" aria-label="Thumbnail slide" className="flex gap-2 overflow-x-auto p-1">
+                {frames.map((f, i) => (
+                  <button key={f.id} type="button" role="radio" aria-checked={i === coverAt} aria-label={`Slide ${i + 1}`} disabled={savingCover || !images || !fontsReady}
+                    onClick={() => void pickCover(f.id)}
+                    className={cn("relative shrink-0 rounded-[4px] outline-none ring-offset-2 ring-offset-ap-card focus-visible:ring-2 focus-visible:ring-ap-blue disabled:opacity-60", i === coverAt ? "ring-2 ring-ap-blue" : "hover:ring-2 hover:ring-ap-hairline")}>
+                    <MiniRender project={project} frames={frames} brand={brand} images={images} format={project.primary_format} width={56} index={i} />
+                    {i === coverAt && <CircleCheck className="absolute right-0.5 top-0.5 size-4 rounded-full bg-ap-card text-ap-blue" strokeWidth={1.7} />}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <p className="mb-5 text-[14px] text-ap-body">Your main size is ready. Add other sizes if you need them.</p>
           <PlatformPills selected={selected} onChange={changeSizes} />
           <div className="flex flex-col gap-2">

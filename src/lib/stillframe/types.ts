@@ -141,6 +141,10 @@ export type Project = {
   template_id?: string | null;
   deleted_at: string | null;
   thumbnail_url: string | null;
+  /** Slide picked as the reel's thumbnail on Export; the first slide when empty. */
+  cover_frame_id?: string | null;
+  /** Saved poster of the reel as it looks; older reels have none until Export is opened. */
+  thumb_path?: string | null;
   created_at: string;
   updated_at: string;
 };

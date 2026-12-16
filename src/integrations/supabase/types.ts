@@ -2335,6 +2335,7 @@ export type Database = {
           archived_at: string | null
           brand_kit_id: string | null
           channels: string[]
+          cover_frame_id: string | null
           created_at: string
           created_by: string | null
           custom_formats: string[]
@@ -2368,6 +2369,7 @@ export type Database = {
           archived_at?: string | null
           brand_kit_id?: string | null
           channels?: string[]
+          cover_frame_id?: string | null
           created_at?: string
           created_by?: string | null
           custom_formats?: string[]
@@ -2400,6 +2402,7 @@ export type Database = {
           archived_at?: string | null
           brand_kit_id?: string | null
           channels?: string[]
+          cover_frame_id?: string | null
           created_at?: string
           created_by?: string | null
           custom_formats?: string[]

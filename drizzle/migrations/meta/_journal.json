@@ -645,6 +645,13 @@
       "when": 1797193695534,
       "tag": "0091_repair_reel_words",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797462794276,
+      "tag": "0092_reel_cover_frame",
+      "breakpoints": true
     }
   ]
 }
