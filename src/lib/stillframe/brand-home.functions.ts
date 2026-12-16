@@ -121,16 +121,18 @@ export const startShopifyConnect = createServerFn({ method: "POST" })
     const apiKey = process.env["SHOPIFY_API_KEY"];
     const secret = process.env["SHOPIFY_API_SECRET"];
     if (!apiKey || !secret) return { ok: false as const, error: "Shopify isn't set up yet." };
-    const { normalizeShop, signState, WEB_SCOPES } = await import("@/lib/shopify/shopify.server");
+    const { isAllowedReturnOrigin, normalizeShop, shopifyAuthorizeUrl, signState } = await import("@/lib/shopify/shopify.server");
     const shop = normalizeShop(data.shop);
     if (!shop) return { ok: false as const, error: "Enter your store address, like mystore.myshopify.com." };
     const u = new URL(getRequest().url);
     const origin = `${u.hostname === "localhost" ? u.protocol : "https:"}//${u.host}`;
     const { safeClaimReturn } = await import("@/lib/directory/reel-claim");
     const ret = safeClaimReturn(data.ret);
-    const state = await signState({ ws: data.workspaceId, uid: context.userId, shop, exp: Date.now() + 10 * 60_000, ...(ret ? { ret } : {}) }, secret);
-    const q = new URLSearchParams({ client_id: apiKey, scope: WEB_SCOPES, redirect_uri: `${origin}/api/public/shopify/connect`, state });
-    return { ok: true as const, url: `https://${shop}/admin/oauth/authorize?${q}` };
+    const state = await signState(
+      { ws: data.workspaceId, uid: context.userId, shop, exp: Date.now() + 10 * 60_000, ...(ret ? { ret } : {}), ...(isAllowedReturnOrigin(origin) ? { origin } : {}) },
+      secret,
+    );
+    return { ok: true as const, url: shopifyAuthorizeUrl(shop, apiKey, state) };
   });
 
 export const disconnectShopify = createServerFn({ method: "POST" })

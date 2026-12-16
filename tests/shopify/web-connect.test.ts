@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeShop, signState, verifyState, verifyOAuthHmac } from "@/lib/shopify/shopify.server";
+import { isAllowedReturnOrigin, normalizeShop, SHOPIFY_CONNECT_REDIRECT_URI, shopifyAuthorizeUrl, signState, verifyOAuthHmac, verifyState } from "@/lib/shopify/shopify.server";
 import { mediaKind } from "@/lib/shopify/product-media.server";
 
 const SECRET = "test-secret";
@@ -33,5 +33,18 @@ describe("website store connection", () => {
     expect(mediaKind("a.gif")).toBe("IMAGE");
     expect(mediaKind("a.mp4")).toBe("VIDEO");
     expect(mediaKind("a.zip")).toBeNull();
+  });
+  it("always uses the fixed canonical redirect URI without query params", () => {
+    const u = new URL(shopifyAuthorizeUrl("mystore.myshopify.com", "key", "state123"));
+    expect(u.origin).toBe("https://mystore.myshopify.com");
+    expect(u.searchParams.get("redirect_uri")).toBe(SHOPIFY_CONNECT_REDIRECT_URI);
+    expect(u.searchParams.get("redirect_uri")).toBe("https://gravitypants.com/api/public/shopify/connect");
+  });
+  it("only returns to our own origins after Shopify approves", () => {
+    expect(isAllowedReturnOrigin("https://gravitypants.com")).toBe(true);
+    expect(isAllowedReturnOrigin("https://www.gravitypants.com")).toBe(true);
+    expect(isAllowedReturnOrigin("https://id-preview--4f242291-4ce3-4b10-9afe-98cd7661d4c7.lovable.app")).toBe(true);
+    expect(isAllowedReturnOrigin("http://localhost:8080")).toBe(true);
+    expect(isAllowedReturnOrigin("https://evil.com")).toBe(false);
   });
 });

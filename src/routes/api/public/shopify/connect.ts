@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { safeClaimReturn } from "@/lib/directory/reel-claim";
-import { encryptToken, exchangeAuthCode, isShopDomain, tokenExpiry, verifyOAuthHmac, verifyState } from "@/lib/shopify/shopify.server";
+import { encryptToken, exchangeAuthCode, isAllowedReturnOrigin, isShopDomain, tokenExpiry, verifyOAuthHmac, verifyState } from "@/lib/shopify/shopify.server";
 
 // Shopify sends the store owner back here after they approve "Connect your store" on Channels.
 // Trusted only after both Shopify's HMAC and our own signed state check out.
@@ -22,10 +22,11 @@ export const Route = createFileRoute("/api/public/shopify/connect")({
         if (!isShopDomain(shop) || !code || !(await verifyOAuthHmac(p, secret))) return back(origin, "error");
         const st = await verifyState(p.get("state") ?? "", secret);
         if (!st || st.shop !== shop) return back(origin, "expired");
+        const returnOrigin = st.origin && isAllowedReturnOrigin(st.origin) ? st.origin : origin;
         try {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { data: member } = await supabaseAdmin.from("workspace_members").select("user_id").eq("workspace_id", st.ws).eq("user_id", st.uid).maybeSingle();
-          if (!member) return back(origin, "error", st.ret);
+          if (!member) return back(returnOrigin, "error", st.ret);
           const { requireTeamChannelPlan } = await import("@/lib/stillframe/channel-access.server");
           await requireTeamChannelPlan(supabaseAdmin, st.ws);
           const pair = await exchangeAuthCode(shop, code, apiKey, secret);
@@ -45,10 +46,10 @@ export const Route = createFileRoute("/api/public/shopify/connect")({
             ? await supabaseAdmin.from("shopify_shops").update(fields).eq("shop_domain", shop)
             : await supabaseAdmin.from("shopify_shops").insert({ shop_domain: shop, ...fields });
           if (error) throw error;
-          return back(origin, "connected", st.ret);
+          return back(returnOrigin, "connected", st.ret);
         } catch (e) {
           console.error("shopify web connect", shop, e);
-          return back(origin, "error", st.ret);
+          return back(returnOrigin, "error", st.ret);
         }
       },
     },

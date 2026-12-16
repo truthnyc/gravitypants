@@ -151,6 +151,15 @@ export const SHOP_BRAND_QUERY = `query ShopBasics { shop { name myshopifyDomain 
 
 // ---- Website "Connect your store" (OAuth authorization code grant) ----
 export const WEB_SCOPES = "read_products,write_products,unauthenticated_read_product_listings";
+/** Fixed redirect registered in Shopify Partner Dashboard; never derived from the preview/www host. */
+export const SHOPIFY_CONNECT_REDIRECT_URI = "https://gravitypants.com/api/public/shopify/connect";
+const ALLOWED_RETURN_ORIGIN = /^https:\/\/((www\.)?gravitypants\.com|(www\.)?aimante\.co|[a-z0-9-]+\.lovable\.app)$|^http:\/\/localhost:8080$/;
+export const isAllowedReturnOrigin = (origin: string) => ALLOWED_RETURN_ORIGIN.test(origin);
+
+export function shopifyAuthorizeUrl(shop: string, apiKey: string, state: string) {
+  const q = new URLSearchParams({ client_id: apiKey, scope: WEB_SCOPES, redirect_uri: SHOPIFY_CONNECT_REDIRECT_URI, state });
+  return `https://${shop}/admin/oauth/authorize?${q}`;
+}
 
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const b64url = (s: string) => btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -169,7 +178,7 @@ export function normalizeShop(input: string): string | null {
   return isShopDomain(s) ? s : null;
 }
 
-export type ConnectState = { ws: string; uid: string; shop: string; exp: number; ret?: string };
+export type ConnectState = { ws: string; uid: string; shop: string; exp: number; ret?: string; origin?: string };
 export async function signState(st: ConnectState, secret: string) {
   const p = b64url(JSON.stringify(st));
   return `${p}.${await hmacHex(secret, `state:${p}`)}`;
