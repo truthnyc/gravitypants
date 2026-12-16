@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import { mainPhoto } from "@/lib/stillframe/main-photo";
 import { getMediaUrl } from "@/lib/stillframe/media";
 import { FORMAT_RATIO, type Format, type Frame } from "@/lib/stillframe/types";
 
 export function FramePreview({ frame, format }: { frame: Frame; format: Format }) {
-  const path = frame.photo?.path ?? null;
+  const path = mainPhoto(frame, format).path ?? null;
   const { data: url } = useQuery({
     queryKey: ["media-url", path],
     enabled: Boolean(path),

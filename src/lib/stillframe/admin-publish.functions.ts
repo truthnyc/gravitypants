@@ -1,3 +1,4 @@
+import { mainPhoto } from "@/lib/stillframe/main-photo";
 import { createServerFn } from "@tanstack/react-start";
 import { setFrameText, textAt, type TextFrame } from "./frame-text";
 import { z } from "zod";
@@ -140,7 +141,7 @@ export const adminPublishedDetail = createServerFn({ method: "POST" })
     const kitUsers = kit ? (await db.from("projects").select("id", { count: "exact", head: true }).eq("brand_kit_id", kit.id).is("deleted_at", null)).count ?? 1 : 0;
     return {
       frames: await Promise.all((frames ?? []).map(async (f: any) => ({
-        id: f.id as string, n: f.sort_order as number, photo: await signed(db, f.photo?.path ?? f.photo?.url),
+        id: f.id as string, n: f.sort_order as number, photo: await signed(db, ((ph) => ph.path ?? ph.url)(mainPhoto(f, p?.primary_format))),
         headline: f.headline ? textAt(f, p?.primary_format, "headline") : null, subline: f.subline ? textAt(f, p?.primary_format, "subline") : null,
       }))),
       kit: kit ? { id: kit.id as string, name: kit.name as string, colors: (kit.colors ?? []) as string[], headline_font: kit.headline_font as string | null, subline_font: kit.subline_font as string | null, logo: await signed(db, kit.logo_url), logoDark: await signed(db, kit.logo_dark_url), sharedWith: kitUsers } : null,

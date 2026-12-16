@@ -3,6 +3,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { mainPhoto } from "@/lib/stillframe/main-photo";
 import { movementLabel } from "@/lib/stillframe/movement-label";
 import { placeholderPhotos } from "@/lib/stillframe/placeholder-text";
 import { fileInfo } from "./reel-page";
@@ -115,13 +116,17 @@ export const getReelFrames = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => base.parse(d))
   .handler(async ({ data, context }) => {
     const db = context.supabase;
-    const { data: rows } = await db.from("frames").select("id,duration_sec,photo,sort_order").eq("project_id", data.id).order("sort_order");
-    const list = rows ?? [];
-    const paths = list.map((f) => ((f.photo ?? {}) as { path?: string }).path).filter((x): x is string => !!x);
+    const [{ data: rows }, { data: proj }] = await Promise.all([
+      db.from("frames").select("id,duration_sec,photo,format_overrides,sort_order").eq("project_id", data.id).order("sort_order"),
+      db.from("projects").select("primary_format").eq("id", data.id).maybeSingle(),
+    ]);
+    // Photos are independent by size: show what the main size shows, not the slide's base photo.
+    const list = (rows ?? []).map((f) => ({ ...f, shown: mainPhoto(f, proj?.primary_format) }));
+    const paths = list.map((f) => f.shown.path).filter((x): x is string => !!x);
     const signed = new Map<string, string>();
     if (paths.length) for (const s of (await db.storage.from(MEDIA).createSignedUrls(paths, 3600)).data ?? []) if (s.path && s.signedUrl) signed.set(s.path, s.signedUrl);
     return list.map((f) => {
-      const ph = (f.photo ?? {}) as { path?: string; movement?: string };
+      const ph = f.shown as { path?: string; movement?: string };
       const m = movementLabel(ph);
       return { id: f.id, photoUrl: ph.path ? signed.get(ph.path) ?? null : null, seconds: Number(f.duration_sec), custom: m.custom, movement: m.text };
     });

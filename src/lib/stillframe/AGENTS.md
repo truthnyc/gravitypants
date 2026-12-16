@@ -35,3 +35,4 @@
 - "Draft this reel" visibility: `draft-reel-flag.ts` is the single switch; while off, the editor hides the button/offer/dialog and `draftReel` refuses non-staff before claiming allowance or calling AI.
 - Export brand check (`brand-check.ts`) is warning-only and composes kit-compliance markers/resets, apply-kit logo identity, `textAt` and the editor fit check; fixes save through `saveEditorDoc`, writing Auto-size colours at the main size, so no check logic is duplicated.
 - New reels start on `/app/new` (`NewReelScreen`: photos + kit + main size via `presetMainSize` in `new-reel.ts`); templates/product links live on `/app/new/format`; template-less reels style each headline/subline the first time it gets words via `styleNewText`.
+- Slide photo previews outside the renderer read `mainPhoto()` in `main-photo.ts` (the main size's own photo over the base photo), since photos are independent by size and the base photo can be stale.
