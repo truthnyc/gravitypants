@@ -9,7 +9,7 @@ import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Download, MoreHorizo
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { StatusBadge } from "@/components/app-ui/StatusBadge";
 import { MetaStatusBadge } from "@/components/meta/StatusBadge";
-import { PublishToMeta, Previews } from "@/components/meta/PublishToMeta";
+import { PublishToMeta, Previews, PUBLISH_TO_META_EVENT } from "@/components/meta/PublishToMeta";
 import { MetaActions } from "@/components/meta/MetaActions";
 import { PlaceholderWarning } from "@/components/reel/PlaceholderWarning";
 import { SendToChannels } from "@/components/reel/SendToChannels";
@@ -255,7 +255,7 @@ function ActionBar({ ws, s, connections, onChange }: { ws: string; s: ReelSummar
         </DropdownMenuContent>
       </DropdownMenu>
       <SendToChannels reel={{ kind: "own", id: s.id, name: s.name }} />
-      <Button className="h-10" onClick={() => { if (!access.canUse("channels")) openUpgrade("channels"); else document.getElementById("publish-to-meta")?.scrollIntoView({ behavior: "smooth" }); }}>Publish to Meta</Button>
+      <Button className="h-10" onClick={() => { if (!access.canUse("channels")) openUpgrade("channels"); else window.dispatchEvent(new Event(PUBLISH_TO_META_EVENT)); }}>Publish to Meta</Button>
       <DropdownMenu>
         <DropdownMenuTrigger aria-label="More actions" className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-ap-panel"><MoreHorizontal size={18} strokeWidth={1.7} /></DropdownMenuTrigger>
         <DropdownMenuContent align="end">

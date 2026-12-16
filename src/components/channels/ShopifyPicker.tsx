@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Check } from "lucide-react";
@@ -12,6 +13,7 @@ export function ShopifyPicker({ file, files: many, skipped = [], onClose }: { fi
   const files = many ?? (file ? [{ label: "", file }] : []);
   const search = useServerFn(searchShopifyProducts);
   const send = useServerFn(sendToShopify);
+  const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [products, setProducts] = useState<{ id: string; title: string; image: string | null }[] | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -42,6 +44,8 @@ export function ShopifyPicker({ file, files: many, skipped = [], onClose }: { fi
     if (added || failed) {
       const what = files.length > 1 ? `${files.length - errors.length} reel${files.length - errors.length === 1 ? "" : "s"} added` : "Added";
       toast.success(failed ? `${what}: ${added} of ${added + failed} product updates worked` : files.length > 1 ? `${what} to ${picked.size} product${picked.size === 1 ? "" : "s"}` : `Added to ${added} product page${added === 1 ? "" : "s"}`);
+      void qc.invalidateQueries({ queryKey: ["reel-channels"] });
+      void qc.invalidateQueries({ queryKey: ["reel-summary"] });
       onClose();
     }
     setBusy(false);

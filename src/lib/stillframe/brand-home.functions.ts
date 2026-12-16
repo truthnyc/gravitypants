@@ -1,3 +1,4 @@
+import { shopifySendTarget } from "@/lib/shopify/send-target";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
@@ -238,6 +239,11 @@ export const sendToShopify = createServerFn({ method: "POST" })
       const { addMediaToProducts } = await import("@/lib/shopify/product-media.server");
       const r = await addMediaToProducts(shop, token, blob, filename, data.productIds, alt);
       if (r.failed.length) console.error("brand home shopify media", r.failed);
+      // Recorded so the reel's Channels tab lists it, the same as sends from the Shopify app.
+      if (s.type === "export" && r.added > 0) {
+        const { error: logError } = await admin.from("reel_channel_sends").insert({ workspace_id: data.workspaceId, project_id: s.projectId, channel: "shopify", target: shopifySendTarget(shop, r.added), file_name: s.name, sent_by: context.userId });
+        if (logError) console.error("brand home shopify send log", logError.message);
+      }
       return { ok: true as const, added: r.added, failed: r.failed.length };
     } catch (e) {
       console.error("brand home send to shopify", e);

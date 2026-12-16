@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -28,6 +28,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 export { MetaStatusBadge };
 
+export const PUBLISH_TO_META_EVENT = "gp:publish-to-meta";
+
 /** "Publish to Meta" on the reel page: wizard, live progress, previews, status and Go live. */
 export function PublishToMeta({ reelKey, title, hasVideo }: { reelKey: string; title: string; hasVideo: boolean }) {
   const access = usePlanAccess();
@@ -42,6 +44,22 @@ export function PublishToMeta({ reelKey, title, hasVideo }: { reelKey: string; t
   const [open, setOpen] = useState(false);
   const [needsExport, setNeedsExport] = useState(false);
   const m = q.data;
+  // The reel page's top "Publish to Meta" button asks this section to start, so both buttons do the same thing.
+  const startRef = useRef<() => void>(() => {});
+  startRef.current = () => {
+    if (!m) return;
+    if (!m.ready) { toast.message("Connect Meta in Channels first."); return; }
+    const j = m.job;
+    const busy = j && j.payload.step !== "done" && (j.status === "queued" || j.status === "running" || j.status === "failed" || (j.status === "done" && j.payload.step === "review"));
+    if (!m.canPublish) toast.message("Only owners and admins can publish to Meta.");
+    else if (!busy && m.placeholderIssues.length === 0) { if (hasVideo) setOpen(true); else setNeedsExport(true); }
+    document.getElementById("publish-to-meta")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+  useEffect(() => {
+    const h = () => startRef.current();
+    window.addEventListener(PUBLISH_TO_META_EVENT, h);
+    return () => window.removeEventListener(PUBLISH_TO_META_EVENT, h);
+  }, []);
   if (!access.canUse("channels")) return <Button className="mt-4" variant="outline" onClick={() => openUpgrade("channels")}>Publish to Meta</Button>;
   if (!m || !m.ready) return null;
   const job = m.job;
