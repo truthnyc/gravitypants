@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { frameWords } from "@/lib/stillframe/frame-text";
+import { mainPhoto } from "@/lib/stillframe/main-photo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getShopifyConfig } from "@/lib/shopify/config.functions";
 import { OUTSIDE_ADMIN_MESSAGE, shopifyFetch } from "@/lib/shopify/bridge";
@@ -167,7 +168,8 @@ function ShopifyReel() {
 
   const max = reel?.maxSlides ?? 10;
   const full = (reel?.project.frames.length ?? 0) >= max;
-  const used = new Set(reel?.project.frames.map((f) => f.photo?.path) ?? []);
+  const photoPaths = reel?.project.frames.map((f) => mainPhoto(f, reel.project.primary_format).path) ?? [];
+  const used = new Set(photoPaths);
 
   return (
     <main className="min-h-screen bg-background text-foreground p-6">
@@ -204,7 +206,7 @@ function ShopifyReel() {
                 <ol className="mt-2 flex flex-wrap gap-2">
                   {reel.project.frames.map((f, i) => (
                     <li key={f.id} draggable={!busy} onDragStart={() => setDrag(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => { if (drag !== null && drag !== i) void send({ action: "move", from: drag, to: i }); setDrag(null); }} className="relative h-20 w-16 cursor-grab overflow-hidden rounded border border-border">
-                      <Button variant="ghost" data-cta="shopify-select-slide" aria-label={`Select slide ${i + 1}`} aria-pressed={selectedSlide === i} onClick={() => setSelectedSlide(i)} className="h-full w-full rounded-none p-0 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-primary">{f.photo?.path && reel.urls[f.photo.path] && <img src={reel.urls[f.photo.path]} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />}</Button>
+                      <Button variant="ghost" data-cta="shopify-select-slide" aria-label={`Select slide ${i + 1}`} aria-pressed={selectedSlide === i} onClick={() => setSelectedSlide(i)} className="h-full w-full rounded-none p-0 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-primary">{photoPaths[i] && reel.urls[photoPaths[i]] && <img src={reel.urls[photoPaths[i]]} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />}</Button>
                       <button type="button" aria-label={`Remove photo ${i + 1}`} disabled={busy || reel.project.frames.length <= 1} onClick={() => send({ action: "remove", index: i })} className="absolute right-0.5 top-0.5 rounded-full bg-background/90 px-1.5 text-xs disabled:opacity-40">×</button>
                     </li>
                   ))}

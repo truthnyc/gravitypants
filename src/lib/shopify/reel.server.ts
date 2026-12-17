@@ -1,6 +1,7 @@
 // Server-only: copy Shopify photos into private media storage and save reels for a shop's workspace.
 import type { ProjectWithFrames } from "@/lib/stillframe/types";
 import { syncBaseText } from "@/lib/stillframe/frame-text";
+import { mainPhoto } from "@/lib/stillframe/main-photo";
 import type { shopFromRequest } from "./session.server";
 import { adminGraphql } from "./shopify.server";
 import { productPrice, type PickedProduct } from "./reel-build";
@@ -96,7 +97,7 @@ export async function loadReel(admin: Admin, ws: string, id: string) {
   const { data: project } = await admin.from("projects").select("*").eq("id", id).eq("workspace_id", ws).is("deleted_at", null).maybeSingle();
   if (!project) return null;
   const { data: frames } = await admin.from("frames").select("*").eq("project_id", id).order("sort_order");
-  const paths = [...new Set((frames ?? []).map((f) => (f.photo as { path?: string })?.path).filter((p): p is string => !!p && p.startsWith(`${ws}/`)))];
+  const paths = [...new Set((frames ?? []).map((f) => mainPhoto(f, project.primary_format).path).filter((p): p is string => !!p && p.startsWith(`${ws}/`)))];
   const urls: Record<string, string> = {};
   if (paths.length) {
     const { data } = await admin.storage.from(MEDIA_BUCKET).createSignedUrls(paths, 3600);
