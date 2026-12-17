@@ -960,7 +960,6 @@ function DirectoryPage() {
                       poster={r.poster}
                       alt={`${r.brand_name} reel thumbnail`}
                       className={posterFor(r.formats[0])}
-                      autoplay
                     />
                   </button>
                   {r.kind === "site" ? (
