@@ -116,7 +116,7 @@ export function StudioCanvas({ ratio, label, children, notice, overlay, onEmptyC
   }, [ratio]);
   return (
     <div ref={ref} className="relative min-h-0 flex-1 overflow-hidden rounded-[24px] bg-ap-media">
-      {notice && <div className="absolute inset-x-3 top-3 z-10 flex flex-col items-center gap-2">{notice}</div>}
+      {notice && <div className="pointer-events-none absolute inset-x-3 top-2.5 z-10 flex flex-col items-center gap-2 *:pointer-events-auto">{notice}</div>}
       <div className="absolute inset-0 grid place-items-center" onPointerDown={(e) => { if (e.target === e.currentTarget) onEmptyClick?.(); }}>
         <div style={{ width: box.w, height: box.h }} className="relative transition-[width,height] duration-[280ms] ease-(--studio-ease) motion-reduce:transition-none">
           {box.w > 0 && children}

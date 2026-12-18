@@ -21,7 +21,7 @@ import { FORMAT_SIZE } from "@/render/formats";
 import { AdMenu, StudioBottom, StudioCanvas, StudioKitRow, StudioShell } from "@/components/app-ui/StudioLayout";
 import { effectiveKit, framePayloadFromPhoto, useBrandKit, useBrandKits, useSaveBrandKit, useTemplateName, useIsPlatformAdmin, type EditorDoc } from "@/lib/stillframe/data";
 import { ACCEPTED_IMAGE_TYPES, uploadMedia } from "@/lib/stillframe/media";
-import { registerCustomFonts } from "@/lib/stillframe/fonts";
+import { POPULAR, recentFonts, registerCustomFonts } from "@/lib/stillframe/fonts";
 import {
   FORMAT_RATIO,
   PACE_SECONDS,
@@ -199,6 +199,9 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     if (kit?.custom_fonts.length) void registerCustomFonts(kit.custom_fonts);
   }, [kit?.custom_fonts]);
 
+  const [cycleFonts, setCycleFonts] = useState<string[]>([]);
+  const kitFontKey = [named?.headline_font, named?.subline_font, kit?.headline_font, kit?.body_font, ...(kit?.custom_fonts ?? []).map((f) => f.family)].filter(Boolean).join("|");
+  useEffect(() => { setCycleFonts([...new Set([...kitFontKey.split("|").filter(Boolean), ...recentFonts(), ...POPULAR])]); }, [kitFontKey]);
   const frames = doc.frames;
   const idx = Math.min(frameIndex, Math.max(0, frames.length - 1));
   const sourceFrame = frames[idx];
@@ -972,6 +975,10 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     </>
   ) : undefined;
 
+  // Floating quick controls over the preview; hidden while the video plays.
+  const toolbar = !playing && section ? (
+    <EditToolbar section={section} frame={frame} frameIndex={idx} fonts={cycleFonts} logo={displayDoc.project.logo} hasLogo={Boolean(doc.project.logo.path || doc.project.logo.light_path || doc.project.logo.dark_path)} actions={actions} more={!compact && !drawerOpen} onOpen={() => (compact ? setDrawerOpen(true) : openAt(section))} />
+  ) : null;
   const showDraft = canDraft && !readOnly && doc.frames.some((f) => f.photo?.path);
   const drawer = <EditDrawer offBrand={panelOffBrand} open={drawerOpen} compact={compact} onClose={() => setDrawerOpen(false)} section={section} eyebrow={eyebrow} header={compact ? brandKitSelector : undefined}>{inspectorFor(section, false)}</EditDrawer>;
   return (
@@ -1043,8 +1050,9 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
                 label: (
                   <span className="studio-mono inline-flex items-center gap-1.5">
                     {f}
+                    {doc.project.formats.includes(f) && <span className="size-1.5 rounded-full bg-ap-blue" aria-label="will be exported" title={f === doc.project.primary_format ? "Main size, will be exported" : "Will be exported"} />}
                     {f === doc.project.primary_format
-                      ? <span className="size-1.5 rounded-full bg-ap-blue" aria-label="main size" title="Main size" />
+                      ? <span className="sr-only">main size</span>
                       : formatMode(doc.project, f) === "custom"
                         ? <span className="text-[9px] font-semibold uppercase text-ap-muted" title="Customized: changes to the main size won't move it">C</span>
                         : <span className="sr-only">adapted automatically</span>}
@@ -1054,12 +1062,12 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
               }))}
             />
             <div className="flex min-w-0 flex-1 justify-center">
-              <EditToolbar section={section} frame={frame} frameIndex={idx} logo={displayDoc.project.logo} hasLogo={Boolean(doc.project.logo.path || doc.project.logo.light_path || doc.project.logo.dark_path)} actions={actions} more={!compact && !drawerOpen} onOpen={() => (compact ? setDrawerOpen(true) : openAt(section))} />
+              {!section && !playing && <span className="truncate text-[13px] text-ap-faint">Click anything on the preview to edit it</span>}
             </div>
             <Chip selected={grid} onClick={toggleGrid} title="Grid guide (not exported)">Grid</Chip>
             {format === "9:16" && <Chip selected={safeZones} onClick={() => setSafeZones((v) => !v)} title="Reels / TikTok safe zones">Safe zones</Chip>}
           </div>
-            <StudioCanvas ratio={FORMAT_RATIO[format]} label={`${format} · ${px.width} × ${px.height}`} notice={notice} onEmptyClick={clearSelection}>
+            <StudioCanvas ratio={FORMAT_RATIO[format]} label={`${format} · ${px.width} × ${px.height}`} notice={<>{toolbar}{notice}</>} onEmptyClick={clearSelection}>
               <div className={cn("h-full w-full", readOnly && "pointer-events-none select-none")}
                 onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
                 onDrop={(e) => { const file = e.dataTransfer.files[0]; if (!file) return; e.preventDefault(); dropPhoto(idx, file); }}>

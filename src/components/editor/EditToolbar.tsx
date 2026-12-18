@@ -4,6 +4,7 @@ import { ArrowLeftRight, ChevronRight, Minus, Plus } from "lucide-react";
 import type { Frame, LogoSettings, TextSettings } from "@/lib/stillframe/types";
 import { DEFAULT_FONT } from "@/render/renderFrame";
 import { LOGO_TYPES } from "@/lib/stillframe/logo-file";
+import { closestWeight, loadFont, useFontList, weightsOf } from "@/lib/stillframe/fonts";
 import type { InspectorActions, InspectorSection } from "./Inspector";
 import { cn } from "@/lib/utils";
 
@@ -39,13 +40,19 @@ function Tag({ section }: { section: InspectorSection }) {
 }
 
 /** Quick controls for the selected element. Every action goes through the same editor actions (and undo) as the drawer. */
-export function EditToolbar({ section, frame, frameIndex, logo, hasLogo, actions, onOpen, more }: {
+const SHOW_ON = ["all", "first_last", "selected"] as const;
+
+/** Floating pill over the preview. */
+export function EditToolbar({ section, frame, frameIndex, logo, hasLogo, actions, onOpen, more, fonts = [] }: {
+  /** Fonts the font name cycles through (brand fonts first). */
+  fonts?: string[];
   /** Panel collapsed: show "More" to open it at this element's section. */
   more?: boolean;
   section: InspectorSection | null; frame: Frame | undefined; frameIndex: number; logo: LogoSettings; hasLogo: boolean; actions: InspectorActions; onOpen: () => void;
 }) {
   const logoInput = useRef<HTMLInputElement>(null);
-  if (!section || !frame) return <span className="truncate text-[13px] text-ap-faint">Click anything on the preview to edit it</span>;
+  const { data: fontList } = useFontList();
+  if (!section || !frame) return null;
 
   let body: ReactNode = null;
   if (section === "headline" || section === "subline") {
@@ -58,11 +65,20 @@ export function EditToolbar({ section, frame, frameIndex, logo, hasLogo, actions
     const color = t.color ?? head.color ?? "#FFFFFF";
     const own = t.same_on_all === false;
     const set = (p: Partial<TextSettings>) => actions.onText(section, p);
+    const weight = t.font_weight ?? (isHead ? 700 : 500);
+    const cycle = () => {
+      const list = fonts.includes(family) ? fonts : [family, ...fonts];
+      const next = list[(list.indexOf(family) + 1) % list.length];
+      if (!next || next === family) return;
+      const ws = weightsOf(fontList?.fonts.find((f) => f.family === next));
+      const w = ws.length ? closestWeight(ws, weight) : weight;
+      void loadFont(next, w).catch(() => undefined).then(() => set({ font_family: next, font_weight: w }));
+    };
     body = (
       <>
         <Tag section={section} />
         <Sep />
-        <button type="button" className={cn(btn, "max-w-[150px] shrink")} onClick={onOpen} title="Change font">
+        <button type="button" className={cn(btn, "max-w-[150px] shrink")} onClick={cycle} aria-label={`Font: ${family}. Click for the next font`} title="Next font. The full list is in the panel.">
           <span className="truncate text-[13px]" style={{ fontFamily: `"${family}"` }}>{family}</span>
         </button>
         <Sep />
@@ -105,9 +121,9 @@ export function EditToolbar({ section, frame, frameIndex, logo, hasLogo, actions
       <>
         <Tag section="logo" />
         <Sep />
-        <button type="button" className={btn} onClick={() => logoInput.current?.click()}>{hasLogo ? "Replace logo" : "Add logo"}</button>
+        <button type="button" className={btn} onClick={() => logoInput.current?.click()}>{hasLogo ? "Replace" : "Add logo"}</button>
         <input ref={logoInput} type="file" accept={LOGO_TYPES.join(",")} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) actions.onAddLogo(f, "auto"); }} />
-        {hasLogo && (<><Sep /><Stepper label="logo" value={`${size}%`} onMinus={() => actions.onLogo({ size_pct: Math.max(5, size - 2) })} onPlus={() => actions.onLogo({ size_pct: Math.min(100, size + 2) })} /></>)}
+        {hasLogo && (<><Sep /><Stepper label="logo" value={`${size}%`} onMinus={() => actions.onLogo({ size_pct: Math.max(5, size - 2) })} onPlus={() => actions.onLogo({ size_pct: Math.min(100, size + 2) })} /><Sep /><button type="button" className={cn(btn, "nums")} title="Which frames show the logo. Click for the next choice." onClick={() => actions.onLogoScope(SHOW_ON[(SHOW_ON.indexOf(logo.show_on ?? "all") + 1) % SHOW_ON.length] ?? "all")}>Show on: {(logo.show_on ?? "all") === "all" ? "All" : logo.show_on === "first_last" ? "First & last" : `Frame ${frameIndex + 1}`}</button></>)}
       </>
     );
   } else {
@@ -127,7 +143,7 @@ export function EditToolbar({ section, frame, frameIndex, logo, hasLogo, actions
     );
   }
   return (
-    <div role="toolbar" aria-label={`${SECTION_LABEL[section]} quick controls`} className="flex h-9 max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-ap-card px-1.5 shadow-popover">
+    <div role="toolbar" aria-label={`${SECTION_LABEL[section]} quick controls`} className="flex h-9 max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-ap-card px-2.5 shadow-ap-soft ring-1 ring-ap-hairline">
       {body}
       {more && (<><Sep /><button type="button" className={btn} onClick={onOpen} aria-label="More settings" title="Open all settings for this element">More <ChevronRight className="size-3.5" strokeWidth={1.7} /></button></>)}
     </div>
