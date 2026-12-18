@@ -1,0 +1,2 @@
+ALTER TABLE public.shopify_shops ADD COLUMN shop_name text;
+COMMENT ON COLUMN public.shopify_shops.shop_name IS 'Store display name returned by Shopify during website OAuth connection; API identity remains shop_domain and shop_gid.';

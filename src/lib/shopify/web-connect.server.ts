@@ -33,7 +33,7 @@ export type ConnectionStore = {
 /** Updates the store's existing connection when Shopify's store ID or permanent domain is already saved; otherwise creates it. */
 export async function saveWebConnection(store: ConnectionStore, workspaceId: string, id: ShopIdentity, tokens: ConnectionFields) {
   const existing = (await store.findByDomain(id.domain)) ?? (await store.findByGid(id.gid));
-  const fields = { ...tokens, shop_domain: id.domain, shop_gid: id.gid, display_host: id.displayHost, uninstalled_at: null, web_workspace_id: workspaceId };
+  const fields = { ...tokens, shop_domain: id.domain, shop_gid: id.gid, shop_name: id.name, display_host: id.displayHost, uninstalled_at: null, web_workspace_id: workspaceId };
   await store.unlinkOthers(workspaceId, existing?.id ?? null);
   if (existing) await store.update(existing.id, fields);
   else await store.insert(fields);

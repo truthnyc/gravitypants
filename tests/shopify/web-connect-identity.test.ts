@@ -45,6 +45,14 @@ describe("connecting a store by its branded or permanent name", () => {
     expect(await connect(rows, "gravitypants.myshopify.com")).toBe("updated");
     expect(rows.map((r) => r.id)).toEqual(["old"]);
   });
+  it("saves the store name on connect and refreshes it on reconnect", async () => {
+    const rows: Row[] = [];
+    await connect(rows, "gravitypants.myshopify.com");
+    expect(rows[0]?.["shop_name"]).toBe("Gravity Pants");
+    await saveWebConnection(memoryStore(rows), WS, shopIdentity({ shop: { ...SHOPIFY_ANSWER.shop, name: "  Gravity Pants Store  " } }), {});
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.["shop_name"]).toBe("Gravity Pants Store");
+  });
   it("keeps one store per workspace when a different store connects", async () => {
     const rows: Row[] = [{ id: "other", shop_domain: "other.myshopify.com", shop_gid: "gid://shopify/Shop/1", web_workspace_id: WS }];
     await connect(rows, "gravitypants");

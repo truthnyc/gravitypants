@@ -2946,6 +2946,7 @@ export type Database = {
           scopes: string | null
           shop_domain: string
           shop_gid: string | null
+          shop_name: string | null
           storefront_token: string | null
           token_expires_at: string | null
           uninstalled_at: string | null
@@ -2975,6 +2976,7 @@ export type Database = {
           scopes?: string | null
           shop_domain: string
           shop_gid?: string | null
+          shop_name?: string | null
           storefront_token?: string | null
           token_expires_at?: string | null
           uninstalled_at?: string | null
@@ -3003,6 +3005,7 @@ export type Database = {
           scopes?: string | null
           shop_domain?: string
           shop_gid?: string | null
+          shop_name?: string | null
           storefront_token?: string | null
           token_expires_at?: string | null
           uninstalled_at?: string | null

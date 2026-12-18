@@ -673,6 +673,13 @@
       "when": 1797628829647,
       "tag": "0095_shopify_shop_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1797631426185,
+      "tag": "0096_save_shopify_store_name",
+      "breakpoints": true
     }
   ]
 }
