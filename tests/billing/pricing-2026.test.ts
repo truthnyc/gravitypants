@@ -83,7 +83,8 @@ describe("pricing page copy", () => {
   });
   it("comparison table has three columns and no Business", () => {
     for (const r of COMPARE.flatMap((g) => g.rows)) expect(r.cells).toHaveLength(3);
-    const shown = JSON.stringify([COMPARE, ADDONS, FREE_CARD, SALE_PLANS, FAQ, PRICING_DESCRIPTION]);
+    // The retirement FAQ explains Business; it must not appear as a plan for sale.
+    const shown = JSON.stringify([COMPARE, ADDONS, FREE_CARD, SALE_PLANS, FAQ.filter((f) => f.q !== "What happened to the Business plan?"), PRICING_DESCRIPTION]);
     expect(shown).not.toMatch(/business/i);
     expect(shown).not.toContain("contact us");
   });

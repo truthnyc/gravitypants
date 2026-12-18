@@ -53,7 +53,7 @@ function CellView({ v }: { v: string | boolean }) {
 
 function Pricing() {
   const [billing, setBilling] = useState<Billing>("monthly");
-  const [open, setOpen] = useState<number | null>(0);
+  const [open, setOpen] = useState<number | null>(null);
   const [checkout, setCheckout] = useState<CheckoutTarget | null>(null);
   const [switching, setSwitching] = useState<SwitchTarget | null>(null);
   const { data: loadedBilling, refetch: loadBilling } = useBilling();
@@ -160,10 +160,10 @@ function Pricing() {
           <div>
             {FAQ.map((f, i) => (
               <div key={f.q} className="pr-faq-item">
-                <button aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
+                <button id={`pricing-faq-question-${i}`} aria-expanded={open === i} aria-controls={`pricing-faq-answer-${i}`} onClick={() => setOpen(open === i ? null : i)}>
                   <span>{f.q}</span><span className={`pr-pl${open === i ? " open" : ""}`} aria-hidden="true">+</span>
                 </button>
-                {open === i && <p>{f.a}{f.href && <><br /><Link to={f.href} className="mt-3 inline-block font-semibold text-site-primary underline underline-offset-4">Read the referral guide →</Link></>}</p>}
+                <p id={`pricing-faq-answer-${i}`} role="region" aria-labelledby={`pricing-faq-question-${i}`} hidden={open !== i}>{f.a}{f.href && <><br /><Link to={f.href} className="mt-3 inline-block font-semibold text-site-primary underline underline-offset-4">Read the referral guide →</Link></>}</p>
               </div>
             ))}
           </div>

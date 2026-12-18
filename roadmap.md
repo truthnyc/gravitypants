@@ -1,3 +1,6 @@
+# Pricing-page FAQs
+- [x] Keep all 17 existing questions, add the three supplied missing questions, and shorten answers. All 20 answers verified collapsed initially, opening/closing, keyboard operation and single-open behavior at 1280px and 390px; referral link preserved. Preview only.
+
 # Three plans: Free, Starter, Team (Business retired)
 Approved plan: .lovable/plan/three-plans-free-starter-team-business-retired-2026-12-18.md
 - [x] Step 1: one plan file (limits, prices, seat add-on, coupons); storage, names and price map derived from it.
