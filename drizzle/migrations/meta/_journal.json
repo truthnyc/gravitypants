@@ -666,6 +666,13 @@
       "when": 1797625384157,
       "tag": "0094_channel_sends_allow_google_ads",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1797628829647,
+      "tag": "0095_shopify_shop_identity",
+      "breakpoints": true
     }
   ]
 }

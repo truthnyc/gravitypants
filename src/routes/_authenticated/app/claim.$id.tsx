@@ -89,9 +89,10 @@ function ShopifyStep({ claim, onChange }: { claim: ClaimView; onChange: () => vo
         <h2 className="text-[18px] font-semibold">Connect your Shopify store</h2>
         <p className="mt-1 text-[14px] text-secondary-text">You'll approve access in Shopify. We never see your password.</p>
         <div className="mt-4 flex gap-2">
-          <Input aria-label="Store address" placeholder="mystore.myshopify.com" value={shop} onChange={(e) => setShop(e.target.value)} />
+          <Input aria-label="Store address" aria-describedby="claim-shopify-domain-hint" placeholder="mystore.myshopify.com" value={shop} onChange={(e) => setShop(e.target.value)} />
           <Button data-cta="claim-shopify-connect" disabled={busy || !shop.trim()} onClick={() => void connect()}><Store size={16} strokeWidth={1.7} />Connect</Button>
         </div>
+        <p id="claim-shopify-domain-hint" className="mt-2 text-[13px] text-secondary-text">Use your store's .myshopify.com address from Shopify admin → Settings → Domains.</p>
       </div>
     );
   }

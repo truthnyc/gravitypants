@@ -2932,6 +2932,7 @@ export type Database = {
           billing_period: string | null
           billing_source: string
           branding_synced_at: string | null
+          display_host: string | null
           id: string
           installed_at: string
           last_checked_at: string | null
@@ -2960,6 +2961,7 @@ export type Database = {
           billing_period?: string | null
           billing_source?: string
           branding_synced_at?: string | null
+          display_host?: string | null
           id?: string
           installed_at?: string
           last_checked_at?: string | null
@@ -2987,6 +2989,7 @@ export type Database = {
           billing_period?: string | null
           billing_source?: string
           branding_synced_at?: string | null
+          display_host?: string | null
           id?: string
           installed_at?: string
           last_checked_at?: string | null

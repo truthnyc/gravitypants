@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { safeClaimReturn } from "@/lib/directory/reel-claim";
-import { encryptToken, exchangeAuthCode, isAllowedReturnOrigin, isShopDomain, tokenExpiry, verifyOAuthHmac, verifyState } from "@/lib/shopify/shopify.server";
+import { adminGraphql, encryptToken, exchangeAuthCode, isAllowedReturnOrigin, isShopDomain, tokenExpiry, verifyOAuthHmac, verifyState } from "@/lib/shopify/shopify.server";
+import { saveWebConnection, SHOP_IDENTITY_QUERY, shopIdentity, type ConnectionStore, type ShopIdentityData } from "@/lib/shopify/web-connect.server";
 
 // Shopify sends the store owner back here after they approve "Connect your store" on Channels.
 // Trusted only after both Shopify's HMAC and our own signed state check out.
@@ -21,7 +22,9 @@ export const Route = createFileRoute("/api/public/shopify/connect")({
         const code = p.get("code") ?? "";
         if (!isShopDomain(shop) || !code || !(await verifyOAuthHmac(p, secret))) return back(origin, "error");
         const st = await verifyState(p.get("state") ?? "", secret);
-        if (!st || st.shop !== shop) return back(origin, "expired");
+        // The typed address only started OAuth. Shopify returns the store's permanent domain here,
+        // which differs from a renamed (branded) myshopify name, so it is not compared with st.shop.
+        if (!st) return back(origin, "expired");
         const returnOrigin = st.origin && isAllowedReturnOrigin(st.origin) ? st.origin : origin;
         try {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -30,22 +33,26 @@ export const Route = createFileRoute("/api/public/shopify/connect")({
           const { requireTeamChannelPlan } = await import("@/lib/stillframe/channel-access.server");
           await requireTeamChannelPlan(supabaseAdmin, st.ws);
           const pair = await exchangeAuthCode(shop, code, apiKey, secret);
-          const fields = {
+          const id = shopIdentity(await adminGraphql<ShopIdentityData>(shop, pair.access_token, SHOP_IDENTITY_QUERY));
+          const tokens = {
             access_token: await encryptToken(pair.access_token, tokenKey),
             refresh_token: pair.refresh_token ? await encryptToken(pair.refresh_token, tokenKey) : null,
             token_expires_at: tokenExpiry(pair.expires_in),
             refresh_token_expires_at: tokenExpiry(pair.refresh_token_expires_in),
             scopes: pair.scope,
-            uninstalled_at: null,
-            web_workspace_id: st.ws,
           };
-          // One store per website workspace.
-          await supabaseAdmin.from("shopify_shops").update({ web_workspace_id: null }).eq("web_workspace_id", st.ws).neq("shop_domain", shop);
-          const { data: existing } = await supabaseAdmin.from("shopify_shops").select("id").eq("shop_domain", shop).maybeSingle();
-          const { error } = existing
-            ? await supabaseAdmin.from("shopify_shops").update(fields).eq("shop_domain", shop)
-            : await supabaseAdmin.from("shopify_shops").insert({ shop_domain: shop, ...fields });
-          if (error) throw error;
+          const ok = ({ error }: { error: unknown }) => { if (error) throw error; };
+          const store: ConnectionStore = {
+            findByDomain: async (domain) => (await supabaseAdmin.from("shopify_shops").select("id").eq("shop_domain", domain).maybeSingle()).data,
+            findByGid: async (gid) => (await supabaseAdmin.from("shopify_shops").select("id").eq("shop_gid", gid).maybeSingle()).data,
+            unlinkOthers: async (ws, keepId) => {
+              const q = supabaseAdmin.from("shopify_shops").update({ web_workspace_id: null }).eq("web_workspace_id", ws);
+              ok(await (keepId ? q.neq("id", keepId) : q));
+            },
+            update: async (rowId, fields) => ok(await supabaseAdmin.from("shopify_shops").update(fields as never).eq("id", rowId)),
+            insert: async (fields) => ok(await supabaseAdmin.from("shopify_shops").insert(fields as never)),
+          };
+          await saveWebConnection(store, st.ws, id, tokens);
           return back(returnOrigin, "connected", st.ret);
         } catch (e) {
           console.error("shopify web connect", shop, e);
