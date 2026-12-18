@@ -86,7 +86,31 @@ Until step 3 is approved, only test users you list by hand (up to 100) can conne
 - How long Google's consent-screen verification takes for the Google Ads permission.
 - Whether uploads to a brand's own YouTube channel need an extra permission beyond Google Ads; if they do, phase 1 uses Google-hosted videos only.
 
-## Optional ideas
+## Optional ideas, prepared
 
-- Send Shopify product links with the asset as final URLs.
-- Google Search Console connection per brand for the organic search work.
+Each is small enough to add once Step 3 is live. None is built unless you say so.
+
+### A. Product link travels with the video
+
+- When a reel has been sent to a Shopify product page, "Send to Google Ads" shows that product's address as the suggested landing page, editable before sending.
+- The address is saved with the asset and shown on the reel page, with a Copy button, so the brand pastes it as the final URL in Google Ads. Step 5 campaign creation would use it automatically.
+- Reels with no Shopify send get an empty field; the brand can type any address on its own website.
+- Technical: the Shopify send record's label today holds only the shop and a product count (`shopifySendTarget`), so the first step is to check whether the send also stores which products, and save their addresses at send time if not. Store `final_url` on `google_ads_assets`; no new Shopify permission.
+
+### B. Search Console per brand (organic search)
+
+- A "Google Search" card on Channels. The brand signs in with Google and picks its website.
+- Results gains a "Search" tab: clicks, impressions, average position and top searches for the brand's site, and for pages that carry a reel when the address is known (from A or the Shopify product page).
+- Read-only: nothing is changed in the brand's Search Console.
+- Technical: a ready-made per-customer Search Console connection exists on the platform, so this needs no Google review of our own and can ship before Google approves Step 1. Workspace-scoped like the other channels; owner connects, members view.
+
+### C. One Google sign-in for both
+
+- If a brand connects Google Ads and Google Search with the same Google account, show them as one "Google" group on Channels with two rows, each connected and disconnected separately.
+
+### D. Titles and descriptions for search
+
+- On "Send to Google Ads", suggest a video title and description from the reel's headline, brand and product (paid plans only, like the other AI suggestions). The brand edits or accepts before sending.
+- The same text feeds the existing video search details on public watch pages, so it is written once.
+
+Suggested order after Step 3: B (no approval wait), A, D, C.
