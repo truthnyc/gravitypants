@@ -24,8 +24,8 @@ import { ShopifyPicker } from "@/components/channels/ShopifyPicker";
 import { useReelConnections } from "@/components/reel/SendToChannels";
 import { getReelExports } from "@/lib/reels/reel-page.functions";
 import { getBrandHome, type HomeFile, type HomeReel } from "@/lib/stillframe/brand-home.functions";
-import { SOURCE_OPTIONS, pickBulkExport, pickGoogleAdsExport, sourceScope } from "@/lib/reels/bulk-send";
-import { sendToGoogleAds } from "@/lib/google-ads/google-ads.functions";
+import { SOURCE_OPTIONS, pickBulkExport, sourceScope } from "@/lib/reels/bulk-send";
+import { GoogleAdsBulkSend } from "@/components/channels/GoogleAdsBulkSend";
 import { CHANNEL_OPTIONS, DATE_OPTIONS, FORMAT_OPTIONS, SORT_OPTIONS, STATUS_OPTIONS, approxTotal, formatSeconds, reelsSearchSchema, joinList, splitList, toggleIn, type ReelsSearch } from "@/lib/reels/query";
 import { getReelSummary } from "@/lib/reels/reel-page.functions";
 import { summaryKey } from "@/components/reel/OwnReelPage";
@@ -438,26 +438,6 @@ function BulkBar({ ids, names, shopify, googleAds, ws, collections, archived, on
       else setShop({ files, skipped });
     } finally { setPicking(false); }
   };
-  const toGoogle = useServerFn(sendToGoogleAds);
-  const [googleBusy, setGoogleBusy] = useState<string | null>(null);
-  // One reel at a time, so several uploads never run at once.
-  const sendGoogle = async () => {
-    const list = ids.slice(0, 20);
-    let sent = 0, skipped = 0, failed = 0;
-    try {
-      for (const [i, id] of list.entries()) {
-        setGoogleBusy(`Sending ${i + 1} of ${list.length}…`);
-        const f = pickGoogleAdsExport(await exportsFn({ data: { workspaceId: ws, id } }).catch(() => []));
-        if (!f) { skipped += 1; continue; }
-        const r = await toGoogle({ data: { workspaceId: ws, id, path: f.path } }).catch(() => ({ ok: false as const, error: "" }));
-        if (r.ok) sent += 1; else failed += 1;
-      }
-    } finally { setGoogleBusy(null); }
-    const notes = [skipped ? `${skipped} had no exported video` : "", failed ? `${failed} couldn't be sent` : "", ids.length > 20 ? `only the first 20 of ${ids.length} were sent` : ""].filter(Boolean).join("; ");
-    if (sent) toast.success(`${sent} reel${sent === 1 ? "" : "s"} sent to Google Ads${notes ? ` (${notes})` : ""}.`);
-    else toast.error(`Nothing was sent to Google Ads${notes ? `: ${notes}` : ""}.`);
-    if (sent) onDone();
-  };
   type BulkInput = { action: "archive" | "unarchive" | "collect" | "uncollect" | "tag"; collectionId?: string; tag?: string };
   const run = (data: BulkInput, msg: string) =>
     void bulk({ data: { workspaceId: ws, ids, ...data } }).then(() => { toast.success(msg); onDone(); }).catch((e: Error) => toast.error(e.message));
@@ -478,7 +458,11 @@ function BulkBar({ ids, names, shopify, googleAds, ws, collections, archived, on
         : shopify
         ? <Button variant="ghost" className={btn} disabled={picking} onClick={() => void sendShopify()}>{picking ? "Finding exports…" : "Send to Shopify"}</Button>
         : <Link to="/app/channels" className={btn} title="Connect Shopify in Channels first">Send to Shopify</Link>}
-      {access.canUse("channels") && googleAds && <Button variant="ghost" className={btn} disabled={!!googleBusy} onClick={() => void sendGoogle()}>{googleBusy ?? "Send to Google Ads"}</Button>}
+      {!access.canUse("channels")
+        ? <Button variant="ghost" className={btn} onClick={() => openUpgrade("channels")}>Send to Google Ads</Button>
+        : googleAds
+        ? <GoogleAdsBulkSend ws={ws} ids={ids} names={names} className={btn} onDone={onDone} />
+        : <Link to="/app/channels" className={btn} title="Connect Google Ads or ask your account owner for access">Send to Google Ads</Link>}
       {shop && <ShopifyPicker files={shop.files} skipped={shop.skipped} onClose={() => setShop(null)} />}
       <button type="button" className={btn} onClick={() => void dl({ data: { workspaceId: ws, ids: ids.slice(0, 40) } }).then((files) => {
         if (!files.length) { toast.error("None of these reels have a saved export yet."); return; }

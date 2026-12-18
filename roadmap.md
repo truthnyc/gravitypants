@@ -7,6 +7,7 @@ Brands post an exported MP4 to their own Instagram as a Reel from the reel page,
 - [ ] Step 5 (later decisions): bulk posting, scheduling, Stories, views/likes on Results.
 
 # Google Ads for brand customers
+- [x] Bulk send follow-up: review every selected reel, sequential uploads without the silent 20-reel cutoff, per-reel outcomes and failed-only retry. 29 tests pass; signed-in desktop/phone selection, cancel, mixed results and retry checked using isolated responses. No real bulk uploads performed; preview only.
 Approved plan: .lovable/plan/google-ads-for-brand-customers-connection-and-asset-sync-2026-12-18.md
 - [ ] Step 1: Google access — keys saved 2026-12-18 and Connect Google Ads reaches Google's sign-in with the fixed return address. Still waits on the user: production access for the Google Ads API and consent-screen verification. Real sign-in, upload and Ready state verified end to end on 2026-12-18 with the owner's own account (Gravity Pants ad account).
 - [x] Step 2: Connect — Google Ads card on Channels (owner connects, picks the ad account, reconnect, disconnect), fixed return address, return messages. Checked signed in at 1431/1280/820/390px in the "not available yet" state. Not exercised: a real Google sign-in (needs Step 1).
