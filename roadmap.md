@@ -9,7 +9,7 @@ Ground rule: re-layout, not rebuild; settings may move, none removed.
 - [x] Prompt 7: timeline rebuilt on every step (legend, transport, tools; ruler, proportional photo blocks, chips, playhead; read-only on Format/Export/Share). Checked in a view-only reel: sizes, transport, keys, playback follow, chip opens Timing, read-only steps. Not exercised: ⋯ menu, Duplicate, + Frame, drag reorder (need an editable reel). Not published.
 - [x] Prompt 8: Format, Photos, Export, Share re-laid in the frame (stage size switches, Photos timeline ⋯ menu, Save as chips, Quality switch, Share file list + Download all, top-bar primary on Share; old two-card layout code removed). Checked view-only at 1440: wording, switches, at-least-one format, Quality, Share list. Not exercised: uploads, ⋯ menu actions, a real export, downloads, publishing from the top bar. Help page Share screenshot is now out of date. Not published.
 - [x] Prompt 9: tooltips — built (one map in app-ui/tips.ts, Help switch); settings hover not exercised on an editable reel.
-- [ ] Prompt 10: QA, including rename, undo, kit switching, reordering and an export on the new layout — awaiting the user's prompt.
+- [x] Prompt 10: QA at 1440×900 and 1280×800 on an editable copy — passed after fixes (Draft offer no longer resizes the preview, same preview size on every step, tooltips on every control). Not exercisable: Brand style / Off brand / Reset, because no Brand kit in the test workspace has a text style.
 
 # Suite regression fixes
 ## Approved plan-card wording

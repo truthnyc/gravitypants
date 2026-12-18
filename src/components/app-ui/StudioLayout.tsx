@@ -98,7 +98,9 @@ export function useShellHeight() {
 }
 
 /** Flat canvas: the preview is the largest box of the ratio that fits, minus 40px each side and 56px top and bottom, centred, gliding on resize. */
-export function StudioCanvas({ ratio, label, children, notice, overlay, onEmptyClick }: { ratio: number; label?: string | undefined; children: ReactNode; notice?: ReactNode; overlay?: ReactNode; onEmptyClick?: () => void }) {
+export function StudioCanvas({ ratio, label, children, notice, foot, overlay, onEmptyClick }: { ratio: number; label?: string | undefined; children: ReactNode; notice?: ReactNode;
+  /** Floats at the bottom of the canvas area, in its margin, so an offer never resizes the preview. */
+  foot?: ReactNode; overlay?: ReactNode; onEmptyClick?: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
@@ -108,8 +110,9 @@ export function StudioCanvas({ ratio, label, children, notice, overlay, onEmptyC
       const aw = Math.max(0, el.clientWidth - 80);
       // Narrow screens keep the smaller margin they had before the laptop layout.
       const ah = Math.max(0, el.clientHeight - (window.matchMedia("(max-width: 999px)").matches ? 56 : 112));
-      const w = Math.min(aw, ah * ratio);
-      setBox({ w: Math.floor(w), h: Math.floor(w / ratio) });
+      // Height follows the whole-pixel width, so every step's preview is the same size to the pixel.
+      const w = Math.floor(Math.min(aw, ah * ratio));
+      setBox({ w, h: Math.floor(w / ratio) });
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -126,6 +129,7 @@ export function StudioCanvas({ ratio, label, children, notice, overlay, onEmptyC
         </div>
       </div>
       {label && <span className="studio-mono pointer-events-none absolute bottom-3 left-4 text-[11.5px] text-ap-muted">{label}</span>}
+      {foot && <div className="pointer-events-none absolute inset-x-3 bottom-2 z-10 flex justify-center *:pointer-events-auto">{foot}</div>}
     </div>
   );
 }

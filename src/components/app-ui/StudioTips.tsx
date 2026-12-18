@@ -56,6 +56,8 @@ export function StudioTips() {
     if (!enabled) { setShown(null); return; }
     let timer: number | undefined;
     let current: Element | null = null;
+    // Focus shows a tip only when the keyboard moved it, so clicking into a text field stays quiet.
+    let byKeyboard = false;
     const hide = () => { window.clearTimeout(timer); setShown(null); };
     const leave = () => { current = null; hide(); };
     const aim = (target: EventTarget | null, wait: number) => {
@@ -71,15 +73,16 @@ export function StudioTips() {
       timer = window.setTimeout(() => { if (hit.anchor.isConnected) setShown(hit); }, wait);
     };
     const over = (e: MouseEvent) => aim(e.target, DELAY);
-    const focus = (e: FocusEvent) => { if (e.target instanceof Element && e.target.matches(":focus-visible")) aim(e.target, DELAY); };
+    const focus = (e: FocusEvent) => { if (byKeyboard && e.target instanceof Element && e.target.matches(":focus-visible")) aim(e.target, DELAY); };
     const out = (e: MouseEvent) => { if (!e.relatedTarget) leave(); };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape" || e.key === " ") hide(); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Tab") byKeyboard = true; else hide(); };
+    const pointer = () => { byKeyboard = false; hide(); };
     document.addEventListener("mouseover", over);
     document.addEventListener("mouseout", out);
     document.addEventListener("focusin", focus);
     document.addEventListener("focusout", leave);
     // Hidden on click, scroll and playback; it comes back only after the pointer leaves and returns.
-    document.addEventListener("pointerdown", hide, true);
+    document.addEventListener("pointerdown", pointer, true);
     document.addEventListener("click", hide, true);
     document.addEventListener("scroll", hide, true);
     document.addEventListener("wheel", hide, { capture: true, passive: true });
@@ -92,7 +95,7 @@ export function StudioTips() {
       document.removeEventListener("mouseout", out);
       document.removeEventListener("focusin", focus);
       document.removeEventListener("focusout", leave);
-      document.removeEventListener("pointerdown", hide, true);
+      document.removeEventListener("pointerdown", pointer, true);
       document.removeEventListener("click", hide, true);
       document.removeEventListener("scroll", hide, true);
       document.removeEventListener("wheel", hide, true);

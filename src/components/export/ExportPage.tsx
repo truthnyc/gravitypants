@@ -694,7 +694,7 @@ function ExportStage({ target, time, project, frames, brand, images }: { target:
     if (!ctx || !images) return;
     renderAt(ctx, project, frames, target.format, time, { width: W, height: H, images, brand });
   }, [project, frames, brand, images, target.format, W, H, time]);
-  const wide = target.width >= target.height;
+  // The canvas fills the box StudioCanvas already sized to this ratio, so it matches the other steps to the pixel.
   return (
     <>
       <div className="flex h-full w-full items-center justify-center">
@@ -703,7 +703,7 @@ function ExportStage({ target, time, project, frames, brand, images }: { target:
           width={W}
           height={H}
           className="ap-stage-shape rounded-[4px] bg-ap-inner shadow-ap-soft"
-          style={{ aspectRatio: `${target.width} / ${target.height}`, width: wide ? "100%" : "auto", height: wide ? "auto" : "100%", maxWidth: "100%", maxHeight: "100%" }}
+          style={{ width: "100%", height: "100%" }}
         />
       </div>
     </>

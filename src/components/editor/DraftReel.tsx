@@ -35,13 +35,23 @@ export function DraftReelButton({ onOpen }: { onOpen: () => void }) {
 }
 
 /** Calm offer shown once photos are in and nothing is written yet. */
-export function DraftReelOffer({ projectId, onOpen }: { projectId: string; onOpen: () => void }) {
+export function DraftReelOffer({ projectId, onOpen, float }: { projectId: string; onOpen: () => void;
+  /** Laptop studio: a pill in the canvas margin instead of a row, so the preview keeps its size. */
+  float?: boolean }) {
   const key = `draft-offer-dismissed:${projectId}`;
   const [hidden, setHidden] = useState(true);
   const locked = !usePlanAccess().canUse("ai_copy");
   useEffect(() => { setHidden(localStorage.getItem(key) === "1"); }, [key]);
   if (hidden) return null;
   const dismiss = () => { localStorage.setItem(key, "1"); setHidden(true); };
+  if (float) return (
+    <div className="flex h-10 max-w-full items-center gap-2.5 rounded-full bg-ap-card py-1 pr-1.5 pl-4 text-[13px] shadow-ap-soft ring-1 ring-ap-hairline">
+      <Sparkles className="size-4 shrink-0 text-ap-blue" strokeWidth={1.7} />
+      <span className="min-w-0 flex-1 truncate text-ap-body">Draft this reel from your photos, in your brand's voice.{locked && <span className="text-ap-muted"> · Paid plans</span>}</span>
+      <button type="button" data-tip="startDraft" onClick={() => { if (locked) openUpgrade("ai_copy"); else { dismiss(); onOpen(); } }} className="h-7 min-h-0 shrink-0 rounded-full bg-ap-blue px-3.5 text-[12.5px] font-semibold text-ap-card outline-hidden hover:bg-ap-blue-hover focus-visible:shadow-ap-focus">Draft</button>
+      <button type="button" onClick={dismiss} className="h-7 min-h-0 shrink-0 rounded-full px-2.5 text-[12.5px] text-ap-muted outline-hidden hover:text-ap-ink focus-visible:shadow-ap-focus">Not now</button>
+    </div>
+  );
   return (
     <div className="flex shrink-0 items-center gap-3 border-b border-ap-hairline bg-ap-card px-4 py-2 text-[14px]">
       <Sparkles className="size-4 shrink-0 text-ap-blue" strokeWidth={1.7} />

@@ -48,7 +48,7 @@ export function CopySuggest(p: Props) {
 
   if (!open) {
     return (
-      <Button type="button" variant="outline" size="sm" className="rounded-lg" onClick={locked ? () => openUpgrade("ai_copy") : ask}>
+      <Button type="button" variant="outline" size="sm" data-tip="suggest" className="rounded-lg" onClick={locked ? () => openUpgrade("ai_copy") : ask}>
         <Sparkles strokeWidth={1.7} className="size-4" /> Suggest {p.part}{locked && <span className="text-[12px] text-ap-muted">· Paid plans</span>}
       </Button>
     );
@@ -61,7 +61,7 @@ export function CopySuggest(p: Props) {
       ) : (
         <div className="space-y-1.5">
           {options.map((o) => (
-            <button key={o} type="button" onClick={() => p.onPick(o)} className="block w-full rounded-[4px] border border-border bg-background px-3 py-2 text-left text-[14px] text-ap-ink hover:border-link focus-visible:border-link focus-visible:outline-none">
+            <button key={o} type="button" data-tip="useSuggestion" onClick={() => p.onPick(o)} className="block w-full rounded-[4px] border border-border bg-background px-3 py-2 text-left text-[14px] text-ap-ink hover:border-link focus-visible:border-link focus-visible:outline-none">
               {o}
             </button>
           ))}
@@ -69,10 +69,10 @@ export function CopySuggest(p: Props) {
         </div>
       )}
       <div className="flex items-center justify-between">
-        <button type="button" disabled={busy} onClick={ask} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-link disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={ask} data-tip="moreSuggestions" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-link disabled:opacity-50">
           <RefreshCw strokeWidth={1.7} className="size-3.5" /> More options
         </button>
-        <button type="button" onClick={() => { setOpen(false); setOptions([]); }} className="text-[13px] text-secondary-text">Close</button>
+        <button type="button" onClick={() => { setOpen(false); setOptions([]); }} data-tip="closeSuggest" className="text-[13px] text-secondary-text">Close</button>
       </div>
     </div>
   );

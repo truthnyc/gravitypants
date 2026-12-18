@@ -981,6 +981,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   ) : null;
   const showDraft = canDraft && !readOnly && doc.frames.some((f) => f.photo?.path);
   const drawer = <EditDrawer offBrand={panelOffBrand} open={drawerOpen} compact={compact} onClose={() => setDrawerOpen(false)} section={section} eyebrow={eyebrow} header={compact ? brandKitSelector : undefined}>{inspectorFor(section, false)}</EditDrawer>;
+  const draftOffer = canDraft && !readOnly && doc.frames.some((f) => f.photo?.path) && reelHasNoOwnText(doc);
   return (
     <StudioShell
       adId={doc.project.id}
@@ -994,7 +995,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
       next={nextBtn}
       banner={<>
       {banner}
-      {canDraft && !readOnly && doc.frames.some((f) => f.photo?.path) && reelHasNoOwnText(doc) && <DraftReelOffer projectId={doc.project.id} onOpen={() => setDraftOpen(true)} />}
+      {compact && draftOffer && <DraftReelOffer projectId={doc.project.id} onOpen={() => setDraftOpen(true)} />}
       {canDraft && !readOnly && <DraftReelDialog open={draftOpen} onOpenChange={setDraftOpen} doc={doc} images={images} brand={named?.name ?? ""}
         onUse={(v, replaceText) => { apply((d) => applyDraftToDoc(d, v, { replaceText })); setFrameIndex(0); toast(`${v.name} applied`, { action: { label: "Undo", onClick: () => undo() } }); }} />}
       <input
@@ -1042,6 +1043,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
           <div className="flex h-14 shrink-0 items-center gap-3">
             <span className="hidden shrink-0 whitespace-nowrap text-[12px] font-semibold text-ap-badge md:inline">Preview as</span>
             <PillSwitch
+              tip="previewAs"
               label="Preview as"
               value={format}
               onChange={(f) => setFormat(f)}
@@ -1067,7 +1069,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
             <Chip selected={grid} onClick={toggleGrid} title="Grid guide (not exported)">Grid</Chip>
             {format === "9:16" && <Chip selected={safeZones} onClick={() => setSafeZones((v) => !v)} title="Reels / TikTok safe zones">Safe zones</Chip>}
           </div>
-            <StudioCanvas ratio={FORMAT_RATIO[format]} label={`${format} · ${px.width} × ${px.height}`} notice={<>{toolbar}{notice}</>} onEmptyClick={clearSelection}>
+            <StudioCanvas ratio={FORMAT_RATIO[format]} label={`${format} · ${px.width} × ${px.height}`} notice={<>{toolbar}{notice}</>} foot={!compact && draftOffer && !playing ? <DraftReelOffer float projectId={doc.project.id} onOpen={() => setDraftOpen(true)} /> : undefined} onEmptyClick={clearSelection}>
               <div className={cn("h-full w-full", readOnly && "pointer-events-none select-none")}
                 onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
                 onDrop={(e) => { const file = e.dataTransfer.files[0]; if (!file) return; e.preventDefault(); dropPhoto(idx, file); }}>

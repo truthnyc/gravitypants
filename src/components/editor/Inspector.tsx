@@ -956,14 +956,14 @@ function TextPanel({ el, hideScope, ai, frameIndex, headline, subline, brandColo
       )}
       {isImage ? <SublineImageField t={raw} onChange={set} /> : (<>
       <div className="space-y-1.5">
-        <Textarea value={raw.text ?? ""} placeholder={isHead ? "Add a headline" : "Add a line under the headline"} aria-label={isHead ? "Headline" : "Subline"} onChange={(e) => set({ text: e.target.value }, `${el}-text`)} className={cn("rounded-[10px] text-[15px]", isHead ? "min-h-[72px]" : "min-h-[56px]")} />
+        <Textarea value={raw.text ?? ""} placeholder={isHead ? "Add a headline" : "Add a line under the headline"} aria-label={isHead ? "Headline" : "Subline"} data-tip={isHead ? "headlineText" : "sublineText"} onChange={(e) => set({ text: e.target.value }, `${el}-text`)} className={cn("rounded-[10px] text-[15px]", isHead ? "min-h-[72px]" : "min-h-[56px]")} />
         <p className="text-[12px] leading-snug text-ap-muted">Words always stay per frame, even when the style is shared.</p>
       </div>
       <CopySuggest part={el} {...ai} brand={brandName} headline={h.text ?? undefined} current={raw.text ?? undefined} onPick={(text) => set({ text }, `${el}-ai`)} />
       </>)}
       {!isHead && (
         <>
-          <label className="flex min-h-8 items-center justify-between gap-3">
+          <label data-setting="Keep with headline" className="flex min-h-8 items-center justify-between gap-3">
             <span className="text-[13px] text-ap-body">Keep with headline</span>
             <Toggle checked={under} onCheckedChange={(v) => set({ keep_under_headline: v })} />
           </label>
@@ -1027,7 +1027,7 @@ function TextPanel({ el, hideScope, ai, frameIndex, headline, subline, brandColo
           <Field label="Line height" value={lineHeight.toFixed(2)}>
             <ElementSlider name={`${isHead ? "Headline" : "Subline"} line height`} min={80} max={200} value={Math.round(lineHeight * 100)} onChange={(v, k) => set({ line_height: v / 100 }, k)} />
           </Field>
-          <label className="flex min-h-8 items-center justify-between gap-3">
+          <label data-setting="All capitals" className="flex min-h-8 items-center justify-between gap-3">
             <span className="text-[13px] text-ap-body">All capitals</span>
             <Toggle checked={Boolean(t.all_caps)} onCheckedChange={(v) => set({ all_caps: v })} />
           </label>
@@ -1157,7 +1157,7 @@ function LogoPanel({
     <>
       <input ref={mainInput} type="file" accept={LOGO_TYPES.join(",")} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; pick(f, "auto"); }} />
       <input ref={variantInput} type="file" accept={LOGO_TYPES.join(",")} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; pick(f, wanted.current); }} />
-      <label className="flex min-h-8 items-center justify-between gap-3">
+      <label data-setting="Show logo" className="flex min-h-8 items-center justify-between gap-3">
         <span className="block text-[13px] text-ap-body">Show logo</span>
         <Toggle checked={on} onCheckedChange={(v) => actions.onLogo({ enabled: v })} />
       </label>
@@ -1215,7 +1215,7 @@ function LogoPanel({
           />
         </Field>
       )}
-      <label className="flex items-start gap-2">
+      <label data-tip="updateKit" className="flex items-start gap-2">
         <input type="checkbox" checked={toKit} onChange={(e) => setToKit(e.target.checked)} disabled={!kitName} className="mt-0.5 size-4 accent-[var(--ap-blue)]" />
         <span>
           <span className="block text-[13px] text-ap-ink">Also update my Brand kit</span>
