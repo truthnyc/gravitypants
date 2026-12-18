@@ -477,14 +477,10 @@ function PhotoPanel({
   const [ownScope, setScope] = useState<"frame" | "all">("frame");
   const scope = scopeValue ?? ownScope;
   const all = scope === "all";
-  const [adjust, setAdjust] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
-  const [hex, setHex] = useState(bg);
-  const [hexBad, setHexBad] = useState(false);
   useEffect(() => {
     try { setRecent(JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]").slice(0, 4)); } catch { /* ignore */ }
   }, []);
-  useEffect(() => { setHex(bg); setHexBad(false); }, [bg]);
   const palette = useMemo(() => photoPalette(photo.path, image), [photo.path, image]);
   const moved = isReframed(photo);
   const scale = photoScale(photo);
@@ -517,20 +513,19 @@ function PhotoPanel({
     <>
       {showPhoto && (<>
       <div className="flex items-center gap-3">
-        <div className="size-16 shrink-0 overflow-hidden rounded-sm bg-control-fill">
+        <div className="size-16 shrink-0 overflow-hidden rounded-[10px] bg-ap-media">
           {photo.path && <MediaImage path={photo.path} className="size-full object-cover" alt="" />}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[14px] font-semibold nums">Photo {frameIndex + 1}</div>
-          <div className="mt-0.5 text-[12px] leading-snug text-secondary-text">Drag on the preview to move · scroll to scale</div>
+          <div className="text-[14px] font-semibold text-ap-ink nums">Photo {frameIndex + 1}</div>
+          <div className="mt-0.5 text-[12px] leading-snug text-ap-muted">Drag on the preview to move · scroll to scale</div>
         </div>
+        <OutlineButton className="w-auto shrink-0" onClick={actions.onReplacePhoto}>Replace</OutlineButton>
       </div>
-      <OutlineButton onClick={actions.onReplacePhoto}>Replace</OutlineButton>
 
-      <Field label="Fill the frame" inline>
-        <Segmented value={fit} options={[{ value: "fill", label: "Fill" }, { value: "fit", label: "Fit" }]} onChange={(v) => send({ fit: v })} />
+      <Field label="Fill the frame">
+        <PillSwitch fill label="Fill the frame" value={fit} options={[{ value: "fill", label: "Fill (crop)" }, { value: "fit", label: "Fit (whole photo)" }]} onChange={(v) => send({ fit: v })} />
       </Field>
-
       </>)}
 
       {part === "background" && fit === "fill" && (
@@ -540,8 +535,30 @@ function PhotoPanel({
         </div>
       )}
 
-
       {showPhoto && (<>
+      <Field label="Scale" value={`${scale}%`}>
+        <ElementSlider
+          name="Scale"
+          min={SCALE_MIN}
+          max={SCALE_MAX}
+          value={scale}
+          onChange={(v, k) => actions.onPhoto({ scale: clampScale(v) }, k)}
+          left={<SliderStep label="Scale down" onClick={() => actions.onPhoto({ scale: clampScale(scale - 5) })}><Minus className="size-3.5" strokeWidth={1.7} /></SliderStep>}
+          right={<SliderStep label="Scale up" onClick={() => actions.onPhoto({ scale: clampScale(scale + 5) })}><Plus className="size-3.5" strokeWidth={1.7} /></SliderStep>}
+        />
+        <p className="text-[12px] leading-snug text-ap-muted">Below 100% the background shows around the photo.</p>
+        <div className="flex items-center gap-4">
+          <button type="button" className="text-[12.5px] font-medium text-ap-blue nums" onClick={() => actions.onPhoto(CENTER_FRAMING)}>
+            Center photo at {scale}%
+          </button>
+          {moved && (
+            <button type="button" className="text-[12.5px] font-medium text-ap-blue" onClick={() => actions.onPhoto(RESET_FRAMING)}>
+              Reset framing
+            </button>
+          )}
+        </div>
+      </Field>
+
       <div>
         <Field label="Movement" inline>
           <DropdownPill aria-label="Movement" value={move} onChange={(e) => chooseMove(e.target.value as NonNullable<PhotoSettings["movement"]>)}>
@@ -555,19 +572,28 @@ function PhotoPanel({
             </Field>
           </div>
         </Reveal>
+        <Reveal open={move === "custom"}>
+          <div className="space-y-2 pt-2">
+            <Segmented value={keyframe ?? "start"} options={[{ value: "start", label: "Start framing" }, { value: "end", label: "End framing" }]} onChange={(v) => onKeyframe(v)} />
+            <p className="text-[12px] leading-snug text-ap-muted">Drag and zoom the photo on the preview to set where the movement starts and where it ends.</p>
+            <OutlineButton onClick={() => { onKeyframe(null); actions.onPlayFrame?.(); }}>
+              <Play className="size-3.5" strokeWidth={1.7} /> Preview movement
+            </OutlineButton>
+          </div>
+        </Reveal>
       </div>
 
+      <Field label="Brightness" value={brightness > 0 ? `+${brightness}` : brightness}>
+        <ElementSlider
+          name="Brightness"
+          min={-40}
+          max={40}
+          value={Math.max(-40, Math.min(40, brightness))}
+          snap={(v) => (Math.abs(v) <= 2 ? 0 : v)}
+          onChange={(v, k) => actions.onPhoto({ brightness: v / 200 }, k)}
+        />
+      </Field>
 
-      <Reveal open={move === "custom"}>
-            <div className="space-y-2 pt-2">
-              <Segmented value={keyframe ?? "start"} options={[{ value: "start", label: "Start framing" }, { value: "end", label: "End framing" }]} onChange={(v) => onKeyframe(v)} />
-              <p className="text-[12px] leading-snug text-secondary-text">Drag and zoom the photo on the preview to set where the movement starts and where it ends.</p>
-              <OutlineButton onClick={() => { onKeyframe(null); actions.onPlayFrame?.(); }}>
-                <Play className="size-3.5" strokeWidth={1.7} /> Preview movement
-              </OutlineButton>
-            </div>
-          </Reveal>
-      <FineTune panel="photo">
       {!scopeValue && <ScopeControl
         value={scope}
         onChange={(v) => {
@@ -575,7 +601,6 @@ function PhotoPanel({
           if (v === "all") actions.onPhotoAll?.(photoAllPatch(photo));
         }}
       />}
-
       {showBg && (
         <Field label="Background">
           <Segmented
@@ -584,89 +609,13 @@ function PhotoPanel({
             onChange={(v) => send(v === "solid" ? { background: "solid", background_color: photo.background_color || "#1D1D1F" } : { background: "blur" })}
           />
           <Reveal open={bgMode === "solid"}>
-            <div className="space-y-3 pt-2">
-              {palette.length > 0 && (
-                <div className="space-y-1.5">
-                  <div className="text-[12px] text-secondary-text">From this photo</div>
-                  <div className="flex flex-wrap gap-2">{palette.map((c) => <Swatch key={c} c={c} active={bg === c} onPick={pickColor} />)}</div>
-                </div>
-              )}
-              {brandColors.length > 0 && (
-                <div className="space-y-1.5">
-                  <div className="text-[12px] text-secondary-text">{brandName} brand colours</div>
-                  <div className="flex flex-wrap gap-2">{brandColors.map((c) => <Swatch key={c} c={c} active={bg === c} onPick={pickColor} />)}</div>
-                </div>
-              )}
-              <div className="space-y-1.5">
-                <div className="text-[12px] text-secondary-text">Neutrals &amp; recent</div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {[...NEUTRALS, ...recent.filter((c) => !NEUTRALS.includes(c))].map((c) => <Swatch key={c} c={c} active={bg === c} onPick={pickColor} />)}
-                  <CustomColor onPick={(c) => pickColor(c, "drag:photo-bg")} />
-                  <input
-                    aria-label="Hex colour"
-                    aria-invalid={hexBad}
-                    value={hex}
-                    onChange={(e) => {
-                      setHex(e.target.value);
-                      const n = normalizeHex(e.target.value);
-                      setHexBad(!n && e.target.value.trim() !== "");
-                      if (n) pickColor(n, "drag:photo-hex");
-                    }}
-                    placeholder="#1D1D1F"
-                    className={cn("h-8 w-[92px] rounded-sm border bg-card px-2 text-[13px] uppercase nums", hexBad ? "border-destructive" : "border-ap-hairline")}
-                  />
-                </div>
-              </div>
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              {[...new Set([...palette, ...brandColors, ...NEUTRALS, ...recent])].map((c) => <Swatch key={c} c={c} active={bg === c} onPick={pickColor} />)}
+              <CustomColor onPick={(c) => pickColor(c, "drag:photo-bg")} />
             </div>
           </Reveal>
         </Field>
       )}
-      <Field label="Scale" value={`${scale}%`}>
-        <ElementSlider
-          name="Scale"
-          color="var(--el-photo)"
-          min={SCALE_MIN}
-          max={SCALE_MAX}
-          value={scale}
-          onChange={(v, k) => actions.onPhoto({ scale: clampScale(v) }, k)}
-          left={<SliderStep label="Scale down" onClick={() => actions.onPhoto({ scale: clampScale(scale - 5) })}><Minus className="size-3.5" strokeWidth={1.7} /></SliderStep>}
-          right={<SliderStep label="Scale up" onClick={() => actions.onPhoto({ scale: clampScale(scale + 5) })}><Plus className="size-3.5" strokeWidth={1.7} /></SliderStep>}
-        />
-        <p className="text-[12px] leading-snug text-secondary-text">Below 100% the background shows around the photo.</p>
-        <div className="flex items-center gap-4">
-          <button type="button" className="text-[12px] font-medium text-link" onClick={() => actions.onPhoto(CENTER_FRAMING)}>
-            Center photo at {scale}%
-          </button>
-          {moved && (
-            <button type="button" className="text-[12px] font-medium text-link" onClick={() => actions.onPhoto(RESET_FRAMING)}>
-              Reset framing
-            </button>
-          )}
-        </div>
-      </Field>
-      <Collapse label="Look: brightness" open={adjust} onToggle={() => setAdjust((v) => !v)}>
-        <Field label="Brightness" value={brightness > 0 ? `+${brightness}` : brightness}>
-          <ElementSlider
-            name="Brightness"
-            color="var(--el-photo)"
-            min={-40}
-            max={40}
-            value={Math.max(-40, Math.min(40, brightness))}
-            snap={(v) => (Math.abs(v) <= 2 ? 0 : v)}
-            onChange={(v, k) => actions.onPhoto({ brightness: v / 200 }, k)}
-          />
-        </Field>
-      </Collapse>
-      {onEditBackground && (
-        <div className="flex items-center justify-between gap-3 border-t border-ap-hairline pt-4">
-          <div className="min-w-0">
-            <div className="text-[13px] font-medium text-ap-ink">Background colour</div>
-            <div className="text-[12px] leading-snug text-ap-muted">Shows around a scaled or fitted photo.</div>
-          </div>
-          <Button variant="plain" size="sm" onClick={onEditBackground}>Edit <ChevronRight className="size-3.5" strokeWidth={1.7} /></Button>
-        </div>
-      )}
-      </FineTune>
       </>)}
     </>
   );
@@ -681,7 +630,13 @@ function BackgroundPanel({ photo, frameIndex, frameCount, brandName, brandColors
   const bg = (photo.background_color ?? "").toUpperCase();
   const grad = photo.background_gradient ?? null;
   const palette = useMemo(() => photoPalette(photo.path, image), [photo.path, image]);
-  const presets = useMemo(() => gradientPresets(palette, brandColors), [palette, brandColors]);
+  const allPresets = useMemo(() => gradientPresets(palette, brandColors), [palette, brandColors]);
+  // Five tiles; a gradient already on the frame keeps its tile.
+  const presets = useMemo(() => {
+    const five = allPresets.slice(0, 5);
+    const cur = grad && allPresets.find(([a, c]) => a === grad[0] && c === grad[1]);
+    return cur && !five.includes(cur) ? [...five.slice(0, 4), cur] : five;
+  }, [allPresets, grad]);
   const [hex, setHex] = useState(bg);
   const [hexBad, setHexBad] = useState(false);
   useEffect(() => { setHex(bg); setHexBad(false); }, [bg]);
@@ -708,17 +663,15 @@ function BackgroundPanel({ photo, frameIndex, frameCount, brandName, brandColors
     <>
       {covered && (
         <div role="status" className="rounded-[4px] bg-ap-amber-soft px-3 py-2.5 text-[13px] leading-snug text-ap-amber">
-          The photo covers this whole frame, so the background isn't visible yet.{" "}
+          The photo covers the background.{" "}
           <button type="button" className="font-semibold text-ap-blue" onClick={showBackground}>Scale photo to 85% to show it</button>
         </div>
       )}
-      <Field label="Type">
-        <Segmented value={mode} options={[{ value: "solid", label: "Solid colour" }, { value: "gradient", label: "Gradient" }, { value: "blur", label: "Blurred photo" }]} onChange={setMode} />
-      </Field>
+      <PillSwitch fill label="Background type" value={mode} options={[{ value: "solid", label: "Solid colour" }, { value: "gradient", label: "Gradient" }, { value: "blur", label: "Blurred photo" }]} onChange={setMode} />
       {mode === "solid" && (
         <div className="space-y-3">
           {palette.length > 0 && group("From this photo", palette)}
-          {brandColors.length > 0 && group(`${brandName} brand colours`, brandColors)}
+          {brandColors.length > 0 && group("Brand", brandColors)}
           {group("Neutrals", BG_NEUTRALS, <CustomColor onPick={(c) => pick(c, "drag:photo-bg")} />)}
           <label className="flex items-center gap-2 text-[12px] text-ap-muted">
             Hex
@@ -739,15 +692,15 @@ function BackgroundPanel({ photo, frameIndex, frameCount, brandName, brandColors
         </div>
       )}
       {mode === "gradient" && (
-        <div className="grid grid-cols-3 gap-2">
+        <PictureTiles>
           {presets.map(([a, c]) => {
             const on = grad?.[0] === a && grad?.[1] === c;
             return (
               <button key={`${a}${c}`} type="button" aria-pressed={on} aria-label={`Gradient ${a} to ${c}`} onClick={() => actions.onPhoto({ background: "gradient", background_gradient: [a, c] })}
-                className={cn("h-14 rounded-[4px] border border-ap-hairline", on && "ring-2 ring-ap-blue ring-offset-2")} style={{ background: `linear-gradient(160deg, ${a}, ${c})` }} />
+                className={pictureTileClass(on)} style={{ background: `linear-gradient(160deg, ${a}, ${c})` }} />
             );
           })}
-        </div>
+        </PictureTiles>
       )}
       {mode === "blur" && <p className="text-[13px] leading-snug text-ap-muted">A soft, blurred copy of this frame's photo fills the space around it.</p>}
       <div className="space-y-1.5 border-t border-ap-hairline pt-4">
