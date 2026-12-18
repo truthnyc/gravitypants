@@ -1,3 +1,11 @@
+# Organic Instagram posting for brands (planned 2026-12-18, not built)
+Brands post an exported MP4 to their own Instagram as a Reel from the reel page, no ad spend. Reuses the brand's Meta connection and the caption/hashtag rules staff posting already uses.
+- [ ] Step 1: Meta permission — add `instagram_content_publish` (and `pages_read_engagement`) to the Login for Business configuration; brands reconnect once. Waits on the user's Meta dashboard and App Review, which needs the working screens first (memory: Meta App Review requirements).
+- [ ] Step 2: Post to Instagram on the reel page (owners/admins, Team): pick the exported size, edit the suggested caption and hashtags, optional cover from the chosen thumbnail, Post. Final confirmation before posting; nothing posts automatically.
+- [ ] Step 3: resumable job upload -> processing -> publish, with Posting/Posted/Failed and Try again on the reel's Channels tab, the Instagram link when posted, never the same file twice without confirming.
+- [ ] Step 4: caption helper — brand, reel title, description, product link text, up to 30 hashtags from tags; AI suggestion on paid plans only; 2,200 character limit.
+- [ ] Step 5 (later decisions): bulk posting, scheduling, Stories, views/likes on Results.
+
 # Google Ads for brand customers
 Approved plan: .lovable/plan/google-ads-for-brand-customers-connection-and-asset-sync-2026-12-18.md
 - [ ] Step 1: Google access — waits on the user: Google Cloud project with the Google Ads API on, production access applied for, consent screen with the Google Ads permission submitted for verification, redirect `https://gravitypants.com/api/public/google-ads/connect` registered, then GOOGLE_ADS_CLIENT_ID and GOOGLE_ADS_CLIENT_SECRET added. GOOGLE_ADS_TOKEN_KEY is already generated.
