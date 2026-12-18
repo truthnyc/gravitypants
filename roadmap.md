@@ -1,3 +1,12 @@
+# Studio re-layout (ten prompts)
+Ground rule: re-layout, not rebuild; settings may move, none removed.
+- [x] Prompt 1: shared frame for all five reel steps and New reel; measured at 1440x900 and 1280x800, 870 tests pass. Not clicked through by hand. Not published.
+- [ ] Prompt 2: control kit — awaiting the user's prompt. Also fix Edit's cramped quick toolbar at 1280px.
+- [ ] Prompts 3-7: rebuild Edit (3 frame header and collapse button, 7 timeline) — awaiting the user's prompts.
+- [ ] Prompt 8: Format, Photos, Export, Share — already in the frame; restyle panel contents — awaiting the user's prompt.
+- [ ] Prompt 9: tooltips — awaiting the user's prompt.
+- [ ] Prompt 10: QA, including rename, undo, kit switching, reordering and an export on the new layout — awaiting the user's prompt.
+
 # Suite regression fixes
 ## Approved plan-card wording
 - [x] Align Starter/Business public and in-app cards with shared checkout catalogue copy; upgrade prompts already agree, 22 billing tests pass and Pricing verified at 1440/390px. Stripe preview/live products hold separate outdated descriptions, left unchanged as requested; actual checkout still reads those provider descriptions. Prices, limits, rules, Team and Simple unchanged. Not published.
