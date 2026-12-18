@@ -25,12 +25,13 @@ export function legacyAppDestination(href: string): string {
   return `${u.pathname}${u.search}${u.hash}`;
 }
 export const resultsTabKey = (userId: string) => `gp-results-tab:${userId}`;
-export const resultsTab = (tab: unknown): "organic" | "meta" => tab === "meta" ? "meta" : "organic";
+export const resultsTab = (tab: unknown): "organic" | "meta" | "google" => tab === "google" ? "google" : tab === "meta" ? "meta" : "organic";
 const urlText = z.union([z.string(), z.number()]).transform(String);
 export const resultsSearchSchema = z.object({
   tab: fallback(z.string(), "").default(""),
   range: fallback(urlText, "28").default("28"),
   campaign: fallback(urlText, "").default(""),
+  googleCampaign: fallback(urlText, "").default(""),
   from: fallback(z.string(), "").default(""),
   to: fallback(z.string(), "").default(""),
 });

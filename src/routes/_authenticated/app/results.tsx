@@ -6,6 +6,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { zodValidator } from "@tanstack/zod-adapter";
 import { MetaResults } from "@/components/results/MetaResults";
 import { OrganicResults } from "@/components/results/OrganicResults";
+import { GoogleResults } from "@/components/results/GoogleResults";
 import type { RangeValue } from "@/components/results/ResultsBits";
 import { TeamChannelsGate } from "@/components/channels/TeamChannelsGate";
 
@@ -14,9 +15,9 @@ export const Route = createFileRoute("/_authenticated/app/results")({
   head: () => ({
     meta: [
       { title: "Results — Gravity Pants" },
-      { name: "description", content: "On Team, compare organic views and Meta ad results for your reels, side by side." },
+      { name: "description", content: "On Team, compare organic views, Meta ads and your connected Google Ads account results." },
       { property: "og:title", content: "Results — Gravity Pants" },
-      { property: "og:description", content: "See how your reels perform on Aimanté, your product pages and Meta ads with the Team plan." },
+      { property: "og:description", content: "See organic reel views and results from your connected Meta and Google Ads accounts with the Team plan." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/_authenticated/app/results")({
   component: () => <TeamChannelsGate title="Results"><ResultsPage /></TeamChannelsGate>,
 });
 
-const TABS = [{ id: "organic", label: "Organic" }, { id: "meta", label: "Meta ads" }] as const;
+const TABS = [{ id: "organic", label: "Organic" }, { id: "meta", label: "Meta ads" }, { id: "google", label: "Google Ads" }] as const;
 
 function ResultsPage() {
   const s = Route.useSearch();
@@ -55,7 +56,7 @@ function ResultsPage() {
   return (
     <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10 font-ap text-ap-ink">
       <h1 className="text-[32px] font-semibold tracking-[-0.035em]">Results</h1>
-      <p className="mt-1 text-[15px] text-ap-muted">How your reels perform, from Aimanté and your product pages to Facebook and Instagram ads.</p>
+      <p className="mt-1 text-[15px] text-ap-muted">Organic reel views and results from your connected Meta and Google Ads accounts.</p>
       <div role="tablist" aria-label="Results" className="mt-6 flex gap-1 border-b border-ap-hairline">
         {TABS.map((t) => (
           <Button key={t.id} variant="ghost" role="tab" type="button" aria-selected={tab === t.id} onClick={() => void navigate({ search: (p) => ({ ...p, tab: t.id }) })}
@@ -64,7 +65,9 @@ function ResultsPage() {
       </div>
       {tab === "meta"
         ? <MetaResults value={value} campaignId={/^\d{1,30}$/.test(s.campaign) ? s.campaign : null} onRange={setRange} onCampaign={(c) => void navigate({ search: (p) => ({ ...p, campaign: c ?? "" }), replace: true })} />
-        : <OrganicResults value={value} onRange={setRange} />}
+        : tab === "google"
+          ? <GoogleResults value={value} campaignId={/^\d{1,30}$/.test(s.googleCampaign) ? s.googleCampaign : null} onRange={setRange} onCampaign={(c) => void navigate({ search: (p) => ({ ...p, googleCampaign: c ?? "" }), replace: true })} />
+          : <OrganicResults value={value} onRange={setRange} />}
     </main>
   );
 }

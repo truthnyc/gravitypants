@@ -135,6 +135,21 @@ async function search<T>(step: string, a: { accessToken: string; loginCustomerId
   return ((await res.json()) as { results?: T[] }).results ?? [];
 }
 
+/** Complete, bounded reporting reads. Never return partial totals after a failed or oversized page. */
+export async function searchGoogleAdsReport<T>(a: GoogleAdsAccess, query: string): Promise<T[]> {
+  const rows: T[] = [];
+  let pageToken: string | undefined;
+  let pages = 0;
+  do {
+    const res = await call("report", `${API}/customers/${a.customerId}/googleAds:search`, { method: "POST", headers: headers(a, { "content-type": "application/json" }), body: JSON.stringify({ query, ...(pageToken ? { pageToken } : {}) }) });
+    const page = await res.json() as { results?: T[]; nextPageToken?: string };
+    rows.push(...(page.results ?? []));
+    pageToken = page.nextPageToken;
+    if (++pages > 10 || rows.length > 50_000) throw new GoogleAdsError("report", { message: "This report is too large. Choose a shorter date range." });
+  } while (pageToken);
+  return rows;
+}
+
 type ClientRow = { customerClient?: { id?: string; descriptiveName?: string; manager?: boolean; currencyCode?: string; timeZone?: string; level?: string | number; status?: string } };
 /** Maps one reachable customer's client list to choosable ad accounts. Managers are never ad accounts themselves. */
 export function accountsFromClients(rootId: string, rows: ClientRow[]): GoogleAdsAccount[] {
