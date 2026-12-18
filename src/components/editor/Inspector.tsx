@@ -409,27 +409,6 @@ function Collapse({ label, open, onToggle, children }: { label: string; open: bo
 
 const BrandPanelContext = createContext({ defined: false, offBrand: { headline: false, subline: false, logo: false } });
 
-/** Hydrate saved browser preferences after rendering to keep SSR stable. */
-function FineTune({ panel, children }: { panel: string; children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const key = `gp-fine-tune:${panel}`;
-  useEffect(() => { try { setOpen(localStorage.getItem(key) === "open"); } catch { /* private browser */ } }, [key]);
-  return <div className="border-t border-ap-hairline pt-4">
-    <Button variant="ghost" size="sm" className="w-full justify-between px-0 text-ap-ink" aria-expanded={open} onClick={() => {
-      const next = !open; setOpen(next); try { localStorage.setItem(key, next ? "open" : "closed"); } catch { /* private browser */ }
-    }}>Fine-tune <ChevronDown className={cn("size-4", open && "rotate-180")} strokeWidth={1.7} /></Button>
-    <Reveal open={open}><div className="space-y-4 pt-3">{children}</div></Reveal>
-  </div>;
-}
-
-function BrandStyleChoice({ part, actions }: { part: "headline" | "subline"; actions: InspectorActions }) {
-  const brand = useContext(BrandPanelContext);
-  const [custom, setCustom] = useState(false);
-  return <Field label="Style"><Segmented value={brand.defined && !brand.offBrand[part] && !custom ? "brand" : "custom"}
-    options={[...(brand.defined ? [{ value: "brand", label: "Brand style" }] : []), { value: "custom", label: "Custom" }]}
-    onChange={(value) => { setCustom(value === "custom"); if (value === "brand") actions.onResetBrand?.(part); }} /></Field>;
-}
-
 function BrandReset({ part, actions }: { part: "headline" | "subline" | "logo"; actions: InspectorActions }) {
   const brand = useContext(BrandPanelContext);
   return brand.offBrand[part] ? <Button variant="ghost" size="sm" className="text-link" onClick={() => actions.onResetBrand?.(part)}><RefreshCw className="size-3.5" strokeWidth={1.7} />Reset to brand style</Button> : null;
@@ -930,7 +909,7 @@ function TextTab({ selected, headline, subline, brandColors, brandName, actions,
 }
 
 
-/** Headline or Subline drawer panel: scope box, then the same controls for each. */
+/** Headline or Subline section: words, style choice, position, then the custom style controls. */
 function TextPanel({ el, hideScope, ai, frameIndex, headline, subline, brandColors, brandName, actions }: {
   hideScope?: boolean; el: "headline" | "subline"; ai: { projectId: string; format: string; photoPath: string | null; others: string[] }; frameIndex: number; headline: TextSettings | null; subline: TextSettings | null; brandColors: string[]; brandName: string; actions: InspectorActions;
 }) {
@@ -944,7 +923,10 @@ function TextPanel({ el, hideScope, ai, frameIndex, headline, subline, brandColo
   const set = (p: Partial<TextSettings>, k?: string) =>
     actions.onText(el, isHead || subline ? p : { font_family: h.font_family ?? DEFAULT_FONT, color: h.color ?? "#FFFFFF", ...p }, k);
   const own = raw.same_on_all === false;
-  const [more, setMore] = useState(false);
+  const brand = useContext(BrandPanelContext);
+  const [custom, setCustom] = useState(false);
+  const isImage = !isHead && raw.mode === "image";
+  const brandStyle = brand.defined && !brand.offBrand[el] && !custom;
   const family = t.font_family ?? DEFAULT_FONT;
   const weight = t.font_weight ?? (isHead ? 700 : 500);
   const { data: fontList } = useFontList();
@@ -964,46 +946,99 @@ function TextPanel({ el, hideScope, ai, frameIndex, headline, subline, brandColo
     actions.onMatchText?.(el);
     toast(`Frame ${frameIndex + 1} matches the other frames again.`, undo);
   };
+  const animation = <AnimationField value={isHead || subline ? t.animation ?? "none" : "fade"} onPick={(a) => { set({ animation: a }); if (a !== "none") actions.onPlayFrame?.(); }} />;
   return (
     <>
-      {!isHead && <p className="text-[13px] text-ap-muted">Optional</p>}
-      {(isHead || raw.mode !== "image") && (<>
-      <Textarea value={raw.text ?? ""} placeholder={isHead ? "Add a headline" : "Add a line under the headline"} aria-label={isHead ? "Headline" : "Subline"} onChange={(e) => set({ text: e.target.value }, `${el}-text`)} className={cn("rounded-sm text-[15px]", isHead ? "min-h-[72px]" : "min-h-[56px]")} />
-      <CopySuggest part={el} {...ai} brand={brandName} headline={h.text ?? undefined} current={raw.text ?? undefined} onPick={(text) => set({ text }, `${el}-ai`)} />
-      <BrandStyleChoice part={el} actions={actions} />
-      <BrandReset part={el} actions={actions} />
-      </>)}
-      {isHead ? (
-        <Field label="Position">
-          <div className="flex items-center gap-3">
-            <PositionGrid value={t.position ?? "center"} color={tint} onChange={(a) => set({ position: a })} />
-            <p className="text-[12px] leading-snug text-secondary-text">Or drag it on the preview. It snaps into place.</p>
-          </div>
+      {!isHead && (
+        <Field label="Subline is" value={<span className="font-sans text-ap-muted">optional</span>}>
+          <PillSwitch fill label="Subline is" value={isImage ? "image" : "text"} options={[{ value: "text", label: "Text" }, { value: "image", label: "Image" }]} onChange={(v) => set({ mode: v as "text" | "image" })} />
         </Field>
-      ) : (
+      )}
+      {isImage ? <SublineImageField t={raw} onChange={set} /> : (<>
+      <div className="space-y-1.5">
+        <Textarea value={raw.text ?? ""} placeholder={isHead ? "Add a headline" : "Add a line under the headline"} aria-label={isHead ? "Headline" : "Subline"} onChange={(e) => set({ text: e.target.value }, `${el}-text`)} className={cn("rounded-[10px] text-[15px]", isHead ? "min-h-[72px]" : "min-h-[56px]")} />
+        <p className="text-[12px] leading-snug text-ap-muted">Words always stay per frame, even when the style is shared.</p>
+      </div>
+      <CopySuggest part={el} {...ai} brand={brandName} headline={h.text ?? undefined} current={raw.text ?? undefined} onPick={(text) => set({ text }, `${el}-ai`)} />
+      </>)}
+      {!isHead && (
         <>
           <label className="flex min-h-8 items-center justify-between gap-3">
             <span className="text-[13px] text-ap-body">Keep with headline</span>
             <Toggle checked={under} onCheckedChange={(v) => set({ keep_under_headline: v })} />
           </label>
-          {under ? (<>
-            <Field label="Order" inline>
-              <Segmented value={raw.above_headline ? "above" : "under"} options={[{ value: "under", label: "Under" }, { value: "above", label: "Above" }]} onChange={(v) => set({ above_headline: v === "above" })} />
+          {under ? (
+            <Field label="Order">
+              <Segmented value={raw.above_headline ? "above" : "under"} options={[{ value: "under", label: "Under headline" }, { value: "above", label: "Above headline" }]} onChange={(v) => set({ above_headline: v === "above" })} />
+              <p className="text-[12px] leading-snug text-ap-muted">{raw.above_headline ? "Sits above the headline, like a small label, and moves with it." : "Sits under the headline and moves with it."}</p>
             </Field>
-            <p className="text-[12px] leading-snug text-secondary-text">{raw.above_headline ? "Sits above the headline, like a small label, and moves with it." : "Sits under the headline and moves with it."}</p>
-          </>
           ) : (
-            <Field label="Position"><PositionGrid value={t.position ?? "bottom-center"} color={tint} onChange={(a) => set({ position: a })} /></Field>
+            <Field label="Position">
+              <div className="flex items-center gap-3">
+                <PositionGrid value={t.position ?? "bottom-center"} onChange={(a) => set({ position: a })} />
+                <p className="text-[12px] leading-snug text-ap-muted">Or drag it on the preview. It snaps into place.</p>
+              </div>
+            </Field>
           )}
         </>
       )}
-      <FineTune panel={el}>
+      {!isImage && (
+        <Field label="Style">
+          <Segmented value={brandStyle ? "brand" : "custom"} options={[{ value: "brand", label: "Brand style" }, { value: "custom", label: "Custom" }]}
+            onChange={(value) => {
+              if (value === "custom") { setCustom(true); return; }
+              if (!brand.defined) { toast("This ad's brand kit has no text style yet. Add one from Manage at the top of this panel."); return; }
+              setCustom(false);
+              actions.onResetBrand?.(el);
+            }} />
+        </Field>
+      )}
+      {isHead && (
+        <Field label="Position">
+          <div className="flex items-center gap-3">
+            <PositionGrid value={t.position ?? "center"} onChange={(a) => set({ position: a })} />
+            <p className="text-[12px] leading-snug text-ap-muted">Or drag it on the preview. It snaps into place.</p>
+          </div>
+        </Field>
+      )}
+      {isImage && animation}
+      {!isImage && !brandStyle && (
+        <div className="space-y-4 border-t border-ap-hairline pt-4">
+          <FontField el={el} t={t} brandName={brandName} actions={actions} onChange={set} />
+          {weights.length > 1 && (
+            <Field label="Weight" inline>
+              <DropdownPill aria-label="Weight" value={String(closestWeight(weights, weight))}
+                onChange={(e) => { const w = Number(e.target.value); void loadFont(family, w).then(() => set({ font_weight: w })); set({ font_weight: w }); }}>
+                {weights.map((w) => <option key={w} value={String(w)}>{WEIGHT_NAMES[w] ?? String(w)}</option>)}
+              </DropdownPill>
+            </Field>
+          )}
+          <SizeField el={el} t={t} onChange={set} />
+          <ColorField el={el} t={t} brandColors={brandColors} onChange={set} />
+          <Field label="Align">
+            <Segmented value={align} options={[{ value: "auto", label: "Auto" }, { value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" }]}
+              onChange={(v) => set({ align: v === "auto" ? null : (v as "left" | "center" | "right") })} />
+            <p className="text-[12px] leading-snug text-ap-muted">Auto follows the position.</p>
+          </Field>
+          {animation}
+          <Field label="Letter spacing" value={`${spacing > 0 ? "+" : ""}${spacing}`}>
+            <ElementSlider name={`${isHead ? "Headline" : "Subline"} letter spacing`} min={-10} max={50} value={spacing} snap={(v) => (Math.abs(v) <= 1 ? 0 : v)} onChange={(v, k) => set({ letter_spacing: v }, k)} />
+          </Field>
+          <Field label="Line height" value={lineHeight.toFixed(2)}>
+            <ElementSlider name={`${isHead ? "Headline" : "Subline"} line height`} min={80} max={200} value={Math.round(lineHeight * 100)} onChange={(v, k) => set({ line_height: v / 100 }, k)} />
+          </Field>
+          <label className="flex min-h-8 items-center justify-between gap-3">
+            <span className="text-[13px] text-ap-body">All capitals</span>
+            <Toggle checked={Boolean(t.all_caps)} onCheckedChange={(v) => set({ all_caps: v })} />
+          </label>
+          <BrandReset part={el} actions={actions} />
+        </div>
+      )}
       {!hideScope && <div className={cn("space-y-2 rounded-[4px] p-3", own ? "" : "bg-ap-panel")} style={own ? { background: `color-mix(in srgb, ${tint} 10%, transparent)` } : undefined}>
         <div className="text-[13px] font-medium text-ap-ink">{isHead ? "Headline" : "Subline"} style applies to</div>
         <Segmented value={own ? "frame" : "all"} options={[{ value: "all", label: "All frames" }, { value: "frame", label: `Only frame ${frameIndex + 1}` }]} onChange={setScope} />
         {own ? (
           <p className="text-[12px] leading-snug text-ap-body">
-            <span className="mr-1.5 inline-block size-2 rounded-full align-middle" style={{ background: tint }} />
             Frame {frameIndex + 1} has its own {label} style.{" "}
             <button type="button" className="font-medium text-link" onClick={match}>Match other frames</button>
           </p>
@@ -1011,51 +1046,14 @@ function TextPanel({ el, hideScope, ai, frameIndex, headline, subline, brandColo
           <p className="text-[12px] leading-snug text-secondary-text">Style changes apply to every frame that doesn't have its own. Words always stay per frame.</p>
         )}
       </div>}
-
-      {!isHead && <SublineImageField t={raw} tint={tint} onChange={set} />}
-      {(isHead || raw.mode !== "image") && <div className="space-y-4">
-      <FontField el={el} t={t} brandName={brandName} actions={actions} onChange={set} />
-      {weights.length > 1 && (
-        <Field label="Weight" inline>
-          <DropdownPill aria-label="Weight" value={String(closestWeight(weights, weight))}
-            onChange={(e) => { const w = Number(e.target.value); void loadFont(family, w).then(() => set({ font_weight: w })); set({ font_weight: w }); }}>
-            {weights.map((w) => <option key={w} value={String(w)}>{WEIGHT_NAMES[w] ?? String(w)}</option>)}
-          </DropdownPill>
-        </Field>
-      )}
-      <SizeField el={el} t={t} onChange={set} />
-      <ColorField el={el} t={t} brandColors={brandColors} onChange={set} />
-      <Field label="Align">
-        <Segmented value={align} options={[{ value: "auto", label: "Auto" }, { value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" }]}
-          onChange={(v) => set({ align: v === "auto" ? null : (v as "left" | "center" | "right") })} />
-      </Field>
-
-      </div>}
-      <AnimationField value={isHead || subline ? t.animation ?? "none" : "fade"} onPick={(a) => { set({ animation: a }); if (a !== "none") actions.onPlayFrame?.(); }} />
-      {(isHead || raw.mode !== "image") && <Collapse label="More text options" open={more} onToggle={() => setMore((v) => !v)}>
-        <Field label="Letter spacing" value={`${spacing > 0 ? "+" : ""}${spacing}`}>
-          <ElementSlider name={`${isHead ? "Headline" : "Subline"} letter spacing`} color={tint} min={-10} max={50} value={spacing} snap={(v) => (Math.abs(v) <= 1 ? 0 : v)} onChange={(v, k) => set({ letter_spacing: v }, k)} />
-        </Field>
-        <Field label="Line height" value={lineHeight.toFixed(2)}>
-          <ElementSlider name={`${isHead ? "Headline" : "Subline"} line height`} color={tint} min={80} max={200} value={Math.round(lineHeight * 100)} onChange={(v, k) => set({ line_height: v / 100 }, k)} />
-        </Field>
-        {(
-          <label className="flex min-h-8 items-center justify-between gap-3">
-            <span className="text-[13px] text-ap-body">All capitals</span>
-            <Toggle checked={Boolean(t.all_caps)} onCheckedChange={(v) => set({ all_caps: v })} />
-          </label>
-        )}
-      </Collapse>}
-      </FineTune>
     </>
   );
 }
 
 const SUBLINE_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
 
-/** Subline as words or as an uploaded image (badge, second logo). */
-function SublineImageField({ t, tint, onChange }: { t: TextSettings; tint: string; onChange: (p: Partial<TextSettings>, k?: string) => void }) {
-  const mode = t.mode === "image" ? "image" : "text";
+/** Subline as an uploaded badge image (price tag, "New" badge, partner logo). */
+function SublineImageField({ t, onChange }: { t: TextSettings; onChange: (p: Partial<TextSettings>, k?: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const size = t.image_size_pct ?? 30;
@@ -1080,23 +1078,22 @@ function SublineImageField({ t, tint, onChange }: { t: TextSettings; tint: strin
   };
   return (
     <>
-      <Segmented value={mode} options={[{ value: "text", label: "Text" }, { value: "image", label: "Image" }]} onChange={(v) => onChange({ mode: v as "text" | "image" })} />
-      {mode === "image" && (
-        <>
-          <input ref={input} type="file" accept={SUBLINE_IMAGE_TYPES.join(",")} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void pick(f); }} />
-          <div className="flex items-center gap-3 rounded-[4px] border border-ap-hairline p-3">
-            <span className="checker flex h-12 w-16 shrink-0 items-center justify-center rounded-[4px]">
-              {t.image_path && <MediaImage path={t.image_path} alt="" className="max-h-10 max-w-[90%] object-contain" />}
-            </span>
-            <span className="min-w-0 flex-1 text-[12px] text-secondary-text">{t.image_path ? fileName(t.image_path) : "Add a PNG, JPG, WebP or SVG"}</span>
-          </div>
-          <OutlineButton disabled={busy} onClick={() => input.current?.click()}>{busy ? "Adding…" : t.image_path ? "Replace" : "Upload image"}</OutlineButton>
-          {t.image_path && (
-            <Field label="Image size" value={`${size}%`}>
-              <ElementSlider name="Subline image size" color={tint} min={5} max={100} value={size} onChange={(v, k) => onChange({ image_size_pct: v }, k)} />
-            </Field>
-          )}
-        </>
+      <input ref={input} type="file" accept={SUBLINE_IMAGE_TYPES.join(",")} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void pick(f); }} />
+      <div className="flex items-center gap-3">
+        <span className="checker flex h-16 w-[86px] shrink-0 items-center justify-center rounded-[10px]">
+          {t.image_path && <MediaImage path={t.image_path} alt="" className="max-h-12 max-w-[85%] object-contain" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13px] font-medium text-ap-ink">Badge image</span>
+          <span className="block text-[12px] leading-snug text-ap-muted">PNG or SVG with a see-through background</span>
+        </span>
+      </div>
+      <OutlineButton disabled={busy} onClick={() => input.current?.click()}>{busy ? "Adding…" : t.image_path ? "Replace" : "Upload"}</OutlineButton>
+      <p className="text-[12px] leading-snug text-ap-muted">Use it for a price tag, a "New" badge or a partner logo. It sits where the subline text would.</p>
+      {t.image_path && (
+        <Field label="Image size" value={`${size}%`}>
+          <ElementSlider name="Subline image size" min={5} max={100} value={size} onChange={(v, k) => onChange({ image_size_pct: v }, k)} />
+        </Field>
       )}
     </>
   );
@@ -1145,15 +1142,17 @@ function LogoPanel({
   const mainIsLight = !dark && Boolean(light);
   const fileName = logo.file_name ?? (main ? main.split("/").pop() : null);
   const own = Boolean(logo.override_light_path || logo.override_dark_path);
-  const versionCard = (v: "light" | "dark", path: string | null | undefined, label: string) => (
+  const versionCard = (v: "light" | "dark", path: string | null | undefined, label: string, sub: string) => (
     <div className="min-w-0">
       <div className={cn(pictureTileClass(version === v), "grid place-items-center", v === "light" ? "checker-dark" : "checker")}>
-        {path ? <MediaImage path={path} alt="" className="max-h-[70%] max-w-[85%] object-contain" /> : <span className="text-[11px] text-ap-faint">None yet</span>}
+        {path ? <MediaImage path={path} alt="" className="max-h-[70%] max-w-[85%] object-contain" /> : <span className={cn("text-[11px]", v === "light" ? "text-ap-card" : "text-ap-muted")}>None yet</span>}
       </div>
-      <div className="mt-1 text-[11.5px] leading-snug text-ap-body">{label}</div>
-      <button type="button" className="text-[12px] font-medium text-link" onClick={() => { wanted.current = v; variantInput.current?.click(); }}>Replace</button>
+      <div className="mt-1.5 text-[12.5px] font-medium text-ap-ink">{label}</div>
+      <div className="text-[11.5px] leading-snug text-ap-muted">{sub}</div>
+      <button type="button" className="mt-0.5 text-[12.5px] font-medium text-ap-blue" onClick={() => { wanted.current = v; variantInput.current?.click(); }}>{path ? "Replace" : "Upload"}</button>
     </div>
   );
+  void fileName; void mainIsLight;
   return (
     <>
       <input ref={mainInput} type="file" accept={LOGO_TYPES.join(",")} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; pick(f, "auto"); }} />
@@ -1175,65 +1174,55 @@ function LogoPanel({
             </Reveal>
           </Field>
           <Field label={`Position on ${format}`}>
-            <PositionGrid
-              value={logo.frame_positions?.[frame.id]?.[format] ?? logo.positions?.[format] ?? kitPosition ?? "top-right"}
-              color={ACCENT}
-              onChange={(a) => actions.onLogo({ positions: { ...logo.positions, [format]: a }, frame_positions: clearFormat() })}
-            />
-          </Field>
-        </>
-      )}
-      <BrandReset part="logo" actions={actions} />
-      <FineTune panel="logo">
-      <div className="rounded-[4px] border border-ap-hairline p-3">
-        <div className="flex items-center gap-3">
-          <span className={cn("flex h-12 w-16 shrink-0 items-center justify-center rounded-[4px]", mainIsLight ? "checker-dark" : "checker")}>
-            {main && <MediaImage path={main} alt="" className="max-h-10 max-w-[90%] object-contain" />}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-medium">{fileName ?? "No logo yet"}</span>
-            <span className="block text-[12px] text-secondary-text">{main ? (own ? "Replaced on this video" : `Used on this video · from ${kitName ?? "your Brand kit"}`) : "Add a PNG, SVG, JPG or WebP"}</span>
-          </span>
-        </div>
-        <OutlineButton className="mt-3" onClick={() => mainInput.current?.click()}>{main ? "Replace" : "Upload logo"}</OutlineButton>
-        {own && kitName && actions.onUseKitLogo && <OutlineButton className="mt-2" onClick={actions.onUseKitLogo}>Use the kit logo</OutlineButton>}
-        {error && <p role="alert" className="mt-2 text-[12px] text-destructive">{error}</p>}
-        <label className="mt-3 flex items-start gap-2">
-          <input type="checkbox" checked={toKit} onChange={(e) => setToKit(e.target.checked)} disabled={!kitName} className="mt-0.5 size-4 accent-[var(--ap-blue)]" />
-          <span>
-            <span className="block text-[13px]">Also update my Brand kit</span>
-            <span className="block text-[12px] text-secondary-text">{kitName ? "Off: the new logo is used on this video only." : "This reel has no Brand kit applied."}</span>
-          </span>
-        </label>
-      </div>
-
-      {on && hasLogo && <>
-          <Field label="Versions">
-            <PictureTiles>
-              {versionCard("light", light, "Light · dark photos")}
-              {versionCard("dark", dark, "Dark · light photos")}
-            </PictureTiles>
-            <Segmented
-              value={version}
-              options={[{ value: "auto", label: "Auto" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]}
-              onChange={(v) => {
-                if ((v === "light" && !light) || (v === "dark" && !dark)) return;
-                actions.onLogoVariant(v);
-              }}
-            />
-            {!light && dark && (
-              <button type="button" className="text-[12px] font-medium text-link" onClick={() => actions.onMakeLogo?.("light")}>Make from dark logo</button>
-            )}
+            <div className="flex items-center gap-3">
+              <PositionGrid
+                value={logo.frame_positions?.[frame.id]?.[format] ?? logo.positions?.[format] ?? kitPosition ?? "top-right"}
+                onChange={(a) => actions.onLogo({ positions: { ...logo.positions, [format]: a }, frame_positions: clearFormat() })}
+              />
+              <p className="text-[12px] leading-snug text-ap-muted">Saved for each size. Change "Preview as" to set another size.</p>
+            </div>
           </Field>
           <Field label="Size" value={`${size}% of width`}>
-            <ElementSlider name="Logo size" color={ACCENT} min={5} max={100} value={size} onChange={(v, k) => actions.onLogo({ size_pct: v }, k)} />
+            <ElementSlider name="Logo size" min={5} max={100} value={size} onChange={(v, k) => actions.onLogo({ size_pct: v }, k)} />
           </Field>
           <Field label="See-through" inline>
             <Segmented value={logo.opacity ?? "solid"} options={[{ value: "solid", label: "Solid" }, { value: "soft", label: "Soft" }]} onChange={(v) => actions.onLogo({ opacity: v })} />
           </Field>
-
-      </>}
-      </FineTune>
+        </>
+      )}
+      <div className="space-y-2">
+        <PictureTiles>
+          {versionCard("light", light, "Light logo", "For dark photos")}
+          {versionCard("dark", dark, "Dark logo", "For light photos")}
+        </PictureTiles>
+        {!main && <OutlineButton onClick={() => mainInput.current?.click()}>Upload logo</OutlineButton>}
+        {!light && dark && (
+          <button type="button" className="text-[12.5px] font-medium text-ap-blue" onClick={() => actions.onMakeLogo?.("light")}>Make a light logo from the dark one</button>
+        )}
+        {main && (own || kitName) && <p className="text-[12px] leading-snug text-ap-muted">{own ? "Replaced on this video." : `From ${kitName}.`}</p>}
+        {own && kitName && actions.onUseKitLogo && <OutlineButton onClick={actions.onUseKitLogo}>Use the kit logo</OutlineButton>}
+        {error && <p role="alert" className="text-[12px] text-destructive">{error}</p>}
+      </div>
+      {on && hasLogo && (
+        <Field label="Use">
+          <Segmented
+            value={version}
+            options={[{ value: "auto", label: "Auto (best contrast)" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]}
+            onChange={(v) => {
+              if ((v === "light" && !light) || (v === "dark" && !dark)) return;
+              actions.onLogoVariant(v);
+            }}
+          />
+        </Field>
+      )}
+      <label className="flex items-start gap-2">
+        <input type="checkbox" checked={toKit} onChange={(e) => setToKit(e.target.checked)} disabled={!kitName} className="mt-0.5 size-4 accent-[var(--ap-blue)]" />
+        <span>
+          <span className="block text-[13px] text-ap-ink">Also update my Brand kit</span>
+          <span className="block text-[12px] leading-snug text-ap-muted">{kitName ? "Off: only this video changes." : "This reel has no Brand kit applied."}</span>
+        </span>
+      </label>
+      <BrandReset part="logo" actions={actions} />
       <p className="border-t border-ap-hairline pt-4 text-[12px] leading-snug text-ap-muted">Fonts, colours and logos for every ad live in your Brand kit. Open it from Manage at the top of this panel.</p>
     </>
   );
@@ -1247,40 +1236,24 @@ export function TimingPanel({ frames, frame, actions, endSeconds }: { frames: Fr
   const same = actions.sameLength;
   const pace = matchingPace(frames);
   const set = (v: number) => actions.onDuration(clampFrameSeconds(v));
+  const n = Math.max(0, frames.indexOf(frame)) + 1;
   return (
     <>
-      <Field label="Show this frame for">
-        <div className="flex items-center justify-between">
-          <Button variant="default" size="icon" aria-label="Shorter" onClick={() => set(d - 0.5)} disabled={d <= FRAME_MIN_SECONDS}>
-            <Minus strokeWidth={1.7} />
-          </Button>
-          <div className="text-center">
-            <span className="text-[34px] font-semibold tracking-[-0.02em] nums">{formatSeconds(d)}</span>
-            <span className="ml-1 text-[13px] text-secondary-text">seconds</span>
-          </div>
-          <Button variant="default" size="icon" aria-label="Longer" onClick={() => set(d + 0.5)} disabled={d >= FRAME_MAX_SECONDS}>
-            <Plus strokeWidth={1.7} />
-          </Button>
-        </div>
-        <ElementSlider name="Frame length" color="var(--ap-blue)" min={FRAME_MIN_SECONDS} max={FRAME_MAX_SECONDS} step={0.5} value={d} onChange={(v, k) => actions.onDuration(clampFrameSeconds(v), k)} />
+      <Field label={`Show frame ${n} for`} value={`${formatSeconds(d)} s`}>
+        <ElementSlider name="Frame length" min={FRAME_MIN_SECONDS} max={FRAME_MAX_SECONDS} step={0.5} value={d} onChange={(v, k) => actions.onDuration(clampFrameSeconds(v), k)}
+          left={<SliderStep label="Shorter" disabled={d <= FRAME_MIN_SECONDS} onClick={() => set(d - 0.5)}><Minus className="size-3.5" strokeWidth={1.7} /></SliderStep>}
+          right={<SliderStep label="Longer" disabled={d >= FRAME_MAX_SECONDS} onClick={() => set(d + 0.5)}><Plus className="size-3.5" strokeWidth={1.7} /></SliderStep>} />
       </Field>
-      <Field label="Pace for the whole video">
-        <Segmented
-          value={pace ?? ("" as Pace)}
-          options={[
-            { value: "relaxed", label: "Relaxed" },
-            { value: "standard", label: "Standard" },
-            { value: "fast", label: "Fast" },
-          ]}
-          onChange={actions.onPace}
-        />
-        <p className="text-[11px] text-secondary-text nums">Relaxed 3.5s · Standard 2.5s · Fast 1.5s per frame</p>
-      </Field>
-      <div className="flex items-center justify-between rounded-sm bg-control-fill px-3 py-2.5 text-[13px]">
-        <span className="text-secondary-text">Total video length</span>
-        <span className="font-semibold nums">{formatSeconds(totalDuration(frames) + endSeconds)} seconds</span>
-      </div>
       <ToggleRow label="Same length for all frames" checked={same} onChange={actions.onSameLength} />
+      <Field label="Pace">
+        <PillSwitch fill label="Pace" value={pace ?? null} onChange={actions.onPace}
+          options={(["relaxed", "standard", "fast"] as const).map((p) => ({ value: p, label: `${p[0]?.toUpperCase()}${p.slice(1)} ${formatSeconds(PACE_SECONDS[p])}s` }))} />
+        <p className="text-[12px] leading-snug text-ap-muted">Sets every frame to the same length.</p>
+      </Field>
+      <div className="flex min-h-8 items-center justify-between gap-3 text-[13px]">
+        <span className="text-ap-body">Total video length</span>
+        <span className="studio-mono text-[12px] text-ap-ink">{formatSeconds(totalDuration(frames) + endSeconds)} s</span>
+      </div>
     </>
   );
 }
@@ -1299,7 +1272,7 @@ const TR_ANIM: Record<TransitionSettings["type"], string> = {
 export function TransitionPanel({ frames, frame, first, actions }: { frames: Frame[]; frame: Frame; first: boolean; actions: InspectorActions }) {
   if (first) {
     return (
-      <p className="py-2 text-center text-[13px] text-secondary-text">The first frame starts the video.</p>
+      <p className="text-[13px] text-ap-muted">The first frame starts the video, so nothing leads into it.</p>
     );
   }
   const tr = frame.transition_in ?? { type: "cut", speed: "smooth" };
@@ -1319,8 +1292,8 @@ export function TransitionPanel({ frames, frame, first, actions }: { frames: Fra
         <Segmented
           value={tr.speed}
           options={[
-            { value: "smooth", label: "Smooth" },
             { value: "quick", label: "Quick" },
+            { value: "smooth", label: "Smooth" },
           ]}
           onChange={(v) => actions.onTransition({ speed: v })}
         />

@@ -33,9 +33,11 @@ type Props = {
   offBrandFrames?: number[];
   /** A photo file dropped on a frame replaces that frame's photo. */
   onDropPhoto?: (i: number, file: File) => void;
+  /** Laptop: duration and transition chips open the panel's Timing & transition section instead of a popover. */
+  onOpenTiming?: ((i: number) => void) | undefined;
 };
 
-export function FrameRail({ doc, format, frameIndex, images, version, uploading, onSelect, onReorder, onAddFiles, canPaste, onDuplicate, onReplacePhoto, onAddColorFrame, onRemovePhoto, onCopyStyle, onPasteStyle, onDelete, actionsForFrame, endSeconds, progress, warningFrames = [], offBrandFrames = [], onDropPhoto }: Props) {
+export function FrameRail({ doc, format, frameIndex, images, version, uploading, onSelect, onReorder, onAddFiles, canPaste, onDuplicate, onReplacePhoto, onAddColorFrame, onRemovePhoto, onCopyStyle, onPasteStyle, onDelete, actionsForFrame, endSeconds, progress, warningFrames = [], offBrandFrames = [], onDropPhoto, onOpenTiming }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
@@ -51,13 +53,13 @@ export function FrameRail({ doc, format, frameIndex, images, version, uploading,
     onSelect(next); navRef.current?.querySelector<HTMLButtonElement>(`[data-select-frame="${next}"]`)?.focus();
   }}>
     {doc.frames.map((frame, i) => <div key={frame.id} className="flex shrink-0 items-start gap-2">
-      {i > 0 && <div className="mt-5"><Popover open={popup === `transition:${frame.id}`} onOpenChange={(open) => { setPopup(open ? `transition:${frame.id}` : null); if (open) onSelect(i); }}>
+      {i > 0 && <div className="mt-5">{onOpenTiming ? <TransitionChip frame={frame} onClick={() => onOpenTiming(i)} aria-label={`Transition into frame ${i + 1}: ${LABEL[frame.transition_in?.type ?? "cut"]}`} /> : <Popover open={popup === `transition:${frame.id}`} onOpenChange={(open) => { setPopup(open ? `transition:${frame.id}` : null); if (open) onSelect(i); }}>
         <PopoverTrigger asChild><TransitionChip frame={frame} aria-label={`Transition into frame ${i + 1}: ${LABEL[frame.transition_in?.type ?? "cut"]}`} /></PopoverTrigger>
         <PopoverContent side="bottom" align="center" collisionPadding={12} className="w-[320px] max-w-[calc(100vw-24px)] space-y-4" aria-label={`Transition into frame ${i + 1}`}>
           <h2 className="text-[12px] font-semibold text-ap-muted">TRANSITION INTO FRAME {i + 1}</h2>
           <TransitionPanel frames={doc.frames} frame={frame} first={false} actions={actionsForFrame(i)} />
         </PopoverContent>
-      </Popover></div>}
+      </Popover>}</div>}
       <div className="flex flex-col items-center" style={{ width: frameWidth(frame.duration_sec) }}>
         <div className="group relative h-16 w-full">
           <ContextMenu><ContextMenuTrigger asChild>
@@ -91,13 +93,13 @@ export function FrameRail({ doc, format, frameIndex, images, version, uploading,
             <DropdownMenuContent align="start"><DropdownMenuItem onSelect={() => onDuplicate(i)}>Duplicate</DropdownMenuItem><DropdownMenuItem disabled={i === 0} onSelect={() => onReorder(i, i - 1)}>Move left</DropdownMenuItem><DropdownMenuItem disabled={i === doc.frames.length - 1} onSelect={() => onReorder(i, i + 1)}>Move right</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => onReplacePhoto(i)}>{frame.photo?.path ? "Replace photo…" : "Add photo…"}</DropdownMenuItem><DropdownMenuItem disabled={!frame.photo?.path} onSelect={() => onRemovePhoto(i)}>Remove photo</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem disabled={doc.frames.length <= 1} className="text-destructive focus:text-destructive" onSelect={() => onDelete(i)}>Delete frame</DropdownMenuItem></DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <Popover open={popup === `timing:${frame.id}`} onOpenChange={(open) => { setPopup(open ? `timing:${frame.id}` : null); if (open) onSelect(i); }}>
+        {onOpenTiming ? <Button type="button" variant="ghost" size="sm" onClick={() => onOpenTiming(i)} aria-label={`Frame ${i + 1} duration: ${frame.duration_sec.toFixed(1)} seconds`} className="mt-1 h-7 gap-0.5 px-1 text-[11px] text-secondary-text tabular-nums">{frame.duration_sec.toFixed(1)}s<ChevronDown className="size-2.5" strokeWidth={1.7} /></Button> : <Popover open={popup === `timing:${frame.id}`} onOpenChange={(open) => { setPopup(open ? `timing:${frame.id}` : null); if (open) onSelect(i); }}>
           <PopoverTrigger asChild><Button type="button" variant="ghost" size="sm" aria-label={`Frame ${i + 1} duration: ${frame.duration_sec.toFixed(1)} seconds`} className="mt-1 h-7 gap-0.5 px-1 text-[11px] text-secondary-text tabular-nums">{frame.duration_sec.toFixed(1)}s<ChevronDown className="size-2.5" strokeWidth={1.7} /></Button></PopoverTrigger>
           <PopoverContent side="bottom" align="start" collisionPadding={12} className="w-[320px] max-w-[calc(100vw-24px)] space-y-4" aria-label={`Timing for frame ${i + 1}`}>
             <h2 className="text-[12px] font-semibold text-ap-muted">SHOW FRAME {i + 1} FOR</h2>
             <div className="space-y-4"><TimingPanel frames={doc.frames} frame={frame} actions={actionsForFrame(i)} endSeconds={endSeconds} /></div>
           </PopoverContent>
-        </Popover>
+        </Popover>}
       </div>
     </div>)}
     <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" disabled={uploading} aria-label="Add frame" className="ml-2 size-16 shrink-0 rounded-[10px] border border-dashed border-placeholder-border p-0 text-icon"><Plus className={cn("size-5", uploading && "animate-pulse")} strokeWidth={1.7} /></Button></DropdownMenuTrigger>

@@ -7,5 +7,5 @@
 
 - All five reel steps share AdMenu archive/reuse/staff rows; Help is a top-bar control and staff publishing stays in Share, so controls do not duplicate document editing.
 
-- Edit drawer Fine-tune preferences hydrate from browser storage; kit-compliance.ts compares only defined kit properties and resets one panel across sizes through the shared style helpers in a single editor undo action.
+- Text sections show the custom style controls only when Style is Custom (no Fine-tune folds); duration and transition chips in the timeline open the panel's Timing & transition section on laptops and keep their popovers under 1000px. kit-compliance.ts compares only defined kit properties and resets one panel across sizes through the shared style helpers in a single editor undo action.
 - Settings on all five steps use only the control kit in `src/components/app-ui/controls.tsx` (SettingRow, PillSwitch, DropdownPill, RangeSlider, picture tiles, OutlineButton, Toggle, PositionPicker, Chip); Inspector `Field`/`Segmented`/`ElementSlider`/`PositionGrid` are thin wrappers over it, so a new setting never styles its own control and sliders stay blue.

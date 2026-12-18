@@ -585,9 +585,9 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
           name: named.name, colors: named.colors, headline_font: named.headline_font, subline_font: named.subline_font,
           logo_url: variant === "dark" ? up.path : named.logo_url, logo_dark_url: variant === "light" ? up.path : named.logo_dark_url,
         } });
-        toast("Logo replaced on this video and saved to your Brand kit.");
+        toast("Logo replaced and saved to your Brand kit");
       } else {
-        toast("Logo replaced on this video. Your Brand kit is unchanged.");
+        toast("Logo replaced on this video only. Brand kit unchanged.");
       }
     } catch {
       toast.error("That logo couldn't be uploaded. Try again.");
@@ -919,7 +919,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     <div className={cn("space-y-4", readOnly && "pointer-events-none select-none")}>
       <TimingPanel frames={frames} frame={sourceFrame} actions={timingActions} endSeconds={endSeconds} />
       <div className="space-y-4 border-t border-ap-hairline pt-4">
-        <div className="text-[13px] text-ap-body nums">{idx === 0 ? "Transition" : `Transition into frame ${idx + 1}`}</div>
+        <div className="text-[13px] text-ap-body nums">Transition into this frame</div>
         <TransitionPanel frames={frames} frame={sourceFrame} first={idx === 0} actions={timingActions} />
       </div>
     </div>
@@ -1139,6 +1139,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
             onPasteStyle={pasteStyle}
             onDelete={(i) => deleteFrame(i)}
             onDropPhoto={dropPhoto}
+            onOpenTiming={compact ? undefined : (i) => { selectFrame(i); openAt("timing"); }}
             progress={progress}
             offBrandFrames={offBrandFrames}
             warningFrames={[...new Set([...placeholders.map((issue) => issue.photo - 1), ...fitIssues.map((issue) => issue.frame)])]}
