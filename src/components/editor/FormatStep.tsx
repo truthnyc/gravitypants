@@ -22,7 +22,7 @@ function FormatStage({ format, onFormat, templateName }: { format: Format; onFor
   const s = MAIN_SIZES.find((x) => x.format === format)!;
   return (
     <>
-      <StageBar label="Main size"><StageSizes label="Main size" value={format} onChange={onFormat} /></StageBar>
+      <StageBar label="Main size"><StageSizes tip="mainSize" label="Main size" value={format} onChange={onFormat} /></StageBar>
       <StudioCanvas ratio={s.width / s.height} label={`${format} · ${s.width} × ${s.height}`}>
         <div className="grid h-full w-full place-items-center rounded-[6px] border-2 border-dashed border-ap-switch-off bg-ap-card text-[13px] text-ap-muted">{templateName}</div>
       </StudioCanvas>
@@ -98,7 +98,7 @@ export function FormatStep({ initial, readOnly = false }: { initial: EditorDoc; 
         </StudioPanel>
       }
       stage={<>
-        <StageBar label="Main size"><StageSizes label="Main size" value={main} onChange={change} disabled={readOnly} />{templateName && <span className="ml-2 text-[13px] text-ap-muted">{templateName}</span>}</StageBar>
+        <StageBar label="Main size"><StageSizes tip="mainSize" label="Main size" value={main} onChange={change} disabled={readOnly} />{templateName && <span className="ml-2 text-[13px] text-ap-muted">{templateName}</span>}</StageBar>
         <StudioCanvas ratio={px.width / px.height} label={`${main} · ${px.width} × ${px.height}`}>
           <div className="grid h-full w-full place-items-center">{player.preview}</div>
         </StudioCanvas>

@@ -1,11 +1,12 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { CircleCheck, CircleHelp, ImagePlus, X } from "lucide-react";
+import { ArrowUpRight, CircleCheck, CircleHelp, ImagePlus, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { SHORTCUTS, setTipsEnabled, useTipsEnabled } from "@/components/app-ui/tips";
 import { supabase } from "@/integrations/supabase/client";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { submitTicket } from "@/lib/stillframe/support.functions";
@@ -20,8 +21,62 @@ const TOPICS = [
 ] as const;
 type Topic = (typeof TOPICS)[number][0];
 
-export function HelpMenu() {
+/** `studio`: the reel steps add the tooltip switch, the keyboard shortcuts and the editor guide. */
+export function HelpMenu({ studio }: { studio?: boolean } = {}) {
   const [open, setOpen] = useState(false);
+  const [keysOpen, setKeysOpen] = useState(false);
+  const tips = useTipsEnabled();
+  const toggleTips = () => {
+    setTipsEnabled(!tips);
+    if (tips) toast("Tooltips off. Turn them back on from Help (?).");
+  };
+  if (studio) return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" aria-label="Help" data-tip="help" className="grid size-9 min-h-0 min-w-0 shrink-0 place-items-center rounded-lg text-ap-ink outline-hidden hover:bg-ap-panel focus-visible:shadow-ap-focus">
+            <CircleHelp className="size-[18px]" strokeWidth={1.7} />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-[280px]">
+          <DropdownMenuItem role="menuitemcheckbox" aria-checked={tips} className="h-auto items-center gap-3 py-2" onSelect={(e) => { e.preventDefault(); toggleTips(); }}>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-medium">Show tooltips</span>
+              <span className="block text-[12px] text-secondary-text">Explains buttons when you hover</span>
+            </span>
+            <span aria-hidden className={cn("relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors", tips ? "bg-ap-green" : "bg-ap-switch-off")}>
+              <span className={cn("absolute top-0.5 left-0.5 size-[18px] rounded-full bg-ap-card shadow-ap-knob transition-transform motion-reduce:transition-none", tips && "translate-x-4")} />
+            </span>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem className="h-11 lg:h-9" onSelect={() => setKeysOpen(true)}>Keyboard shortcuts</DropdownMenuItem>
+          <DropdownMenuItem asChild className="h-11 lg:h-9">
+            <Link to="/app/guide" target="_blank" rel="noopener" data-cta="help-tutorial">Editor guide <ArrowUpRight className="size-3.5 text-secondary-text" strokeWidth={1.7} /></Link>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild className="h-11 lg:h-9"><Link to="/app/help">Help center</Link></DropdownMenuItem>
+          <DropdownMenuItem className="h-11 lg:h-9" onSelect={() => setOpen(true)}>Contact support</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Dialog open={keysOpen} onOpenChange={setKeysOpen}>
+        <DialogContent className="w-[calc(100vw-24px)] rounded-sm sm:max-w-[400px]">
+          <DialogHeader><DialogTitle className="text-[17px]">Keyboard shortcuts</DialogTitle></DialogHeader>
+          <ul className="divide-y divide-border">
+            {SHORTCUTS.map((s) => (
+              <li key={s.label} className="flex min-h-10 items-center justify-between gap-3 text-[14px]">
+                {s.label}
+                <span className="flex shrink-0 gap-1">
+                  {s.keys.map((k) => <kbd key={k} className="studio-mono rounded-[5px] bg-control-fill px-1.5 py-0.5 text-[12px]">{k}</kbd>)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-[12px] text-secondary-text">Shortcuts work on the Edit step when you are not typing in a field.</p>
+        </DialogContent>
+      </Dialog>
+      <ContactSupportDialog open={open} onOpenChange={setOpen} />
+    </>
+  );
   return (
     <>
       <DropdownMenu>

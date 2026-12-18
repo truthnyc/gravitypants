@@ -116,15 +116,15 @@ export function FrameRail({ doc, format, frameIndex, images, version, uploading 
           const ownHeadline = frame.headline?.same_on_all === false;
           const ownSubline = frame.subline?.same_on_all === false;
           const block = (
-            <Button type="button" variant="ghost" data-select-frame={i} draggable={canDrag} aria-label={`Frame ${i + 1}`} aria-pressed={selected}
+            <Button type="button" variant="ghost" data-select-frame={i} data-tip={editable ? "frameBlock" : "frameView"} data-tip-arg={i + 1} draggable={canDrag} aria-label={`Frame ${i + 1}`} aria-pressed={selected}
               onDragStart={() => { if (canDrag) setDragFrom(i); }} onDragOver={(e) => { if (!editable) return; e.preventDefault(); setOver(i); }} onDragLeave={() => setOver(null)}
               onDrop={(e) => { if (!editable) return; e.preventDefault(); const file = dragFrom === null ? e.dataTransfer.files[0] : undefined; if (file) onDropPhoto?.(i, file); else if (dragFrom !== null && dragFrom !== i) move(dragFrom, i); setDragFrom(null); setOver(null); }} onDragEnd={() => { setDragFrom(null); setOver(null); }}
               onClick={() => onSelect(i)} className={cn("relative h-full w-full min-h-0 min-w-0 overflow-hidden rounded-[10px] bg-control-fill p-0 outline-hidden focus-visible:shadow-ap-focus", selected && "ring-2 ring-ap-blue", over === i && dragFrom !== i && "ring-2 ring-ap-blue/40", dragFrom === i && "opacity-50")}>
               <FrameFilm doc={doc} index={i} format={format} images={images} version={version} width={b.w} height={68} className="pointer-events-none h-full w-full" />
               <span className="absolute left-1 top-1 flex items-center gap-1">
                 <span className="flex size-4 items-center justify-center rounded-full bg-foreground/70 text-[10px] font-semibold text-background tabular-nums">{i + 1}</span>
-                {offBrandFrames.includes(i) && <span aria-label="Off brand" title="Off brand" className="size-2 rounded-full bg-ap-amber ring-1 ring-background" />}
-                {warningFrames.includes(i) && <span aria-label="Photo needs attention" title="Photo needs attention" className="size-2 rounded-full bg-ap-amber ring-1 ring-background" />}
+                {offBrandFrames.includes(i) && <span aria-label="Off brand" data-tip="offBrand" className="size-2 rounded-full bg-ap-amber ring-1 ring-background" />}
+                {warningFrames.includes(i) && <span aria-label="Photo needs attention" data-tip="photoWarning" className="size-2 rounded-full bg-ap-amber ring-1 ring-background" />}
               </span>
               {(ownHeadline || ownSubline) && (
                 <span className="absolute bottom-1.5 left-1.5 flex gap-0.5">

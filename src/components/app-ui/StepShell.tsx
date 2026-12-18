@@ -23,7 +23,7 @@ export function AdName({ title }: { title: StepTitleInfo }) {
         <input
           key={name}
           defaultValue={name}
-          aria-label="Reel name"
+          aria-label="Reel name" data-tip="reelName"
           className="min-w-0 max-w-[260px] truncate rounded-md bg-transparent px-1 text-[15px] font-semibold text-ap-ink outline-hidden focus:shadow-ap-focus"
           onBlur={(e) => { const v = e.currentTarget.value.trim(); if (v && v !== name) onRename(v); else e.currentTarget.value = name; }}
           onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { e.currentTarget.value = name; e.currentTarget.blur(); } }}
@@ -58,6 +58,7 @@ export function StepBar({ adId, current, className }: { adId: string; current: n
             to={s.to}
             params={{ id: adId }}
             aria-current={on ? "step" : undefined}
+            data-tip={`step${s.key[0]?.toUpperCase()}${s.key.slice(1)}`}
             className={cn(
               "inline-flex min-h-0 min-w-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] outline-hidden focus-visible:shadow-ap-focus",
               on ? "bg-ap-soft-blue font-semibold text-ap-blue" : "text-ap-muted hover:text-ap-ink",

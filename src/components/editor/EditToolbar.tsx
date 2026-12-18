@@ -89,7 +89,7 @@ export function EditToolbar({ section, frame, frameIndex, logo, hasLogo, actions
         </button>
         <Sep />
         <button type="button" aria-pressed={own} onClick={() => (own ? actions.onMatchText?.(section) : set({ same_on_all: false }))}
-          title={own ? "This frame has its own style. Click to use it on all frames." : "Click to give this frame its own style."}
+          data-tip="styleScope"
           className={cn("inline-flex h-7 min-h-0 shrink-0 items-center whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium nums", own ? "bg-ap-dot-text/12 text-ap-dot-text" : "bg-ap-panel text-ap-body hover:text-ap-ink")}>
           {own ? `Only frame ${frameIndex + 1}` : "All frames"}
         </button>
@@ -107,7 +107,7 @@ export function EditToolbar({ section, frame, frameIndex, logo, hasLogo, actions
         <Sep />
         <Stepper label="photo" value={`${scale}%`} onMinus={() => actions.onPhoto({ scale: clampScale(scale - 5) })} onPlus={() => actions.onPhoto({ scale: clampScale(scale + 5) })} />
         <Sep />
-        <button type="button" className={btn} onClick={() => actions.onPhoto({ fit: fit === "fill" ? "fit" : "fill" })} title={fit === "fill" ? "Switch to Fit" : "Switch to Fill"}>
+        <button type="button" className={btn} onClick={() => actions.onPhoto({ fit: fit === "fill" ? "fit" : "fill" })} data-tip="toolFit">
           {fit === "fill" ? "Fill" : "Fit"} <ArrowLeftRight className="size-3.5" strokeWidth={1.7} />
         </button>
         <Sep />

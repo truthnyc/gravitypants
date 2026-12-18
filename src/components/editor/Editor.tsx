@@ -18,6 +18,7 @@ import { useMainSizeChange } from "@/components/app-ui/AdPills";
 import { EditToolbar } from "./EditToolbar";
 import { EditDrawer, EditRail, useCompactEditor, type RailKey } from "./EditWorkspace";
 import { FORMAT_SIZE } from "@/render/formats";
+import { useTipContext } from "@/components/app-ui/tips";
 import { AdMenu, TimelineTool, StudioBottom, StudioCanvas, StudioKitRow, StudioShell } from "@/components/app-ui/StudioLayout";
 import { effectiveKit, framePayloadFromPhoto, useBrandKit, useBrandKits, useSaveBrandKit, useTemplateName, useIsPlatformAdmin, type EditorDoc } from "@/lib/stillframe/data";
 import { ACCEPTED_IMAGE_TYPES, uploadMedia } from "@/lib/stillframe/media";
@@ -807,6 +808,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     return () => window.removeEventListener("keydown", onKey);
   }, [undo, redo, togglePlay, selectFrame, idx, deleteFrame, selected, frames, adjusting]);
 
+  useTipContext({ frame: idx + 1, size: format });
   if (!frame) return null;
 
   const formatIssues = (f: string) => fitIssues.filter((x) => x.format === f);

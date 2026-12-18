@@ -235,6 +235,7 @@ export function Stage({
     return (
       <div
         key={el}
+        data-tip={`preview${el[0]?.toUpperCase()}${el.slice(1)}`}
         className={cn("stage-el group/el absolute", active && "is-active", empty && !active && editing !== el && "opacity-0 hover:opacity-100", draggable && "cursor-grab", drag?.el === el && drag.moving && "cursor-grabbing")}
         tabIndex={el === "logo" ? 0 : undefined}
         aria-label={el === "logo" ? "Logo — use arrow keys to move" : undefined}

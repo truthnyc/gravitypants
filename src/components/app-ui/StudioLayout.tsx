@@ -4,6 +4,8 @@ import { ArrowUpRight, ChevronLeft, MoreHorizontal, Pause, Play, Redo2, SkipBack
 import { MediaImage } from "@/components/stillframe/MediaImage";
 import { AdName, STEPS, StepBar, type StepKey, type StepTitleInfo } from "./StepShell";
 import { HelpMenu } from "@/components/stillframe/HelpMenu";
+import { StudioTips } from "./StudioTips";
+import { useTipContext } from "./tips";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { FrameRail } from "@/components/editor/FrameRail";
 import { clock } from "@/components/editor/edit-panel";
@@ -55,7 +57,7 @@ export function StudioTopBar({ adId, step, title, undo, draft, menu, next }: { a
           </>
         )}
         {draft}
-        <HelpMenu />
+        <HelpMenu studio />
         {menu && <Popover>
           <PopoverTrigger asChild>
             <button type="button" aria-label="More" className="grid size-9 min-h-0 min-w-0 shrink-0 place-items-center rounded-lg text-ap-ink hover:bg-ap-panel"><MoreHorizontal className="size-[18px]" strokeWidth={1.7} /></button>
@@ -146,8 +148,8 @@ export function StageChip({ on, onClick, children }: { on?: boolean; onClick?: (
 export const STUDIO_SHAPES: Format[] = ["9:16", "4:5", "1:1", "5:4", "16:9"];
 
 /** Size switch for a stage bar ("Main size" on Format, "Preview as" on Photos). */
-export function StageSizes({ label, value, onChange, disabled }: { label: string; value: Format; onChange: (f: Format) => void; disabled?: boolean | undefined }) {
-  return <PillSwitch label={label} value={value} onChange={onChange} disabled={disabled} options={STUDIO_SHAPES.map((f) => ({ value: f, label: <span className="studio-mono">{f}</span> }))} />;
+export function StageSizes({ label, value, onChange, disabled, tip = "previewAs" }: { tip?: "previewAs" | "mainSize"; label: string; value: Format; onChange: (f: Format) => void; disabled?: boolean | undefined }) {
+  return <PillSwitch tip={tip} label={label} value={value} onChange={onChange} disabled={disabled} options={STUDIO_SHAPES.map((f) => ({ value: f, label: <span className="studio-mono">{f}</span> }))} />;
 }
 
 /** Small tool button on the right of the timeline's first row. */
@@ -176,6 +178,7 @@ export function StudioBottom({ playing, onTogglePlay, time, total, disabled, chi
   tools?: ReactNode;
   onStart?: (() => void) | undefined; onPrev?: (() => void) | undefined; onNext?: (() => void) | undefined; keys?: boolean;
 }) {
+  useTipContext({ playing: Boolean(playing) });
   const live = useRef({ onTogglePlay, onPrev, onNext });
   live.current = { onTogglePlay, onPrev, onNext };
   useEffect(() => {
@@ -197,8 +200,8 @@ export function StudioBottom({ playing, onTogglePlay, time, total, disabled, chi
           <span className="hidden truncate tabular-nums sm:inline">{legend ?? (frames !== undefined && total !== undefined ? `${frames} ${frames === 1 ? "frame" : "frames"} · ${total.toFixed(1)} sec` : null)}</span>
           {!disabled && !legend && (
             <span className="hidden shrink-0 items-center gap-3 text-[11.5px] text-ap-muted min-[1180px]:flex">
-              <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-ap-dot-text" />Own headline style</span>
-              <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-ap-dot-subline" />Own subline style</span>
+              <span data-tip="ownHeadline" className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-ap-dot-text" />Own headline style</span>
+              <span data-tip="ownSubline" className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-ap-dot-subline" />Own subline style</span>
             </span>
           )}
         </div>
@@ -356,6 +359,7 @@ export function StudioShell({ adId, step, title, undo, draft, menu, next, banner
         )}
         {bottom}
         {fixed ? after : <aside aria-label="Settings" className="flex flex-col border-t border-ap-hairline bg-ap-card">{kit}{panel}</aside>}
+        <StudioTips />
       </div>
     );
   }
@@ -371,6 +375,7 @@ export function StudioShell({ adId, step, title, undo, draft, menu, next, banner
         <section aria-label="Preview" className="relative flex min-w-0 flex-1 flex-col px-5 pb-5">{stage}</section>
       </div>
       {bottom}
+      <StudioTips />
     </div>
   );
 }

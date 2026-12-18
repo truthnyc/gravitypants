@@ -56,7 +56,7 @@ export function FormatChooser({ format, onFormat, template, onTemplate, readOnly
         {FORMAT_PLATFORMS.map((p) => {
           const on = platform === p.name;
           return (
-            <Chip key={p.name} selected={on} onClick={() => { if (on) setPlatform(null); else { setPlatform(p.name); onFormat(p.format); } }}>{p.name}</Chip>
+            <Chip key={p.name} data-tip="platform" selected={on} onClick={() => { if (on) setPlatform(null); else { setPlatform(p.name); onFormat(p.format); } }}>{p.name}</Chip>
           );
         })}
       </div>

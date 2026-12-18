@@ -368,7 +368,7 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
                 {doc.frames.length > 1 && (
                   <div className="flex flex-wrap gap-1.5" role="group" aria-label="Thumbnail photo">
                     {doc.frames.map((_, i) => (
-                      <Chip key={i} selected={thumbFrame === i} onClick={() => setThumbFrame(i)}>Photo <span className="studio-mono">{i + 1}</span></Chip>
+                      <Chip key={i} data-tip="thumbPhoto" selected={thumbFrame === i} onClick={() => setThumbFrame(i)}>Photo <span className="studio-mono">{i + 1}</span></Chip>
                     ))}
                   </div>
                 )}

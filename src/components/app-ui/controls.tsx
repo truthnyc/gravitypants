@@ -14,7 +14,7 @@ const FOCUS = "outline-hidden focus-visible:shadow-ap-focus";
 export function SettingRow({ label, value, wide, children, className }: { label: React.ReactNode; value?: React.ReactNode; wide?: boolean | undefined; children?: React.ReactNode; className?: string }) {
   if (wide) {
     return (
-      <div className={cn("space-y-2", className)}>
+      <div data-setting={typeof label === "string" ? label : undefined} className={cn("space-y-2", className)}>
         <div className="flex min-h-5 items-baseline justify-between gap-3 text-[13px] text-ap-body">
           <span>{label}</span>
           {value !== undefined && <span className="studio-mono text-[12px] text-ap-ink">{value}</span>}
@@ -24,7 +24,7 @@ export function SettingRow({ label, value, wide, children, className }: { label:
     );
   }
   return (
-    <div className={cn("flex min-h-8 items-center justify-between gap-3", className)}>
+    <div data-setting={typeof label === "string" ? label : undefined} className={cn("flex min-h-8 items-center justify-between gap-3", className)}>
       <span className="shrink-0 text-[13px] text-ap-body">{label}</span>
       <div className="flex min-w-0 items-center justify-end">{children}</div>
     </div>
@@ -32,7 +32,9 @@ export function SettingRow({ label, value, wide, children, className }: { label:
 }
 
 /* 2. Pill switch: grey track, radius 999, 3px padding; the selected option is a white pill with a soft shadow. */
-export function PillSwitch<T extends string | number>({ value, options, onChange, label, fill, disabled, className }: {
+export function PillSwitch<T extends string | number>({ value, options, onChange, label, fill, disabled, className, tip }: {
+  /** Key in the tooltip map (tips.ts) for the whole switch. */
+  tip?: string | undefined;
   value: T | null;
   options: { value: T; label: React.ReactNode; sub?: React.ReactNode }[];
   onChange: (v: T) => void;
@@ -57,7 +59,7 @@ export function PillSwitch<T extends string | number>({ value, options, onChange
     radios[next]?.focus();
   };
   return (
-    <div role="radiogroup" aria-label={label} onKeyDown={onKeyDown} className={cn("gap-[3px] rounded-full bg-ap-panel p-[3px]", fill ? "flex w-full" : "inline-flex", disabled && "opacity-50", className)}>
+    <div role="radiogroup" aria-label={label} data-tip={tip} onKeyDown={onKeyDown} className={cn("gap-[3px] rounded-full bg-ap-panel p-[3px]", fill ? "flex w-full" : "inline-flex", disabled && "opacity-50", className)}>
       {options.map((o) => {
         const on = o.value === value;
         return (

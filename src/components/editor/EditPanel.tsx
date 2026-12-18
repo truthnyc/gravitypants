@@ -21,10 +21,10 @@ const RAIL: { key: PanelTarget; label: string; full: string; icon: typeof Type }
 export type PanelPhoto = { path: string; asset_id: string | null; url: string | null; name: string | null; frames: number[] };
 
 /** A pill inside a section header. The header is itself a button, so this is a span with the button role. */
-function HeaderPill({ on, tone = "blue", label, disabled, onClick, children }: { on: boolean; tone?: "blue" | "purple"; label: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
+function HeaderPill({ on, tone = "blue", label, tip, disabled, onClick, children }: { tip: string; on: boolean; tone?: "blue" | "purple"; label: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
   const act = (e: MouseEvent | KeyboardEvent) => { e.stopPropagation(); e.preventDefault(); if (!disabled) onClick(); };
   return (
-    <span role="button" tabIndex={disabled ? -1 : 0} aria-pressed={on} aria-disabled={disabled || undefined} title={label}
+    <span role="button" tabIndex={disabled ? -1 : 0} aria-pressed={on} aria-disabled={disabled || undefined} aria-label={label} data-tip={tip}
       onClick={act} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") act(e); }}
       className={cn("inline-flex h-6 shrink-0 cursor-pointer items-center rounded-full px-2.5 text-[11.5px] font-medium whitespace-nowrap nums", FOCUS,
         on ? (tone === "purple" ? "bg-ap-dot-text/12 text-ap-dot-text" : "bg-ap-soft-blue text-ap-blue") : "bg-ap-panel text-ap-body hover:text-ap-ink", disabled && "cursor-default opacity-50")}>
@@ -40,7 +40,7 @@ function Fold({ id, open, onToggle, badges, children }: { id: PanelSection; open
   useEffect(() => { if (open) setSeen(true); }, [open]);
   return (
     <section data-panel-section={id} className="scroll-mt-0 border-b border-ap-hairline">
-      <button type="button" aria-expanded={open} onClick={onToggle} className={cn("mx-3 flex h-12 min-h-0 w-[calc(100%-24px)] items-center gap-2.5 rounded-lg px-3 text-left", FOCUS)}>
+      <button type="button" aria-expanded={open} onClick={onToggle} data-tip={`section${id[0]?.toUpperCase()}${id.slice(1)}`} className={cn("mx-3 flex h-12 min-h-0 w-[calc(100%-24px)] items-center gap-2.5 rounded-lg px-3 text-left", FOCUS)}>
         <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", DOT[id])} />
         <span className="shrink-0 text-[14px] font-semibold text-ap-ink">{PANEL_LABEL[id]}</span>
         <span className="ml-auto flex min-w-0 items-center gap-1.5">{badges}</span>
@@ -92,7 +92,7 @@ export function EditPanel({ open, onExpand, reveal, selected, frameIndex, frameC
   const textBadges = (el: "headline" | "subline") => (
     <>
       {customText[el] && <Badge className="bg-ap-dot-text/12 text-ap-dot-text">Custom</Badge>}
-      <HeaderPill on={ownText[el]} tone="purple" disabled={readOnly} onClick={() => onTextScope(el)}
+      <HeaderPill tip="styleScope" on={ownText[el]} tone="purple" disabled={readOnly} onClick={() => onTextScope(el)}
         label={ownText[el] ? `This frame has its own ${el} style. Click to use the shared style again.` : `The ${el} style is shared by all frames. Click to give frame ${num} its own.`}>
         {ownText[el] ? `Only frame ${num}` : "All frames"}
       </HeaderPill>
@@ -100,7 +100,7 @@ export function EditPanel({ open, onExpand, reveal, selected, frameIndex, frameC
   );
   const badges: Record<PanelSection, ReactNode> = {
     photo: (
-      <HeaderPill on={photoScope === "all"} disabled={readOnly} onClick={() => onPhotoScope(photoScope === "all" ? "frame" : "all")}
+      <HeaderPill tip="photoScope" on={photoScope === "all"} disabled={readOnly} onClick={() => onPhotoScope(photoScope === "all" ? "frame" : "all")}
         label={photoScope === "all" ? "Photo changes apply to all frames. Click for this frame only." : "Photo changes apply to this frame. Click to apply them to all frames."}>
         {photoScope === "all" ? "All frames" : "This frame"}
       </HeaderPill>
@@ -119,7 +119,7 @@ export function EditPanel({ open, onExpand, reveal, selected, frameIndex, frameC
         <nav aria-label="Edit panels" className="flex w-[60px] flex-1 flex-col items-center gap-0.5 overflow-y-auto py-2">
           <button type="button" onClick={() => onExpand()} aria-label="Show panel" title="Show panel (\)" className={cn(iconBtn, "mb-1 size-9 text-ap-ink")}><ChevronRight className="size-[18px]" strokeWidth={1.7} /></button>
           {RAIL.map(({ key, label, full, icon: Icon }) => (
-            <button key={key} type="button" onClick={() => onExpand(key)} aria-label={`${full}${key === selected ? ", selected on the preview" : ""}`} title={full}
+            <button key={key} type="button" onClick={() => onExpand(key)} aria-label={`${full}${key === selected ? ", selected on the preview" : ""}`} data-tip={key === "photos" ? "panelPhotos" : `section${key[0]?.toUpperCase()}${key.slice(1)}`}
               className={cn("relative flex h-[50px] min-h-0 w-[54px] min-w-0 shrink-0 flex-col items-center justify-center gap-1 rounded-lg text-[10px] font-medium text-ap-body hover:bg-ap-panel hover:text-ap-ink", FOCUS)}>
               <Icon className="size-[18px]" strokeWidth={1.7} />{label}
               {key === selected && <span aria-hidden className="absolute top-1.5 right-2.5 size-1.5 rounded-full bg-ap-blue" />}

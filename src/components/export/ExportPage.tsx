@@ -585,9 +585,9 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
 
           <AppSectionLabel className="mt-7 mb-2.5">Save as</AppSectionLabel>
           <div role="group" aria-label="Save as" className="flex flex-wrap gap-2">
-            <Chip selected={mp4} onClick={() => saveAs("mp4")} title="Motion and sound">MP4 video</Chip>
-            <Chip selected={gif} onClick={() => (gif || canUse("gif") ? saveAs("gif") : openUpgrade("gif"))} title="Plays anywhere, no sound">GIF</Chip>
-            <Chip selected={html5} onClick={() => (html5 || canUse("html5") ? saveAs("html5") : openUpgrade("html5"))} title="Business and Team, .zip">HTML5 banner</Chip>
+            <Chip selected={mp4} onClick={() => saveAs("mp4")} >MP4 video</Chip>
+            <Chip selected={gif} onClick={() => (gif || canUse("gif") ? saveAs("gif") : openUpgrade("gif"))}>GIF</Chip>
+            <Chip selected={html5} onClick={() => (html5 || canUse("html5") ? saveAs("html5") : openUpgrade("html5"))}>HTML5 banner</Chip>
           </div>
           {html5 && (
             <div className="mt-3">
@@ -599,7 +599,7 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
           )}
 
           <AppSectionLabel className="mt-7 mb-2.5">Quality</AppSectionLabel>
-          <PillSwitch fill label="Quality" value={quality} onChange={applyQuality} options={QUALITY_LEVELS.map((l) => ({ value: l.id, label: l.label }))} />
+          <PillSwitch tip="quality" fill label="Quality" value={quality} onChange={applyQuality} options={QUALITY_LEVELS.map((l) => ({ value: l.id, label: l.label }))} />
           <p className="mt-2 text-[12.5px] leading-snug text-ap-muted" role="status">{quality ? QUALITY_LEVELS.find((l) => l.id === quality)!.line : "Custom settings in use. Pick Standard or High to reset them."}</p>
           <QualitySettings {...{ mp4, gif, fps, setFps, gSize, setGSize, gColors, setGColors, gFps, setGFps, gLoop, setGLoop, qualityOpen, setQualityOpen, advancedOpen, setAdvancedOpen, gifPreset, applyGifPreset, qualitySummary }} />
 
@@ -720,7 +720,7 @@ function SizeCard({ size, selected, pulse, onClick, main, warn, ...r }: {
     .map((id) => PLATFORMS.find((p) => p.id === id)?.name).filter(Boolean).slice(0, 3);
   const useText = platforms.length ? platforms.join(", ") : "Website, Facebook, LinkedIn";
   return (
-    <label
+    <label data-tip={main ? "mainExport" : "alsoExport"} data-tip-arg={size.ratio}
       className={cn("relative flex cursor-pointer h-auto min-h-16 w-full items-center justify-start gap-3 whitespace-normal rounded-lg border p-2.5 text-left", selected ? "border-ap-blue bg-ap-soft-blue hover:bg-ap-soft-blue" : "border-ap-hairline bg-ap-card hover:bg-ap-panel", pulse && "ap-pulse")}>
       <input type="checkbox" checked={selected} disabled={main} onChange={onClick} aria-label={`${size.name} ${size.ratio}${main ? ", main size" : ""}`} className="ap-export-card-input" />
       <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-ap-panel">
@@ -840,7 +840,7 @@ function PlatformPills({ selected, onChange }: { selected: Set<SizeId>; onChange
             {PLATFORMS.map((p) => {
               const st = platformState(p.id, selected);
               return (
-                <Chip key={p.id} selected={st === "on"} onClick={() => onChange(togglePlatform(p.id, selected))}>{p.name}</Chip>
+                <Chip key={p.id} data-tip="exportPlatform" selected={st === "on"} onClick={() => onChange(togglePlatform(p.id, selected))}>{p.name}</Chip>
               );
             })}
           </div>

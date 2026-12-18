@@ -327,7 +327,7 @@ export function PositionGrid({ value, onChange }: { value: string; color?: strin
 
 function ToggleRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex min-h-8 items-center justify-between gap-3 text-[13px] text-ap-body">
+    <label data-setting={label} className="flex min-h-8 items-center justify-between gap-3 text-[13px] text-ap-body">
       {label}
       <Toggle checked={checked} onCheckedChange={onChange} />
     </label>
@@ -856,7 +856,7 @@ function TextTab({ selected, headline, subline, brandColors, brandName, actions,
     <>
       {!lockPart && <Segmented value={part} options={[{ value: "headline", label: "Headline" }, { value: "subline", label: "Subline" }]} onChange={setPart} />}
       {part === "headline" && (<>
-      <Textarea value={h.text ?? ""} placeholder="Add a headline" aria-label="Headline" onChange={(e) => setH({ text: e.target.value }, "headline-text")} className="min-h-[72px] rounded-sm text-[15px]" />
+      <Textarea value={h.text ?? ""} placeholder="Add a headline" aria-label="Headline" data-tip="headlineText" onChange={(e) => setH({ text: e.target.value }, "headline-text")} className="min-h-[72px] rounded-sm text-[15px]" />
       <FontField el="headline" t={h} brandName={brandName} actions={actions} onChange={setH} />
       <SizeField el="headline" t={h} onChange={setH} />
       <ColorField el="headline" t={h} brandColors={brandColors} onChange={setH} />
@@ -886,7 +886,7 @@ function TextTab({ selected, headline, subline, brandColors, brandName, actions,
       </>)}
       {part === "subline" && (<>
       <p className="text-[13px] text-ap-muted">Optional</p>
-      <Textarea value={s.text ?? ""} placeholder="Add a line under the headline" aria-label="Subline" onChange={(e) => setS({ text: e.target.value }, "subline-text")} className="min-h-[56px] rounded-sm text-[15px]" />
+      <Textarea value={s.text ?? ""} placeholder="Add a line under the headline" aria-label="Subline" data-tip="sublineText" onChange={(e) => setS({ text: e.target.value }, "subline-text")} className="min-h-[56px] rounded-sm text-[15px]" />
       <label className="flex min-h-8 items-center justify-between gap-3">
         <span className="text-[13px] text-ap-body">Keep with headline</span>
         <Toggle checked={under} onCheckedChange={(v) => setS({ keep_under_headline: v })} />
