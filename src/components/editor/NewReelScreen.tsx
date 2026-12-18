@@ -81,7 +81,7 @@ export function NewReelScreen() {
           <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ""; add(f); }} />
         </div>
       }
-      bottom={<StudioBottom disabled right={<span className="tabular-nums">{photos.length ? `${photos.length} photo${photos.length === 1 ? "" : "s"}` : "No photos yet"}</span>}><EmptyStrip /></StudioBottom>}
+      bottom={<StudioBottom disabled legend={photos.length ? `${photos.length} photo${photos.length === 1 ? "" : "s"}` : "No photos yet"}><EmptyStrip /></StudioBottom>}
     />
   );
 }

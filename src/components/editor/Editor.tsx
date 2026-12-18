@@ -6,7 +6,7 @@ import { useKitLogoInDoc } from "@/lib/stillframe/apply-kit";
 import { useKitApplication } from "./use-kit-application";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Plus } from "lucide-react";
 import { EditPanel, type PanelPhoto } from "./EditPanel";
 import { PANEL_KEY, frameRange, initialPanelOpen, type PanelSection, type PanelTarget } from "./edit-panel";
 import { formatSeconds } from "@/lib/stillframe/types";
@@ -18,7 +18,7 @@ import { useMainSizeChange } from "@/components/app-ui/AdPills";
 import { EditToolbar } from "./EditToolbar";
 import { EditDrawer, EditRail, useCompactEditor, type RailKey } from "./EditWorkspace";
 import { FORMAT_SIZE } from "@/render/formats";
-import { AdMenu, StudioBottom, StudioCanvas, StudioKitRow, StudioShell } from "@/components/app-ui/StudioLayout";
+import { AdMenu, TimelineTool, StudioBottom, StudioCanvas, StudioKitRow, StudioShell } from "@/components/app-ui/StudioLayout";
 import { effectiveKit, framePayloadFromPhoto, useBrandKit, useBrandKits, useSaveBrandKit, useTemplateName, useIsPlatformAdmin, type EditorDoc } from "@/lib/stillframe/data";
 import { ACCEPTED_IMAGE_TYPES, uploadMedia } from "@/lib/stillframe/media";
 import { POPULAR, recentFonts, registerCustomFonts } from "@/lib/stillframe/fonts";
@@ -35,7 +35,7 @@ import {
 } from "@/lib/stillframe/types";
 import { ALL_FORMATS } from "@/render/formats";
 import { DEFAULT_FONT, END_CARD_SECONDS, endCardOf, frameIndexAt, restTime, videoDuration, type Anchor, type BrandStyle } from "@/render/renderFrame";
-import { FrameRail } from "./FrameRail";
+import { AddFrameMenu, FrameRail } from "./FrameRail";
 import { ANIMATIONS, Inspector, TimingPanel, TransitionPanel, photoAllPatch, type InspectorActions } from "./Inspector";
 import { Stage } from "./Stage";
 import { useAutosave, useEditorDoc, useRenderAssets, type ElementKey } from "./use-editor";
@@ -877,8 +877,6 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   const panelOffBrand = section === "headline" || section === "subline" || section === "logo" ? offBrand[section] : false;
   const eyebrow = section === "logo" ? "Whole video" : `Frame ${idx + 1} of ${frames.length}`;
   const px = FORMAT_SIZE[format];
-  const frameStart = frameStarts(frames)[idx] ?? 0;
-  const progress = playing && frames[idx] ? (time - frameStart) / (frames[idx]!.duration_sec || 1) : null;
   const nextBtn = exportDisabled ? (
     <AppButton size="sm" disabled>Next: Export <ChevronRight className="size-4" strokeWidth={1.7} /></AppButton>
   ) : (
@@ -1108,23 +1106,23 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
           {compact && drawer}
       </>}
       bottom={
-        <StudioBottom playing={playing} onTogglePlay={togglePlay} time={time} total={total}
-          right={<>
-            <span>{frames.length} {frames.length === 1 ? "frame" : "frames"} · {total.toFixed(1)} sec</span>
-            <span className="flex items-center gap-2 text-[11px] text-ap-faint">
-              <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-ap-dot-text" />Own headline style</span>
-              <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-ap-dot-subline" />Own subline style</span>
-            </span>
+        <StudioBottom playing={playing} onTogglePlay={togglePlay} time={time} total={total} frames={frames.length}
+          onStart={() => selectFrame(0)} onPrev={() => selectFrame(idx - 1)} onNext={() => selectFrame(idx + 1)}
+          tools={readOnly ? undefined : <>
+            <TimelineTool onClick={() => duplicateFrame()} title={`Duplicate frame ${idx + 1}`}><Copy className="size-3.5" strokeWidth={1.7} />Duplicate</TimelineTool>
+            <AddFrameMenu onAddFiles={addFiles} onAddColorFrame={addColorFrame}>
+              <TimelineTool disabled={uploading}><Plus className="size-3.5" strokeWidth={1.7} />Frame</TimelineTool>
+            </AddFrameMenu>
           </>}>
-        <div className={cn(readOnly && "pointer-events-none select-none")}>
           <FrameRail
-            horizontal
             doc={doc}
             format={format}
             frameIndex={idx}
             images={images}
             version={version}
             uploading={uploading}
+            time={time}
+            editable={!readOnly}
             onSelect={selectFrame}
             actionsForFrame={actionsForFrame}
             endSeconds={endSeconds}
@@ -1140,11 +1138,9 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
             onDelete={(i) => deleteFrame(i)}
             onDropPhoto={dropPhoto}
             onOpenTiming={compact ? undefined : (i) => { selectFrame(i); openAt("timing"); }}
-            progress={progress}
             offBrandFrames={offBrandFrames}
             warningFrames={[...new Set([...placeholders.map((issue) => issue.photo - 1), ...fitIssues.map((issue) => issue.frame)])]}
           />
-        </div>
         </StudioBottom>
       }
       after={<EditRail value={drawerOpen ? section : null} onChange={pickRail} open={drawerOpen} onToggle={() => setDrawerOpen((v) => !v)} compact ownStyle={ownStyle} />}

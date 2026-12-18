@@ -31,7 +31,7 @@ function FormatStage({ format, templateName }: { format: Format; templateName: s
 }
 
 const formatBottom = (
-  <StudioBottom disabled right={<span>No frames yet</span>}><EmptyStrip /></StudioBottom>
+  <StudioBottom disabled legend="No frames yet"><EmptyStrip /></StudioBottom>
 );
 
 /** Format step for a new reel (no ad exists yet): Next creates it and opens Photos. */
@@ -105,8 +105,8 @@ export function FormatStep({ initial, readOnly = false }: { initial: EditorDoc; 
       </>}
       bottom={
         <StudioBottom playing={player.playing} onTogglePlay={player.toggle} time={player.time} total={player.total} disabled={!doc.frames.length}
-          right={<span className="tabular-nums">{doc.frames.length} {doc.frames.length === 1 ? "frame" : "frames"} · {player.total.toFixed(1)} sec</span>}>
-          <FrameStrip doc={doc} format={main} images={images} version={version} current={player.frameIndex} onSelect={player.seek} />
+          frames={doc.frames.length} onStart={() => player.seek(0)} onPrev={() => player.seek(player.frameIndex - 1)} onNext={() => player.seek(player.frameIndex + 1)} keys>
+          <FrameStrip doc={doc} format={main} images={images} version={version} current={player.frameIndex} time={player.time} endSeconds={player.endSeconds} onSelect={player.seek} />
         </StudioBottom>
       }
     />

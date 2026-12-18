@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { ChevronRight, X } from "lucide-react";
+import { ChevronRight, Plus, X } from "lucide-react";
 import { AppButton, AppSectionLabel } from "@/components/app-ui";
-import { AdMenu, FrameStrip, StageBar, StageChip, StudioBottom, StudioCanvas, StudioKitRow, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
+import { AdMenu, FrameStrip, TimelineTool, StageBar, StageChip, StudioBottom, StudioCanvas, StudioKitRow, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
 import { framePayloadFromPhoto, useBrandKits, type EditorDoc } from "@/lib/stillframe/data";
 import { MAIN_SIZES, sizeLabel } from "@/lib/stillframe/main-size";
 import { ACCEPTED_IMAGE_TYPES, uploadMedia } from "@/lib/stillframe/media";
@@ -165,10 +165,9 @@ export function PhotosStep({ initial, readOnly = false }: { initial: EditorDoc; 
       }
       bottom={
         <StudioBottom playing={player.playing} onTogglePlay={player.toggle} time={player.time} total={player.total} disabled={!frames.length}
-          right={<span>{frames.length} {frames.length === 1 ? "frame" : "frames"} · {player.total.toFixed(1)} sec</span>}>
-          <div className={cn(readOnly && "pointer-events-none select-none")}>
-            <FrameStrip doc={doc} format={player.format} images={images} version={version} current={player.frameIndex} onSelect={player.seek} onReorder={reorder} onAdd={frames.length < MAX ? () => inputRef.current?.click() : undefined} />
-          </div>
+          frames={frames.length} onStart={() => player.seek(0)} onPrev={() => player.seek(player.frameIndex - 1)} onNext={() => player.seek(player.frameIndex + 1)} keys
+          tools={!readOnly && frames.length < MAX ? <TimelineTool onClick={() => inputRef.current?.click()}><Plus className="size-3.5" strokeWidth={1.7} />Frame</TimelineTool> : undefined}>
+          <FrameStrip doc={doc} format={player.format} images={images} version={version} current={player.frameIndex} time={player.time} endSeconds={player.endSeconds} onSelect={player.seek} onReorder={readOnly ? undefined : reorder} onAdd={!readOnly && frames.length < MAX ? () => inputRef.current?.click() : undefined} />
         </StudioBottom>
       }
     />

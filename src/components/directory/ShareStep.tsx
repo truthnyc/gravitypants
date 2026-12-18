@@ -199,8 +199,9 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
       }
       bottom={
         <StudioBottom playing={player.playing} onTogglePlay={player.toggle} time={player.time} total={player.total}
-          right={<span>Read-only here · <Link to="/app/ad/$id/edit" params={{ id: doc.project.id }} className="text-ap-blue hover:text-ap-blue-hover">Edit frames</Link></span>}>
-          <FrameStrip doc={doc} format={player.format} images={player.images} version={player.version} current={player.frameIndex} onSelect={player.seek} />
+          frames={doc.frames.length} onStart={() => player.seek(0)} onPrev={() => player.seek(player.frameIndex - 1)} onNext={() => player.seek(player.frameIndex + 1)} keys
+          tools={<span className="hidden md:inline">Read-only here · <Link to="/app/ad/$id/edit" params={{ id: doc.project.id }} className="text-ap-blue hover:text-ap-blue-hover">Edit frames</Link></span>}>
+          <FrameStrip doc={doc} format={player.format} images={player.images} version={player.version} current={player.frameIndex} time={player.time} endSeconds={player.endSeconds} onSelect={player.seek} />
         </StudioBottom>
       }
       panel={

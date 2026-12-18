@@ -1,12 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, ChevronLeft, MoreHorizontal, Pause, Play, Redo2, Undo2, X } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, MoreHorizontal, Pause, Play, Redo2, SkipBack, StepBack, StepForward, Undo2, X } from "lucide-react";
 import { MediaImage } from "@/components/stillframe/MediaImage";
 import { AdName, STEPS, StepBar, type StepKey, type StepTitleInfo } from "./StepShell";
 import { HelpMenu } from "@/components/stillframe/HelpMenu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { FrameThumb } from "@/components/editor/FrameThumb";
-import { frameWidth } from "@/components/editor/FrameRail";
+import { FrameRail } from "@/components/editor/FrameRail";
+import { clock } from "@/components/editor/edit-panel";
 import { GravityPantsLogo } from "@/components/GravityPantsLogo";
 import type { EditorDoc } from "@/lib/stillframe/data";
 import type { Format, NamedBrandKit } from "@/lib/stillframe/types";
@@ -143,74 +143,90 @@ export function StageChip({ on, onClick, children }: { on?: boolean; onClick?: (
 }
 
 /** Timeline row (156px on laptops): play + time left, strip middle, summary right. */
-export function StudioBottom({ playing, onTogglePlay, time, total, disabled, children, right }: { playing?: boolean; onTogglePlay?: () => void; time?: number; total?: number; disabled?: boolean; children: ReactNode; right?: ReactNode }) {
-  const fmt = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+/** Small tool button on the right of the timeline's first row. */
+export const TimelineTool = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<"button">>(function TimelineTool({ className, children, ...props }, ref) {
+  return <button ref={ref} type="button" {...props} className={cn("inline-flex h-7 min-h-0 min-w-0 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-medium text-ap-ink shadow-[inset_0_0_0_1px_var(--ap-hairline)] outline-hidden hover:bg-ap-panel focus-visible:shadow-ap-focus disabled:opacity-40", className)}>{children}</button>;
+});
+
+function skipsKeys(target: EventTarget | null, space: boolean) {
+  const el = target as HTMLElement | null;
+  if (!el?.closest) return false;
+  if (el.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"], [role="slider"], [role="radiogroup"], [role="listbox"]')) return true;
+  return space && Boolean(el.closest('button, a, [role="button"], [role="switch"], [role="tab"]'));
+}
+
+/**
+ * The timeline on every step: 156px, white, 20px side padding.
+ * Row 1 (48px): legend, transport, tools. Row 2: the track passed as children.
+ * `keys` adds Space and the arrow keys; Edit handles its own keys, so it leaves this off.
+ */
+export function StudioBottom({ playing, onTogglePlay, time, total, disabled, children, frames, legend, tools, onStart, onPrev, onNext, keys }: {
+  playing?: boolean; onTogglePlay?: (() => void) | undefined; time?: number; total?: number; disabled?: boolean; children: ReactNode;
+  /** Number of frames, for the legend. */
+  frames?: number;
+  /** Replaces the "5 frames · 12.5 sec" text. */
+  legend?: ReactNode;
+  tools?: ReactNode;
+  onStart?: (() => void) | undefined; onPrev?: (() => void) | undefined; onNext?: (() => void) | undefined; keys?: boolean;
+}) {
+  const live = useRef({ onTogglePlay, onPrev, onNext });
+  live.current = { onTogglePlay, onPrev, onNext };
+  useEffect(() => {
+    if (!keys || disabled) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === " " && !skipsKeys(e.target, true)) { e.preventDefault(); live.current.onTogglePlay?.(); }
+      else if (e.key === "ArrowLeft" && !skipsKeys(e.target, false)) { e.preventDefault(); live.current.onPrev?.(); }
+      else if (e.key === "ArrowRight" && !skipsKeys(e.target, false)) { e.preventDefault(); live.current.onNext?.(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [keys, disabled]);
+  const step = "grid size-7 min-h-0 min-w-0 place-items-center rounded-full text-ap-body outline-hidden hover:bg-ap-panel hover:text-ap-ink focus-visible:shadow-ap-focus disabled:opacity-40 disabled:hover:bg-transparent";
   return (
-    <footer className="flex h-[116px] shrink-0 items-center gap-4 border-t border-ap-hairline bg-ap-card px-3 min-[1000px]:h-[156px] md:px-4">
-      <div className="flex shrink-0 items-center gap-2.5">
-        <button type="button" onClick={onTogglePlay} disabled={disabled} aria-label={playing ? "Pause" : "Play"} className="grid size-10 min-h-0 min-w-0 place-items-center rounded-lg bg-ap-blue text-ap-card hover:bg-ap-blue-hover disabled:bg-ap-panel disabled:text-ap-faint">
-          {playing ? <Pause className="size-4" fill="currentColor" /> : <Play className="ml-0.5 size-4" fill="currentColor" />}
-        </button>
-        {!disabled && time !== undefined && total !== undefined && (
-          <div className="hidden leading-tight sm:block">
-            <div className="studio-mono text-[14px] font-semibold text-ap-ink">{fmt(time)}</div>
-            <div className="studio-mono text-[12px] text-ap-muted">of {fmt(total)}</div>
-          </div>
-        )}
+    <footer className="flex h-[116px] shrink-0 flex-col border-t border-ap-hairline bg-ap-card px-3 min-[1000px]:h-[156px] min-[1000px]:px-5">
+      <div className="grid h-10 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 min-[1000px]:h-12">
+        <div className="flex min-w-0 items-center gap-3 text-[12.5px] text-ap-body">
+          <span className="hidden truncate tabular-nums sm:inline">{legend ?? (frames !== undefined && total !== undefined ? `${frames} ${frames === 1 ? "frame" : "frames"} · ${total.toFixed(1)} sec` : null)}</span>
+          {!disabled && !legend && (
+            <span className="hidden shrink-0 items-center gap-3 text-[11.5px] text-ap-muted min-[1180px]:flex">
+              <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-ap-dot-text" />Own headline style</span>
+              <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-ap-dot-subline" />Own subline style</span>
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={onStart} disabled={disabled || !onStart} aria-label="Go to start" title="Go to start" className={step}><SkipBack className="size-3.5" strokeWidth={1.7} /></button>
+          <button type="button" onClick={onPrev} disabled={disabled || !onPrev} aria-label="Previous frame" title="Previous frame (←)" className={step}><StepBack className="size-3.5" strokeWidth={1.7} /></button>
+          <button type="button" onClick={onTogglePlay} disabled={disabled} aria-label={playing ? "Pause" : "Play"} title={playing ? "Pause (Space)" : "Play (Space)"} className="mx-1 grid size-9 min-h-0 min-w-0 place-items-center rounded-full bg-ap-ink text-ap-card outline-hidden hover:opacity-85 focus-visible:shadow-ap-focus disabled:opacity-40">
+            {playing ? <Pause className="size-3.5" fill="currentColor" /> : <Play className="ml-0.5 size-3.5" fill="currentColor" />}
+          </button>
+          <button type="button" onClick={onNext} disabled={disabled || !onNext} aria-label="Next frame" title="Next frame (→)" className={step}><StepForward className="size-3.5" strokeWidth={1.7} /></button>
+          {!disabled && time !== undefined && total !== undefined && (
+            <span className="studio-mono ml-2 whitespace-nowrap text-[12.5px] text-ap-body"><span className="text-ap-ink">{clock(time)}</span> / {clock(total)}</span>
+          )}
+        </div>
+        <div className="flex min-w-0 items-center justify-end gap-1.5 text-[12.5px] text-ap-muted">{tools}</div>
       </div>
-      <div className="min-w-0 flex-1">{children}</div>
-      {right && <div className="hidden shrink-0 flex-col items-end gap-1 text-[12px] text-ap-muted nums md:flex">{right}</div>}
+      <div className="min-h-0 min-w-0 flex-1">{children}</div>
     </footer>
   );
 }
 
-const TR: Record<string, string> = { cut: "Cut", fade: "Fade", slide: "Slide", zoom: "Zoom", wipe: "Wipe", dip_black: "Dip" };
-
-/** Frame strip for steps other than Edit. Read-only unless onReorder is given. */
-export function FrameStrip({ doc, format, images, version, current, onSelect, onReorder, onAdd, addLabel = "Add photos" }: {
-  doc: EditorDoc; format: Format; images: Map<string, HTMLImageElement>; version: number; current?: number;
-  onSelect?: (i: number) => void; onReorder?: (from: number, to: number) => void; onAdd?: (() => void) | undefined; addLabel?: string;
+/** Timeline track for steps other than Edit: view-only unless onReorder or onAdd is given. */
+export function FrameStrip({ doc, format, images, version, current, time, endSeconds, onSelect, onReorder, onAdd }: {
+  doc: EditorDoc; format: Format; images: Map<string, HTMLImageElement>; version: number; current?: number; time?: number; endSeconds?: number;
+  onSelect?: (i: number) => void; onReorder?: ((from: number, to: number) => void) | undefined; onAdd?: (() => void) | undefined;
 }) {
-  const [from, setFrom] = useState<number | null>(null);
-  const [over, setOver] = useState<number | null>(null);
-  return (
-    <nav aria-label="Frames" className="-mx-1 flex items-start gap-2 overflow-x-auto px-1 pt-1 pb-2">
-      {doc.frames.map((f, i) => (
-        <div key={f.id} className="flex shrink-0 items-start gap-2">
-          {i > 0 && <span className="mt-6 rounded-full bg-ap-panel px-2 py-0.5 text-[10px] font-medium text-ap-body">{TR[f.transition_in?.type ?? "cut"] ?? "Cut"}</span>}
-          <div className="flex flex-col items-center" style={{ width: frameWidth(f.duration_sec) }}>
-            <button
-              type="button"
-              aria-label={`Frame ${i + 1}`}
-              aria-pressed={current === i}
-              draggable={Boolean(onReorder)}
-              onDragStart={() => setFrom(i)}
-              onDragOver={(e) => { if (onReorder && from !== null) { e.preventDefault(); setOver(i); } }}
-              onDragLeave={() => setOver(null)}
-              onDrop={(e) => { e.preventDefault(); if (onReorder && from !== null && from !== i) onReorder(from, i); setFrom(null); setOver(null); }}
-              onDragEnd={() => { setFrom(null); setOver(null); }}
-              onClick={() => onSelect?.(i)}
-              className={cn("relative h-16 w-full min-h-0 min-w-0 overflow-hidden rounded-[10px] bg-control-fill p-0", current === i && "ring-2 ring-primary ring-offset-2 ring-offset-card", over === i && from !== i && "ring-2 ring-primary/40", from === i && "opacity-50", onReorder && "cursor-grab")}
-            >
-              <FrameThumb doc={doc} index={i} format={format} images={images} version={version} width={112} className="pointer-events-none h-full w-full" />
-              <span className="absolute left-1 top-1 flex size-4 items-center justify-center rounded-full bg-foreground/70 text-[10px] font-semibold text-background tabular-nums">{i + 1}</span>
-            </button>
-            <span className="mt-1 h-7 text-[11px] leading-7 text-secondary-text tabular-nums">{f.duration_sec.toFixed(1)}s</span>
-          </div>
-        </div>
-      ))}
-      {onAdd && (
-        <button type="button" onClick={onAdd} aria-label={addLabel} className="ml-2 grid size-16 shrink-0 place-items-center rounded-[10px] border border-dashed border-placeholder-border text-[22px] text-icon">+</button>
-      )}
-    </nav>
-  );
+  return <FrameRail doc={doc} format={format} images={images} version={version} frameIndex={current ?? -1} time={time} endSeconds={endSeconds ?? 0}
+    onSelect={(i) => onSelect?.(i)} editable={Boolean(onReorder || onAdd)} onReorder={onReorder} onAdd={onAdd} />;
 }
 
 /** Format step strip: no frames yet. */
 export function EmptyStrip() {
   return (
-    <div className="flex items-center gap-3">
-      {Array.from({ length: 5 }, (_, i) => <span key={i} aria-hidden className="size-16 shrink-0 rounded-[10px] border border-dashed border-placeholder-border" />)}
+    <div className="flex items-center gap-0.5 pt-1 min-[1000px]:pt-5">
+      {Array.from({ length: 5 }, (_, i) => <span key={i} aria-hidden className="h-[60px] w-[100px] shrink-0 rounded-[10px] border border-dashed border-placeholder-border min-[1000px]:h-[68px]" />)}
       <span className="ml-2 hidden text-[13px] text-ap-muted lg:inline">Your photos become frames here in the next step.</span>
     </div>
   );

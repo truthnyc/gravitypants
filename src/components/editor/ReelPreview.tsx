@@ -56,8 +56,9 @@ export function useReelPlayer(doc: EditorDoc) {
     <div className="text-[14px] text-ap-muted">Add photos to see your reel</div>
   );
   return {
-    preview, playing, toggle, time, total, format, setFormat, brand, frameIndex: idx, images, version,
-    seek: (i: number) => { setPlaying(false); setTime(restTime(doc.frames, i)); },
+    preview, playing, toggle, time, total, endSeconds, format, setFormat, brand, frameIndex: idx, images, version,
+    start: () => { setPlaying(false); setTime(0); },
+    seek: (i: number) => { setPlaying(false); setTime(restTime(doc.frames, Math.max(0, Math.min(doc.frames.length - 1, i)))); },
     segments: [...doc.frames.map((f) => f.duration_sec), ...(endSeconds ? [endSeconds] : [])],
   };
 }

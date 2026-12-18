@@ -6,7 +6,7 @@ Ground rule: re-layout, not rebuild; settings may move, none removed.
 - [x] Prompt 4: Edit preview (exported-size dots, floating 36px toolbar over the canvas, font cycling, logo Show on, hidden during playback). Checked at 1440px in a view-only reel; clicking/dragging on the preview itself and scroll-to-scale not exercised there. Not published.
 - [x] Prompt 5: Photo and Background sections reordered (no Fine-tune fold in Photo; Brand/Neutrals/From this photo rows; 5 gradient tiles). Checked in a view-only reel: controls present, 85% link works, 5 tiles. Not seen: From this photo and Brand rows (that reel had no loaded photo colours or kit), dragging sliders. Not published.
 - [x] Prompt 6: Headline, Subline, Logo, Timing & transition sections; timeline chips open the Timing section on laptops (popovers stay under 1000px). Checked in a view-only reel by keyboard. Not exercised: Brand style with a kit that defines one, AI suggestions, uploads, logo toasts. Public Features/Home copy still mentions "Fine-tune". Not published.
-- [ ] Prompt 7: timeline — awaiting the user's prompt.
+- [x] Prompt 7: timeline rebuilt on every step (legend, transport, tools; ruler, proportional photo blocks, chips, playhead; read-only on Format/Export/Share). Checked in a view-only reel: sizes, transport, keys, playback follow, chip opens Timing, read-only steps. Not exercised: ⋯ menu, Duplicate, + Frame, drag reorder (need an editable reel). Not published.
 - [ ] Prompt 8: Format, Photos, Export, Share — already in the frame; restyle panel contents — awaiting the user's prompt.
 - [ ] Prompt 9: tooltips — awaiting the user's prompt.
 - [ ] Prompt 10: QA, including rename, undo, kit switching, reordering and an export on the new layout — awaiting the user's prompt.
