@@ -2,7 +2,8 @@
 Ground rule: re-layout, not rebuild; settings may move, none removed.
 - [x] Prompt 1: shared frame for all five reel steps and New reel; measured at 1440x900 and 1280x800, 870 tests pass. Not clicked through by hand. Not published.
 - [x] Prompt 2: control kit built and used in Edit, Photos, Format, Export quality, Share; panels checked in view-only mode at 1280px, slider keyboard change verified. Left in old style for Prompt 8: Format size cards, template tiles, Export size and Save-as cards, Export thumbnail picker, colour swatches, text boxes. Editing/undo not clicked through by hand. Not published.
-- [ ] Prompts 3-7: rebuild Edit (3 frame header and collapse button, 7 timeline) — awaiting the user's prompts.
+- [x] Prompt 3: Edit left panel (kit row with Manage popover, Settings/Photos tabs, frame header, six folding sections, 60px collapsed rail, More in the toolbar, photo drop on preview and timeline). Clicked through in a view-only reel at 1440 and 1200px; editing actions (scope pills, Reset frame, Save as look, photo pick, drop) not exercised. Open questions asked: what Save as look and Reset frame should do. Not published.
+- [ ] Prompts 4-7: rest of Edit (7 timeline) — awaiting the user's prompts.
 - [ ] Prompt 8: Format, Photos, Export, Share — already in the frame; restyle panel contents — awaiting the user's prompt.
 - [ ] Prompt 9: tooltips — awaiting the user's prompt.
 - [ ] Prompt 10: QA, including rename, undo, kit switching, reordering and an export on the new layout — awaiting the user's prompt.

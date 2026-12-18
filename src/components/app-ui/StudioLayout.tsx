@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, MoreHorizontal, Pause, Play, Redo2, Undo2, X } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, MoreHorizontal, Pause, Play, Redo2, Undo2, X } from "lucide-react";
+import { MediaImage } from "@/components/stillframe/MediaImage";
 import { AdName, STEPS, StepBar, type StepKey, type StepTitleInfo } from "./StepShell";
 import { HelpMenu } from "@/components/stillframe/HelpMenu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -215,6 +216,56 @@ export function EmptyStrip() {
   );
 }
 
+/** "Manage": what the kit holds, and the way to the Brand kit page. */
+function KitManage({ kit }: { kit: NamedBrandKit | undefined }) {
+  const label = "text-[12px] font-semibold text-ap-badge";
+  const logo = (path: string | null, dark: boolean, name: string) => (
+    <div className="min-w-0 flex-1">
+      <div className={cn("grid h-16 place-items-center rounded-[10px]", dark ? "checker-dark" : "checker")}>
+        {path ? <MediaImage path={path} alt="" className="max-h-11 max-w-[80%] object-contain" /> : <span className="text-[11px] text-ap-faint">None yet</span>}
+      </div>
+      <div className="mt-1 text-center text-[11.5px] text-ap-body">{name}</div>
+    </div>
+  );
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" className="min-h-0 min-w-0 shrink-0 rounded-full px-1 text-[13px] font-medium text-ap-blue outline-hidden hover:text-ap-blue-hover focus-visible:shadow-ap-focus">Manage</button>
+      </PopoverTrigger>
+      <PopoverContent align="start" collisionPadding={12} className="w-[320px] space-y-4 p-4" aria-label="Brand kit">
+        <div className="text-[15px] font-semibold tracking-[-0.01em] text-ap-ink">{kit?.name ?? "No brand kit"}</div>
+        {kit ? (
+          <>
+            <div className="space-y-2">
+              <div className={label}>Logos</div>
+              <div className="flex gap-2.5">{logo(kit.logo_url, false, "For light photos")}{logo(kit.logo_dark_url, true, "For dark photos")}</div>
+            </div>
+            <div className="space-y-2">
+              <div className={label}>Colours</div>
+              {kit.colors.length ? (
+                <div className="flex flex-wrap gap-2">{kit.colors.map((c) => <span key={c} title={c.toUpperCase()} aria-label={c.toUpperCase()} className="size-7 rounded-full border border-ap-hairline" style={{ background: c }} />)}</div>
+              ) : <p className="text-[12.5px] text-ap-muted">None yet</p>}
+            </div>
+            <div className="space-y-1.5">
+              <div className={label}>Fonts</div>
+              {([["Headline", kit.headline_font], ["Subline", kit.subline_font]] as const).map(([name, font]) => (
+                <div key={name} className="flex items-baseline justify-between gap-3 text-[13px]">
+                  <span className="text-ap-body">{name}</span>
+                  <span className="min-w-0 truncate text-ap-ink" style={font ? { fontFamily: `"${font}"` } : undefined}>{font ?? "Not set"}</span>
+                </div>
+              ))}
+            </div>
+            <p className="text-[12.5px] leading-snug text-ap-muted">Changes here apply to every ad that uses this kit.</p>
+          </>
+        ) : (
+          <p className="text-[13px] leading-snug text-ap-muted">This ad isn't using a brand kit. Choose one from the list, or make one on the Brand kit page.</p>
+        )}
+        <a href="/app/brand" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13px] font-medium text-ap-blue hover:text-ap-blue-hover">Open Brand kit <ArrowUpRight className="size-3.5" strokeWidth={1.7} /></a>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 /** Brand kit row at the top of the left panel on every step: label, dropdown, Manage. Without onKit it only shows the kit. */
 export function StudioKitRow({ kits, kitId, onKit, disabled, after }: { kits: NamedBrandKit[] | undefined; kitId: string | null; onKit?: ((id: string | null) => void) | undefined; disabled?: boolean | undefined; after?: ReactNode }) {
   const current = kits?.find((k) => k.id === kitId);
@@ -229,7 +280,7 @@ export function StudioKitRow({ kits, kitId, onKit, disabled, after }: { kits: Na
       ) : (
         <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ap-ink">{current?.name ?? "None"}</span>
       )}
-      <Link to="/app/brand" className="shrink-0 text-[13px] font-medium text-ap-blue hover:text-ap-blue-hover">Manage</Link>
+      <KitManage kit={current} />
       {after}
     </div>
   );

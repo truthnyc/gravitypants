@@ -6,7 +6,10 @@ import { useKitLogoInDoc } from "@/lib/stillframe/apply-kit";
 import { useKitApplication } from "./use-kit-application";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { EditPanel, type PanelPhoto } from "./EditPanel";
+import { PANEL_KEY, frameRange, initialPanelOpen, type PanelSection, type PanelTarget } from "./edit-panel";
+import { formatSeconds } from "@/lib/stillframe/types";
 import { Chip, PillSwitch } from "@/components/app-ui/controls";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Link } from "@tanstack/react-router";
@@ -33,7 +36,7 @@ import {
 import { ALL_FORMATS } from "@/render/formats";
 import { DEFAULT_FONT, END_CARD_SECONDS, endCardOf, frameIndexAt, restTime, videoDuration, type Anchor, type BrandStyle } from "@/render/renderFrame";
 import { FrameRail } from "./FrameRail";
-import { Inspector, type InspectorActions } from "./Inspector";
+import { ANIMATIONS, Inspector, TimingPanel, TransitionPanel, photoAllPatch, type InspectorActions } from "./Inspector";
 import { Stage } from "./Stage";
 import { useAutosave, useEditorDoc, useRenderAssets, type ElementKey } from "./use-editor";
 import { cn } from "@/lib/utils";
@@ -122,17 +125,21 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   // Open/closed is remembered per browser on wide screens; the phone sheet starts closed.
   useEffect(() => {
     if (compact) { setDrawerOpenRaw(false); return; }
-    try { setDrawerOpenRaw(localStorage.getItem(DRAWER_KEY) !== "0"); } catch { setDrawerOpenRaw(true); }
+    try { setDrawerOpenRaw(initialPanelOpen(localStorage.getItem(PANEL_KEY), window.innerWidth, localStorage.getItem(DRAWER_KEY))); } catch { setDrawerOpenRaw(window.innerWidth >= 1280); }
   }, [compact]);
   const setDrawerOpen = useCallback((v: boolean | ((o: boolean) => boolean)) => {
     setDrawerOpenRaw((o) => {
       const n = typeof v === "function" ? v(o) : v;
-      if (!window.matchMedia("(max-width: 999px)").matches) { try { localStorage.setItem(DRAWER_KEY, n ? "1" : "0"); } catch { /* ignore */ } }
+      if (!window.matchMedia("(max-width: 999px)").matches) { try { localStorage.setItem(PANEL_KEY, n ? "open" : "collapsed"); } catch { /* ignore */ } }
       return n;
     });
   }, []);
   /** "background" and "none" are drawer-only selections the preview doesn't highlight. */
   const [override, setOverride] = useState<"background" | "none" | null>(null);
+  /** Bumped to open the left panel at a section (or the Photos tab). */
+  const [reveal, setReveal] = useState<{ key: PanelTarget; n: number } | null>(null);
+  const revealAt = useCallback((key: PanelTarget) => setReveal((r) => ({ key, n: (r?.n ?? 0) + 1 })), []);
+  const [photoScope, setPhotoScope] = useState<"frame" | "all">("frame");
   const status = useAutosave(doc, !readOnly);
 
   const [frameIndex, setFrameIndex] = useState(0);
@@ -266,6 +273,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     setOverride(null);
     setFormat(focus.format ?? null);
     setDrawerOpen(true);
+    revealAt(focus.panel ?? "headline");
     // Follow the requested photo/panel once the compact drawer initialization has settled.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.frame, focus?.panel, focus?.format, compact]);
@@ -388,8 +396,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     })(d), named), key ? `${key}:${format}` : undefined);
   };
   // Drop this frame's own style: take the shared style from a frame that still uses it.
-  const matchText = (el: "headline" | "subline") => {
-    applyV((d) => {
+  const matchTextIn = (d: EditorDoc, el: "headline" | "subline"): EditorDoc => {
       const target = d.frames[idx];
       if (!target) return d;
       const donor = d.frames.find((f, j) => j !== idx && f[el] && f[el]?.same_on_all !== false);
@@ -397,8 +404,8 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
       const style = ds ? Object.fromEntries(STYLE_KEYS.filter((k) => ds[k] !== undefined).map((k) => [k, ds[k]])) : {};
       const cur = frameForFormat(target, format)[el] ?? {};
       return { ...d, frames: d.frames.map((f, j) => (j === idx ? patchTextForFormat(f, format, el, { ...cur, ...style, same_on_all: true }) : f)) };
-    });
   };
+  const matchText = (el: "headline" | "subline") => applyV((d) => matchTextIn(d, el));
   const updateHeadline = (patch: Partial<TextSettings>, key?: string) => updateText("headline", patch, key);
   const updateLogo = (patch: Partial<LogoSettings>, key?: string) =>
     applyV((d) => ({ ...d, project: patchLogoForFormat(d.project, format, patch) }), key ? `${key}:${format}` : undefined);
@@ -546,6 +553,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     replaceRef.current?.click();
   };
   const onReplaceFile = async (file: File) => {
+    if (!(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(file.type)) { toast.error("That file isn't a photo we can use. Try a JPG, PNG or WebP."); return; }
     setUploading(true);
     try {
       const up = await uploadMedia(file, "photo");
@@ -809,7 +817,49 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     setOverride(null);
     setSelected(el);
     if (el !== "photo") setAdjusting(false);
-    if (el === "photo" || el === "headline" || el === "subline" || el === "logo") setDrawerOpen(true);
+    if (el === "photo" || el === "headline" || el === "subline" || el === "logo") {
+      // Phones open the sheet. On wider screens a collapsed panel stays collapsed: clicking the preview only selects.
+      if (compact) setDrawerOpen(true);
+      else if (drawerOpen) revealAt(el);
+    }
+  };
+  /** Select a section's element without moving the panel. */
+  const pickSection = (k: PanelSection) => {
+    if (k === "timing") return;
+    setAdjusting(false);
+    if (k === "background") { setOverride("background"); return; }
+    setOverride(null);
+    setSelected(k);
+  };
+  const openAt = (k?: PanelTarget | null) => {
+    setDrawerOpen(true);
+    if (!k) return;
+    if (k !== "photos") pickSection(k);
+    revealAt(k);
+  };
+  /** A photo file dropped on the preview or a timeline frame replaces that frame's photo. */
+  const dropPhoto = (at: number, file: File) => {
+    if (readOnly) return;
+    replaceAt.current = at;
+    replaceFormat.current = format;
+    void onReplaceFile(file);
+  };
+  const resetFrame = () => {
+    if (readOnly) return;
+    applyV((d) => {
+      let next: EditorDoc = { ...d, frames: d.frames.map((f, j) => (j === idx ? patchPhotoForFormat(f, format, RESET_FRAMING) : f)) };
+      for (const el of ["headline", "subline"] as const) {
+        if (next.frames[idx]?.[el]) next = matchTextIn(next, el);
+        if (named && next.frames[idx]?.[el]) next = resetFrameToBrand(next, complianceKit ?? named, idx, el);
+      }
+      return next;
+    });
+    toast(`Frame ${idx + 1} reset. Its words are unchanged.`, { action: { label: "Undo", onClick: () => undo() } });
+  };
+  const textScope = (el: "headline" | "subline") => {
+    const undoIt = { action: { label: "Undo", onClick: () => undo() } };
+    if (frame?.[el]?.same_on_all === false) { matchText(el); toast(`Frame ${idx + 1} matches the other frames again.`, undoIt); }
+    else { updateText(el, { same_on_all: false }); toast(`Frame ${idx + 1} now has its own ${el} style. Other frames are unchanged.`, undoIt); }
   };
   const pickRail = (k: RailKey) => {
     if (k === section && drawerOpen) { setDrawerOpen(false); return; }
@@ -831,7 +881,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   ) : (
     <AppButton asChild size="sm"><Link to="/app/ad/$id/export" params={{ id: doc.project.id }}><span className="hidden sm:inline">Next:</span> Export <ChevronRight className="size-4" strokeWidth={1.7} /></Link></AppButton>
   );
-  const inspector = (
+  const inspectorFor = (sec: RailKey | null, folded: boolean) => (
     <div className={cn(readOnly && "pointer-events-none select-none")} aria-readonly={readOnly || undefined}>
       <Inspector
         embedded
@@ -848,14 +898,45 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
         image={frame?.photo?.path ? images.get(frame.photo.path) : undefined}
         keyframe={keyframe}
         onKeyframe={setKeyframe}
-        section={section ?? undefined}
-        onEditBackground={() => { setDrawerOpen(true); setOverride("background"); setAdjusting(false); }}
+        section={sec ?? undefined}
+        folded={folded ? { photoScope } : undefined}
+        onEditBackground={() => { if (compact) { setDrawerOpen(true); setOverride("background"); setAdjusting(false); } else openAt("background"); }}
         onSelect={selectEl}
         actions={actions}
       />
     </div>
   );
   const brandKitSelector = <StudioKitRow kits={kits} kitId={doc.project.brand_kit_id ?? null} onKit={actions.onKit} disabled={readOnly} />;
+  const panelKit = (
+    <StudioKitRow kits={kits} kitId={doc.project.brand_kit_id ?? null} onKit={actions.onKit} disabled={readOnly}
+      after={<button type="button" onClick={() => setDrawerOpen(false)} aria-label="Hide panel" title="Hide panel (\)" className="-mr-2 grid size-8 min-h-0 min-w-0 shrink-0 place-items-center rounded-lg text-ap-ink outline-hidden hover:bg-ap-panel focus-visible:shadow-ap-focus"><ChevronLeft className="size-[18px]" strokeWidth={1.7} /></button>} />
+  );
+  const timingActions = actionsForFrame(idx);
+  const timingSection = sourceFrame ? (
+    <div className={cn("space-y-4", readOnly && "pointer-events-none select-none")}>
+      <TimingPanel frames={frames} frame={sourceFrame} actions={timingActions} endSeconds={endSeconds} />
+      <div className="space-y-4 border-t border-ap-hairline pt-4">
+        <div className="text-[13px] text-ap-body nums">{idx === 0 ? "Transition" : `Transition into frame ${idx + 1}`}</div>
+        <TransitionPanel frames={frames} frame={sourceFrame} first={idx === 0} actions={timingActions} />
+      </div>
+    </div>
+  ) : null;
+  const adPhotos: PanelPhoto[] = [];
+  displayDoc.frames.forEach((f, i) => {
+    const p = f.photo;
+    if (!p?.path) return;
+    const hit = adPhotos.find((x) => x.path === p.path);
+    if (hit) hit.frames.push(i + 1);
+    else adPhotos.push({ path: p.path, asset_id: p.asset_id ?? null, url: p.url ?? null, name: p.name ?? null, frames: [i + 1] });
+  });
+  const pickPhoto = (p: PanelPhoto) => {
+    if (readOnly || p.path === frame.photo?.path) return;
+    updateFrameV(idx, (f) => patchPhotoForFormat(f, format, { asset_id: p.asset_id, path: p.path, url: p.url ?? p.path, name: p.name, ...RESET_FRAMING }));
+  };
+  const shownText = frame.headline?.text?.trim() ? frame.headline : frame.subline?.text?.trim() ? frame.subline : null;
+  const animLabel = ANIMATIONS.find((a) => a.value === (shownText?.animation ?? "none"))?.label ?? "None";
+  const frameSummary = `${(frame.photo?.fit ?? "fill") === "fit" ? "Fit" : "Fill"} · ${formatSeconds(frame.duration_sec)}s · ${animLabel === "None" ? "No animation" : animLabel}`;
+
   const placeholders = placeholderIssues(doc.frames, doc.project.formats);
   const notice = (placeholders.length || format !== doc.project.primary_format || here || elsewhere.length > 0) ? (
     <>
@@ -892,7 +973,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
   ) : undefined;
 
   const showDraft = canDraft && !readOnly && doc.frames.some((f) => f.photo?.path);
-  const drawer = <EditDrawer offBrand={panelOffBrand} open={drawerOpen} compact={compact} onClose={() => setDrawerOpen(false)} section={section} eyebrow={eyebrow} header={compact ? brandKitSelector : undefined}>{inspector}</EditDrawer>;
+  const drawer = <EditDrawer offBrand={panelOffBrand} open={drawerOpen} compact={compact} onClose={() => setDrawerOpen(false)} section={section} eyebrow={eyebrow} header={compact ? brandKitSelector : undefined}>{inspectorFor(section, false)}</EditDrawer>;
   return (
     <StudioShell
       adId={doc.project.id}
@@ -921,12 +1002,34 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
         }}
       />
       </>}
-      kit={drawerOpen ? brandKitSelector : undefined}
+      kit={drawerOpen ? panelKit : undefined}
       panel={
-        <div className="flex min-h-0 flex-1">
-          <EditRail value={section} onChange={pickRail} open={drawerOpen} onToggle={() => setDrawerOpen((v) => !v)} compact={false} ownStyle={ownStyle} />
-          {drawer}
-        </div>
+        <EditPanel
+          open={drawerOpen}
+          onExpand={openAt}
+          reveal={reveal}
+          selected={section}
+          frameIndex={idx}
+          frameCount={frames.length}
+          range={frameRange(frames, idx)}
+          summary={frameSummary}
+          readOnly={readOnly}
+          onResetFrame={resetFrame}
+          onSaveLook={() => { copyStyle(idx); toast("Look saved. Right-click another frame in the timeline and choose Paste Style."); }}
+          photoScope={photoScope}
+          onPhotoScope={(v) => { setPhotoScope(v); if (v === "all") actions.onPhotoAll?.(photoAllPatch(frame.photo ?? {})); }}
+          ownText={ownStyle}
+          customText={{ headline: offBrand.headline, subline: offBrand.subline }}
+          onTextScope={textScope}
+          logoOffBrand={offBrand.logo}
+          renderSection={(k) => (k === "timing" ? timingSection : inspectorFor(k, true))}
+          onSectionOpen={pickSection}
+          photos={adPhotos}
+          currentPhoto={frame.photo?.path ?? null}
+          onPickPhoto={pickPhoto}
+          onUpload={() => replacePhoto(idx)}
+          uploading={uploading}
+        />
       }
       stage={<>
           <div className="flex h-14 shrink-0 items-center gap-3">
@@ -951,13 +1054,15 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
               }))}
             />
             <div className="flex min-w-0 flex-1 justify-center">
-              <EditToolbar section={section} frame={frame} frameIndex={idx} logo={displayDoc.project.logo} hasLogo={Boolean(doc.project.logo.path || doc.project.logo.light_path || doc.project.logo.dark_path)} actions={actions} onOpen={() => setDrawerOpen(true)} />
+              <EditToolbar section={section} frame={frame} frameIndex={idx} logo={displayDoc.project.logo} hasLogo={Boolean(doc.project.logo.path || doc.project.logo.light_path || doc.project.logo.dark_path)} actions={actions} more={!compact && !drawerOpen} onOpen={() => (compact ? setDrawerOpen(true) : openAt(section))} />
             </div>
             <Chip selected={grid} onClick={toggleGrid} title="Grid guide (not exported)">Grid</Chip>
             {format === "9:16" && <Chip selected={safeZones} onClick={() => setSafeZones((v) => !v)} title="Reels / TikTok safe zones">Safe zones</Chip>}
           </div>
             <StudioCanvas ratio={FORMAT_RATIO[format]} label={`${format} · ${px.width} × ${px.height}`} notice={notice} onEmptyClick={clearSelection}>
-              <div className={cn("h-full w-full", readOnly && "pointer-events-none select-none")}>
+              <div className={cn("h-full w-full", readOnly && "pointer-events-none select-none")}
+                onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
+                onDrop={(e) => { const file = e.dataTransfer.files[0]; if (!file) return; e.preventDefault(); dropPhoto(idx, file); }}>
                 <Stage
                   doc={stageDoc}
                   brand={brand}
@@ -1025,6 +1130,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
             onCopyStyle={copyStyle}
             onPasteStyle={pasteStyle}
             onDelete={(i) => deleteFrame(i)}
+            onDropPhoto={dropPhoto}
             progress={progress}
             offBrandFrames={offBrandFrames}
             warningFrames={[...new Set([...placeholders.map((issue) => issue.photo - 1), ...fitIssues.map((issue) => issue.frame)])]}

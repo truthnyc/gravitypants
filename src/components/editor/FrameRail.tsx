@@ -31,9 +31,11 @@ type Props = {
   progress?: number | null;
   warningFrames?: number[];
   offBrandFrames?: number[];
+  /** A photo file dropped on a frame replaces that frame's photo. */
+  onDropPhoto?: (i: number, file: File) => void;
 };
 
-export function FrameRail({ doc, format, frameIndex, images, version, uploading, onSelect, onReorder, onAddFiles, canPaste, onDuplicate, onReplacePhoto, onAddColorFrame, onRemovePhoto, onCopyStyle, onPasteStyle, onDelete, actionsForFrame, endSeconds, progress, warningFrames = [], offBrandFrames = [] }: Props) {
+export function FrameRail({ doc, format, frameIndex, images, version, uploading, onSelect, onReorder, onAddFiles, canPaste, onDuplicate, onReplacePhoto, onAddColorFrame, onRemovePhoto, onCopyStyle, onPasteStyle, onDelete, actionsForFrame, endSeconds, progress, warningFrames = [], offBrandFrames = [], onDropPhoto }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
@@ -61,7 +63,7 @@ export function FrameRail({ doc, format, frameIndex, images, version, uploading,
           <ContextMenu><ContextMenuTrigger asChild>
             <Button type="button" variant="ghost" data-select-frame={i} draggable aria-label={`Frame ${i + 1}`} aria-pressed={i === frameIndex}
               onDragStart={() => setDragFrom(i)} onDragOver={(e) => { e.preventDefault(); setOver(i); }} onDragLeave={() => setOver(null)}
-              onDrop={(e) => { e.preventDefault(); if (dragFrom !== null && dragFrom !== i) onReorder(dragFrom, i); setDragFrom(null); setOver(null); }} onDragEnd={() => { setDragFrom(null); setOver(null); }}
+              onDrop={(e) => { e.preventDefault(); const file = dragFrom === null ? e.dataTransfer.files[0] : undefined; if (file) onDropPhoto?.(i, file); else if (dragFrom !== null && dragFrom !== i) onReorder(dragFrom, i); setDragFrom(null); setOver(null); }} onDragEnd={() => { setDragFrom(null); setOver(null); }}
               onClick={() => onSelect(i)} className={cn("relative h-16 w-full overflow-hidden rounded-[10px] bg-control-fill p-0", i === frameIndex && "ring-2 ring-primary ring-offset-2 ring-offset-card", over === i && dragFrom !== i && "ring-2 ring-primary/40", dragFrom === i && "opacity-50")}>
               <FrameThumb doc={doc} index={i} format={format} images={images} version={version} width={112} className="h-full w-full" />
               <span className="absolute left-1 top-1 flex size-4 items-center justify-center rounded-full bg-foreground/70 text-[10px] font-semibold text-background tabular-nums">{i + 1}</span>

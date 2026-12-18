@@ -1,6 +1,6 @@
 import { CENTER_FRAMING, clampScale, photoScale, RESET_FRAMING } from "@/lib/stillframe/framing";
 import { useRef, type ReactNode } from "react";
-import { ArrowLeftRight, Minus, Plus } from "lucide-react";
+import { ArrowLeftRight, ChevronRight, Minus, Plus } from "lucide-react";
 import type { Frame, LogoSettings, TextSettings } from "@/lib/stillframe/types";
 import { DEFAULT_FONT } from "@/render/renderFrame";
 import { LOGO_TYPES } from "@/lib/stillframe/logo-file";
@@ -39,7 +39,9 @@ function Tag({ section }: { section: InspectorSection }) {
 }
 
 /** Quick controls for the selected element. Every action goes through the same editor actions (and undo) as the drawer. */
-export function EditToolbar({ section, frame, frameIndex, logo, hasLogo, actions, onOpen }: {
+export function EditToolbar({ section, frame, frameIndex, logo, hasLogo, actions, onOpen, more }: {
+  /** Panel collapsed: show "More" to open it at this element's section. */
+  more?: boolean;
   section: InspectorSection | null; frame: Frame | undefined; frameIndex: number; logo: LogoSettings; hasLogo: boolean; actions: InspectorActions; onOpen: () => void;
 }) {
   const logoInput = useRef<HTMLInputElement>(null);
@@ -127,6 +129,7 @@ export function EditToolbar({ section, frame, frameIndex, logo, hasLogo, actions
   return (
     <div role="toolbar" aria-label={`${SECTION_LABEL[section]} quick controls`} className="flex h-9 max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-ap-card px-1.5 shadow-popover">
       {body}
+      {more && (<><Sep /><button type="button" className={btn} onClick={onOpen} aria-label="More settings" title="Open all settings for this element">More <ChevronRight className="size-3.5" strokeWidth={1.7} /></button></>)}
     </div>
   );
 }

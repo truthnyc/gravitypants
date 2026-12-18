@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { hasKitStyle, kitSwatches } from "@/lib/stillframe/kit-style";
 import { CENTER_FRAMING, clampScale, isReframed, photoScale, RESET_FRAMING, SCALE_MAX, SCALE_MIN } from "@/lib/stillframe/framing";
 import { gradientPresets, normalizeHex, photoName, photoPalette } from "@/lib/stillframe/palette";
-import { ArrowUpRight, ChevronDown, ChevronRight, Clock, Crop, Play, Image as ImageIcon, Minus, Plus, RefreshCw, Shapes, Sparkles, TextQuote, Type } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, Crop, Play, Image as ImageIcon, Minus, Plus, RefreshCw, Shapes, Sparkles, TextQuote, Type } from "lucide-react";
 import type { EditorDoc } from "@/lib/stillframe/data";
 import {
   PACE_SECONDS,
@@ -122,8 +122,11 @@ export function Inspector({
   onKeyframe = () => {},
   section,
   onEditBackground,
+  folded,
   offBrand = { headline: false, subline: false, logo: false },
 }: {
+  /** Folding-sections panel: the photo scope and the text scope live in the section header. */
+  folded?: { photoScope: "frame" | "all" } | undefined;
   offBrand?: { headline: boolean; subline: boolean; logo: boolean };
   /** Photo panel footer: jump to the Background panel. */
   onEditBackground?: (() => void) | undefined;
@@ -183,10 +186,10 @@ export function Inspector({
             <BackgroundPanel photo={frame.photo ?? {}} frameIndex={frameIndex} frameCount={doc.frames.length} brandName={brandName} brandColors={brandColors} image={image} actions={actions} />
           )}
           {section === "photo" && (
-            <PhotoPanel part={section} onEditBackground={onEditBackground} photo={frame.photo ?? {}} frameIndex={frameIndex} brandName={brandName} brandColors={brandColors} image={image} keyframe={keyframe} onKeyframe={onKeyframe} actions={actions} />
+            <PhotoPanel part={section} scopeValue={folded?.photoScope} onEditBackground={onEditBackground} photo={frame.photo ?? {}} frameIndex={frameIndex} brandName={brandName} brandColors={brandColors} image={image} keyframe={keyframe} onKeyframe={onKeyframe} actions={actions} />
           )}
           {(section === "headline" || section === "subline") && (
-            <TextPanel el={section} ai={{ projectId: doc.project.id, format: String(format), photoPath: frame.photo?.path ?? null, others: doc.frames.filter((f, i) => i !== frameIndex).map((f) => { const w = frameWords(f, format); return [w.headline, w.subline].filter(Boolean).join(" — "); }) }} frameIndex={frameIndex} headline={frame.headline} subline={frame.subline} brandColors={brandColors} brandName={brandName} actions={actions} />
+            <TextPanel el={section} hideScope={Boolean(folded)} ai={{ projectId: doc.project.id, format: String(format), photoPath: frame.photo?.path ?? null, others: doc.frames.filter((f, i) => i !== frameIndex).map((f) => { const w = frameWords(f, format); return [w.headline, w.subline].filter(Boolean).join(" — "); }) }} frameIndex={frameIndex} headline={frame.headline} subline={frame.subline} brandColors={brandColors} brandName={brandName} actions={actions} />
           )}
           {section === "logo" && (
             <LogoPanel logo={doc.project.logo} format={format} frame={frame} frameIndex={frameIndex} hasLogo={hasLogo} actions={actions} kitName={kits.find((k) => k.id === kitId)?.name ?? null} kitPosition={kit?.default_logo_positions?.[format] ?? null} />
@@ -432,8 +435,14 @@ function BrandReset({ part, actions }: { part: "headline" | "subline" | "logo"; 
   return brand.offBrand[part] ? <Button variant="ghost" size="sm" className="text-link" onClick={() => actions.onResetBrand?.(part)}><RefreshCw className="size-3.5" strokeWidth={1.7} />Reset to brand style</Button> : null;
 }
 
+/** What "All frames" copies from this frame's photo settings. */
+export function photoAllPatch(photo: PhotoSettings): Partial<PhotoSettings> {
+  return { fit: photo.fit ?? "fill", background: photo.background ?? (photo.background_color ? "solid" : "blur"), background_color: photo.background_color ?? null, movement: photo.movement ?? "none", movement_intensity: photo.movement_intensity ?? "standard", zoom_start: photo.zoom_start ?? 1, zoom_end: photo.zoom_end ?? 1, pan_x: photo.pan_x ?? 0, pan_y: photo.pan_y ?? 0 };
+}
+
 function PhotoPanel({
   part,
+  scopeValue,
   onEditBackground,
   photo,
   frameIndex,
@@ -452,6 +461,8 @@ function PhotoPanel({
   keyframe: "start" | "end" | null;
   onKeyframe: (k: "start" | "end" | null) => void;
   part?: "photo" | "background" | undefined;
+  /** Set when the scope pill lives in the section header. */
+  scopeValue?: "frame" | "all" | undefined;
   onEditBackground?: (() => void) | undefined;
   actions: InspectorActions;
 }) {
@@ -463,7 +474,8 @@ function PhotoPanel({
   const bgMode = photo.background ?? (photo.background_color ? "solid" : "blur");
   const bg = (photo.background_color ?? "").toUpperCase();
   // Photo and movement default to this frame only.
-  const [scope, setScope] = useState<"frame" | "all">("frame");
+  const [ownScope, setScope] = useState<"frame" | "all">("frame");
+  const scope = scopeValue ?? ownScope;
   const all = scope === "all";
   const [adjust, setAdjust] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
@@ -556,13 +568,13 @@ function PhotoPanel({
             </div>
           </Reveal>
       <FineTune panel="photo">
-      <ScopeControl
+      {!scopeValue && <ScopeControl
         value={scope}
         onChange={(v) => {
           setScope(v);
-          if (v === "all") actions.onPhotoAll?.({ fit, background: bgMode, background_color: photo.background_color ?? null, movement: move, movement_intensity: photo.movement_intensity ?? "standard", zoom_start: photo.zoom_start ?? 1, zoom_end: photo.zoom_end ?? 1, pan_x: photo.pan_x ?? 0, pan_y: photo.pan_y ?? 0 });
+          if (v === "all") actions.onPhotoAll?.(photoAllPatch(photo));
         }}
-      />
+      />}
 
       {showBg && (
         <Field label="Background">
@@ -761,7 +773,7 @@ function CustomColor({ onPick }: { onPick: (c: string) => void }) {
 
 /* ---------------- Headline / Subline */
 
-const ANIMATIONS: { value: NonNullable<TextSettings["animation"]>; label: string }[] = [
+export const ANIMATIONS: { value: NonNullable<TextSettings["animation"]>; label: string }[] = [
   { value: "none", label: "None" },
   { value: "rise", label: "Rise up" },
   { value: "fade", label: "Fade in" },
@@ -966,8 +978,8 @@ function TextTab({ selected, headline, subline, brandColors, brandName, actions,
 
 
 /** Headline or Subline drawer panel: scope box, then the same controls for each. */
-function TextPanel({ el, ai, frameIndex, headline, subline, brandColors, brandName, actions }: {
-  el: "headline" | "subline"; ai: { projectId: string; format: string; photoPath: string | null; others: string[] }; frameIndex: number; headline: TextSettings | null; subline: TextSettings | null; brandColors: string[]; brandName: string; actions: InspectorActions;
+function TextPanel({ el, hideScope, ai, frameIndex, headline, subline, brandColors, brandName, actions }: {
+  hideScope?: boolean; el: "headline" | "subline"; ai: { projectId: string; format: string; photoPath: string | null; others: string[] }; frameIndex: number; headline: TextSettings | null; subline: TextSettings | null; brandColors: string[]; brandName: string; actions: InspectorActions;
 }) {
   const isHead = el === "headline";
   const h = headline ?? {};
@@ -1033,7 +1045,7 @@ function TextPanel({ el, ai, frameIndex, headline, subline, brandColors, brandNa
         </>
       )}
       <FineTune panel={el}>
-      <div className={cn("space-y-2 rounded-[4px] p-3", own ? "" : "bg-ap-panel")} style={own ? { background: `color-mix(in srgb, ${tint} 10%, transparent)` } : undefined}>
+      {!hideScope && <div className={cn("space-y-2 rounded-[4px] p-3", own ? "" : "bg-ap-panel")} style={own ? { background: `color-mix(in srgb, ${tint} 10%, transparent)` } : undefined}>
         <div className="text-[13px] font-medium text-ap-ink">{isHead ? "Headline" : "Subline"} style applies to</div>
         <Segmented value={own ? "frame" : "all"} options={[{ value: "all", label: "All frames" }, { value: "frame", label: `Only frame ${frameIndex + 1}` }]} onChange={setScope} />
         {own ? (
@@ -1045,7 +1057,7 @@ function TextPanel({ el, ai, frameIndex, headline, subline, brandColors, brandNa
         ) : (
           <p className="text-[12px] leading-snug text-secondary-text">Style changes apply to every frame that doesn't have its own. Words always stay per frame.</p>
         )}
-      </div>
+      </div>}
 
       {!isHead && <SublineImageField t={raw} tint={tint} onChange={set} />}
       {(isHead || raw.mode !== "image") && <div className="space-y-4">
@@ -1269,10 +1281,7 @@ function LogoPanel({
 
       </>}
       </FineTune>
-      <div className="flex items-center justify-between gap-3 border-t border-ap-hairline pt-4">
-        <p className="text-[12px] leading-snug text-ap-muted">Fonts, colours and logos for every ad live in your Brand kit.</p>
-        <a href="/app/brand" target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-ap-blue">Open Brand kit <ArrowUpRight className="size-3.5" strokeWidth={1.7} /></a>
-      </div>
+      <p className="border-t border-ap-hairline pt-4 text-[12px] leading-snug text-ap-muted">Fonts, colours and logos for every ad live in your Brand kit. Open it from Manage at the top of this panel.</p>
     </>
   );
 }
