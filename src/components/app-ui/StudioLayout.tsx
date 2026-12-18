@@ -33,13 +33,13 @@ export function useCompactStudio() {
 
 export type UndoControls = { canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void };
 
-/** 56px top bar shared by all five steps: a 3-column grid so the step bar stays centred. */
+/** 56px top bar: centre steps only when both side groups have room, including Edit's Draft button. */
 export function StudioTopBar({ adId, step, title, undo, draft, menu, next }: { adId: string; step: StepKey; title: StepTitleInfo; undo?: UndoControls | undefined; draft?: ReactNode; menu?: ReactNode; next: ReactNode }) {
   const current = STEPS.findIndex((s) => s.key === step);
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
   const mod = isMac ? "⌘" : "Ctrl+";
   return (
-    <header className="relative z-40 grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-ap-hairline bg-ap-card px-3 safe-top min-[1000px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:px-4">
+    <header className="relative z-40 grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-ap-hairline bg-ap-card px-3 safe-top min-[1536px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:px-4">
       <div className="flex min-w-0 items-center gap-2">
         <Link to="/" aria-label="Gravity Pants home" className="hidden shrink-0 sm:flex"><GravityPantsLogo size={26} /></Link>
         <Link to="/app/reels" className="flex min-h-0 shrink-0 items-center text-[14px] text-ap-blue hover:text-ap-blue-hover">
@@ -48,7 +48,7 @@ export function StudioTopBar({ adId, step, title, undo, draft, menu, next }: { a
         <span className="hidden text-ap-faint sm:inline" aria-hidden>·</span>
         <AdName title={title} />
       </div>
-      <StepBar adId={adId} current={current} className="hidden min-[1000px]:inline-flex" />
+      <StepBar adId={adId} current={current} className="hidden min-[1536px]:inline-flex" />
       <div className="flex min-w-0 items-center justify-end gap-1">
         {undo && (
           <>
@@ -72,10 +72,10 @@ export function StudioTopBar({ adId, step, title, undo, draft, menu, next }: { a
   );
 }
 
-/** Steps on screens too narrow for the centred step bar (under 1000px). */
+/** Separate steps below 1536px so laptop action buttons never paint over navigation. */
 export function StudioStepStrip({ adId, step }: { adId: string; step: StepKey }) {
   return (
-    <div className="shrink-0 overflow-x-auto border-b border-ap-hairline bg-ap-card px-3 py-1.5 min-[1000px]:hidden">
+    <div className="shrink-0 overflow-x-auto border-b border-ap-hairline bg-ap-card px-3 py-1.5 min-[1536px]:hidden">
       <StepBar adId={adId} current={STEPS.findIndex((s) => s.key === step)} className="flex w-max" />
     </div>
   );
@@ -368,8 +368,9 @@ export function StudioShell({ adId, step, title, undo, draft, menu, next, banner
     );
   }
   return (
-    <div ref={shell.ref} style={shell.style} className={cn("ap-flow grid grid-rows-[56px_auto_minmax(0,1fr)_156px] overflow-hidden", className)}>
+    <div ref={shell.ref} style={shell.style} className={cn("ap-flow grid grid-rows-[56px_auto_auto_minmax(0,1fr)_156px] overflow-hidden", className)}>
       {bar}
+      <StudioStepStrip adId={adId} step={step} />
       <div className="min-w-0">{banner}</div>
       <div className="flex min-h-0 min-w-0">
         <aside aria-label="Settings" className={cn("flex shrink-0 flex-col border-ap-hairline bg-ap-card", !panelFit && "w-[428px] border-r")}>
