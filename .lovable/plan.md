@@ -95,7 +95,7 @@ Each is small enough to add once Step 3 is live. None is built unless you say so
 - When a reel has been sent to a Shopify product page, "Send to Google Ads" shows that product's address as the suggested landing page, editable before sending.
 - The address is saved with the asset and shown on the reel page, with a Copy button, so the brand pastes it as the final URL in Google Ads. Step 5 campaign creation would use it automatically.
 - Reels with no Shopify send get an empty field; the brand can type any address on its own website.
-- Technical: read the product from the existing Shopify send record (`shopifySendTarget`), store `final_url` on `google_ads_assets`; no new Shopify permission.
+- Technical: the Shopify send record's label today holds only the shop and a product count (`shopifySendTarget`), so the first step is to check whether the send also stores which products, and save their addresses at send time if not. Store `final_url` on `google_ads_assets`; no new Shopify permission.
 
 ### B. Search Console per brand (organic search)
 
