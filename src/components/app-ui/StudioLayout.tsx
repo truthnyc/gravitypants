@@ -333,7 +333,7 @@ export function StudioPanel({ step, title, description, tag, children, footer }:
 }
 
 /**
- * One layout for all five steps. Laptop: grid rows 56px top bar / notices / body / 156px timeline, no page scroll.
+ * One layout for all five steps. Laptop: fixed bars and timeline, with the workspace filling the remaining height.
  * Only the panel, the stage bar and the primary button change between steps.
  * Under 1000px: "stack" scrolls preview, timeline, settings; "fixed" (Edit) keeps one screen and takes `after` below the timeline.
  */
@@ -368,16 +368,16 @@ export function StudioShell({ adId, step, title, undo, draft, menu, next, banner
     );
   }
   return (
-    <div ref={shell.ref} style={shell.style} className={cn("ap-flow grid grid-rows-[56px_auto_auto_minmax(0,1fr)_156px] overflow-hidden", className)}>
+    <div ref={shell.ref} style={shell.style} className={cn("ap-flow flex flex-col overflow-hidden", className)}>
       {bar}
       <StudioStepStrip adId={adId} step={step} />
-      <div className="min-w-0">{banner}</div>
-      <div className="flex min-h-0 min-w-0">
-        <aside aria-label="Settings" className={cn("flex shrink-0 flex-col border-ap-hairline bg-ap-card", !panelFit && "w-[428px] border-r")}>
+      <div className="min-w-0 shrink-0">{banner}</div>
+      <div className="flex min-h-0 min-w-0 flex-1">
+        <aside aria-label="Settings" className={cn("flex min-h-0 shrink-0 flex-col border-ap-hairline bg-ap-card", !panelFit && "w-[428px] border-r")}>
           {kit && <div className={cn(panelFit && "w-0 min-w-full overflow-hidden border-r border-ap-hairline")}>{kit}</div>}
           {panel}
         </aside>
-        <section aria-label="Preview" className="relative flex min-w-0 flex-1 flex-col px-5 pb-5">{stage}</section>
+        <section aria-label="Preview" className="relative flex min-h-0 min-w-0 flex-1 flex-col px-5 pb-5">{stage}</section>
       </div>
       {bottom}
       <StudioTips />
