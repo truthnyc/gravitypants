@@ -4,7 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { AppButton } from "@/components/app-ui";
 import { useMainSizeChange } from "@/components/app-ui/AdPills";
-import { AdMenu, EmptyStrip, FrameStrip, StageBar, StageChip, StudioBottom, StudioCanvas, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
+import { AdMenu, EmptyStrip, FrameStrip, StageBar, StageChip, StudioBottom, StudioCanvas, StudioKitRow, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
 import { useBrandKits, useCreateAdFromFormat, useTemplateName, type EditorDoc, type Template } from "@/lib/stillframe/data";
 import { MAIN_SIZES, sizeLabel } from "@/lib/stillframe/main-size";
 import type { Format } from "@/lib/stillframe/types";
@@ -55,12 +55,12 @@ export function NewAdFormatStep() {
   return (
     <StudioShell
       adId="" step="format" title={{ name: "New reel" }}
+      kit={<StudioKitRow kits={kits} kitId={kitId ?? null} onKit={setKitId} />}
       next={<AppButton disabled={create.isPending} onClick={() => void next()}>{create.isPending ? "Starting…" : <>Next: Photos <ChevronRight className="size-4" strokeWidth={1.7} /></>}</AppButton>}
       panel={
-        <StudioPanel step="format" title={TITLE} footer={hint(format)}>
-          <p className="mb-4 text-[14px] leading-normal text-ap-body">{LEAD}</p>
+        <StudioPanel step="format" title={TITLE} description={LEAD} footer={hint(format)}>
           <FromLink format={format} kitId={kitId ?? null} />
-          <FormatChooser format={format} onFormat={changeFormat} kitId={kitId ?? null} onKit={setKitId} template={template} onTemplate={setTemplate} />
+          <FormatChooser format={format} onFormat={changeFormat} template={template} onTemplate={setTemplate} />
         </StudioPanel>
       }
       stage={<FormatStage format={format} templateName={template?.name ?? "Start blank"} />}
@@ -90,11 +90,11 @@ export function FormatStep({ initial, readOnly = false }: { initial: EditorDoc; 
       step="format"
       title={{ name: doc.project.name, onRename: (name) => apply((d) => ({ ...d, project: { ...d.project, name } })), status: readOnly ? undefined : status, readOnly }}
       menu={<AdMenu doc={doc} readOnly={readOnly} />}
+      kit={<StudioKitRow kits={kits} kitId={doc.project.brand_kit_id ?? null} onKit={kit} disabled={readOnly} />}
       next={<AppButton asChild><Link to="/app/ad/$id/photos" params={{ id: doc.project.id }}>Next: Photos <ChevronRight className="size-4" strokeWidth={1.7} /></Link></AppButton>}
       panel={
-        <StudioPanel step="format" title={TITLE} footer={hint(main)}>
-          <p className="mb-4 text-[14px] leading-normal text-ap-body">{LEAD}</p>
-          <FormatChooser format={main} onFormat={change} kitId={doc.project.brand_kit_id ?? null} onKit={kit} readOnly={readOnly} />
+        <StudioPanel step="format" title={TITLE} description={LEAD} footer={hint(main)}>
+          <FormatChooser format={main} onFormat={change} readOnly={readOnly} />
         </StudioPanel>
       }
       stage={<>

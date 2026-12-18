@@ -8,7 +8,7 @@ import { FrameThumb } from "@/components/editor/FrameThumb";
 import { frameWidth } from "@/components/editor/FrameRail";
 import { GravityPantsLogo } from "@/components/GravityPantsLogo";
 import type { EditorDoc } from "@/lib/stillframe/data";
-import type { Format } from "@/lib/stillframe/types";
+import type { Format, NamedBrandKit } from "@/lib/stillframe/types";
 import { cn } from "@/lib/utils";
 import { KitAgainButton } from "@/components/templates/KitAgain";
 import { useMakeGlobalTemplate } from "@/components/admin/MakeGlobalTemplate";
@@ -29,47 +29,49 @@ export function useCompactStudio() {
 
 export type UndoControls = { canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void };
 
-/** 56px top bar shared by all five steps: back · name · saved | step bar | (undo/redo) ⋯ primary. */
-export function StudioTopBar({ adId, step, title, undo, menu, next }: { adId: string; step: StepKey; title: StepTitleInfo; undo?: UndoControls | undefined; menu?: ReactNode; next: ReactNode }) {
+/** 56px top bar shared by all five steps: a 3-column grid so the step bar stays centred. */
+export function StudioTopBar({ adId, step, title, undo, draft, menu, next }: { adId: string; step: StepKey; title: StepTitleInfo; undo?: UndoControls | undefined; draft?: ReactNode; menu?: ReactNode; next: ReactNode }) {
   const current = STEPS.findIndex((s) => s.key === step);
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
   const mod = isMac ? "⌘" : "Ctrl+";
   return (
-    <header className="relative z-40 flex h-14 shrink-0 items-center gap-2 border-b border-ap-hairline bg-ap-card px-3 safe-top md:px-4">
-      <Link to="/" aria-label="Gravity Pants home" className="hidden shrink-0 sm:flex"><GravityPantsLogo size={26} /></Link>
-      <Link to="/app/reels" className="flex min-h-0 shrink-0 items-center text-[14px] text-ap-blue hover:text-ap-blue-hover">
-        <ChevronLeft className="size-4" strokeWidth={1.7} /> <span className="hidden sm:inline">Reels</span>
-      </Link>
-      <span className="hidden text-ap-faint sm:inline" aria-hidden>·</span>
-      <AdName title={title} />
-      <div className="flex-1" />
-      <StepBar adId={adId} current={current} className="absolute left-1/2 hidden -translate-x-1/2 min-[1360px]:inline-flex" />
-      <div className="flex shrink-0 items-center gap-1">
+    <header className="relative z-40 grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-ap-hairline bg-ap-card px-3 safe-top min-[1000px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:px-4">
+      <div className="flex min-w-0 items-center gap-2">
+        <Link to="/" aria-label="Gravity Pants home" className="hidden shrink-0 sm:flex"><GravityPantsLogo size={26} /></Link>
+        <Link to="/app/reels" className="flex min-h-0 shrink-0 items-center text-[14px] text-ap-blue hover:text-ap-blue-hover">
+          <ChevronLeft className="size-4" strokeWidth={1.7} /> <span className="hidden sm:inline">Reels</span>
+        </Link>
+        <span className="hidden text-ap-faint sm:inline" aria-hidden>·</span>
+        <AdName title={title} />
+      </div>
+      <StepBar adId={adId} current={current} className="hidden min-[1000px]:inline-flex" />
+      <div className="flex min-w-0 items-center justify-end gap-1">
         {undo && (
           <>
-            <button type="button" onClick={undo.onUndo} disabled={!undo.canUndo} aria-label="Undo" title={`Undo (${mod}Z)`} className="grid size-9 min-h-0 min-w-0 place-items-center rounded-lg text-ap-ink hover:bg-ap-panel disabled:opacity-35 disabled:hover:bg-transparent"><Undo2 className="size-[18px]" strokeWidth={1.7} /></button>
-            <button type="button" onClick={undo.onRedo} disabled={!undo.canRedo} aria-label="Redo" title={`Redo (${isMac ? "⇧⌘Z" : "Ctrl+Shift+Z"})`} className="grid size-9 min-h-0 min-w-0 place-items-center rounded-lg text-ap-ink hover:bg-ap-panel disabled:opacity-35 disabled:hover:bg-transparent"><Redo2 className="size-[18px]" strokeWidth={1.7} /></button>
+            <button type="button" onClick={undo.onUndo} disabled={!undo.canUndo} aria-label="Undo" title={`Undo (${mod}Z)`} className="grid size-9 min-h-0 min-w-0 shrink-0 place-items-center rounded-lg text-ap-ink hover:bg-ap-panel disabled:opacity-35 disabled:hover:bg-transparent"><Undo2 className="size-[18px]" strokeWidth={1.7} /></button>
+            <button type="button" onClick={undo.onRedo} disabled={!undo.canRedo} aria-label="Redo" title={`Redo (${isMac ? "⇧⌘Z" : "Ctrl+Shift+Z"})`} className="grid size-9 min-h-0 min-w-0 shrink-0 place-items-center rounded-lg text-ap-ink hover:bg-ap-panel disabled:opacity-35 disabled:hover:bg-transparent"><Redo2 className="size-[18px]" strokeWidth={1.7} /></button>
           </>
         )}
+        {draft}
         <HelpMenu />
         {menu && <Popover>
           <PopoverTrigger asChild>
-            <button type="button" aria-label="More" className="grid size-9 min-h-0 min-w-0 place-items-center rounded-lg text-ap-ink hover:bg-ap-panel"><MoreHorizontal className="size-[18px]" strokeWidth={1.7} /></button>
+            <button type="button" aria-label="More" className="grid size-9 min-h-0 min-w-0 shrink-0 place-items-center rounded-lg text-ap-ink hover:bg-ap-panel"><MoreHorizontal className="size-[18px]" strokeWidth={1.7} /></button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-[300px] space-y-3 p-3">
             {menu}
           </PopoverContent>
         </Popover>}
-        {next}
+        <span className="ml-1 shrink-0">{next}</span>
       </div>
     </header>
   );
 }
 
-/** Steps on screens too narrow for the centred step bar. */
+/** Steps on screens too narrow for the centred step bar (under 1000px). */
 export function StudioStepStrip({ adId, step }: { adId: string; step: StepKey }) {
   return (
-    <div className="shrink-0 overflow-x-auto border-b border-ap-hairline bg-ap-card px-3 py-1.5 min-[1360px]:hidden">
+    <div className="shrink-0 overflow-x-auto border-b border-ap-hairline bg-ap-card px-3 py-1.5 min-[1000px]:hidden">
       <StepBar adId={adId} current={STEPS.findIndex((s) => s.key === step)} className="flex w-max" />
     </div>
   );
@@ -91,7 +93,7 @@ export function useShellHeight() {
   return { ref, style: { height: `calc(100dvh - ${top}px)` } };
 }
 
-/** Grey dot-grid canvas: the preview is the largest box of the ratio that fits, centred, gliding on resize. */
+/** Flat canvas: the preview is the largest box of the ratio that fits, minus 40px each side and 56px top and bottom, centred, gliding on resize. */
 export function StudioCanvas({ ratio, label, children, notice, overlay, onEmptyClick }: { ratio: number; label?: string | undefined; children: ReactNode; notice?: ReactNode; overlay?: ReactNode; onEmptyClick?: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -100,7 +102,8 @@ export function StudioCanvas({ ratio, label, children, notice, overlay, onEmptyC
     if (!el) return;
     const fit = () => {
       const aw = Math.max(0, el.clientWidth - 80);
-      const ah = Math.max(0, el.clientHeight - 56);
+      // Narrow screens keep the smaller margin they had before the laptop layout.
+      const ah = Math.max(0, el.clientHeight - (window.matchMedia("(max-width: 999px)").matches ? 56 : 112));
       const w = Math.min(aw, ah * ratio);
       setBox({ w: Math.floor(w), h: Math.floor(w / ratio) });
     };
@@ -110,23 +113,23 @@ export function StudioCanvas({ ratio, label, children, notice, overlay, onEmptyC
     return () => ro.disconnect();
   }, [ratio]);
   return (
-    <div ref={ref} className="ap-dot-grid relative min-h-0 flex-1 overflow-hidden">
+    <div ref={ref} className="relative min-h-0 flex-1 overflow-hidden rounded-[24px] bg-ap-media">
       {notice && <div className="absolute inset-x-3 top-3 z-10 flex flex-col items-center gap-2">{notice}</div>}
       <div className="absolute inset-0 grid place-items-center" onPointerDown={(e) => { if (e.target === e.currentTarget) onEmptyClick?.(); }}>
-        <div style={{ width: box.w, height: box.h }} className="relative transition-[width,height] duration-[280ms] ease-out motion-reduce:transition-none">
+        <div style={{ width: box.w, height: box.h }} className="relative transition-[width,height] duration-[280ms] ease-(--studio-ease) motion-reduce:transition-none">
           {box.w > 0 && children}
           {overlay}
         </div>
       </div>
-      {label && <span className="pointer-events-none absolute bottom-2.5 left-3 text-[12px] text-ap-muted nums">{label}</span>}
+      {label && <span className="studio-mono pointer-events-none absolute bottom-3 left-4 text-[11.5px] text-ap-muted">{label}</span>}
     </div>
   );
 }
 
-/** 52px bar above the canvas. */
+/** 56px bar above the canvas: label and segmented control left, chips right. */
 export function StageBar({ label, children }: { label?: string; children?: ReactNode }) {
   return (
-    <div className="flex h-[52px] shrink-0 items-center gap-3 overflow-x-auto">
+    <div className="flex h-14 shrink-0 items-center gap-3 overflow-x-auto">
       {label && <span className="shrink-0 text-[12px] font-semibold text-ap-badge">{label}</span>}
       {children}
     </div>
@@ -134,23 +137,23 @@ export function StageBar({ label, children }: { label?: string; children?: React
 }
 
 export function StageChip({ on, onClick, children }: { on?: boolean; onClick?: () => void; children: ReactNode }) {
-  const cls = cn("inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium nums outline-hidden focus-visible:shadow-ap-focus", on ? "bg-ap-soft-blue text-ap-blue" : "bg-ap-panel text-ap-body");
+  const cls = cn("inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium nums outline-hidden focus-visible:shadow-ap-focus", on ? "bg-ap-soft-blue text-ap-blue" : "bg-ap-card text-ap-body");
   return onClick ? <button type="button" aria-pressed={on} onClick={onClick} className={cn(cls, !on && "hover:text-ap-ink")}>{children}</button> : <span className={cls}>{children}</span>;
 }
 
-/** 116px bottom bar: play + time left, strip middle, summary right. */
+/** Timeline row (156px on laptops): play + time left, strip middle, summary right. */
 export function StudioBottom({ playing, onTogglePlay, time, total, disabled, children, right }: { playing?: boolean; onTogglePlay?: () => void; time?: number; total?: number; disabled?: boolean; children: ReactNode; right?: ReactNode }) {
   const fmt = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
   return (
-    <footer className="flex h-[116px] shrink-0 items-center gap-4 border-t border-ap-hairline bg-ap-card px-3 md:px-4">
+    <footer className="flex h-[116px] shrink-0 items-center gap-4 border-t border-ap-hairline bg-ap-card px-3 min-[1000px]:h-[156px] md:px-4">
       <div className="flex shrink-0 items-center gap-2.5">
         <button type="button" onClick={onTogglePlay} disabled={disabled} aria-label={playing ? "Pause" : "Play"} className="grid size-10 min-h-0 min-w-0 place-items-center rounded-lg bg-ap-blue text-ap-card hover:bg-ap-blue-hover disabled:bg-ap-panel disabled:text-ap-faint">
           {playing ? <Pause className="size-4" fill="currentColor" /> : <Play className="ml-0.5 size-4" fill="currentColor" />}
         </button>
         {!disabled && time !== undefined && total !== undefined && (
           <div className="hidden leading-tight sm:block">
-            <div className="text-[14px] font-semibold text-ap-ink nums">{fmt(time)}</div>
-            <div className="text-[12px] text-ap-muted nums">of {fmt(total)}</div>
+            <div className="studio-mono text-[14px] font-semibold text-ap-ink">{fmt(time)}</div>
+            <div className="studio-mono text-[12px] text-ap-muted">of {fmt(total)}</div>
           </div>
         )}
       </div>
@@ -212,48 +215,89 @@ export function EmptyStrip() {
   );
 }
 
-/** Left panel: 60px header (eyebrow + title), scrolling body, optional fixed footer. */
-export function StudioPanel({ step, title, tag, children, footer }: { step: StepKey; title: string; tag?: ReactNode; children: ReactNode; footer?: ReactNode }) {
+/** Brand kit row at the top of the left panel on every step: label, dropdown, Manage. Without onKit it only shows the kit. */
+export function StudioKitRow({ kits, kitId, onKit, disabled, after }: { kits: NamedBrandKit[] | undefined; kitId: string | null; onKit?: ((id: string | null) => void) | undefined; disabled?: boolean | undefined; after?: ReactNode }) {
+  const current = kits?.find((k) => k.id === kitId);
+  return (
+    <div className="flex h-12 shrink-0 items-center gap-3 border-b border-ap-hairline px-6">
+      <span className="shrink-0 text-[12px] font-semibold text-ap-muted">Brand kit</span>
+      {onKit ? (
+        <select aria-label="Brand kit" value={current?.id ?? ""} disabled={disabled} onChange={(e) => onKit(e.target.value || null)}
+          className="h-8 min-h-0 min-w-0 flex-1 truncate rounded-lg border border-ap-hairline bg-ap-card px-2.5 text-[13px] font-medium text-ap-ink disabled:opacity-50">
+          <option value="">None</option>
+          {(kits ?? []).map((k) => <option key={k.id} value={k.id}>{k.name}{k.is_default ? " (default)" : ""}</option>)}
+        </select>
+      ) : (
+        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ap-ink">{current?.name ?? "None"}</span>
+      )}
+      <Link to="/app/brand" className="shrink-0 text-[13px] font-medium text-ap-blue hover:text-ap-blue-hover">Manage</Link>
+      {after}
+    </div>
+  );
+}
+
+/** Left panel: header (step eyebrow, 20px title, one-line description), scrolling body, optional fixed footer. */
+export function StudioPanel({ step, title, description, tag, children, footer }: { step: StepKey; title: string; description?: ReactNode; tag?: ReactNode; children: ReactNode; footer?: ReactNode }) {
   const n = STEPS.findIndex((s) => s.key === step) + 1;
   return (
     <>
-      <div className="flex h-[60px] shrink-0 flex-col justify-center border-b border-ap-hairline px-6">
+      <div className="shrink-0 border-b border-ap-hairline px-6 pt-4 pb-3.5">
         <div className="text-[12px] font-semibold text-ap-badge nums">Step {n} of {STEPS.length}</div>
-        <h1 className="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.015em] text-ap-ink">{title}{tag}</h1>
+        <h1 className="mt-0.5 flex flex-wrap items-center gap-2 text-[20px] font-semibold tracking-[-0.02em] text-ap-ink">{title}{tag}</h1>
+        {description && <p className="mt-1 text-[13px] leading-snug text-ap-muted">{description}</p>}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-5 pb-8">{children}</div>
-      {footer && <div className="shrink-0 border-t border-ap-hairline px-6 py-3 text-[12px] text-ap-muted">{footer}</div>}
+      {footer && <div className="shrink-0 border-t border-ap-hairline px-6 py-3 text-[12.5px] text-ap-muted">{footer}</div>}
     </>
   );
 }
 
-/** One layout for Format, Photos, Export and Share (Edit composes the same parts with its rail + drawer). */
-export function StudioShell({ adId, step, title, undo, menu, next, banner, panel, stage, bottom, className }: {
-  adId: string; step: StepKey; title: StepTitleInfo; undo?: UndoControls | undefined; menu?: ReactNode; next: ReactNode; banner?: ReactNode;
-  panel: ReactNode; stage: ReactNode; bottom: ReactNode; className?: string;
+/**
+ * One layout for all five steps. Laptop: grid rows 56px top bar / notices / body / 156px timeline, no page scroll.
+ * Only the panel, the stage bar and the primary button change between steps.
+ * Under 1000px: "stack" scrolls preview, timeline, settings; "fixed" (Edit) keeps one screen and takes `after` below the timeline.
+ */
+export function StudioShell({ adId, step, title, undo, draft, menu, next, banner, kit, panel, panelFit, stage, bottom, after, narrow = "stack", className }: {
+  adId: string; step: StepKey; title: StepTitleInfo; undo?: UndoControls | undefined; draft?: ReactNode; menu?: ReactNode; next: ReactNode; banner?: ReactNode;
+  /** Brand kit row above the panel. */
+  kit?: ReactNode;
+  panel: ReactNode;
+  /** Edit: the panel is as wide as its rail + drawer (428px open) instead of a fixed 428px. */
+  panelFit?: boolean;
+  stage: ReactNode; bottom: ReactNode; after?: ReactNode; narrow?: "stack" | "fixed"; className?: string;
 }) {
   const compact = useCompactStudio();
   const shell = useShellHeight();
-  return (
-    <div ref={shell.ref} style={compact ? undefined : shell.style} className={cn("ap-flow flex flex-col bg-ap-card", compact ? "min-h-dvh" : "overflow-hidden", className)}>
-      <StudioTopBar adId={adId} step={step} title={title} undo={undo} menu={menu} next={next} />
-      <StudioStepStrip adId={adId} step={step} />
-      {banner}
-      {compact ? (
-        <>
+  const bar = <StudioTopBar adId={adId} step={step} title={title} undo={undo} draft={draft} menu={menu} next={next} />;
+  if (compact) {
+    const fixed = narrow === "fixed";
+    return (
+      <div ref={shell.ref} style={fixed ? shell.style : undefined} className={cn("ap-flow flex flex-col bg-ap-card", fixed ? "overflow-hidden" : "min-h-dvh", className)}>
+        {bar}
+        <StudioStepStrip adId={adId} step={step} />
+        {banner}
+        {fixed ? (
+          <section aria-label="Preview" className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ap-card px-3 pb-3">{stage}</section>
+        ) : (
           <section aria-label="Preview" className="flex h-[52vh] min-h-[320px] shrink-0 flex-col bg-ap-card px-3 pb-3">{stage}</section>
-          {bottom}
-          <aside aria-label="Settings" className="flex flex-col border-t border-ap-hairline bg-ap-card">{panel}</aside>
-        </>
-      ) : (
-        <>
-          <div className="flex min-h-0 flex-1">
-            <aside aria-label="Settings" className="flex w-[428px] shrink-0 flex-col border-r border-ap-hairline bg-ap-card">{panel}</aside>
-            <section aria-label="Preview" className="flex min-w-0 flex-1 flex-col bg-ap-card px-4 pb-4">{stage}</section>
-          </div>
-          {bottom}
-        </>
-      )}
+        )}
+        {bottom}
+        {fixed ? after : <aside aria-label="Settings" className="flex flex-col border-t border-ap-hairline bg-ap-card">{kit}{panel}</aside>}
+      </div>
+    );
+  }
+  return (
+    <div ref={shell.ref} style={shell.style} className={cn("ap-flow grid grid-rows-[56px_auto_minmax(0,1fr)_156px] overflow-hidden", className)}>
+      {bar}
+      <div className="min-w-0">{banner}</div>
+      <div className="flex min-h-0 min-w-0">
+        <aside aria-label="Settings" className={cn("flex shrink-0 flex-col border-ap-hairline bg-ap-card", !panelFit && "w-[428px] border-r")}>
+          {kit && <div className={cn(panelFit && "w-0 min-w-full overflow-hidden border-r border-ap-hairline")}>{kit}</div>}
+          {panel}
+        </aside>
+        <section aria-label="Preview" className="relative flex min-w-0 flex-1 flex-col px-5 pb-5">{stage}</section>
+      </div>
+      {bottom}
     </div>
   );
 }

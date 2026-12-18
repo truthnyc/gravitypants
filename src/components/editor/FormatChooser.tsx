@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { Check, Plus } from "lucide-react";
 import { AppCard, AppSectionLabel } from "@/components/app-ui";
 import { TemplatePreview, templateFormat } from "@/components/templates/TemplatePreview";
-import { useBrandKits, useTemplates, type Template } from "@/lib/stillframe/data";
+import { useTemplates, type Template } from "@/lib/stillframe/data";
 import { EXPORT_SIZES } from "@/lib/stillframe/export-sizes";
 import { MAIN_SIZES, sizeIdOf, sizeLabel } from "@/lib/stillframe/main-size";
 import type { Format } from "@/lib/stillframe/types";
@@ -35,18 +34,15 @@ export function useTemplatesFor(format: Format) {
   return (data ?? []).filter((t) => templateFormat(t) === format);
 }
 
-export function FormatChooser({ format, onFormat, kitId, onKit, template, onTemplate, readOnly }: {
+export function FormatChooser({ format, onFormat, template, onTemplate, readOnly }: {
   format: Format;
   onFormat: (f: Format) => void;
-  kitId: string | null;
-  onKit: (id: string | null) => void;
   /** Omit onTemplate to hide the template row (an existing ad keeps its template). */
   template?: Template | null;
   onTemplate?: (t: Template | null) => void;
   readOnly?: boolean | undefined;
 }) {
   const [platform, setPlatform] = useState<string | null>(null);
-  const { data: kits } = useBrandKits();
   const templates = useTemplatesFor(format);
   return (
     <div className={cn(readOnly && "pointer-events-none opacity-60")}>
@@ -119,20 +115,6 @@ export function FormatChooser({ format, onFormat, kitId, onKit, template, onTemp
         </>
       )}
 
-      <AppSectionLabel className="mt-6 mb-2.5">Brand kit</AppSectionLabel>
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Brand kit">
-        {(kits ?? []).map((k) => (
-          <button key={k.id} type="button" role="radio" aria-checked={kitId === k.id} onClick={() => onKit(k.id)}
-            className={cn("inline-flex min-h-9 items-center gap-2 rounded-full border px-3.5 text-[14px]", kitId === k.id ? "border-ap-blue bg-ap-soft-blue text-ap-blue" : "border-transparent bg-ap-panel")}>
-            <span className="size-3 rounded-[3px] bg-ap-blue" style={k.colors?.[0] ? { background: k.colors[0] } : undefined} aria-hidden />
-            {k.name}{k.is_default && <span className="text-[12px] text-ap-muted">default</span>}
-          </button>
-        ))}
-        <button type="button" role="radio" aria-checked={kitId === null} onClick={() => onKit(null)}
-          className={cn("min-h-9 rounded-full border px-3.5 text-[14px]", kitId === null ? "border-ap-blue bg-ap-soft-blue text-ap-blue" : "border-transparent bg-ap-panel")}>None</button>
-        <Link to="/app/brand" className="inline-flex min-h-9 items-center rounded-full px-3.5 text-[14px] text-ap-blue hover:bg-ap-panel">+ New kit</Link>
-      </div>
-      <p className="mt-2 text-[13px] text-ap-muted">Sets your logo, fonts and colors. Change it here or from the Brand kit selector at the top of the Edit settings.</p>
     </div>
   );
 }

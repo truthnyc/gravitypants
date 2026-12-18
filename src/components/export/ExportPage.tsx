@@ -8,7 +8,7 @@ import { AlertCircle, Check, CircleCheck, ChevronDown, ChevronLeft, ChevronRight
 import { AppButton, AppSectionLabel } from "@/components/app-ui";
 import { SHOW_SHARE } from "@/lib/features";
 import { ReelCard } from "@/components/app-ui/StepShell";
-import { AdMenu, FrameStrip, StageBar, StageChip, StudioBottom, StudioCanvas, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
+import { AdMenu, FrameStrip, StageBar, StageChip, StudioBottom, StudioCanvas, StudioKitRow, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
 import { useReelPlayer } from "@/components/editor/ReelPreview";
 import { zipSync } from "fflate";
 import { toast } from "sonner";
@@ -483,6 +483,7 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
       step="export"
       title={{ name: project.name, status: "saved" }}
       menu={<AdMenu doc={doc} />}
+      kit={<StudioKitRow kits={kits} kitId={project.brand_kit_id ?? null} />}
       next={nextButton}
       stage={
         <>
@@ -504,12 +505,12 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
         </StudioBottom>
       }
       panel={
-    <StudioPanel step="export" title={ready ? "Your files are ready" : "Where will this reel play?"} footer={footer}>
+    <StudioPanel step="export" title={ready ? "Your files are ready" : "Where will this reel play?"} description={ready ? "Download them one by one or all together. Files stay in Exports for 30 days." : "Your main size is ready. Add other sizes if you need them."} footer={footer}>
       <PlaceholderBlockNotice issues={placeholders.issues} editId={project.id} />
       {!ready && <BrandCheckNotice items={brandItems} editId={project.id} onFix={(item) => void fixBrand(item)} busy={fixing} />}
       {ready ? (
         <>
-          <p className="mb-4 text-[14px] leading-normal text-ap-body">Download them one by one or all together. Files stay in Exports for 30 days, where GIFs can also be sent to Klaviyo.</p>
+          <p className="mb-4 text-[14px] leading-normal text-ap-body">In Exports, GIFs can also be sent to Klaviyo.</p>
           <FileList files={files} state={state} />
           <div className="mt-4 flex flex-wrap gap-2">
             {doneCount > 1 && <AppButton onClick={() => { if (downloadsBlockedHere()) { toast.error(SAFARI_PREVIEW); return; } void zipAll(files, state, `${base}.zip`); }}><Download className="size-4" strokeWidth={1.7} /> Download all</AppButton>}
@@ -541,7 +542,6 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
               </div>
             </div>
           )}
-          <p className="mb-5 text-[14px] text-ap-body">Your main size is ready. Add other sizes if you need them.</p>
           <PlatformPills selected={selected} onChange={changeSizes} />
           <div className="flex flex-col gap-2">
             {EXPORT_SIZES.filter((s) => s.id === mainId).map((s) => (

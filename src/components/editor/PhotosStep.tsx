@@ -3,8 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { ChevronRight, X } from "lucide-react";
 import { AppButton, AppSectionLabel } from "@/components/app-ui";
-import { AdMenu, FrameStrip, StageBar, StageChip, StudioBottom, StudioCanvas, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
-import { framePayloadFromPhoto, type EditorDoc } from "@/lib/stillframe/data";
+import { AdMenu, FrameStrip, StageBar, StageChip, StudioBottom, StudioCanvas, StudioKitRow, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
+import { framePayloadFromPhoto, useBrandKits, type EditorDoc } from "@/lib/stillframe/data";
 import { MAIN_SIZES, sizeLabel } from "@/lib/stillframe/main-size";
 import { ACCEPTED_IMAGE_TYPES, uploadMedia } from "@/lib/stillframe/media";
 import type { Format, Frame } from "@/lib/stillframe/types";
@@ -12,12 +12,15 @@ import { cn } from "@/lib/utils";
 import { FrameThumb } from "./FrameThumb";
 import { useReelPlayer } from "./ReelPreview";
 import { useAutosave, useEditorDoc, useRenderAssets } from "./use-editor";
+import { useKitApplication } from "./use-kit-application";
 
 const MAX = 20;
 
 export function PhotosStep({ initial, readOnly = false }: { initial: EditorDoc; readOnly?: boolean }) {
   const { doc, apply, undo, redo, canUndo, canRedo } = useEditorDoc(initial);
   const status = useAutosave(doc, !readOnly);
+  const { data: kits } = useBrandKits();
+  const applyKit = useKitApplication(doc, kits, apply, undo, readOnly);
   const player = useReelPlayer(doc);
   const { images, version } = useRenderAssets(doc, player.brand);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -86,10 +89,10 @@ export function PhotosStep({ initial, readOnly = false }: { initial: EditorDoc; 
       title={{ name: doc.project.name, onRename: (name) => apply((d) => ({ ...d, project: { ...d.project, name } })), status: readOnly ? undefined : status, readOnly }}
       undo={readOnly ? undefined : { canUndo, canRedo, onUndo: undo, onRedo: redo }}
       menu={<AdMenu doc={doc} readOnly={readOnly} />}
+      kit={<StudioKitRow kits={kits} kitId={doc.project.brand_kit_id ?? null} onKit={(id) => applyKit(kits?.find((k) => k.id === id) ?? null)} disabled={readOnly} />}
       next={<AppButton asChild><Link to="/app/ad/$id/edit" params={{ id: doc.project.id }}>Next: Edit <ChevronRight className="size-4" strokeWidth={1.7} /></Link></AppButton>}
       panel={
-        <StudioPanel step="photos" title="Add your photos">
-          <p className="mb-4 text-[14px] leading-normal text-ap-body">Each photo becomes a frame in your {doc.project.primary_format} video. Drag to change the order.</p>
+        <StudioPanel step="photos" title="Add your photos" description={`Each photo becomes a frame in your ${doc.project.primary_format} video. Drag to change the order.`}>
           <div className={cn(readOnly && "pointer-events-none opacity-60")}>
             <div
               onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDropping(true); } }}

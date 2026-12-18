@@ -3,7 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, ImagePlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppButton } from "@/components/app-ui";
-import { EmptyStrip, StudioBottom, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
+import { EmptyStrip, StudioBottom, StudioKitRow, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
 import { useBrandKits, useCreateAdFromPhotos, useReelSizeRows, type UploadProgress } from "@/lib/stillframe/data";
 import { isAcceptedImage } from "@/lib/stillframe/media";
 import { presetMainSize, takeNewReelPhotos } from "@/lib/stillframe/new-reel";
@@ -52,11 +52,11 @@ export function NewReelScreen() {
   return (
     <StudioShell
       adId="" step="photos" title={{ name: "New reel" }}
+      kit={<StudioKitRow kits={kits} kitId={kitId ?? null} onKit={setKitId} disabled={busy} />}
       next={<AppButton disabled={busy || !photos.length} onClick={() => void start()}>{busy ? <span className="tabular-nums">Uploading… {progress}%</span> : <>Create reel <ChevronRight className="size-4" strokeWidth={1.7} /></>}</AppButton>}
       panel={
-        <StudioPanel step="photos" title="New reel" footer="You can change the size, kit and photos any time.">
-          <p className="mb-4 text-[14px] leading-normal text-ap-body">Add your photos, check the brand kit and main size, then create your reel.</p>
-          <FormatChooser format={main} onFormat={(f) => { setTouched(true); setFormat(f); }} kitId={kitId ?? null} onKit={setKitId} />
+        <StudioPanel step="photos" title="New reel" description="Add your photos, check the brand kit and main size, then create your reel." footer="You can change the size, kit and photos any time.">
+          <FormatChooser format={main} onFormat={(f) => { setTouched(true); setFormat(f); }} />
           <p className="mt-6 text-[14px] text-ap-body">Prefer a ready-made layout? <Link to="/app/new/format" className="font-medium text-ap-blue hover:underline">Start from a template or a product link</Link></p>
         </StudioPanel>
       }
@@ -65,7 +65,7 @@ export function NewReelScreen() {
           onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
           onDragLeave={() => setDragging(false)}
           onDrop={(e) => { e.preventDefault(); setDragging(false); add(Array.from(e.dataTransfer.files)); }}
-          className={cn("flex min-h-[320px] w-full flex-1 flex-col items-center justify-center gap-4 rounded border-2 border-dashed bg-ap-card p-4", dragging ? "border-ap-blue" : "border-ap-switch-off")}
+          className={cn("mt-5 flex min-h-[320px] w-full flex-1 flex-col items-center justify-center gap-4 rounded border-2 border-dashed bg-ap-card p-4", dragging ? "border-ap-blue" : "border-ap-switch-off")}
         >
           {photos.length ? (
             <ul aria-label="Chosen photos" className="grid w-full max-w-[720px] grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">

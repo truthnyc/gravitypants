@@ -13,9 +13,9 @@ import { Link } from "@tanstack/react-router";
 import { AppButton } from "@/components/app-ui";
 import { useMainSizeChange } from "@/components/app-ui/AdPills";
 import { EditToolbar } from "./EditToolbar";
-import { EditCanvas, EditDrawer, EditRail, EditStepStrip, EditTimeline, EditTopBar, useCompactEditor, type RailKey } from "./EditWorkspace";
+import { EditDrawer, EditRail, useCompactEditor, type RailKey } from "./EditWorkspace";
 import { FORMAT_SIZE } from "@/render/formats";
-import { AdMenu } from "@/components/app-ui/StudioLayout";
+import { AdMenu, StudioBottom, StudioCanvas, StudioKitRow, StudioShell } from "@/components/app-ui/StudioLayout";
 import { effectiveKit, framePayloadFromPhoto, useBrandKit, useBrandKits, useSaveBrandKit, useTemplateName, useIsPlatformAdmin, type EditorDoc } from "@/lib/stillframe/data";
 import { ACCEPTED_IMAGE_TYPES, uploadMedia } from "@/lib/stillframe/media";
 import { registerCustomFonts } from "@/lib/stillframe/fonts";
@@ -33,7 +33,7 @@ import {
 import { ALL_FORMATS } from "@/render/formats";
 import { DEFAULT_FONT, END_CARD_SECONDS, endCardOf, frameIndexAt, restTime, videoDuration, type Anchor, type BrandStyle } from "@/render/renderFrame";
 import { FrameRail } from "./FrameRail";
-import { BrandKitRow, Inspector, type InspectorActions } from "./Inspector";
+import { Inspector, type InspectorActions } from "./Inspector";
 import { Stage } from "./Stage";
 import { useAutosave, useEditorDoc, useRenderAssets, type ElementKey } from "./use-editor";
 import { cn } from "@/lib/utils";
@@ -118,18 +118,6 @@ const DRAWER_KEY = "gp.editDrawer";
 export function Editor({ initial, readOnly = false, banner, exportDisabled = false, focus }: { initial: EditorDoc; readOnly?: boolean; banner?: import("react").ReactNode; exportDisabled?: boolean; focus?: { frame?: number | undefined; panel?: "headline" | "subline" | "logo" | undefined; format?: Format | undefined } | undefined }) {
   const { doc, apply, undo, redo, canUndo, canRedo } = useEditorDoc(initial);
   const compact = useCompactEditor();
-  const shellRef = useRef<HTMLDivElement>(null);
-  const [shellTop, setShellTop] = useState(0);
-  useEffect(() => {
-    const el = shellRef.current;
-    if (!el) return;
-    // Fill the screen below anything above the editor (e.g. a site notice) so the page never scrolls.
-    const measure = () => setShellTop(Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY)));
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(document.body);
-    return () => ro.disconnect();
-  }, []);
   const [drawerOpen, setDrawerOpenRaw] = useState(true);
   // Open/closed is remembered per browser on wide screens; the phone sheet starts closed.
   useEffect(() => {
@@ -330,7 +318,6 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     });
   }, [time, total]);
 
-  const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
   const playVideo = () => {
     if (playing) {
       setPlaying(false);
@@ -868,18 +855,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
       />
     </div>
   );
-  const brandKitSelector = (
-    <div className="shrink-0 border-b border-ap-hairline px-4 py-2">
-      <BrandKitRow
-        embedded
-        className="mb-0 w-full bg-transparent px-0 py-0"
-        kits={kits ?? []}
-        kitId={doc.project.brand_kit_id ?? null}
-        onKit={actions.onKit}
-        disabled={readOnly}
-      />
-    </div>
-  );
+  const brandKitSelector = <StudioKitRow kits={kits} kitId={doc.project.brand_kit_id ?? null} onKit={actions.onKit} disabled={readOnly} />;
   const placeholders = placeholderIssues(doc.frames, doc.project.formats);
   const notice = (placeholders.length || format !== doc.project.primary_format || here || elsewhere.length > 0) ? (
     <>
@@ -915,21 +891,20 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
     </>
   ) : undefined;
 
+  const showDraft = canDraft && !readOnly && doc.frames.some((f) => f.photo?.path);
+  const drawer = <EditDrawer offBrand={panelOffBrand} open={drawerOpen} compact={compact} onClose={() => setDrawerOpen(false)} section={section} eyebrow={eyebrow} header={compact ? brandKitSelector : undefined}>{inspector}</EditDrawer>;
   return (
-    <div ref={shellRef} style={{ height: `calc(100dvh - ${shellTop}px)` }} className="ap-flow flex flex-col overflow-hidden bg-ap-card">
-      <EditTopBar
-        adId={doc.project.id}
-        title={{ name: doc.project.name, onRename: (name) => apply((d) => ({ ...d, project: { ...d.project, name } })), status: readOnly ? undefined : status, readOnly }}
-        canUndo={canUndo && !readOnly}
-        canRedo={canRedo && !readOnly}
-        onUndo={undo}
-        onRedo={redo}
-        isMac={isMac}
-        next={nextBtn}
-        menu={<AdMenu doc={doc} readOnly={readOnly} />}
-        draft={canDraft && !readOnly && doc.frames.some((f) => f.photo?.path) ? <DraftReelButton onOpen={() => setDraftOpen(true)} /> : null}
-      />
-      <EditStepStrip adId={doc.project.id} />
+    <StudioShell
+      adId={doc.project.id}
+      step="edit"
+      narrow="fixed"
+      panelFit
+      title={{ name: doc.project.name, onRename: (name) => apply((d) => ({ ...d, project: { ...d.project, name } })), status: readOnly ? undefined : status, readOnly }}
+      undo={{ canUndo: canUndo && !readOnly, canRedo: canRedo && !readOnly, onUndo: undo, onRedo: redo }}
+      draft={showDraft ? <DraftReelButton onOpen={() => setDraftOpen(true)} /> : null}
+      menu={<AdMenu doc={doc} readOnly={readOnly} />}
+      next={nextBtn}
+      banner={<>
       {banner}
       {canDraft && !readOnly && doc.frames.some((f) => f.photo?.path) && reelHasNoOwnText(doc) && <DraftReelOffer projectId={doc.project.id} onOpen={() => setDraftOpen(true)} />}
       {canDraft && !readOnly && <DraftReelDialog open={draftOpen} onOpenChange={setDraftOpen} doc={doc} images={images} brand={named?.name ?? ""}
@@ -945,11 +920,16 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
           if (f) void onReplaceFile(f);
         }}
       />
-      <div className={cn("flex min-h-0 flex-1", compact && "flex-col")}>
-        {!compact && <EditRail value={section} onChange={pickRail} open={drawerOpen} onToggle={() => setDrawerOpen((v) => !v)} compact={false} ownStyle={ownStyle} />}
-        {!compact && <EditDrawer offBrand={panelOffBrand} open={drawerOpen} compact={false} onClose={() => setDrawerOpen(false)} section={section} eyebrow={eyebrow} header={brandKitSelector}>{inspector}</EditDrawer>}
-        <section aria-label="Preview" className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ap-card">
-          <div className="flex h-[52px] shrink-0 items-center gap-3 px-3 md:px-4">
+      </>}
+      kit={drawerOpen ? brandKitSelector : undefined}
+      panel={
+        <div className="flex min-h-0 flex-1">
+          <EditRail value={section} onChange={pickRail} open={drawerOpen} onToggle={() => setDrawerOpen((v) => !v)} compact={false} ownStyle={ownStyle} />
+          {drawer}
+        </div>
+      }
+      stage={<>
+          <div className="flex h-14 shrink-0 items-center gap-3">
             <span className="hidden shrink-0 whitespace-nowrap text-[12px] font-semibold text-ap-badge md:inline">Preview as</span>
             <AppSegmented
               className="grid w-full max-w-[340px] grid-cols-5"
@@ -984,8 +964,7 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
               </button>
             )}
           </div>
-          <div className="flex min-h-0 flex-1 flex-col px-3 pb-3 md:px-4 md:pb-4">
-            <EditCanvas ratio={FORMAT_RATIO[format]} label={`${format} · ${px.width} × ${px.height}`} notice={notice} onEmptyClick={clearSelection}>
+            <StudioCanvas ratio={FORMAT_RATIO[format]} label={`${format} · ${px.width} × ${px.height}`} notice={notice} onEmptyClick={clearSelection}>
               <div className={cn("h-full w-full", readOnly && "pointer-events-none select-none")}>
                 <Stage
                   doc={stageDoc}
@@ -1020,12 +999,18 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
                   ) : undefined}
                 />
               </div>
-            </EditCanvas>
-          </div>
-          {compact && <EditDrawer offBrand={panelOffBrand} open={drawerOpen} compact onClose={() => setDrawerOpen(false)} section={section} eyebrow={eyebrow} header={brandKitSelector}>{inspector}</EditDrawer>}
-        </section>
-      </div>
-      <EditTimeline playing={playing} onTogglePlay={togglePlay} time={time} total={total} frames={frames.length}>
+            </StudioCanvas>
+          {compact && drawer}
+      </>}
+      bottom={
+        <StudioBottom playing={playing} onTogglePlay={togglePlay} time={time} total={total}
+          right={<>
+            <span>{frames.length} {frames.length === 1 ? "frame" : "frames"} · {total.toFixed(1)} sec</span>
+            <span className="flex items-center gap-2 text-[11px] text-ap-faint">
+              <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-ap-dot-text" />Own headline style</span>
+              <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-ap-dot-subline" />Own subline style</span>
+            </span>
+          </>}>
         <div className={cn(readOnly && "pointer-events-none select-none")}>
           <FrameRail
             horizontal
@@ -1053,9 +1038,10 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
             warningFrames={[...new Set([...placeholders.map((issue) => issue.photo - 1), ...fitIssues.map((issue) => issue.frame)])]}
           />
         </div>
-      </EditTimeline>
-      {compact && <EditRail value={drawerOpen ? section : null} onChange={pickRail} open={drawerOpen} onToggle={() => setDrawerOpen((v) => !v)} compact ownStyle={ownStyle} />}
-    </div>
+        </StudioBottom>
+      }
+      after={<EditRail value={drawerOpen ? section : null} onChange={pickRail} open={drawerOpen} onToggle={() => setDrawerOpen((v) => !v)} compact ownStyle={ownStyle} />}
+    />
   );
 }
 

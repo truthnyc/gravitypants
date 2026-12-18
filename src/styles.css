@@ -108,6 +108,7 @@
   --color-ap-headline-muted: var(--ap-headline-muted);
   --color-ap-headline-bracket: var(--ap-headline-bracket);
   --color-ap-subhead: var(--ap-subhead);
+  --color-ap-faint: var(--ap-subhead);
   --color-ap-blue: var(--ap-blue);
   --color-ap-blue-strong: var(--ap-blue-strong);
   --color-ap-red: var(--ap-red);
@@ -6881,8 +6882,30 @@ textarea.contact-input {
   --hairline: var(--ap-hairline);
   --link: var(--ap-blue);
   --secondary-text: var(--ap-muted);
-  background: var(--ap-panel);
-  color: var(--ap-ink);
+  /* Studio tokens: the layout brief's names, each pointing at the one existing site value. */
+  --studio-ink: var(--ap-ink);
+  --studio-body: var(--ap-body);
+  --studio-muted: var(--ap-muted);
+  --studio-faint: var(--ap-subhead);
+  --studio-blue: var(--ap-blue);
+  --studio-blue-soft: var(--ap-soft-blue);
+  --studio-blue-text: var(--ap-badge);
+  --studio-panel: var(--ap-panel);
+  --studio-media: var(--ap-media);
+  --studio-line: var(--ap-hairline);
+  --studio-inner: var(--ap-inner);
+  --studio-green: var(--ap-green);
+  --studio-off: var(--ap-switch-off);
+  --studio-amber-soft: var(--ap-amber-soft);
+  --studio-el-photo: var(--ap-dot-photo);
+  --studio-el-headline: var(--ap-dot-text);
+  --studio-el-subline: var(--ap-dot-subline);
+  --studio-el-logo: var(--ap-dot-logo);
+  --studio-el-background: var(--ap-muted);
+  --studio-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --studio-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  background: var(--studio-panel);
+  color: var(--studio-ink);
   font-family: var(--ap-font);
 }
 
@@ -7928,10 +7951,10 @@ p.concept-reel-notice {
   outline: 2px solid var(--accent-blue);
 }
 
-/* Canvas area: flat media surface with large corners, like the site's illustration panels. */
-@utility ap-dot-grid {
-  background-color: var(--ap-media);
-  border-radius: 24px;
+/* Studio numbers, times and sizes. */
+@utility studio-mono {
+  font-family: var(--studio-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Studio focus: the site's soft blue ring instead of a hard outline. */

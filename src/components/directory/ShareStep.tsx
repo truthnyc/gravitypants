@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { ChevronDown, CircleCheck, Download, X } from "lucide-react";
 import { AppButton, AppField, AppInput, AppSelect, AppSwitch, AppTag } from "@/components/app-ui";
 import { PublishToGravityPants } from "@/components/admin/PublishToGravityPants";
-import { AdMenu, FrameStrip, StageBar, StageChip, StudioBottom, StudioCanvas, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
+import { AdMenu, FrameStrip, StageBar, StageChip, StudioBottom, StudioCanvas, StudioKitRow, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
 import { MAIN_SIZES, sizeLabel } from "@/lib/stillframe/main-size";
 const pxOf = (f: string) => MAIN_SIZES.find((s) => s.format === f) ?? MAIN_SIZES[0]!;
 const ratioOf = (f: string) => pxOf(f).width / pxOf(f).height;
@@ -20,7 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getShareContext, shareReel } from "@/lib/directory/directory.functions";
 import { BRAND_NAME_MAX, categoryOptions, GRACE_DAYS, REEL_DESCRIPTION_MAX, moodLabel, nearLimit, permissionWording, validFullName, type Category } from "@/lib/directory/directory";
 import { MEDIA_BUCKET } from "@/lib/stillframe/media";
-import { useTemplateName, type EditorDoc } from "@/lib/stillframe/data";
+import { useBrandKits, useTemplateName, type EditorDoc } from "@/lib/stillframe/data";
 import type { Format } from "@/lib/stillframe/types";
 import { FORMAT_SIZE } from "@/render/formats";
 import { loadImages } from "@/render/images";
@@ -76,6 +76,7 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
   doc: EditorDoc; player: ReturnType<typeof useReelPlayer>; templateName: string | null; ctx: Ctx;
   save: ReturnType<typeof useServerFn<typeof shareReel>>; onSaved: () => void;
 }) {
+  const { data: kits } = useBrandKits();
   const locked = ctx.plan.tag === "ended";
   const navigate = useNavigate();
   const [target, setTarget] = useState<string>(() => initialShareTarget(ctx.brandChoices, ctx.currentBrandId, !!ctx.reel));
@@ -182,6 +183,7 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
       step="share"
       title={{ name: doc.project.name }}
       menu={<AdMenu doc={doc} />}
+      kit={<StudioKitRow kits={kits} kitId={doc.project.brand_kit_id ?? null} />}
       next={<AppButton asChild><Link to="/app/reels">Done</Link></AppButton>}
       stage={
         <>
@@ -201,7 +203,7 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
         </StudioBottom>
       }
       panel={
-    <StudioPanel step="share" title="Your files are ready"
+    <StudioPanel step="share" title="Your files are ready" description="Download your files, then share the reel to the Directory if you like."
       tag={<>
         <span className="rounded-md border border-ap-hairline px-2 py-0.5 text-[12px] font-semibold text-ap-muted nums">{doc.project.formats.length} {doc.project.formats.length === 1 ? "size" : "sizes"} · MP4</span>
         <span className={cn("rounded-md border border-ap-hairline px-2 py-0.5 text-[12px] font-semibold", locked ? "text-ap-muted" : "text-ap-badge")}>{PLAN_LABEL[ctx.plan.tag]}</span>
