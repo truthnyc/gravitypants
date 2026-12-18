@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Plus } from "lucide-react";
-import { AppCard, AppSectionLabel } from "@/components/app-ui";
+import { AppSectionLabel } from "@/components/app-ui";
+import { STUDIO_SHAPES } from "@/components/app-ui/StudioLayout";
 import { TemplatePreview, templateFormat } from "@/components/templates/TemplatePreview";
 import { useTemplates, type Template } from "@/lib/stillframe/data";
 import { EXPORT_SIZES } from "@/lib/stillframe/export-sizes";
@@ -45,9 +46,12 @@ export function FormatChooser({ format, onFormat, template, onTemplate, readOnly
 }) {
   const [platform, setPlatform] = useState<string | null>(null);
   const templates = useTemplatesFor(format);
+  // The stage bar can change the size too, so a platform chip only stays lit while it still matches.
+  useEffect(() => { setPlatform((p) => (p && FORMAT_PLATFORMS.find((x) => x.name === p)?.format !== format ? null : p)); }, [format]);
+  const sizes = STUDIO_SHAPES.map((f) => MAIN_SIZES.find((x) => x.format === f)!);
   return (
     <div className={cn(readOnly && "pointer-events-none opacity-60")}>
-      <div className="mb-3.5 flex flex-wrap items-center gap-2">
+      <div className="mb-5 flex flex-wrap items-center gap-2">
         <span className="mr-1 text-[13px] text-ap-body">Posting to</span>
         {FORMAT_PLATFORMS.map((p) => {
           const on = platform === p.name;
@@ -57,22 +61,23 @@ export function FormatChooser({ format, onFormat, template, onTemplate, readOnly
         })}
       </div>
 
+      <AppSectionLabel className="mb-2.5">Main size</AppSectionLabel>
       <div role="radiogroup" aria-label="Main size" className="flex flex-col gap-2">
-        {MAIN_SIZES.map((s) => {
+        {sizes.map((s) => {
           const on = s.format === format;
           return (
             <button
               key={s.format} type="button" role="radio" aria-checked={on}
-              onClick={() => { onFormat(s.format); if (platform && FORMAT_PLATFORMS.find((p) => p.name === platform)?.format !== s.format) setPlatform(null); }}
-              className={cn("flex min-h-[60px] items-center gap-3.5 rounded-[14px] border bg-ap-card px-3.5 py-2.5 text-left", on ? "border-ap-blue bg-ap-soft-blue shadow-[0_0_0_1px_var(--ap-blue)]" : "border-ap-hairline hover:border-ap-muted")}
+              onClick={() => onFormat(s.format)}
+              className={cn("flex min-h-[60px] items-center gap-3.5 rounded-[14px] border bg-ap-card px-3.5 py-2.5 text-left outline-hidden focus-visible:shadow-ap-focus", on ? "border-ap-blue bg-ap-soft-blue shadow-[0_0_0_1px_var(--ap-blue)]" : "border-ap-hairline hover:border-ap-muted")}
             >
               <span className="grid size-11 shrink-0 place-items-center rounded-[10px] bg-ap-panel"><Thumb format={s.format} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">
-                  {s.name} <span className="font-normal text-ap-muted nums">{s.format}</span>
+                  {s.name} <span className="studio-mono text-[13px] font-normal text-ap-muted">{s.format}</span>
                 </span>
                 <span className="block truncate text-[13px] text-ap-muted">
-                  <span className="mr-2 text-[12.5px] text-ap-subhead nums">{s.width}×{s.height}</span>{usesOf(s.format)}
+                  <span className="mr-2 text-[12.5px] text-ap-subhead nums">{s.width} × {s.height}</span>{usesOf(s.format)}
                 </span>
               </span>
               <span className={cn("grid size-[22px] shrink-0 place-items-center rounded-full border-[1.5px]", on ? "border-ap-blue bg-ap-blue text-ap-card" : "border-ap-hairline")}>
@@ -82,6 +87,8 @@ export function FormatChooser({ format, onFormat, template, onTemplate, readOnly
           );
         })}
       </div>
+
+      <p className="mt-4 text-[13px] leading-snug text-ap-muted">Your brand kit is set at the top of this panel.</p>
 
       {onTemplate && (
         <>
@@ -111,24 +118,5 @@ export function FormatChooser({ format, onFormat, template, onTemplate, readOnly
       )}
 
     </div>
-  );
-}
-
-/** Left panel on the Format step: blank dashed frame at the chosen ratio. */
-export function BlankFramePanel({ format, templateName, title }: { format: Format; templateName: string; title: string }) {
-  const wide = format === "16:9" || format === "5:4";
-  return (
-    <AppCard>
-      <div className="relative grid h-[340px] place-items-center rounded-[18px] bg-ap-panel p-[22px] sm:h-[380px]">
-        <div className="grid place-items-center rounded-[6px] border-2 border-dashed border-ap-switch-off bg-ap-card text-[13px] text-ap-muted" style={{ aspectRatio: ratio(format), height: wide ? undefined : "100%", width: wide ? "100%" : undefined }}>
-          {templateName}
-        </div>
-        <span className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-full bg-ap-card px-2.5 py-0.5 text-[12px] text-ap-muted shadow-ap-soft nums">
-          {MAIN_SIZES.find((s) => s.format === format)!.width} × {MAIN_SIZES.find((s) => s.format === format)!.height}
-        </span>
-      </div>
-      <h3 className="mt-4 text-[18px] font-semibold">{title}</h3>
-      <p className="mt-1 text-[14px] text-ap-muted">{sizeLabel(format)}</p>
-    </AppCard>
   );
 }

@@ -15,3 +15,13 @@ export function canFinishShare(input: {
     && (input.hasTargetBrand || (!!input.name.trim() && !!input.category))
     && (input.alreadyShared || (input.agreed && input.validName));
 }
+
+/**
+ * The top-bar button on Share. With the switch off it is Done; with a reel already shared and nothing
+ * changed it is also Done; otherwise it saves and the person stays to see the new status.
+ */
+export function sharePrimary(input: { show: boolean; hasReel: boolean; alreadyShared: boolean; agreed: boolean; approved: boolean; changed: boolean }): { label: string; saves: boolean; leaves: boolean } {
+  if (!input.show) return { label: "Done", saves: input.hasReel && input.changed, leaves: true };
+  if (input.alreadyShared && !input.agreed) return input.changed ? { label: "Save changes", saves: true, leaves: false } : { label: "Done", saves: false, leaves: true };
+  return { label: input.approved ? "Publish" : "Submit for review", saves: true, leaves: false };
+}

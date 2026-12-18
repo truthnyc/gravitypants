@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { ChevronRight, Plus, X } from "lucide-react";
 import { AppButton, AppSectionLabel } from "@/components/app-ui";
-import { AdMenu, FrameStrip, TimelineTool, StageBar, StageChip, StudioBottom, StudioCanvas, StudioKitRow, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
+import { AdMenu, TimelineTool, StageBar, StageSizes, StudioBottom, StudioCanvas, StudioKitRow, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
 import { framePayloadFromPhoto, useBrandKits, type EditorDoc } from "@/lib/stillframe/data";
 import { MAIN_SIZES, sizeLabel } from "@/lib/stillframe/main-size";
 import { ACCEPTED_IMAGE_TYPES, uploadMedia } from "@/lib/stillframe/media";
@@ -11,6 +11,9 @@ import type { Format, Frame } from "@/lib/stillframe/types";
 import { cn } from "@/lib/utils";
 import { OutlineButton, PictureBadge, PictureTiles, pictureTileClass } from "@/components/app-ui/controls";
 import { FrameThumb } from "./FrameThumb";
+import { FrameRail } from "./FrameRail";
+import { RESET_FRAMING } from "@/lib/stillframe/framing";
+import { patchPhotoForFormat } from "@/lib/stillframe/format-settings";
 import { useReelPlayer } from "./ReelPreview";
 import { useAutosave, useEditorDoc, useRenderAssets } from "./use-editor";
 import { useKitApplication } from "./use-kit-application";
@@ -79,7 +82,31 @@ export function PhotosStep({ initial, readOnly = false }: { initial: EditorDoc; 
       if (moved) next.splice(to, 0, moved);
       return { ...d, frames: next };
     });
-  const set = (next: EditorDoc) => apply(() => next);
+  const duplicate = (i: number) => {
+    const src = frames[i];
+    if (!src) return;
+    if (frames.length >= MAX) { toast(`An ad can have up to ${MAX} photos.`); return; }
+    const copy = { ...structuredClone(src), id: crypto.randomUUID() };
+    apply((d) => { const next = [...d.frames]; next.splice(i + 1, 0, copy); return { ...d, frames: next }; });
+  };
+  const removePhoto = (i: number) =>
+    apply((d) => ({ ...d, frames: d.frames.map((f, j) => (j === i ? { ...f, photo: { ...f.photo, asset_id: null, path: null, url: null, name: null, background: "solid", background_color: f.photo?.background_color || "#0071E3" } } as Frame : f)) }));
+  const replaceRef = useRef<HTMLInputElement>(null);
+  const replaceAt = useRef(0);
+  const replacePhoto = (i: number) => { replaceAt.current = i; replaceRef.current?.click(); };
+  const onReplaceFile = async (file: File) => {
+    if (!(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(file.type)) { toast.error("That file isn't a photo we can use. Try a JPG, PNG or WebP."); return; }
+    const at = replaceAt.current;
+    setUploading(true);
+    try {
+      const up = await uploadMedia(file, "photo");
+      apply((d) => ({ ...d, frames: d.frames.map((f, j) => (j === at ? patchPhotoForFormat(f, d.project.primary_format, { asset_id: up.assetId, path: up.path, url: up.path, name: file.name, ...RESET_FRAMING }) : f)) }));
+    } catch {
+      toast.error("That photo couldn't be added. Try again.");
+    } finally {
+      setUploading(false);
+    }
+  };
   const ratioOf = (f: Format) => { const s = MAIN_SIZES.find((x) => x.format === f)!; return s.width / s.height; };
   const px = MAIN_SIZES.find((x) => x.format === player.format)!;
 
@@ -93,7 +120,7 @@ export function PhotosStep({ initial, readOnly = false }: { initial: EditorDoc; 
       kit={<StudioKitRow kits={kits} kitId={doc.project.brand_kit_id ?? null} onKit={(id) => applyKit(kits?.find((k) => k.id === id) ?? null)} disabled={readOnly} />}
       next={<AppButton asChild><Link to="/app/ad/$id/edit" params={{ id: doc.project.id }}>Next: Edit <ChevronRight className="size-4" strokeWidth={1.7} /></Link></AppButton>}
       panel={
-        <StudioPanel step="photos" title="Add your photos" description={`Each photo becomes a frame in your ${doc.project.primary_format} video. Drag to change the order.`}>
+        <StudioPanel step="photos" title="Add your photos" description={`Each photo becomes a frame in your ${sizeLabel(doc.project.primary_format)} video.`}>
           <div className={cn(readOnly && "pointer-events-none opacity-60")}>
             <div
               onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDropping(true); } }}
@@ -104,9 +131,9 @@ export function PhotosStep({ initial, readOnly = false }: { initial: EditorDoc; 
                 setDropping(false);
                 void addFiles(Array.from(e.dataTransfer.files));
               }}
-              className={cn("rounded-[4px] border-2 border-dashed px-5 py-6 text-center transition-colors", dropping ? "border-ap-blue bg-ap-soft-blue" : "border-ap-hairline bg-ap-panel")}
+              className={cn("rounded-[12px] border-[1.5px] border-dashed px-5 py-6 text-center transition-colors", dropping ? "border-ap-blue bg-ap-soft-blue" : "border-ap-hairline bg-ap-panel")}
             >
-              <p className="text-[15px] font-semibold">Drop photos here</p>
+              <p className="text-[15px] font-semibold text-ap-ink">Drop photos here</p>
               <p className="mt-1 text-[13px] text-ap-muted">JPG, PNG or HEIC, up to {MAX} photos. Phone photos are fine.</p>
               <OutlineButton className="mt-3" disabled={uploading || frames.length >= MAX} onClick={() => inputRef.current?.click()}>
                 {uploading ? "Adding…" : "Choose photos"}
@@ -151,13 +178,14 @@ export function PhotosStep({ initial, readOnly = false }: { initial: EditorDoc; 
                 </div>
               ))}
             </PictureTiles>
-            <p className="mt-5 text-[13px] leading-normal text-ap-muted">The strip along the bottom shows the same frames. You can reorder them there too, and it stays the same in Edit.</p>
+            <p className="mt-5 text-[13px] leading-normal text-ap-muted">The timeline below shows the same frames. Reorder them there with a frame's ⋯ menu; the order carries into Edit.</p>
+            <input ref={replaceRef} type="file" accept={ACCEPTED_IMAGE_TYPES.join(",")} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void onReplaceFile(f); }} />
           </div>
         </StudioPanel>
       }
       stage={
         <>
-          <StageBar label="Preview"><StageChip on>{sizeLabel(player.format)}</StageChip></StageBar>
+          <StageBar label="Preview as"><StageSizes label="Preview as" value={player.format} onChange={player.setFormat} /></StageBar>
           <StudioCanvas ratio={ratioOf(player.format)} label={`${player.format} · ${px.width} × ${px.height}`}>
             <div className="grid h-full w-full place-items-center">{player.preview}</div>
           </StudioCanvas>
@@ -167,7 +195,9 @@ export function PhotosStep({ initial, readOnly = false }: { initial: EditorDoc; 
         <StudioBottom playing={player.playing} onTogglePlay={player.toggle} time={player.time} total={player.total} disabled={!frames.length}
           frames={frames.length} onStart={() => player.seek(0)} onPrev={() => player.seek(player.frameIndex - 1)} onNext={() => player.seek(player.frameIndex + 1)} keys
           tools={!readOnly && frames.length < MAX ? <TimelineTool onClick={() => inputRef.current?.click()}><Plus className="size-3.5" strokeWidth={1.7} />Frame</TimelineTool> : undefined}>
-          <FrameStrip doc={doc} format={player.format} images={images} version={version} current={player.frameIndex} time={player.time} endSeconds={player.endSeconds} onSelect={player.seek} onReorder={readOnly ? undefined : reorder} onAdd={!readOnly && frames.length < MAX ? () => inputRef.current?.click() : undefined} />
+          <FrameRail doc={doc} format={player.format} images={images} version={version} frameIndex={player.frameIndex} time={player.time} endSeconds={player.endSeconds} uploading={uploading}
+            onSelect={player.seek} editable={!readOnly} onReorder={reorder} onDuplicate={duplicate} onReplacePhoto={replacePhoto} onRemovePhoto={removePhoto} onDelete={remove}
+            onAdd={frames.length < MAX ? () => inputRef.current?.click() : undefined} />
         </StudioBottom>
       }
     />

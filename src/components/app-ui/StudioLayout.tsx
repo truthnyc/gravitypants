@@ -11,7 +11,7 @@ import { GravityPantsLogo } from "@/components/GravityPantsLogo";
 import type { EditorDoc } from "@/lib/stillframe/data";
 import type { Format, NamedBrandKit } from "@/lib/stillframe/types";
 import { cn } from "@/lib/utils";
-import { Chip, DropdownPill } from "@/components/app-ui/controls";
+import { Chip, DropdownPill, PillSwitch } from "@/components/app-ui/controls";
 import { KitAgainButton } from "@/components/templates/KitAgain";
 import { useMakeGlobalTemplate } from "@/components/admin/MakeGlobalTemplate";
 import { Button } from "@/components/ui/button";
@@ -142,7 +142,14 @@ export function StageChip({ on, onClick, children }: { on?: boolean; onClick?: (
   return <Chip selected={on} onClick={onClick} className="studio-mono">{children}</Chip>;
 }
 
-/** Timeline row (156px on laptops): play + time left, strip middle, summary right. */
+/** The five sizes in the order every stage bar shows them. */
+export const STUDIO_SHAPES: Format[] = ["9:16", "4:5", "1:1", "5:4", "16:9"];
+
+/** Size switch for a stage bar ("Main size" on Format, "Preview as" on Photos). */
+export function StageSizes({ label, value, onChange, disabled }: { label: string; value: Format; onChange: (f: Format) => void; disabled?: boolean | undefined }) {
+  return <PillSwitch label={label} value={value} onChange={onChange} disabled={disabled} options={STUDIO_SHAPES.map((f) => ({ value: f, label: <span className="studio-mono">{f}</span> }))} />;
+}
+
 /** Small tool button on the right of the timeline's first row. */
 export const TimelineTool = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<"button">>(function TimelineTool({ className, children, ...props }, ref) {
   return <button ref={ref} type="button" {...props} className={cn("inline-flex h-7 min-h-0 min-w-0 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-medium text-ap-ink shadow-[inset_0_0_0_1px_var(--ap-hairline)] outline-hidden hover:bg-ap-panel focus-visible:shadow-ap-focus disabled:opacity-40", className)}>{children}</button>;

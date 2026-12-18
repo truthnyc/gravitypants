@@ -48,3 +48,22 @@ export function estimateExportBytes(kind: "mp4" | "gif" | "html5", width: number
   const bytesPerPixel = colors === "best" ? 0.22 : colors === "smallest" ? 0.12 : 0.16;
   return Math.round(width * height * seconds * fps * bytesPerPixel);
 }
+
+/** "Save as": a format can be turned off only while another one stays on. */
+export type SaveAs = { mp4: boolean; gif: boolean; html5: boolean };
+export function toggleSaveAs(current: SaveAs, key: keyof SaveAs): SaveAs {
+  const next = { ...current, [key]: !current[key] };
+  return next.mp4 || next.gif || next.html5 ? next : current;
+}
+
+/** Quality on Export: one switch over the detailed video and GIF settings, which stay under Fine-tune. */
+export type QualityLevel = "standard" | "high";
+export const QUALITY_LEVELS: { id: QualityLevel; label: string; line: string; fps: number; gif: GifQuality }[] = [
+  { id: "standard", label: "Standard", line: "Film motion at 24 fps and small GIFs. Right for most posts.", fps: DEFAULT_VIDEO_FPS, gif: DEFAULT_GIF_QUALITY },
+  { id: "high", label: "High", line: "Smooth 60 fps video and full-size GIFs. Bigger files that take longer to make.", fps: 60, gif: { size: "full", colors: "best", fps: 25 } },
+];
+/** The level the current settings add up to, judged only on the formats being saved; null when they were fine-tuned. */
+export function matchingQualityLevel(input: { mp4: boolean; gif: boolean; fps: number; gifQuality: GifQuality }): QualityLevel | null {
+  const same = (a: GifQuality, b: GifQuality) => a.size === b.size && a.colors === b.colors && a.fps === b.fps;
+  return QUALITY_LEVELS.find((l) => (!input.mp4 || l.fps === input.fps) && (!input.gif || same(l.gif, input.gifQuality)))?.id ?? null;
+}

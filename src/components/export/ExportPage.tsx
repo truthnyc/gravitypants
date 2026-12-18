@@ -1,13 +1,11 @@
 import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { Link } from "@tanstack/react-router";
-import { KitAgainButton } from "@/components/templates/KitAgain";
 import { TRIAL, planById } from "@/lib/stillframe/plans-config";
 import { getSignupChoice } from "@/lib/stillframe/signup-choice";
 import { AlertCircle, Check, CircleCheck, ChevronDown, ChevronLeft, ChevronRight, Code2, Download, Film, Image as ImageIcon, Plus, X } from "lucide-react";
 import { AppButton, AppSectionLabel } from "@/components/app-ui";
 import { SHOW_SHARE } from "@/lib/features";
-import { ReelCard } from "@/components/app-ui/StepShell";
 import { AdMenu, FrameStrip, StageBar, StageChip, StudioBottom, StudioCanvas, StudioKitRow, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
 import { useReelPlayer } from "@/components/editor/ReelPreview";
 import { zipSync } from "fflate";
@@ -48,10 +46,10 @@ import { cn } from "@/lib/utils";
 import { fetchExportStatus, useExportStatus, useRefreshBilling } from "@/lib/stillframe/billing";
 import { ExportFooter } from "./ExportFooter";
 import { ReferralNote } from "@/components/billing/ReferralCard";
-import { Chip, PillSwitch, SettingRow, Toggle } from "@/components/app-ui/controls";
+import { Chip, OutlineButton, PillSwitch, SettingRow, Toggle } from "@/components/app-ui/controls";
 import { PlanCards } from "@/components/billing/PlanCards";
 
-import { DEFAULT_EXPORT_FORMATS, DEFAULT_VIDEO_FPS, DEFAULT_GIF_LOOP, DEFAULT_GIF_QUALITY, GIF_PRESETS, GIF_SIZE_OPTIONS, GIF_COLOR_OPTIONS, GIF_FPS_OPTIONS, VIDEO_FPS_OPTIONS, matchingGifPreset, estimateExportBytes, type GifSize, type GifPresetId } from "@/lib/stillframe/export-quality";
+import { DEFAULT_EXPORT_FORMATS, DEFAULT_VIDEO_FPS, DEFAULT_GIF_LOOP, DEFAULT_GIF_QUALITY, GIF_PRESETS, GIF_SIZE_OPTIONS, GIF_COLOR_OPTIONS, GIF_FPS_OPTIONS, VIDEO_FPS_OPTIONS, matchingGifPreset, estimateExportBytes, QUALITY_LEVELS, matchingQualityLevel, toggleSaveAs, type GifSize, type GifPresetId, type QualityLevel, type SaveAs } from "@/lib/stillframe/export-quality";
 type Target = { key: string; name: string; ratio: string; format: Format; width: number; height: number; custom?: boolean };
 type CustomRow = { id: string; w: string; h: string };
 type FileRow = { sizeName: string; ratio: string; name: string; kind: "mp4" | "gif" | "html5"; job: string; width: number; height: number };
@@ -126,6 +124,17 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
     const preset = GIF_PRESETS.find((p) => p.id === id);
     if (!preset) return;
     setGSize(preset.size); setGColors(preset.colors); setGFps(preset.fps);
+  };
+  const saveAs = (key: keyof SaveAs) => {
+    const next = toggleSaveAs({ mp4, gif, html5 }, key);
+    if (next[key] === { mp4, gif, html5 }[key]) { toast("Keep at least one format on."); return; }
+    setMp4(next.mp4); setGif(next.gif); setHtml5(next.html5);
+  };
+  const quality = matchingQualityLevel({ mp4, gif, fps, gifQuality: { size: gSize, colors: gColors, fps: gFps } });
+  const applyQuality = (id: QualityLevel) => {
+    const level = QUALITY_LEVELS.find((l) => l.id === id);
+    if (!level) return;
+    setFps(level.fps); setGSize(level.gif.size); setGColors(level.gif.colors); setGFps(level.gif.fps);
   };
   const qualitySummary = [mp4 && `${fps === 24 ? "Film" : fps === 60 ? "Smooth" : "Standard"} ${fps} fps`, gif && (gifPreset ? `GIF ${gifPreset === "small" ? "small file" : gifPreset}` : `GIF ${gSize} · ${gColors} · ${gFps} fps`)].filter(Boolean).join(" · ");
 
@@ -485,7 +494,7 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
       next={nextButton}
       stage={
         <>
-          <StageBar label={ready ? "Exported" : "Previewing"}>
+          <StageBar label={ready ? "Exported" : "Preview"}>
             {targets.map((t) => (
               <StageChip key={t.key} on={t.key === previewT.key} onClick={() => setPreviewKey(t.key)}>{ready && <Check className="size-3.5 text-ap-green" strokeWidth={2} />}{t.name} {t.ratio}</StageChip>
             ))}
@@ -511,9 +520,9 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
         <>
           <p className="mb-4 text-[14px] leading-normal text-ap-body">In Exports, GIFs can also be sent to Klaviyo.</p>
           <FileList files={files} state={state} />
-          <div className="mt-4 flex flex-wrap gap-2">
-            {doneCount > 1 && <AppButton onClick={() => { if (downloadsBlockedHere()) { toast.error(SAFARI_PREVIEW); return; } void zipAll(files, state, `${base}.zip`); }}><Download className="size-4" strokeWidth={1.7} /> Download all</AppButton>}
-            <AppButton variant="ghost" onClick={() => setOpen(false)}>Export more sizes</AppButton>
+          <div className="mt-4 flex flex-col gap-2">
+            {doneCount > 1 && <AppButton className="w-full" onClick={() => { if (downloadsBlockedHere()) { toast.error(SAFARI_PREVIEW); return; } void zipAll(files, state, `${base}.zip`); }}><Download className="size-4" strokeWidth={1.7} /> Download all</AppButton>}
+            <OutlineButton onClick={() => setOpen(false)}>Export more sizes</OutlineButton>
           </div>
           <div className="mt-3"><ReferralNote /></div>
           {SHOW_SHARE && <div className="mt-6 flex flex-col gap-4 rounded-[18px] bg-ap-soft-blue p-5 sm:flex-row sm:items-center">
@@ -542,11 +551,12 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
             </div>
           )}
           <PlatformPills selected={selected} onChange={changeSizes} />
+          <AppSectionLabel className="mb-2.5">Main size</AppSectionLabel>
           <div className="flex flex-col gap-2">
             {EXPORT_SIZES.filter((s) => s.id === mainId).map((s) => (
               <SizeCard key={s.id} size={s} selected main pulse={false} onClick={() => undefined} project={project} frames={frames} brand={brand} images={images} />
             ))}
-            <p className="mt-3 mb-0.5 text-[12px] font-semibold text-ap-badge"><span>Also export</span> · auto-adapted from {sizeLabel(project.primary_format)}</p>
+            <p className="mt-3 mb-0.5 text-[12px] font-semibold text-ap-badge"><span>Also export</span> · adapted from {sizeLabel(project.primary_format)}</p>
             {[...EXPORT_SIZES.filter((s) => s.id !== "5x4"), ...EXPORT_SIZES.filter((s) => s.id === "5x4")].filter((s) => s.id !== mainId).map((s) => (
               <SizeCard key={s.id} size={s} selected={selected.has(s.id)} warn={selected.has(s.id) && cropWarn.has(s.layout)} pulse={pulse.has(s.id)} onClick={() => toggleSize(s.id)} project={project} frames={frames} brand={brand} images={images} />
             ))}
@@ -574,10 +584,10 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
           )}
 
           <AppSectionLabel className="mt-7 mb-2.5">Save as</AppSectionLabel>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <FormatCard on={mp4} onClick={() => setMp4((v) => !v)} icon={<Film className="size-4" strokeWidth={1.7} />} title="Video MP4" sub="Motion and sound" />
-            <FormatCard on={gif} onClick={() => (gif || canUse("gif") ? setGif((v) => !v) : openUpgrade("gif"))} icon={<ImageIcon className="size-4" strokeWidth={1.7} />} title="Animated GIF" sub="Plays anywhere, no sound" />
-            <FormatCard on={html5} onClick={() => (html5 || canUse("html5") ? setHtml5((v) => !v) : openUpgrade("html5"))} icon={<Code2 className="size-4" strokeWidth={1.7} />} title="HTML5" sub="Business and Team, .zip" />
+          <div role="group" aria-label="Save as" className="flex flex-wrap gap-2">
+            <Chip selected={mp4} onClick={() => saveAs("mp4")} title="Motion and sound">MP4 video</Chip>
+            <Chip selected={gif} onClick={() => (gif || canUse("gif") ? saveAs("gif") : openUpgrade("gif"))} title="Plays anywhere, no sound">GIF</Chip>
+            <Chip selected={html5} onClick={() => (html5 || canUse("html5") ? saveAs("html5") : openUpgrade("html5"))} title="Business and Team, .zip">HTML5 banner</Chip>
           </div>
           {html5 && (
             <div className="mt-3">
@@ -588,6 +598,9 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
             </div>
           )}
 
+          <AppSectionLabel className="mt-7 mb-2.5">Quality</AppSectionLabel>
+          <PillSwitch fill label="Quality" value={quality} onChange={applyQuality} options={QUALITY_LEVELS.map((l) => ({ value: l.id, label: l.label }))} />
+          <p className="mt-2 text-[12.5px] leading-snug text-ap-muted" role="status">{quality ? QUALITY_LEVELS.find((l) => l.id === quality)!.line : "Custom settings in use. Pick Standard or High to reset them."}</p>
           <QualitySettings {...{ mp4, gif, fps, setFps, gSize, setGSize, gColors, setGColors, gFps, setGFps, gLoop, setGLoop, qualityOpen, setQualityOpen, advancedOpen, setAdvancedOpen, gifPreset, applyGifPreset, qualitySummary }} />
 
           <div className="mt-2">
@@ -617,10 +630,7 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
           {fontError && <div role="alert" className="mt-3 text-[13px] text-destructive"><p>{fontError}</p><Button variant="plain" className="mt-2" onClick={() => setFontRetry((v) => v + 1)}>Retry loading fonts</Button></div>}
           {blocked && <p className="mt-3 text-[12px] text-destructive">Every frame needs a photo or a background colour to export.</p>}
 
-          <div className="mt-4 flex items-center justify-between gap-3">
-            <KitAgainButton adId={project.id} templateId={project.template_id} />
-            {running && <AppButton variant="ghost" size="lg" onClick={cancel}>Cancel</AppButton>}
-          </div>
+          {running && <OutlineButton className="mt-4" onClick={cancel}>Cancel export</OutlineButton>}
         </>
       )}
 
@@ -719,8 +729,8 @@ function SizeCard({ size, selected, pulse, onClick, main, warn, ...r }: {
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-baseline gap-x-1.5">
           <span className="text-[14px] font-semibold">{size.name}</span>
-          <span className="text-[14px] font-normal text-ap-muted nums">{size.ratio}</span>
-          {main && <span className="text-[11px] font-medium text-ap-blue">● Main size</span>}
+          <span className="studio-mono text-[13px] font-normal text-ap-muted">{size.ratio}</span>
+          {main && <span className="text-[11px] font-medium text-ap-blue">● Main</span>}
           {warn && <span className="rounded-md bg-ap-amber-soft px-1.5 text-[11px] font-medium text-ap-amber">Check crop</span>}
         </span>
         <span className="mt-0.5 block truncate text-[12px] font-normal text-ap-muted" title={useText}>
@@ -823,25 +833,9 @@ function Seg<T extends string | number>({ value, onChange, options, label }: { v
   return <PillSwitch fill label={label} value={value} onChange={onChange} options={options.map((o) => ({ value: o.v, label: o.l, ...(o.s ? { sub: o.s } : {}) }))} />;
 }
 
-function FormatCard({ on, onClick, icon, title, sub }: { on: boolean; onClick: () => void; icon: React.ReactNode; title: string; sub: string }) {
-  return (
-    <label className={cn("relative flex cursor-pointer h-auto min-h-16 min-w-0 flex-col items-start gap-0 whitespace-normal rounded-lg border p-3.5 text-left", on ? "border-ap-blue bg-ap-soft-blue" : "border-ap-hairline bg-ap-card")}>
-      <input type="checkbox" checked={on} onChange={onClick} aria-label={title} className="ap-export-card-input" />
-      <span aria-hidden="true" className={cn("absolute top-3 right-3 grid size-5 place-items-center rounded-[5px] border", on ? "border-ap-blue bg-ap-blue text-ap-card" : "border-ap-switch-off")}>
-        {on && <Check className="size-3" strokeWidth={1.7} />}
-      </span>
-      {icon}<span className="mt-2 text-[14px] font-semibold">{title}</span><span className="text-[12px] text-ap-muted">{sub}</span>
-    </label>
-  );
-}
-
-function PreviewPanel(props: ComponentProps<typeof ReelCard>) {
-  return <ReelCard {...props} />;
-}
-
 function PlatformPills({ selected, onChange }: { selected: Set<SizeId>; onChange: (sizes: Set<SizeId>) => void }) {
   return (
-          <div className="-mt-2 mb-4 flex flex-wrap items-center gap-2">
+          <div className="mb-5 flex flex-wrap items-center gap-2">
             <span className="mr-1 text-[13px] text-ap-body">Posting to</span>
             {PLATFORMS.map((p) => {
               const st = platformState(p.id, selected);

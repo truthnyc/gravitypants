@@ -2,7 +2,11 @@ import { TagPicker } from "@/components/directory/TagPicker";
 import { frameWords } from "@/lib/stillframe/frame-text";
 import { capMoodTags } from "@/lib/directory/tag-kinds";
 import { mergeKeywords } from "@/lib/directory/keywords";
-import { canFinishShare, initialShareTarget } from "@/lib/directory/share-form";
+import { canFinishShare, initialShareTarget, sharePrimary } from "@/lib/directory/share-form";
+import { getReelExports, signReelDownload } from "@/lib/reels/reel-page.functions";
+import { downloadsBlockedHere, saveBlob, saveFromUrl } from "@/lib/stillframe/download";
+import { slugify } from "@/lib/stillframe/channels";
+import { zipSync } from "fflate";
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -118,8 +122,43 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
   const nameOk = validFullName(fullName);
   const approved = targetBrand ? targetBrand.approved : !!ctx.brand.first_approved_at;
   const alreadyShared = ctx.reel?.status === "live" || ctx.reel?.status === "in_review";
+  const snapshot = JSON.stringify([target, name, site, category, desc, aimTitle, tags, moods, show, thumbFrame, title]);
+  const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
+  const primary = sharePrimary({ show, hasReel: !!ctx.reel, alreadyShared, agreed, approved, changed: snapshot !== savedSnapshot });
   const canSubmit = canFinishShare({ locked, busy, show, target, hasTargetBrand: !!targetBrand, name, category, alreadyShared, agreed, validName: nameOk });
-  const primaryLabel = !show ? "Done" : alreadyShared && !agreed ? "Save changes" : approved ? "Publish" : "Submit for review";
+
+  // Saved export files, newest export only: these are the files the list and "Download all" hand over.
+  const ws = doc.project.workspace_id;
+  const listExports = useServerFn(getReelExports);
+  const sign = useServerFn(signReelDownload);
+  const exportsQ = useQuery({ queryKey: ["reel-exports", ws, doc.project.id], queryFn: () => listExports({ data: { workspaceId: ws, id: doc.project.id } }), staleTime: 60_000 });
+  const saved = useMemo(() => { const all = exportsQ.data ?? []; const newest = all[0]?.stamp; return all.filter((f) => f.stamp === newest); }, [exportsQ.data]);
+  const [downloading, setDownloading] = useState(false);
+  const blockedHere = () => { if (!downloadsBlockedHere()) return false; toast.error("Safari doesn't allow downloads inside the editor preview. Open the preview in its own tab, or download from your live site."); return true; };
+  const downloadOne = async (path: string) => {
+    if (blockedHere()) return;
+    try { const { url, name: file } = await sign({ data: { workspaceId: ws, id: doc.project.id, path } }); saveFromUrl(url, file); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "That file couldn't be downloaded. Try again."); }
+  };
+  const downloadAll = async () => {
+    if (!saved.length || blockedHere()) return;
+    if (saved.length === 1) { await downloadOne(saved[0]!.path); return; }
+    setDownloading(true);
+    try {
+      const entries: Record<string, [Uint8Array, { level: 0 }]> = {};
+      for (const f of saved) {
+        const { url } = await sign({ data: { workspaceId: ws, id: doc.project.id, path: f.path } });
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("A file couldn't be found. It may have passed the 30-day limit.");
+        entries[f.name] = [new Uint8Array(await res.arrayBuffer()), { level: 0 }];
+      }
+      saveBlob(new Blob([zipSync(entries) as Uint8Array<ArrayBuffer>], { type: "application/zip" }), `${slugify(doc.project.name) || "reel"}.zip`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Those files couldn't be downloaded. Try again.");
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const addTag = (raw: string) => {
     setTags((cur) => mergeKeywords(cur, raw));
@@ -136,7 +175,7 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
   };
 
   const submit = async () => {
-    if (!show && !ctx.reel) {
+    if (!primary.saves) {
       await navigate({ to: "/app/reels" });
       return;
     }
@@ -160,7 +199,9 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
       else if (res.status === "in_review") toast.success("Submitted. Your first reel goes live after a quick review. Permission saved to your log.");
       else toast("Saved. This reel stays private.");
       setAgreed(false);
+      setSavedSnapshot(snapshot);
       onSaved();
+      if (primary.leaves) await navigate({ to: "/app/reels" });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "That didn't save. Try again.";
       if (/Upgrade/.test(msg)) toast.error(msg, { action: { label: "See plans", onClick: () => window.open("https://gravitypants.com/pricing", "_blank", "noopener") } });
@@ -185,11 +226,11 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
       title={{ name: doc.project.name }}
       menu={<AdMenu doc={doc} />}
       kit={<StudioKitRow kits={kits} kitId={doc.project.brand_kit_id ?? null} />}
-      next={<AppButton asChild><Link to="/app/reels">Done</Link></AppButton>}
+      next={<AppButton disabled={!canSubmit} onClick={() => void submit()}>{busy ? "Saving…" : primary.label}</AppButton>}
       stage={
         <>
-          <StageBar label="Exported">
-            {doc.project.formats.map((f) => <StageChip key={f} on={f === player.format} onClick={() => player.setFormat(f as Format)}><CircleCheck className="size-3.5 text-ap-blue" strokeWidth={1.7} />{sizeLabel(f)}</StageChip>)}
+          <StageBar label="Play">
+            {doc.project.formats.map((f) => <StageChip key={f} on={f === player.format} onClick={() => { player.setFormat(f as Format); if (!player.playing) player.toggle(); }}><CircleCheck className="size-3.5 text-ap-blue" strokeWidth={1.7} />{sizeLabel(f)}</StageChip>)}
           </StageBar>
           <StudioCanvas ratio={ratioOf(player.format)} label={`${player.format} · ${pxOf(player.format).width} × ${pxOf(player.format).height}`}
             overlay={<span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-lg bg-ap-card px-2.5 py-1 text-[12px] font-medium text-ap-ink shadow-ap-soft inline-flex items-center gap-1.5"><CircleCheck className="size-4 text-ap-blue" strokeWidth={1.7} />Exported</span>}>
@@ -205,20 +246,38 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
         </StudioBottom>
       }
       panel={
-    <StudioPanel step="share" title="Your files are ready" description="Download your files, then share the reel to the Directory if you like."
+    <StudioPanel step="share" title="Your files are ready" description="Download them, or share the reel to the Directory."
+      footer="You can download these again from ⋯ › Exports."
       tag={<>
         <span className="rounded-md border border-ap-hairline px-2 py-0.5 text-[12px] font-semibold text-ap-muted nums">{doc.project.formats.length} {doc.project.formats.length === 1 ? "size" : "sizes"} · MP4</span>
         <span className={cn("rounded-md border border-ap-hairline px-2 py-0.5 text-[12px] font-semibold", locked ? "text-ap-muted" : "text-ap-badge")}>{PLAN_LABEL[ctx.plan.tag]}</span>
       </>}>
-      <AppButton asChild size="lg" className="mb-4 w-full"><Link to="/app/ad/$id/export" params={{ id: doc.project.id }}><Download className="size-4" strokeWidth={1.7} /> Download files</Link></AppButton>
-      <ul aria-label="Exported files" className="mb-6 divide-y divide-ap-hairline rounded-[4px] border border-ap-hairline text-[13px] nums">
-        {doc.project.formats.map((f) => (
-          <li key={f} className="flex items-center gap-2 px-3 py-2.5">
-            <CircleCheck className="size-4 shrink-0 text-ap-blue" strokeWidth={1.7} /><span className="min-w-0 flex-1 truncate">{sizeLabel(f)} · MP4 · {pxOf(f).width} × {pxOf(f).height} · {player.total.toFixed(1)} sec</span>
-            <button type="button" onClick={() => { player.setFormat(f as Format); if (!player.playing) player.toggle(); }} className="shrink-0 text-ap-blue hover:text-ap-blue-hover">Play</button>
-          </li>
-        ))}
-      </ul>
+      <AppButton size="lg" className="mb-4 w-full" disabled={!saved.length || downloading} onClick={() => void downloadAll()}>
+        <Download className="size-4" strokeWidth={1.7} /> {downloading ? "Preparing your files…" : saved.length ? `Download all · ${saved.length} ${saved.length === 1 ? "file" : "files"}` : "Download all"}
+      </AppButton>
+      {saved.length > 0 ? (
+        <ul aria-label="Exported files" className="mb-7 flex flex-col gap-2">
+          {saved.map((f) => (
+            <li key={f.path} className="flex items-center gap-3 rounded-[12px] bg-ap-panel px-3 py-2.5">
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[8px] bg-ap-card">
+                <span className="block rounded-[2px] bg-ap-blue" style={f.width && f.height ? (f.width >= f.height ? { width: 20, height: Math.round((20 * f.height) / f.width) } : { height: 20, width: Math.round((20 * f.width) / f.height) }) : { width: 16, height: 16 }} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="studio-mono block truncate text-[12.5px] text-ap-ink" title={f.name}>{f.name}</span>
+                <span className="block truncate text-[12px] text-ap-muted nums">{f.width && f.height ? `${f.width} × ${f.height} · ` : ""}{f.kind === "zip" ? "HTML5" : f.kind.toUpperCase()} · {player.total.toFixed(1)} sec</span>
+              </span>
+              <button type="button" onClick={() => void downloadOne(f.path)} aria-label={`Download ${f.name}`} title="Download" className="grid size-8 min-h-0 min-w-0 shrink-0 place-items-center rounded-full text-ap-blue outline-hidden hover:bg-ap-card focus-visible:shadow-ap-focus"><Download className="size-4" strokeWidth={1.7} /></button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="mb-7 rounded-[12px] bg-ap-panel px-4 py-3.5 text-[13px] leading-snug text-ap-body">
+          {exportsQ.isLoading ? "Looking for your files…" : <>
+            <p className="mb-2.5">There are no saved files for this reel. Files are kept for 30 days after an export.</p>
+            <Link to="/app/ad/$id/export" params={{ id: doc.project.id }} className="font-medium text-ap-blue hover:text-ap-blue-hover">Export again</Link>
+          </>}
+        </div>
+      )}
 
       {ctx.plan.tag === "ended" && ctx.plan.endedAt && graceEnd && (
         <Notice tone="amber" action={<AppButton asChild size="sm"><Link to="/app/account/billing">Renew plan</Link></AppButton>}>
@@ -226,11 +285,11 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
         </Notice>
       )}
 
-      <section className="mb-[22px] rounded-[18px] border border-ap-hairline bg-ap-card p-5">
+      <section className="mb-[22px] border-t border-ap-hairline pt-5">
         <div className="flex items-start gap-4">
           <div className="flex-1">
-            <h2 className="mb-1 text-[17px] font-semibold">Share to the Directory <span className="font-normal text-ap-muted">· optional</span></h2>
-            <p className="text-[14px] leading-normal text-ap-body">Let people find this reel on Aimanté and your brand page. We may also feature it on the Gravity Pants Showcase and Examples pages.</p>
+            <h2 className="mb-1 text-[15px] font-semibold text-ap-ink">Share to the Directory <span className="font-normal text-ap-muted">· optional</span></h2>
+            <p className="text-[13px] leading-snug text-ap-body">Let people find this reel on Aimanté and your brand page. We may also feature it on the Gravity Pants Showcase and Examples pages.</p>
           </div>
           <Toggle checked={show} disabled={locked} onCheckedChange={setShow} aria-label="Share to the Directory" />
         </div>
@@ -340,9 +399,7 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
 
       {ctx.reel && <p className="mt-4 text-[13px] text-ap-muted">Status now: <AppTag>{ctx.reel.status === "in_review" ? "In review" : ctx.reel.status === "live" ? "Live in the Directory" : ctx.reel.status === "hidden" ? "Hidden" : "Private"}</AppTag></p>}
 
-      <div className="mt-6 flex justify-end border-t border-ap-hairline pt-4">
-        <AppButton disabled={!canSubmit} onClick={() => void submit()}>{busy ? "Saving…" : primaryLabel}</AppButton>
-      </div>
+      {show && !canSubmit && !busy && !locked && <p className="mt-4 text-[13px] text-ap-muted">To use the {primary.label} button at the top, fill in the brand details and tick the permission box with your full name.</p>}
     </StudioPanel>
       }
     />

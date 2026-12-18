@@ -4,7 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { AppButton } from "@/components/app-ui";
 import { useMainSizeChange } from "@/components/app-ui/AdPills";
-import { AdMenu, EmptyStrip, FrameStrip, StageBar, StageChip, StudioBottom, StudioCanvas, StudioKitRow, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
+import { AdMenu, EmptyStrip, FrameStrip, StageBar, StageSizes, StudioBottom, StudioCanvas, StudioKitRow, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
 import { useBrandKits, useCreateAdFromFormat, useTemplateName, type EditorDoc, type Template } from "@/lib/stillframe/data";
 import { MAIN_SIZES, sizeLabel } from "@/lib/stillframe/main-size";
 import type { Format } from "@/lib/stillframe/types";
@@ -15,14 +15,14 @@ import { useReelPlayer } from "./ReelPreview";
 import { useKitApplication } from "./use-kit-application";
 
 const TITLE = "What are you making?";
-const LEAD = "Pick your main size. You'll design in it, and you can change it any time.";
+const LEAD = "Pick your main size. You design in it, and you can change it any time.";
 const hint = (f: Format) => `Templates are filtered to ${sizeLabel(f)}.`;
 
-function FormatStage({ format, templateName }: { format: Format; templateName: string }) {
+function FormatStage({ format, onFormat, templateName }: { format: Format; onFormat: (f: Format) => void; templateName: string }) {
   const s = MAIN_SIZES.find((x) => x.format === format)!;
   return (
     <>
-      <StageBar label="Main size"><StageChip on>{sizeLabel(format)}</StageChip></StageBar>
+      <StageBar label="Main size"><StageSizes label="Main size" value={format} onChange={onFormat} /></StageBar>
       <StudioCanvas ratio={s.width / s.height} label={`${format} · ${s.width} × ${s.height}`}>
         <div className="grid h-full w-full place-items-center rounded-[6px] border-2 border-dashed border-ap-switch-off bg-ap-card text-[13px] text-ap-muted">{templateName}</div>
       </StudioCanvas>
@@ -63,7 +63,7 @@ export function NewAdFormatStep() {
           <FormatChooser format={format} onFormat={changeFormat} template={template} onTemplate={setTemplate} />
         </StudioPanel>
       }
-      stage={<FormatStage format={format} templateName={template?.name ?? "Start blank"} />}
+      stage={<FormatStage format={format} onFormat={changeFormat} templateName={template?.name ?? "Start blank"} />}
       bottom={formatBottom}
     />
   );
@@ -98,7 +98,7 @@ export function FormatStep({ initial, readOnly = false }: { initial: EditorDoc; 
         </StudioPanel>
       }
       stage={<>
-        <StageBar label="Main size"><StageChip on>{sizeLabel(main)}</StageChip>{templateName && <span className="ml-2 text-[13px] text-ap-muted">{templateName}</span>}</StageBar>
+        <StageBar label="Main size"><StageSizes label="Main size" value={main} onChange={change} disabled={readOnly} />{templateName && <span className="ml-2 text-[13px] text-ap-muted">{templateName}</span>}</StageBar>
         <StudioCanvas ratio={px.width / px.height} label={`${main} · ${px.width} × ${px.height}`}>
           <div className="grid h-full w-full place-items-center">{player.preview}</div>
         </StudioCanvas>
