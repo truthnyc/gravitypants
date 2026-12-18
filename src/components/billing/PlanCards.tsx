@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { CheckoutDialog, type CheckoutTarget } from "@/components/billing/CheckoutDialog";
 import { currentWorkspaceId, isPaid, money, useBilling, useManageBilling, usePlans, type Plan } from "@/lib/stillframe/billing";
 import { cn } from "@/lib/utils";
-import { PLANS, YEARLY_LABEL } from "@/lib/stillframe/plans-config";
+import { PLANS, YEARLY_LABEL, cardRows } from "@/lib/stillframe/plans-config";
 import { SALE_PRICE_KEYS } from "@/lib/stillframe/plan-map";
 import { SwitchPlanDialog, type SwitchTarget } from "@/components/billing/SwitchPlan";
 
@@ -39,7 +39,7 @@ export function PlanCards({ compact = false }: { compact?: boolean }) {
           const cta = { label: paid ? `Switch to ${p.name}` : `Choose ${p.name}`, variant: "plain" as const };
           const tier = p.id.replace(/_yearly$/, "");
           // Every card reads the plan file, shared with Pricing and the checkout catalogue.
-          const features = PLANS.find((plan) => plan.id === tier)?.features ?? [];
+          const card = PLANS.find((plan) => plan.id === tier)?.card;
           return (
             <div key={p.id} className={cn("flex flex-col rounded-sm bg-card shadow-card", compact ? "p-5" : "p-5 sm:p-7")}>
               <div className="flex items-center gap-2">
@@ -54,12 +54,17 @@ export function PlanCards({ compact = false }: { compact?: boolean }) {
               </div>
               <div className="my-4 hairline-b" />
               <div className="space-y-2">
-                {features.map((f) => (
-                  <p key={f} className="flex items-center gap-2 text-[14px]">
-                    <Check className="size-4 shrink-0 text-primary" strokeWidth={1.7} />
-                    {f}
-                  </p>
-                ))}
+                {card?.lead && <p className="text-[14px] font-semibold">{card.lead}</p>}
+                {(card ? cardRows(card) : []).map((r) =>
+                  r.kind === "plus" ? (
+                    <p key={r.text} className="pt-1 text-[13px] font-semibold text-secondary-text">{r.text}</p>
+                  ) : (
+                    <p key={r.text} className="flex items-start gap-2 text-[14px]">
+                      <Check className="mt-0.5 size-4 shrink-0 text-primary" strokeWidth={1.7} />
+                      {r.text}
+                    </p>
+                  ),
+                )}
               </div>
               <div className="flex-1" />
               <Button

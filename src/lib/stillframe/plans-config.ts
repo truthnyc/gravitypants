@@ -122,20 +122,54 @@ export type PlanConfig = {
   sharedExports: boolean;
   monthly: number; // dollars
   yearly: number | null; // dollars, null = monthly billing only
+  /** What the plan card shows, on Pricing, in Billing and on the founding page. */
+  card: PlanCard;
+  /** The card as one flat list, for the checkout catalogue. */
   features: string[];
+  /** Shown as a badge on the plan card. */
+  badge?: string;
   /** Feature rows in the compare table this plan includes. */
   team: boolean;
   /** No longer sold to new customers; kept so existing subscribers keep their plan. */
   retired?: boolean;
 };
 
+/** A plan card: an optional bold first line, one summary line, then what it adds to the plan below it. */
+export type PlanCard = { lead?: string; summary: string[]; inherits?: string; items: string[] };
+export type CardRow = { text: string; kind: "item" | "plus" };
+/** The card's rows in display order. "plus" rows are a label ("Everything in Free, plus:"), not a feature. */
+export function cardRows(c: PlanCard): CardRow[] {
+  return [
+    ...(c.summary.length ? [{ text: c.summary.join(" · "), kind: "item" as const }] : []),
+    ...(c.inherits ? [{ text: `Everything in ${c.inherits}, plus:`, kind: "plus" as const }] : []),
+    ...c.items.map((text) => ({ text, kind: "item" as const })),
+  ];
+}
+const flat = (c: PlanCard) => [...(c.lead ? [c.lead] : []), ...cardRows(c).map((r) => (r.kind === "plus" ? r.text.replace(/, plus:$/, "") : r.text))];
+const plan = (p: Omit<PlanConfig, "features">): PlanConfig => ({ ...p, features: flat(p.card) });
+
+/** Hours within which priority support replies. */
+export const PRIORITY_REPLY_HOURS = 6;
+
 const L = PLAN_LIMITS;
+const seatWord = (n: number) => `${n} seat${n === 1 ? "" : "s"}`;
+const gb = (l: PlanLimits) => `${l.storageGb} GB storage`;
+
+/** The Free plan's card. Free is not a subscription, so it sits outside PLANS. */
+export const FREE_CARD: PlanCard = {
+  summary: [seatWord(FREE.seats), `${FREE.exports} exports in total (first without a watermark, then ${FREE.exports - (FREE.cleanExports ?? 0)} watermarked)`, gb(FREE)],
+  items: [
+    "MP4 and GIF, all 5 aspect ratios plus custom",
+    "Google Fonts, logo, color and font brand settings, templates, duplicate, save as template",
+    `${FREE.linkDrafts} AI draft from a product link`,
+    "Your Aimanté page",
+  ],
+};
 const LINK_DRAFTS = "AI product-link creation: review facts and photos, choose from 3 drafts";
 const kitsLine = (l: PlanLimits) => (l.namedKits == null ? `Unlimited named brand kits${l.sharedKits ? ", shared" : ""}` : `${l.namedKits} named brand kit${l.namedKits === 1 ? "" : "s"} with text style and voice`);
-const draftsLine = (l: PlanLimits) => (l.linkDrafts == null ? "Unlimited product-link AI drafts" : `${l.linkDrafts} product-link AI drafts a month`);
 
 export const PLANS: PlanConfig[] = [
-  {
+  plan({
     id: "starter",
     name: "Starter",
     tagline: "For trying video ads on a few products.",
@@ -145,9 +179,17 @@ export const PLANS: PlanConfig[] = [
     monthly: 19,
     yearly: 190,
     team: false,
-    features: ["1 seat", `${L.starter.exports} exports a month`, "No watermark", "MP4 and GIF", `${L.starter.storageGb} GB storage`, kitsLine(L.starter), "Creative brief for AI suggestions", "Every Google Font", draftsLine(L.starter), "AI headline and subline suggestions", "Aimanté insights"],
-  },
-  {
+    card: {
+      summary: [seatWord(L.starter.seats), `${L.starter.exports} exports a month`, gb(L.starter), "no watermark"],
+      inherits: "Free",
+      items: [
+        `AI headlines and product-link drafts (up to ${L.starter.linkDrafts} a month), creative brief`,
+        kitsLine(L.starter),
+        "Aimanté full page with unlimited reels, plus Aimanté insights",
+      ],
+    },
+  }),
+  plan({
     id: "simple",
     name: "Simple",
     tagline: "For businesses making a few ads each month.",
@@ -158,9 +200,9 @@ export const PLANS: PlanConfig[] = [
     yearly: 350,
     team: false,
     retired: true,
-    features: ["1 seat", `${L.simple.exports} exports a month`, "Vertical 9:16, Portrait 4:5, Square 1:1, Wide 5:4, Landscape 16:9 and custom", "MP4 and GIF", "Every Google Font", "Brand kit: logo, colors, fonts", LINK_DRAFTS, "AI headline and subline suggestions", "Duplicate with new photos", "Save as template", "No watermark", "Need more? Packs of 5, 10 or 20 extra exports"],
-  },
-  {
+    card: { summary: [], items: ["1 seat", `${L.simple.exports} exports a month`, "Vertical 9:16, Portrait 4:5, Square 1:1, Wide 5:4, Landscape 16:9 and custom", "MP4 and GIF", "Every Google Font", "Brand kit: logo, colors, fonts", LINK_DRAFTS, "AI headline and subline suggestions", "Duplicate with new photos", "Save as template", "No watermark", "Need more? Packs of 5, 10 or 20 extra exports"] },
+  }),
+  plan({
     id: "business",
     name: "Business",
     tagline: "For businesses running ads every week.",
@@ -171,9 +213,9 @@ export const PLANS: PlanConfig[] = [
     yearly: 490,
     team: false,
     retired: true,
-    features: ["Everything in Starter", `${L.business.exports} exports a month`, "Named brand kits with text style and voice", LINK_DRAFTS, "AI headline and subline suggestions", "HTML5 export", "Aimanté insights"],
-  },
-  {
+    card: { summary: [], items: ["Everything in Starter", `${L.business.exports} exports a month`, "Named brand kits with text style and voice", LINK_DRAFTS, "AI headline and subline suggestions", "HTML5 export", "Aimanté insights"] },
+  }),
+  plan({
     id: "team",
     name: "Team",
     tagline: "For teams working across shared ads and brands.",
@@ -183,8 +225,28 @@ export const PLANS: PlanConfig[] = [
     monthly: 129,
     yearly: 1290,
     team: true,
-    features: ["Everything in Starter", `You + ${L.team.seats - 1} teammates`, SEAT_LINE, `${L.team.exports} exports a month, shared`, `${L.team.storageGb} GB storage`, draftsLine(L.team), kitsLine(L.team), "Shared templates", "HTML5 export", "Shopify, Klaviyo & Meta Ads publishing", "Unified Results & Meta ad reporting", "Priority support"],
-  },
+    badge: "Best for brands running ads",
+    card: {
+      lead: "Publish to Shopify, Klaviyo and Meta Ads, and see your results in one place.",
+      summary: [`${L.team.seats} seats (you + ${L.team.seats - 1} teammates), extra seats $${SEAT_ADDON.monthly.price}/month each`, `${L.team.exports} shared exports a month`, gb(L.team)],
+      inherits: "Starter",
+      items: [
+        "Shopify, Klaviyo and Meta Ads connections: send reels to product pages and email libraries, publish paused Meta ads and manage spend",
+        "Unified Results and Meta ad reporting",
+        "HTML5 export for display ads",
+        "Unlimited named brand kits, shared brand kits and shared templates",
+        `Priority support (reply within ${PRIORITY_REPLY_HOURS} hours)`,
+      ],
+    },
+  }),
+];
+
+/** Add-ons listed under the plan cards on Pricing. */
+export const ADDONS: { title: string; text: string }[] = [
+  { title: "Export packs", text: `${EXPORT_PACKS.map((e) => `${e.exports} for $${e.price}`).join(", ")}. Paid plans. Never expire.` },
+  { title: "Extra storage", text: `+${STORAGE_ADDON.gb} GB for $${STORAGE_ADDON.price}/month.` },
+  { title: "Extra Team seats", text: `$${SEAT_ADDON.monthly.price}/month each.` },
+  { title: "Registered nonprofits", text: "10% off." },
 ];
 
 /** Each plan price: the value stored in workspace_billing.plan, its family and its interval. */
@@ -207,6 +269,18 @@ export function checkoutProductCopy(p: PlanConfig) {
 export const SALE_PLANS: PlanConfig[] = PLANS.filter((p) => !p.retired);
 
 export const planById = (id: PlanId) => PLANS.find((p) => p.id === id)!;
+
+/** Search and share description for /pricing. */
+export const PRICING_DESCRIPTION = `Free, ${SALE_PLANS.map((p) => `${p.name} from $${p.monthly} a month`).join(" and ")}. Shopify, Klaviyo and Meta Ads publishing with Results on Team. No card needed to start.`;
+
+/** Structured-data offers for /pricing: Free, then one offer per plan on sale and billing period. */
+export function pricingOffers(url: string) {
+  const offer = (name: string, price: number, unitCode: "MON" | "ANN") => ({ "@type": "Offer", name, price: String(price), priceCurrency: "USD", url, priceSpecification: { "@type": "UnitPriceSpecification", price: String(price), priceCurrency: "USD", unitCode } });
+  return [
+    { "@type": "Offer", name: `${TRIAL.name} plan`, price: "0", priceCurrency: "USD", url },
+    ...SALE_PLANS.flatMap((p) => [offer(`${p.name} plan, monthly`, p.monthly, "MON"), ...(p.yearly != null ? [offer(`${p.name} plan, yearly`, p.yearly, "ANN")] : [])]),
+  ];
+}
 
 /** Seat add-on and coupon amounts as shown to customers. */
 export const seatLine = SEAT_LINE;
@@ -251,7 +325,7 @@ export const COMPARE: CompareGroup[] = [
       { label: "Export packs", cells: byPlan(false, () => true) },
       { label: "Storage", cells: byPlan(`${FREE.storageGb} GB`, (p) => `${PLAN_LIMITS[p.id].storageGb} GB`) },
       { label: `Extra storage, +${STORAGE_ADDON.gb} GB for $${STORAGE_ADDON.price}/month`, cells: byPlan(false, () => true) },
-      { label: "Aimanté brand page", href: "https://aimante.co/join", cells: byPlan("Your page, reels without a watermark", (p) => (PLAN_LIMITS[p.id].insights ? "Full page + insights" : "Full page, unlimited reels")) },
+      { label: "Aimanté brand page", href: "https://aimante.co/join", cells: byPlan("Your page", (p) => (PLAN_LIMITS[p.id].insights ? "Full page, unlimited reels|plus Aimanté insights" : "Full page, unlimited reels")) },
     ],
   },
   {
@@ -259,7 +333,7 @@ export const COMPARE: CompareGroup[] = [
     rows: [
       ...["9:16, 4:5, 1:1, 5:4, 16:9 and custom", "MP4", "GIF", "Every Google Font"].map((label) => ({ label, cells: all(true) })),
       { label: "AI headline and subline suggestions", cells: byPlan(false, () => true) },
-      { label: "AI product-link creation: review facts and photos, choose from 3 drafts", cells: byPlan(`${FREE.linkDrafts} in total`, (p) => { const n = PLAN_LIMITS[p.id].linkDrafts; return n == null ? "Unlimited" : `${n} a month`; }) },
+      { label: "AI drafts from a product link", cells: byPlan(`${FREE.linkDrafts} in total`, (p) => { const n = PLAN_LIMITS[p.id].linkDrafts; return n == null ? "Unlimited" : `${n} a month`; }) },
       { label: "HTML5", cells: byPlan(false, (p) => HTML5_TIERS.includes(p.id)) },
     ],
   },
@@ -274,7 +348,10 @@ export const COMPARE: CompareGroup[] = [
   },
   {
     group: "Team",
-    rows: ["Shared brand kits", "Shared templates", "Priority support"].map((label) => ({ label, cells: byPlan(false, (p) => p.team) })),
+    rows: [
+      ...["Shared brand kits", "Shared templates"].map((label) => ({ label, cells: byPlan(false, (p) => p.team) })),
+      { label: "Priority support", cells: byPlan(false, (p) => (PLAN_LIMITS[p.id].prioritySupport ? `Reply within ${PRIORITY_REPLY_HOURS} hours` : false)) },
+    ],
   },
   {
     group: "Channels & publishing",

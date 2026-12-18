@@ -8523,3 +8523,65 @@ p.concept-reel-notice {
   font-size: 12px;
   font-weight: 500;
 }
+
+/* Pricing: card lead line, "plus" label and Add-ons block */
+.pr-lead {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--site-ink);
+}
+.pr-tier li.pr-plus {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--site-secondary);
+  padding-top: 4px;
+}
+.pr-addons {
+  margin: 40px auto 28px;
+  border-radius: 24px;
+  background: var(--site-panel);
+  padding: 32px 36px;
+}
+.pr-addons h2 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.pr-addons dl {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 28px;
+}
+.pr-addons dt {
+  font-size: 15px;
+  font-weight: 600;
+}
+.pr-addons dd {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--site-secondary);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1023px) {
+  .pr-addons dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 599px) {
+  .pr-addons {
+    padding: 24px 20px;
+  }
+  .pr-addons dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Plans read Free, Starter, Team on every screen size; the badge needs room above the Team card. */
+@media (max-width: 767px) {
+  .pr-grid .pr-tier.pop {
+    order: 0;
+    margin-top: 14px;
+  }
+}

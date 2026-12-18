@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMPARE, EXPORT_PACKS, PLANS, SALE_PLANS, TRIAL, perReel, planById, priceFor } from "@/lib/stillframe/plans-config";
+import { ADDONS, COMPARE, EXPORT_PACKS, FAQ, FREE_CARD, PLANS, PRICING_DESCRIPTION, SALE_PLANS, TRIAL, cardRows, perReel, planById, priceFor, pricingOffers } from "@/lib/stillframe/plans-config";
 import { PLAN_BY_PRICE } from "@/lib/stillframe/plan-map";
 import { canUseWith, planTier, type Entitlements } from "@/lib/stillframe/plan";
 import { canBuyPacks } from "@/lib/stillframe/billing.functions";
@@ -36,6 +36,67 @@ describe("plans", () => {
   it("Starter prices map to the starter plan", () => {
     expect(PLAN_BY_PRICE.starter_monthly).toBe("starter");
     expect(PLAN_BY_PRICE.starter_yearly).toBe("starter_yearly");
+  });
+});
+
+describe("pricing page copy", () => {
+  const texts = (c: Parameters<typeof cardRows>[0]) => cardRows(c).map((r) => r.text);
+  it("Free card", () => {
+    expect(texts(FREE_CARD)).toEqual([
+      "1 seat · 6 exports in total (first without a watermark, then 5 watermarked) · 1 GB storage",
+      "MP4 and GIF, all 5 aspect ratios plus custom",
+      "Google Fonts, logo, color and font brand settings, templates, duplicate, save as template",
+      "1 AI draft from a product link",
+      "Your Aimanté page",
+    ]);
+  });
+  it("Starter card", () => {
+    expect(texts(planById("starter").card)).toEqual([
+      "1 seat · 10 exports a month · 10 GB storage · no watermark",
+      "Everything in Free, plus:",
+      "AI headlines and product-link drafts (up to 20 a month), creative brief",
+      "1 named brand kit with text style and voice",
+      "Aimanté full page with unlimited reels, plus Aimanté insights",
+    ]);
+  });
+  it("Team card: lead line, badge and bullets", () => {
+    const team = planById("team");
+    expect(team.badge).toBe("Best for brands running ads");
+    expect(team.card.lead).toBe("Publish to Shopify, Klaviyo and Meta Ads, and see your results in one place.");
+    expect(texts(team.card)).toEqual([
+      "5 seats (you + 4 teammates), extra seats $19/month each · 150 shared exports a month · 50 GB storage",
+      "Everything in Starter, plus:",
+      "Shopify, Klaviyo and Meta Ads connections: send reels to product pages and email libraries, publish paused Meta ads and manage spend",
+      "Unified Results and Meta ad reporting",
+      "HTML5 export for display ads",
+      "Unlimited named brand kits, shared brand kits and shared templates",
+      "Priority support (reply within 6 hours)",
+    ]);
+  });
+  it("add-ons", () => {
+    expect(ADDONS.map((a) => `${a.title}: ${a.text}`)).toEqual([
+      "Export packs: 5 for $25, 10 for $45, 20 for $80. Paid plans. Never expire.",
+      "Extra storage: +10 GB for $5/month.",
+      "Extra Team seats: $19/month each.",
+      "Registered nonprofits: 10% off.",
+    ]);
+  });
+  it("comparison table has three columns and no Business", () => {
+    for (const r of COMPARE.flatMap((g) => g.rows)) expect(r.cells).toHaveLength(3);
+    const shown = JSON.stringify([COMPARE, ADDONS, FREE_CARD, SALE_PLANS, FAQ, PRICING_DESCRIPTION]);
+    expect(shown).not.toMatch(/business/i);
+    expect(shown).not.toContain("contact us");
+  });
+  it("structured data lists monthly and yearly prices for Starter and Team", () => {
+    const offers = pricingOffers("https://example.test/pricing");
+    expect(offers.map((o) => [o.name, o.price])).toEqual([
+      ["Free plan", "0"],
+      ["Starter plan, monthly", "19"],
+      ["Starter plan, yearly", "190"],
+      ["Team plan, monthly", "129"],
+      ["Team plan, yearly", "1290"],
+    ]);
+    expect(PRICING_DESCRIPTION).toBe("Free, Starter from $19 a month and Team from $129 a month. Shopify, Klaviyo and Meta Ads publishing with Results on Team. No card needed to start.");
   });
 });
 

@@ -5,12 +5,12 @@ import { SiteShell } from "@/components/site/SiteShell";
 import { CheckoutDialog, type CheckoutTarget } from "@/components/billing/CheckoutDialog";
 import { SwitchPlanDialog, type SwitchTarget } from "@/components/billing/SwitchPlan";
 import { currentWorkspaceId, isPaid, useBilling, useManageBilling } from "@/lib/stillframe/billing";
-import { COMPARE, FAQ, PLAN_LIMITS, SALE_PLANS, SEAT_LINE, REFERRAL_NOTE, TRIAL, YEARLY_LABEL, perReel, priceFor, signupHref, type Billing, type PlanConfig } from "@/lib/stillframe/plans-config";
+import { ADDONS, COMPARE, FAQ, FREE_CARD, PRICING_DESCRIPTION, SALE_PLANS, REFERRAL_NOTE, cardRows, pricingOffers, TRIAL, YEARLY_LABEL, perReel, priceFor, signupHref, type Billing, type PlanCard, type PlanConfig } from "@/lib/stillframe/plans-config";
 import { SITE_ORIGIN, siteHead } from "@/lib/site/seo";
 
 export const Route = createFileRoute("/pricing")({
   head: () => {
-    const head = siteHead({ path: "/pricing", title: "Video Ad Maker Pricing — Gravity Pants", description: "Compare plans for making product video ads." });
+    const head = siteHead({ path: "/pricing", title: "Video Ad Maker Pricing — Gravity Pants", description: PRICING_DESCRIPTION });
     return {
     ...head,
     scripts: [...head.scripts, {
@@ -23,10 +23,7 @@ export const Route = createFileRoute("/pricing")({
         applicationCategory: "MultimediaApplication",
         operatingSystem: "Web browser",
         url: `${SITE_ORIGIN}/pricing`,
-        offers: [
-          { "@type": "Offer", name: TRIAL.name, price: "0", priceCurrency: "USD" },
-          ...SALE_PLANS.map((p) => ({ "@type": "Offer", name: `${p.name} plan`, price: String(p.monthly), priceCurrency: "USD", url: `${SITE_ORIGIN}/pricing`, priceSpecification: { "@type": "UnitPriceSpecification", price: String(p.monthly), priceCurrency: "USD", unitCode: "MON" } })),
-        ],
+        offers: pricingOffers(`${SITE_ORIGIN}/pricing`),
       }),
     }],
     };
@@ -35,6 +32,17 @@ export const Route = createFileRoute("/pricing")({
 });
 
 const Tick = () => <Check className="pr-tick" strokeWidth={1.8} aria-label="Included" />;
+
+function CardList({ card }: { card: PlanCard }) {
+  return (
+    <>
+      {card.lead && <p className="pr-lead">{card.lead}</p>}
+      <ul>
+        {cardRows(card).map((r) => (r.kind === "plus" ? <li key={r.text} className="pr-plus">{r.text}</li> : <li key={r.text}><Tick /><span>{r.text}</span></li>))}
+      </ul>
+    </>
+  );
+}
 
 function CellView({ v }: { v: string | boolean }) {
   if (v === true) return <Tick />;
@@ -90,27 +98,32 @@ function Pricing() {
           <div className={SALE_PLANS.length >= 3 ? "pr-grid pr-grid-4" : "pr-grid"}>
             <article className="pr-tier">
               <div className="pr-tier-top"><h3>{TRIAL.name}</h3><p>Your first reel on us, no watermark, no time limit.</p></div>
-              <div className="pr-price"><b>$0</b><span>no card needed</span></div>
+              <div className="pr-price"><b>$0</b><span>No card needed</span></div>
               <span className="pr-note">No time limit. Your ads stay saved.</span>
               <span className="pr-reel">&nbsp;</span>
               <Link to="/signup" data-cta="make-first-reel" className="pr-btn sec full">Make your first reel</Link>
-              <ul>{["First export with no watermark", `${TRIAL.exports - TRIAL.cleanExports} more watermarked exports`, "Vertical 9:16, Portrait 4:5, Square 1:1, Wide 5:4, Landscape 16:9 and custom", "MP4 and GIF", "Brand settings: logo, colors, fonts", "Templates", `${PLAN_LIMITS.free.linkDrafts} product-link AI draft`].map((f) => <li key={f}><Tick /><span>{f}</span></li>)}</ul>
+              <CardList card={FREE_CARD} />
             </article>
             {SALE_PLANS.map((p) => {
               const pr = priceFor(p, billing);
               return (
-                  <article key={p.id} className="pr-tier">
+                  <article key={p.id} className={p.badge ? "pr-tier pop" : "pr-tier"}>
+                  {p.badge && <span className="pr-badge">{p.badge}</span>}
                   <div className="pr-tier-top"><h3>{p.name}</h3><p>{p.tagline}</p></div>
                   <div className="pr-price"><b>{pr.price}</b><span>{pr.per}</span></div>
                   <span className="pr-note">{pr.note}</span>
                   <span className="pr-reel">{perReel(p)} per reel</span>
                   <button type="button" data-cta={`choose-${p.id.replace(/_yearly$/, "")}`} onClick={() => void choose(p)} className="pr-btn sec full">Choose {p.name}</button>
-                  <ul>{p.features.map((f) => <li key={f}><Tick /><span>{f}</span></li>)}</ul>
+                  <CardList card={p.card} />
                 </article>
               );
             })}
           </div>
-          <p className="pr-fine">Prices in USD. Taxes may apply. One export is one reel, whatever the number of formats and files. Export counts reset on each billing date. Run out often? Moving up a plan costs less per reel. For a one-off busy month, paid plans can add a pack: 5 exports for $25, 10 for $45 or 20 for $80. Packs never expire. Registered nonprofits get 10% off. Need more seats on Team? {SEAT_LINE}.</p>
+          <div className="pr-addons" data-testid="pricing-addons">
+            <h2>Add-ons</h2>
+            <dl>{ADDONS.map((a) => <div key={a.title}><dt>{a.title}</dt><dd>{a.text}</dd></div>)}</dl>
+          </div>
+          <p className="pr-fine">Prices in USD. Taxes may apply. One export is one reel, whatever the number of formats and files. Export counts reset on each billing date.</p>
           <p className="pr-refer" data-testid="pricing-referral"><b>Give a reel, get a reel.</b> {REFERRAL_NOTE.replace(/^Give a reel, get a reel\. /, "")}</p>
         </section>
 

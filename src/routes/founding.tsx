@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CheckoutDialog, type CheckoutTarget } from "@/components/billing/CheckoutDialog";
 import { currentWorkspaceId, isPaid, useBilling } from "@/lib/stillframe/billing";
 import { siteHead } from "@/lib/site/seo";
-import { COUPONS, planById } from "@/lib/stillframe/plans-config";
+import { COUPONS, cardRows, planById } from "@/lib/stillframe/plans-config";
 
 const starter = planById("starter");
 const offer = COUPONS.founding;
@@ -48,7 +48,7 @@ function FoundingPage() {
             The first {offer.maxRedemptions} members get ${offer.amountOff} off {starter.name} billed yearly, every year, for as long as they stay. The regular price is ${yearly} a year.
           </p>
           <ul className="mt-8 grid max-w-[680px] gap-2 sm:grid-cols-2">
-            {starter.features.map((f) => (
+            {cardRows(starter.card).filter((r) => r.kind === "item").map(({ text: f }) => (
               <li key={f} className="flex items-start gap-2 text-[15px] text-site-ink"><Check className="mt-0.5 size-4 shrink-0 text-site-primary" strokeWidth={1.7} />{f}</li>
             ))}
           </ul>

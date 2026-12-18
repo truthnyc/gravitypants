@@ -1,4 +1,5 @@
 /** Search intent and factual metadata for the 37 public Gravity Pants sitemap pages. */
+import { PRICING_DESCRIPTION } from "@/lib/stillframe/plans-config";
 export type PageMetadata = {
   title: string;
   description: string;
@@ -17,7 +18,7 @@ export const PAGE_METADATA: Record<string, PageMetadata> = {
   "/showcase": page("Brand Reels and Product Video Showcase", "Watch branded product reels made with Gravity Pants, including fashion, homeware and beauty examples. See how still photos become short video ads.", "CollectionPage"),
   "/contact": page("Commission a Product Reel", "Tell Gravity Pants about your brand, products and the reel you want to make. Send a commission enquiry for a short video ad built from your photos.", "ContactPage"),
   "/meta-ads": page("Publish reels as Meta ads", "On Team, create paused Facebook and Instagram ads from reels, manage budgets and track results. Meta bills your ad spend directly, with no Gravity Pants markup."),
-  "/pricing": page("Video Ad Maker Pricing and Plans", "Compare Free, Starter and Team. Shopify, Klaviyo, Meta Ads publishing and unified Results are Team-only. Free needs no card."),
+  "/pricing": page("Video Ad Maker Pricing and Plans", PRICING_DESCRIPTION),
   "/about": page("About the Photo-to-Video Ad Maker", "Gravity Pants turns still product photos into short branded video ads and GIFs. Learn about the photo-first editor, brand kits and export formats.", "AboutPage"),
   "/blog": page("Product Video Tips and Photo-to-Reel Guides", "Read practical guides to making product videos, Instagram Reels, TikTok videos, email GIFs and HTML5 ads from photos, with ideas for different brands.", "CollectionPage"),
   "/help": page("Help with Product Reels and Video Exports", "Get help starting reels from photos, brand kits and creative briefs, Fine-tune, the brand check before export, product-link drafts and exports."),
