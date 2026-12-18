@@ -31,5 +31,5 @@ export const template = {
   subject: (data: Record<string, any>) => `New trial signup: ${String(data['email'] ?? '')}`,
   displayName: 'Trial signup alert',
   to: 'help@gravitypants.com',
-  previewData: { email: 'jane@brand.com', name: 'Jane', plan: 'Business' },
+  previewData: { email: 'jane@brand.com', name: 'Jane', plan: 'Starter' },
 } satisfies TemplateEntry

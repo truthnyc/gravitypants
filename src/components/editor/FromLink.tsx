@@ -7,6 +7,7 @@ import { AppButton, AppInput } from "@/components/app-ui";
 import { useCreateAdFromDraft, useTemplates } from "@/lib/stillframe/data";
 import { getMediaUrl } from "@/lib/stillframe/media";
 import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
+import { TRIAL, limitsFor } from "@/lib/stillframe/plans-config";
 import type { Format } from "@/lib/stillframe/types";
 import { readProductForDrafts, writeDraftsFromBrief } from "@/lib/stillframe/url-reel.functions";
 import { DIFFERENCE_MAX, MUST_SAY_MAX, priceLine, type ProductBrief, type ReelDraft } from "@/lib/stillframe/url-reel";
@@ -42,7 +43,8 @@ export function FromLink({ format, kitId }: { format: Format; kitId: string | nu
   const navigate = useNavigate();
   const create = useCreateAdFromDraft();
   const { data: templates } = useTemplates();
-  const locked = !usePlanAccess().canUse("ai_copy");
+  const { data: access } = usePlanAccess();
+  const allowance = access?.admin ? null : limitsFor(access?.tier);
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState<null | "reading" | "writing">(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,10 +53,9 @@ export function FromLink({ format, kitId }: { format: Format; kitId: string | nu
   const [choices, setChoices] = useState<Choices | null>(null);
   const [result, setResult] = useState<Drafts | null>(null);
 
-  const fail = (res: { error: string; locked?: boolean; blocked?: boolean }) => { if (res.locked) openUpgrade("ai_copy"); setError(res.error); setBlocked(!!res.blocked); };
+  const fail = (res: { error: string; locked?: boolean; blocked?: boolean }) => { if (res.locked) openUpgrade("link_drafts"); setError(res.error); setBlocked(!!res.blocked); };
 
   const go = async () => {
-    if (locked) { openUpgrade("ai_copy"); return; }
     setBusy("reading"); setError(null); setBlocked(false); setResult(null); setUnderstood(null);
     try {
       const res = await read({ data: { workspaceId: getWorkspaceId(), url: url.trim() } });
@@ -102,12 +103,12 @@ export function FromLink({ format, kitId }: { format: Format; kitId: string | nu
     <section className="mb-6 rounded-[4px] bg-ap-panel p-4" aria-label="Create from a product link">
       <div className="mb-1 flex items-center gap-2 text-[14px] font-semibold text-ap-ink">
         <Link2 strokeWidth={1.7} className="size-4" /> Create from a product link
-        {locked && <span className="text-[12px] font-normal text-ap-muted">· Paid plans</span>}
+        {allowance?.linkDrafts != null && <span className="nums text-[12px] font-normal text-ap-muted">· {allowance.linkDraftsLifetime ? `${allowance.linkDrafts} on ${TRIAL.name}` : `${allowance.linkDrafts} a month`}</span>}
       </div>
       <p className="mb-3 text-[13px] text-ap-body">Paste a product page. You'll get three drafts to choose from.</p>
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (url.trim()) void go(); }}>
         <AppInput type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://yourshop.com/products/…" aria-label="Product page link" className="min-w-0 flex-1" />
-        <AppButton type="submit" size="sm" className="h-10" disabled={!!busy || (!locked && !url.trim())}>
+        <AppButton type="submit" size="sm" className="h-10" disabled={!!busy || !url.trim()}>
           <Sparkles strokeWidth={1.7} className="size-4" />{busy === "reading" ? "Working…" : "Make drafts"}
         </AppButton>
       </form>

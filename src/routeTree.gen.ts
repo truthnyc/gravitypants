@@ -18,6 +18,7 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as EtsyListingVideosRouteImport } from './routes/etsy-listing-videos'
 import { Route as ExamplesRouteImport } from './routes/examples'
 import { Route as FeaturesRouteImport } from './routes/features'
+import { Route as FoundingRouteImport } from './routes/founding'
 import { Route as GalleryPatternsRouteImport } from './routes/gallery-patterns'
 import { Route as GifForEmailRouteImport } from './routes/gif-for-email'
 import { Route as HelpRouteImport } from './routes/help'
@@ -213,6 +214,11 @@ const ExamplesRoute = ExamplesRouteImport.update({
 const FeaturesRoute = FeaturesRouteImport.update({
   id: '/features',
   path: '/features',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FoundingRoute = FoundingRouteImport.update({
+  id: '/founding',
+  path: '/founding',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GalleryPatternsRoute = GalleryPatternsRouteImport.update({
@@ -1039,6 +1045,7 @@ export interface FileRoutesByFullPath {
   '/etsy-listing-videos': typeof EtsyListingVideosRoute
   '/examples': typeof ExamplesRoute
   '/features': typeof FeaturesRoute
+  '/founding': typeof FoundingRoute
   '/gallery-patterns': typeof GalleryPatternsRouteWithChildren
   '/gif-for-email': typeof GifForEmailRoute
   '/help': typeof HelpRoute
@@ -1200,6 +1207,7 @@ export interface FileRoutesByTo {
   '/etsy-listing-videos': typeof EtsyListingVideosRoute
   '/examples': typeof ExamplesRoute
   '/features': typeof FeaturesRoute
+  '/founding': typeof FoundingRoute
   '/gallery-patterns': typeof GalleryPatternsRouteWithChildren
   '/gif-for-email': typeof GifForEmailRoute
   '/help': typeof HelpRoute
@@ -1362,6 +1370,7 @@ export interface FileRoutesById {
   '/etsy-listing-videos': typeof EtsyListingVideosRoute
   '/examples': typeof ExamplesRoute
   '/features': typeof FeaturesRoute
+  '/founding': typeof FoundingRoute
   '/gallery-patterns': typeof GalleryPatternsRouteWithChildren
   '/gif-for-email': typeof GifForEmailRoute
   '/help': typeof HelpRoute
@@ -1526,6 +1535,7 @@ export interface FileRouteTypes {
     | '/etsy-listing-videos'
     | '/examples'
     | '/features'
+    | '/founding'
     | '/gallery-patterns'
     | '/gif-for-email'
     | '/help'
@@ -1687,6 +1697,7 @@ export interface FileRouteTypes {
     | '/etsy-listing-videos'
     | '/examples'
     | '/features'
+    | '/founding'
     | '/gallery-patterns'
     | '/gif-for-email'
     | '/help'
@@ -1848,6 +1859,7 @@ export interface FileRouteTypes {
     | '/etsy-listing-videos'
     | '/examples'
     | '/features'
+    | '/founding'
     | '/gallery-patterns'
     | '/gif-for-email'
     | '/help'
@@ -2012,6 +2024,7 @@ export interface RootRouteChildren {
   EtsyListingVideosRoute: typeof EtsyListingVideosRoute
   ExamplesRoute: typeof ExamplesRoute
   FeaturesRoute: typeof FeaturesRoute
+  FoundingRoute: typeof FoundingRoute
   GalleryPatternsRoute: typeof GalleryPatternsRouteWithChildren
   GifForEmailRoute: typeof GifForEmailRoute
   HelpRoute: typeof HelpRoute
@@ -2162,6 +2175,13 @@ declare module '@tanstack/react-router' {
       path: '/features'
       fullPath: '/features'
       preLoaderRoute: typeof FeaturesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/founding': {
+      id: '/founding'
+      path: '/founding'
+      fullPath: '/founding'
+      preLoaderRoute: typeof FoundingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gallery-patterns': {
@@ -3461,6 +3481,7 @@ const rootRouteChildren: RootRouteChildren = {
   EtsyListingVideosRoute: EtsyListingVideosRoute,
   ExamplesRoute: ExamplesRoute,
   FeaturesRoute: FeaturesRoute,
+  FoundingRoute: FoundingRoute,
   GalleryPatternsRoute: GalleryPatternsRouteWithChildren,
   GifForEmailRoute: GifForEmailRoute,
   HelpRoute: HelpRoute,

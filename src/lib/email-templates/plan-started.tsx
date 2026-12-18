@@ -17,7 +17,7 @@ interface Props {
 }
 
 const Email = ({ name, planName }: Props) => {
-  const plan = planName ?? 'Business'
+  const plan = planName ?? 'Your'
   return (
     <Html lang="en" dir="ltr">
       <Head />
@@ -47,5 +47,5 @@ export const template = {
   component: Email,
   subject: (data: Record<string, any>) => `${data['planName'] ?? 'Your plan'} is active`,
   displayName: 'Plan started',
-  previewData: { name: 'Jane', planName: 'Business' },
+  previewData: { name: 'Jane', planName: 'Team' },
 } satisfies TemplateEntry

@@ -23,7 +23,7 @@ describe("Team-only channels, sending and Results", () => {
     const group = COMPARE.find((g) => g.group === "Channels & publishing");
     if (!group) throw new Error("Missing channel entitlements");
     expect(group.rows).toHaveLength(4);
-    for (const row of group.rows) expect(row.cells).toEqual([false, false, false, true]);
+    for (const row of group.rows) expect(row.cells).toEqual([false, false, true]);
   });
   it("checks the actual workspace entitlement before a server action", async () => {
     const { sb, rpc } = client(true, true);

@@ -1,8 +1,7 @@
-import { STORAGE_ADDON } from "@/lib/stillframe/storage-limits";
 import { EXPORT_PACKS } from "@/lib/stillframe/plans-config";
 import { createFileRoute } from "@tanstack/react-router";
 import { type StripeEnv, verifyWebhook } from "@/lib/stripe.server";
-import { PLAN_BY_PRICE, PLAN_NAMES, mapStatus } from "@/lib/stillframe/plan-map";
+import { PLAN_NAMES, mapStatus, readSubscriptionItems } from "@/lib/stillframe/plan-map";
 
 const iso = (sec?: number | null) => (sec ? new Date(sec * 1000).toISOString() : null);
 
@@ -70,25 +69,35 @@ async function syncSubscription(sub: any, env: StripeEnv, deleted = false) {
     // Throw so the webhook answers 400 and Stripe retries instead of dropping the sync.
     throw new Error(`Subscription without workspace ${sub.id}`);
   }
-  const keyOf = (i: any) => i?.price?.lookup_key || i?.price?.metadata?.lovable_external_id || "";
-  const items: any[] = sub.items?.data ?? [];
-  const item = items.find((i) => PLAN_BY_PRICE[keyOf(i)]) ?? items[0];
-  const key = keyOf(item);
-  const plan = PLAN_BY_PRICE[key];
-  const storageItem = items.find((i) => keyOf(i) === STORAGE_ADDON.priceId);
+  const read = readSubscriptionItems((sub.items?.data ?? []) as any[]);
+  const item: any = read.planItem;
+  const plan = read.plan;
+  if (deleted) {
+    // An old subscription ending must not cancel the plan a newer subscription is paying for.
+    const { data: row } = await db.from("workspace_billing").select("stripe_subscription_id").eq("workspace_id", ws).maybeSingle();
+    if (row?.stripe_subscription_id && row.stripe_subscription_id !== sub.id) {
+      console.error("Webhook: ignored the end of a subscription this workspace no longer uses", sub.id);
+      return { ws, plan: undefined };
+    }
+  } else if (!plan) {
+    // A price this app does not know: keep the customer's current plan and access, never remove it.
+    console.error("Webhook: subscription has no known plan price; current access kept", sub.id, read.unknown);
+    return { ws, plan: undefined };
+  }
   await db
     .from("workspace_billing")
     .update({
       stripe_customer_id: customer ?? null,
       stripe_subscription_id: sub.id,
       environment: env,
-      plan: deleted ? "none" : plan ?? "none",
+      plan: deleted ? "none" : plan,
       status: deleted ? "canceled" : mapStatus(sub.status),
       current_period_start: iso(item?.current_period_start ?? sub.current_period_start),
       current_period_end: iso(item?.current_period_end ?? sub.current_period_end),
       cancel_at_period_end: Boolean(sub.cancel_at_period_end || sub.cancel_at),
-      storage_addon_units: deleted ? 0 : Number(storageItem?.quantity ?? 0),
-    })
+      storage_addon_units: deleted ? 0 : read.storageUnits,
+      extra_seats: deleted || read.tier !== "team" ? 0 : read.extraSeats,
+    } as never)
     .eq("workspace_id", ws);
   return { ws, plan };
 }

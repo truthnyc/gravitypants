@@ -39,7 +39,7 @@ export function BillingHelp() {
         value={issue}
         onChange={(e) => setIssue(e.target.value)}
         maxLength={1500}
-        placeholder="For example: I switched to Team but it still says Business."
+        placeholder="For example: I switched to Team but it still says Starter."
         className="mt-4 min-h-[96px] text-[16px] sm:text-[14px]"
         aria-label="Describe the billing problem"
       />

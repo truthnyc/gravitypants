@@ -3,8 +3,9 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { SiteShell } from "@/components/site/SiteShell";
 import { CheckoutDialog, type CheckoutTarget } from "@/components/billing/CheckoutDialog";
+import { SwitchPlanDialog, type SwitchTarget } from "@/components/billing/SwitchPlan";
 import { currentWorkspaceId, isPaid, useBilling, useManageBilling } from "@/lib/stillframe/billing";
-import { COMPARE, FAQ, SALE_PLANS, REFERRAL_NOTE, TRIAL, YEARLY_LABEL, perReel, priceFor, signupHref, type Billing, type PlanConfig } from "@/lib/stillframe/plans-config";
+import { COMPARE, FAQ, PLAN_LIMITS, SALE_PLANS, SEAT_LINE, REFERRAL_NOTE, TRIAL, YEARLY_LABEL, perReel, priceFor, signupHref, type Billing, type PlanConfig } from "@/lib/stillframe/plans-config";
 import { SITE_ORIGIN, siteHead } from "@/lib/site/seo";
 
 export const Route = createFileRoute("/pricing")({
@@ -46,7 +47,8 @@ function Pricing() {
   const [billing, setBilling] = useState<Billing>("monthly");
   const [open, setOpen] = useState<number | null>(0);
   const [checkout, setCheckout] = useState<CheckoutTarget | null>(null);
-  const { data: appBilling } = useBilling();
+  const [switching, setSwitching] = useState<SwitchTarget | null>(null);
+  const { data: loadedBilling, refetch: loadBilling } = useBilling();
   const manage = useManageBilling();
   const cols = [TRIAL.name, ...SALE_PLANS.map((p) => p.name)];
 
@@ -57,9 +59,14 @@ function Pricing() {
       window.location.href = signupHref(p, billing);
       return;
     }
-    // Already paying? Plan changes go through Manage Billing.
-    if (isPaid(appBilling)) return void manage();
     const key = billing === "yearly" && p.yearly != null ? `${p.id}_yearly` : `${p.id}_monthly`;
+    // Billing may still be loading when someone clicks right away: read it before deciding.
+    const appBilling = loadedBilling ?? (await loadBilling()).data;
+    if (isPaid(appBilling)) {
+      // A plan paid for here switches in place with a prorated charge; covered or staff-granted plans use Manage Billing.
+      const own = !!appBilling?.stripe_subscription_id && !appBilling.inherited && !(appBilling as { comp?: boolean }).comp;
+      return own ? setSwitching({ priceId: key, name: p.name, ws }) : void manage();
+    }
     setCheckout({ priceId: key, ws });
   }
 
@@ -80,14 +87,14 @@ function Pricing() {
         </section>
 
         <section className="pr-tiers">
-          <div className="pr-grid pr-grid-4">
+          <div className={SALE_PLANS.length >= 3 ? "pr-grid pr-grid-4" : "pr-grid"}>
             <article className="pr-tier">
               <div className="pr-tier-top"><h3>{TRIAL.name}</h3><p>Your first reel on us, no watermark, no time limit.</p></div>
               <div className="pr-price"><b>$0</b><span>no card needed</span></div>
               <span className="pr-note">No time limit. Your ads stay saved.</span>
               <span className="pr-reel">&nbsp;</span>
               <Link to="/signup" data-cta="make-first-reel" className="pr-btn sec full">Make your first reel</Link>
-              <ul>{["First export with no watermark", `${TRIAL.exports - TRIAL.cleanExports} more watermarked exports`, "Vertical 9:16, Portrait 4:5, Square 1:1, Wide 5:4, Landscape 16:9 and custom", "MP4 and GIF", "Brand settings: logo, colors, fonts", "Templates"].map((f) => <li key={f}><Tick /><span>{f}</span></li>)}</ul>
+              <ul>{["First export with no watermark", `${TRIAL.exports - TRIAL.cleanExports} more watermarked exports`, "Vertical 9:16, Portrait 4:5, Square 1:1, Wide 5:4, Landscape 16:9 and custom", "MP4 and GIF", "Brand settings: logo, colors, fonts", "Templates", `${PLAN_LIMITS.free.linkDrafts} product-link AI draft`].map((f) => <li key={f}><Tick /><span>{f}</span></li>)}</ul>
             </article>
             {SALE_PLANS.map((p) => {
               const pr = priceFor(p, billing);
@@ -103,7 +110,7 @@ function Pricing() {
               );
             })}
           </div>
-          <p className="pr-fine">Prices in USD. Taxes may apply. One export is one reel, whatever the number of formats and files. Export counts reset on each billing date. Run out often? Moving up a plan costs less per reel. For a one-off busy month, paid plans can add a pack: 5 exports for $25, 10 for $45 or 20 for $80. Packs never expire. Registered nonprofits get 10% off. Need more seats? <a href="mailto:help@gravitypants.com" data-cta="pricing-write-to-us">Write to us</a>.</p>
+          <p className="pr-fine">Prices in USD. Taxes may apply. One export is one reel, whatever the number of formats and files. Export counts reset on each billing date. Run out often? Moving up a plan costs less per reel. For a one-off busy month, paid plans can add a pack: 5 exports for $25, 10 for $45 or 20 for $80. Packs never expire. Registered nonprofits get 10% off. Need more seats on Team? {SEAT_LINE}.</p>
           <p className="pr-refer" data-testid="pricing-referral"><b>Give a reel, get a reel.</b> {REFERRAL_NOTE.replace(/^Give a reel, get a reel\. /, "")}</p>
         </section>
 
@@ -152,12 +159,13 @@ function Pricing() {
         <section className="pr-cta">
           <div>
             <h2 className="site-h2">See it with your own photos first.</h2>
-            <p className="site-lede">Every feature, no watermark on your first reel, no card, no clock.</p>
+            <p className="site-lede">No watermark on your first reel, no card, no clock.</p>
             <div className="pr-cta-actions"><Link to="/signup" data-cta="make-first-reel" className="pr-btn pri big">Make your first reel</Link><Link to="/examples" data-cta="see-examples" className="pr-btn sec big white">See examples</Link></div>
           </div>
         </section>
       </div>
       <CheckoutDialog checkout={checkout} onClose={() => setCheckout(null)} />
+      <SwitchPlanDialog target={switching} onClose={() => setSwitching(null)} />
     </SiteShell>
   );
 }

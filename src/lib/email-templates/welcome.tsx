@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { Body, Button, Container, Head, Heading, Html, Preview, Text } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { SALE_PLANS, TRIAL } from '@/lib/stillframe/plans-config'
 import {
   EmailHeader,
   brandButton,
@@ -25,11 +26,11 @@ const Email = ({ name }: Props) => (
         <Heading style={brandH1}>Welcome to Gravity Pants</Heading>
         <Text style={brandText}>{name ? `Hi ${name}` : 'Hi there'}</Text>
         <Text style={brandText}>
-          Your Free plan includes 6 exports: the first without a watermark, then 5 watermarked. No time limit and no card needed. Upload a few photos, turn them into a video ad, and
+          Your {TRIAL.name} plan includes {TRIAL.exports} exports: the first without a watermark, then {TRIAL.exports - TRIAL.cleanExports} watermarked. No time limit and no card needed. Upload a few photos, turn them into a video ad, and
           preview it for every social channel — no editing experience needed.
         </Text>
         <Text style={brandText}>
-          When you're ready to export your videos and GIFs, pick a Simple or Business plan.
+          When you need more exports with no watermark, pick {SALE_PLANS.map((p) => p.name).join(' or ')}.
         </Text>
         <Button style={brandButton} href="https://gravitypants.com/app/reels">
           Make Your First Ad

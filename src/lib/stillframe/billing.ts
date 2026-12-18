@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { getStripeEnvironment } from "@/lib/stripe";
 import { createPortalSession } from "./billing.functions";
+import { PLAN_NAMES } from "./plan-map";
+import { TRIAL } from "./plans-config";
 
 export type Plan = { id: string; name: string; price_id: string; amount_cents: number; interval: string; monthly_exports: number | null; sort_order: number; seats?: number };
 export type Billing = {
@@ -17,6 +19,8 @@ export type Billing = {
   cancel_at_period_end: boolean;
   stripe_customer_id: string | null;
   extra_exports?: number;
+  extra_seats?: number;
+  stripe_subscription_id?: string | null;
   /** Set when this workspace runs on a plan paid for by another workspace of the same owner. */
   inherited?: boolean;
   source_workspace_id?: string;
@@ -89,26 +93,9 @@ export const trialDaysLeft = (b: Billing) => Math.max(0, Math.ceil((new Date(b.t
 
 const shortDate = (s: string | null) => (s ? new Date(s).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "");
 
+/** Display name for a stored plan value, from the plan file. */
 export function planName(id: string) {
-  return id === "starter"
-    ? "Starter"
-    : id === "starter_yearly"
-    ? "Starter Yearly"
-    : id === "simple"
-    ? "Simple"
-    : id === "simple_yearly"
-      ? "Simple Yearly"
-    : id === "business"
-      ? "Business"
-      : id === "business_yearly"
-        ? "Business Yearly"
-        : id === "team"
-          ? "Team"
-          : id === "team_yearly"
-            ? "Team Yearly"
-            : id === "trial"
-              ? "Free"
-              : "No plan";
+  return id === "trial" ? TRIAL.name : PLAN_NAMES[id] ?? "No plan";
 }
 
 export function statusLine(b: Billing): string {

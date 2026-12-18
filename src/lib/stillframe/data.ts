@@ -542,7 +542,7 @@ export function useSaveBrandKit() {
         .insert({ ...(draft as object), workspace_id: ws, is_default: existing.length === 0 } as never)
         .select("id")
         .single();
-      if (error) throw error;
+      if (error) throw error.message.includes("Brand kit limit") ? new Error("Your plan's brand kits are all in use. Upgrade to add another.") : error;
       return data.id as string;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: brandKitsKey }),
@@ -571,7 +571,7 @@ export function useSetDefaultKit() {
   });
 }
 
-/** Whether this workspace's plan includes brand kits (Simple, Business, Team). */
+/** Whether this workspace may edit brand kits at all; how many it may create comes from the plan file (namedKits). */
 export function useKitsEnabled() {
   return useQuery({
     queryKey: ["brand-kits-enabled", getWorkspaceId()],

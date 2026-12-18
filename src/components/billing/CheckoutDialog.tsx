@@ -4,13 +4,13 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { getStripe, getStripeEnvironment } from "@/lib/stripe";
 import { createCheckoutSession } from "@/lib/stillframe/billing.functions";
 
-export type CheckoutTarget = { priceId: string; ws: string };
+export type CheckoutTarget = { priceId: string; ws: string; offer?: "founding" };
 
-function Checkout({ priceId, workspaceId }: { priceId: string; workspaceId: string }) {
+function Checkout({ priceId, workspaceId, offer }: { priceId: string; workspaceId: string; offer?: "founding" | undefined }) {
   const create = useServerFn(createCheckoutSession);
   const fetchClientSecret = async () => {
     const r = await create({
-      data: { priceId, workspaceId, returnUrl: `${window.location.origin}/app/account/billing?checkout=success`, environment: getStripeEnvironment() },
+      data: { priceId, workspaceId, ...(offer ? { offer } : {}), returnUrl: `${window.location.origin}/app/account/billing?checkout=success`, environment: getStripeEnvironment() },
     });
     if ("error" in r) throw new Error(r.error);
     return r.clientSecret;
@@ -28,7 +28,7 @@ export function CheckoutDialog({ checkout, onClose }: { checkout: CheckoutTarget
     <Dialog open={!!checkout} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-[560px] overflow-y-auto">
         <DialogTitle className="sr-only">Pay for your plan</DialogTitle>
-        {checkout && <Checkout priceId={checkout.priceId} workspaceId={checkout.ws} />}
+        {checkout && <Checkout priceId={checkout.priceId} workspaceId={checkout.ws} offer={checkout.offer} />}
       </DialogContent>
     </Dialog>
   );

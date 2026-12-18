@@ -32,7 +32,7 @@ function BatchDialog({ action, clients, onClose, onSuccess }: { action: ClientBu
   // Snapshot the reviewed selection; changing list filters cannot change this batch.
   const [targets] = useState(clients);
   const [reason, setReason] = useState("");
-  const [plan, setPlan] = useState<"starter" | "simple" | "business" | "team">("business");
+  const [plan, setPlan] = useState<"starter" | "simple" | "business" | "team">("team");
   const [until, setUntil] = useState(() => new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10));
   const [days, setDays] = useState(7);
   const [confirmation, setConfirmation] = useState("");
@@ -65,7 +65,7 @@ function BatchDialog({ action, clients, onClose, onSuccess }: { action: ClientBu
       {action === "suspend" && <p className="text-secondary-text">Members can still sign in, but cannot export while their client account is paused.</p>}
       {action === "reset_exports" && <p className="text-secondary-text">This resets the export usage counted in each client’s current billing period.</p>}
       <ul className="max-h-32 space-y-1 overflow-y-auto rounded-sm border border-border p-3">{targets.map((client) => <li key={client.id} className="break-words">{client.name}</li>)}</ul>
-      {action === "comp_plan" && <div className="flex flex-wrap gap-3"><label className="min-w-0 flex-1">Free plan<Select value={plan} onValueChange={(value) => setPlan(value as typeof plan)} disabled={busy}><SelectTrigger className="mt-1" aria-label="Free plan"><SelectValue /></SelectTrigger><SelectContent>{["starter", "simple", "business", "team"].map((value) => <SelectItem key={value} value={value}>{value.charAt(0).toUpperCase() + value.slice(1)}</SelectItem>)}</SelectContent></Select></label><label className="min-w-0 flex-1">Free until<Input className="mt-1" type="date" aria-label="Free until" value={until} onChange={(event) => setUntil(event.target.value)} disabled={busy} /></label></div>}
+      {action === "comp_plan" && <div className="flex flex-wrap gap-3"><label className="min-w-0 flex-1">Free plan<Select value={plan} onValueChange={(value) => setPlan(value as typeof plan)} disabled={busy}><SelectTrigger className="mt-1" aria-label="Free plan"><SelectValue /></SelectTrigger><SelectContent>{["starter", "team"].map((value) => <SelectItem key={value} value={value}>{value.charAt(0).toUpperCase() + value.slice(1)}</SelectItem>)}</SelectContent></Select></label><label className="min-w-0 flex-1">Free until<Input className="mt-1" type="date" aria-label="Free until" value={until} onChange={(event) => setUntil(event.target.value)} disabled={busy} /></label></div>}
       {action === "extend_trial" && <label className="block">Additional days<Input type="number" min={1} max={365} value={days} aria-label="Additional days" onChange={(event) => setDays(Number(event.target.value))} disabled={busy} /></label>}
       {action === "delete" && <label className="block">Type DELETE to confirm<Input aria-label="Deletion confirmation" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} disabled={busy} className="mt-1" /></label>}
       <label className="block">Reason<Textarea className="mt-1" aria-label="Batch action reason" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={300} rows={2} disabled={busy} /></label>

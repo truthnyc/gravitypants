@@ -187,7 +187,7 @@ export const TIPS = {
   exportPlatform: { name: (c) => c.label, text: "Turns on the sizes this place needs." },
   saveMp4: { name: "MP4 video", text: "Video with motion. Best for Reels, TikTok, Stories and ads." },
   saveGif: { name: "GIF", text: "Plays anywhere without a player, such as in email. No sound." },
-  saveHtml5: { name: "HTML5 banner", text: "A .zip for ad networks. Business and Team plans." },
+  saveHtml5: { name: "HTML5 banner", text: "A .zip for ad networks. Team plan." },
   quality: { name: "Quality", text: "Standard makes smaller files. High is smoother and sharper, with bigger files." },
   moreSizes: { name: "Export more sizes", text: "Go back to the settings and make more files." },
   cancelExport: { name: "Cancel export", text: "Stops now. An unfinished export is not counted." },

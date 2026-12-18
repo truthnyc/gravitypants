@@ -7,6 +7,8 @@ import { TopUpCard } from "@/components/billing/TopUp";
 import { StorageCard } from "@/components/billing/StorageCard";
 import { ReferralCard } from "@/components/billing/ReferralCard";
 import { BillingHelp } from "@/components/billing/BillingHelp";
+import { SeatControl } from "@/components/billing/SeatControl";
+import { PLAN_LIMITS, planById, tierOf } from "@/lib/stillframe/plans-config";
 import { type ExportStatus, isPaid, money, planName, statusLine, useBilling, useExportStatus, useManageBilling, usePlans, useRefreshBilling } from "@/lib/stillframe/billing";
 import { useMyWorkspaces } from "@/components/stillframe/WorkspaceSwitcher";
 import { peekWorkspaceId } from "@/lib/stillframe/workspace";
@@ -135,6 +137,7 @@ function BillingPage() {
         )}
       </section>
 
+      {canManage && paid && billing && tierOf(billing.plan) === "team" && !billing.inherited && !(billing as { comp?: boolean }).comp && billing.stripe_subscription_id && <SeatControl billing={billing} />}
       {canManage && <TopUpCard extras={status?.extras ?? billing?.extra_exports} />}
       <StorageCard canManage={canManage} />
       <ReferralCard />
@@ -173,7 +176,7 @@ function ExportCounts({ st, monthly }: { st: ExportStatus; monthly: boolean }) {
         </div>
       )}
       <p className="mt-1.5 text-[12px] text-secondary-text nums">
-        {st.staff ? "Gravity Pants staff accounts have no export limit. Customers on Team get 150 shared exports a month." : monthly && st.resets_at ? `Plan exports reset on ${longDate(st.resets_at)}. Extra exports are used only after those run out.` : st.trial ? (st.watermark ? "Free exports carry a watermark." : "Your next export has no watermark.") : "Extra exports are used only after your plan exports run out."}
+        {st.staff ? `Gravity Pants staff accounts have no export limit. Customers on ${planById("team").name} get ${PLAN_LIMITS.team.exports} shared exports a month.` : monthly && st.resets_at ? `Plan exports reset on ${longDate(st.resets_at)}. Extra exports are used only after those run out.` : st.trial ? (st.watermark ? "Free exports carry a watermark." : "Your next export has no watermark.") : "Extra exports are used only after your plan exports run out."}
       </p>
     </div>
   );

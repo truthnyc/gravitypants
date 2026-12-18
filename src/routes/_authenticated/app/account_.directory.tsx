@@ -81,7 +81,7 @@ function DirectoryAccount() {
             {d.brand.featured ? (
               <span><b className="text-ap-ink">Featured brand.</b> Your matching reels appear in the Featured carousel at the top of search results.</span>
             ) : (
-              <span><b className="text-ap-ink">Want to be featured?</b> On Business and Team plans, your matching reels appear in the Featured carousel at the top of search results. <Link to="/pricing" className="text-ap-blue">See plans</Link></span>
+              <span><b className="text-ap-ink">Want to be featured?</b> On the Team plan, your matching reels appear in the Featured carousel at the top of search results. <Link to="/pricing" className="text-ap-blue">See plans</Link></span>
             )}
           </div>
           <div className="mb-[18px] rounded-[4px] bg-ap-panel px-4 py-3.5">

@@ -233,7 +233,7 @@ const tabCopy: Record<Tab, { title: string; body: string }> = {
   },
   Export: {
     title: "Download every size you need.",
-    body: "Export Vertical 9:16, Portrait 4:5, Square 1:1, Wide 5:4 and Landscape 16:9 together, plus custom sizes. Choose MP4 for ads and social posts, GIF for email and websites, or HTML5 for display ads (HTML5 on Business and Team). On Team, send reels straight to Shopify, Klaviyo and Meta Ads.",
+    body: "Export Vertical 9:16, Portrait 4:5, Square 1:1, Wide 5:4 and Landscape 16:9 together, plus custom sizes. Choose MP4 for ads and social posts, GIF for email and websites, or HTML5 for display ads (HTML5 on Team). On Team, send reels straight to Shopify, Klaviyo and Meta Ads.",
   },
 };
 function Primary({
@@ -618,7 +618,7 @@ function FeatureArt({ art }: { art: string }) {
         </span>
         <span>
           <b>HTML5</b>
-          <small>for display ads · Business and Team</small>
+          <small>for display ads · Team</small>
         </span>
       </div>
     );
@@ -932,7 +932,7 @@ function Home() {
               <div>
                 <h3>A product link becomes three reel drafts</h3>
                 <p>
-                  On every paid plan, paste a product link. Review the facts and photos, add the one line you must say,
+                  Paste a product link. Review the facts and photos, add the one line you must say,
                   then choose from three different stories with your selected brand kit and templates matched to their
                   slide counts. Open your favorite in the editor before exporting.
                 </p>

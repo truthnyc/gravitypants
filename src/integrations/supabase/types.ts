@@ -1794,6 +1794,36 @@ export type Database = {
         }
         Relationships: []
       }
+      link_draft_usage: {
+        Row: {
+          created_at: string
+          id: string
+          user_id: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          user_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          user_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "link_draft_usage_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       marketing_email_templates: {
         Row: {
           created_at: string
@@ -2395,6 +2425,67 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      plan_limits: {
+        Row: {
+          ai_copy: boolean
+          clean_exports: number | null
+          creative_brief: boolean
+          exports: number
+          exports_lifetime: boolean
+          html5: boolean
+          insights: boolean
+          integrations: boolean
+          link_drafts: number | null
+          link_drafts_lifetime: boolean
+          named_kits: number | null
+          priority_support: boolean
+          seats: number
+          shared_kits: boolean
+          shared_templates: boolean
+          storage_gb: number
+          tier: string
+        }
+        ComputedFields: never
+        Insert: {
+          ai_copy: boolean
+          clean_exports?: number | null
+          creative_brief: boolean
+          exports: number
+          exports_lifetime?: boolean
+          html5: boolean
+          insights: boolean
+          integrations: boolean
+          link_drafts?: number | null
+          link_drafts_lifetime?: boolean
+          named_kits?: number | null
+          priority_support: boolean
+          seats: number
+          shared_kits: boolean
+          shared_templates: boolean
+          storage_gb: number
+          tier: string
+        }
+        Update: {
+          ai_copy?: boolean
+          clean_exports?: number | null
+          creative_brief?: boolean
+          exports?: number
+          exports_lifetime?: boolean
+          html5?: boolean
+          insights?: boolean
+          integrations?: boolean
+          link_drafts?: number | null
+          link_drafts_lifetime?: boolean
+          named_kits?: number | null
+          priority_support?: boolean
+          seats?: number
+          shared_kits?: boolean
+          shared_templates?: boolean
+          storage_gb?: number
+          tier?: string
+        }
+        Relationships: []
       }
       plans: {
         Row: {
@@ -3485,6 +3576,7 @@ export type Database = {
           current_period_start: string | null
           environment: string
           extra_exports: number
+          extra_seats: number
           grandfathered_exports: number | null
           last_topup_session: string | null
           plan: string
@@ -3507,6 +3599,7 @@ export type Database = {
           current_period_start?: string | null
           environment?: string
           extra_exports?: number
+          extra_seats?: number
           grandfathered_exports?: number | null
           last_topup_session?: string | null
           plan?: string
@@ -3528,6 +3621,7 @@ export type Database = {
           current_period_start?: string | null
           environment?: string
           extra_exports?: number
+          extra_seats?: number
           grandfathered_exports?: number | null
           last_topup_session?: string | null
           plan?: string
@@ -3682,6 +3776,7 @@ export type Database = {
         Returns: boolean
       }
       category_slug: { Args: { c: string }; Returns: string }
+      claim_link_draft: { Args: { _ws: string }; Returns: Json }
       claim_meta_jobs: {
         Args: { _limit?: number }
         Returns: {
@@ -3783,6 +3878,7 @@ export type Database = {
       }
       kit_shared: { Args: { _ws: string }; Returns: boolean }
       kit_workspaces: { Args: { _ws: string }; Returns: string[] }
+      link_draft_status: { Args: { _ws: string }; Returns: Json }
       my_referral: { Args: Record<PropertyKey, never>; Returns: Json }
       ratio_of_wh: { Args: { _h: number; _w: number }; Returns: string }
       record_directory_reel_open: {

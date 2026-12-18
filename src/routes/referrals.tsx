@@ -54,7 +54,7 @@ function ReferralPage() {
           <div className="mt-5 max-w-[720px] space-y-4 text-[16px] leading-relaxed text-site-secondary">
             <p>Open your reel, make your edits and go to Export. Choose your sizes and MP4, GIF or both, then finish the export. Referral credits are applied automatically when an extra clean export is needed — there’s no coupon to enter.</p>
             <p>On the Free plan, your first included export is already clean. Referral credits let you make additional clean reels without upgrading. Paid plans already export without a watermark; a referral credit gives you an extra export when your included allowance runs out.</p>
-            <p>One credit covers one reel export, even if you choose several sizes or both MP4 and GIF. It doesn’t unlock paid-only features: HTML5 remains on Business and Team.</p>
+            <p>One credit covers one reel export, even if you choose several sizes or both MP4 and GIF. It doesn’t unlock paid-only features: HTML5 remains on Team.</p>
           </div>
           <figure className="mt-8 overflow-hidden rounded-sm border border-site-hairline">
             <img src={exportScreenshot.url} alt="Gravity Pants Export screen with a reel preview, export sizes and MP4 and GIF choices." width={1440} height={870} loading="lazy" className="block h-auto w-full" />

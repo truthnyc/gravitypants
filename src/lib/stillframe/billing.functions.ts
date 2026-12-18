@@ -1,4 +1,5 @@
-import { EXPORT_PACKS, PACK_TIERS } from "@/lib/stillframe/plans-config";
+import { EXPORT_PACKS, PACK_TIERS, couponFor, type CouponKey } from "@/lib/stillframe/plans-config";
+import { SALE_PRICE_KEYS } from "./plan-map";
 import { planTier } from "./plan";
 import { createServerFn } from "@tanstack/react-start";
 import type Stripe from "stripe";
@@ -27,8 +28,9 @@ function checkEnv(e: unknown): StripeEnv {
 
 export const createCheckoutSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { priceId: string; workspaceId: string; returnUrl: string } & Env) => {
+  .inputValidator((d: { priceId: string; workspaceId: string; returnUrl: string; offer?: "founding" } & Env) => {
     if (!idRe.test(d.priceId) || !idRe.test(d.workspaceId)) throw new Error("Invalid input");
+    if (d.offer !== undefined && d.offer !== "founding") throw new Error("Invalid offer");
     return { ...d, returnUrl: safeReturnUrl(d.returnUrl), environment: checkEnv(d.environment) };
   })
   .handler(async ({ data, context }): Promise<{ clientSecret: string } | { error: string }> => {
@@ -36,7 +38,10 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
     const { data: member } = await supabase.rpc("is_workspace_admin", { _ws: data.workspaceId });
     if (!member) return { error: "Only the workspace owner or an admin can change billing." };
     const { data: plan } = await supabase.from("plans").select("price_id").eq("price_id", data.priceId).maybeSingle();
-    if (!plan) return { error: "That plan isn't available." };
+    // Retired plans (Business, Simple) are never sold again; existing subscribers keep theirs.
+    if (!plan || !SALE_PRICE_KEYS.includes(data.priceId)) return { error: "That plan isn't available." };
+    const offerKey: CouponKey | null = data.offer === "founding" ? "founding" : null;
+    if (offerKey && !couponFor(offerKey, data.priceId)) return { error: "That offer is only for Starter billed yearly." };
     // Teammates are covered by the team they joined: never let them buy a second plan.
     const { data: joined } = await supabase
       .from("workspace_members")
@@ -89,12 +94,20 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         customerId = c.id;
       }
       const meta = { userId, workspaceId: data.workspaceId };
+      let discounts: { coupon: string }[] | undefined;
+      if (offerKey) {
+        const { ensureCoupon } = await import("./coupons.server");
+        const coupon = await ensureCoupon(stripe, offerKey);
+        if (!coupon.available) return { error: "The founding member offer is no longer available. You can still choose Starter at the regular price." };
+        discounts = [{ coupon: coupon.id }];
+      }
       const session = await stripe.checkout.sessions.create({
         line_items: [{ price: price.id, quantity: 1 }],
         mode: "subscription",
         ui_mode: "embedded_page",
         return_url: data.returnUrl,
         customer: customerId,
+        ...(discounts ? { discounts } : {}),
         metadata: { ...meta, managed_payments: "true" },
         subscription_data: { metadata: meta },
         managed_payments: { enabled: true },

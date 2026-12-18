@@ -680,6 +680,20 @@
       "when": 1797631426185,
       "tag": "0096_save_shopify_store_name",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1797635441234,
+      "tag": "0097_three_plan_limits_seats_link_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1797635829841,
+      "tag": "0098_featured_brands_include_team",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 import type { createStripeClient } from "@/lib/stripe.server";
-import { PLAN_PRICE_KEYS } from "./plan-map";
+import { SALE_PRICE_KEYS } from "./plan-map";
 
-export const PORTAL_TAG = "gravitypants_v2"; // bump when the plan list changes so the portal offers every plan
+export const PORTAL_TAG = "gravitypants_v3"; // bump when the plan list changes; the portal offers only plans on sale
 
 /**
  * Billing portal rules: switch plans immediately with a fair-share (prorated) charge or credit,
@@ -11,7 +11,7 @@ export async function ensurePortalConfig(stripe: ReturnType<typeof createStripeC
   const existing = await stripe.billingPortal.configurations.list({ active: true, limit: 100 });
   const found = existing.data.find((c) => c.metadata?.["tag"] === PORTAL_TAG);
   if (found) return found.id;
-  const prices = await stripe.prices.list({ lookup_keys: [...PLAN_PRICE_KEYS], limit: 10 });
+  const prices = await stripe.prices.list({ lookup_keys: [...SALE_PRICE_KEYS], limit: 10 });
   const byProduct = new Map<string, string[]>();
   for (const p of prices.data) {
     const prod = typeof p.product === "string" ? p.product : p.product.id;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BILLING_PLAN_VALUES, PLAN_BY_PRICE, PLAN_NAMES, PLAN_PRICE_KEYS, mapStatus } from "@/lib/stillframe/plan-map";
+import { BILLING_PLAN_VALUES, PLAN_BY_PRICE, PLAN_NAMES, PLAN_PRICE_KEYS, SALE_PRICE_KEYS, mapStatus } from "@/lib/stillframe/plan-map";
 import { checkoutProductCopy, planById } from "@/lib/stillframe/plans-config";
 
 const PRICES = ["starter_monthly", "starter_yearly", "simple_monthly", "simple_yearly", "business_monthly", "business_yearly", "team_monthly", "team_yearly"];
@@ -12,8 +12,12 @@ describe("plan mapping", () => {
     expect(BILLING_PLAN_VALUES).toContain(plan);
   });
 
-  it("Manage Billing offers every plan", () => {
+  it("every stored plan price still maps, so existing subscribers keep their plan", () => {
     expect([...PLAN_PRICE_KEYS].sort()).toEqual([...PRICES].sort());
+  });
+
+  it("Manage Billing and checkout offer only Starter and Team", () => {
+    expect([...SALE_PRICE_KEYS].sort()).toEqual(["starter_monthly", "starter_yearly", "team_monthly", "team_yearly"]);
   });
 
   it("keeps access while payment is retried and after a plan change", () => {

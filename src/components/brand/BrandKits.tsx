@@ -1,6 +1,7 @@
 import { CreativeBriefFields } from "./CreativeBriefFields";
 import { useEffect, useRef, useState } from "react";
-import { openUpgrade } from "@/lib/stillframe/plan";
+import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
+import { PLAN_LIMITS, TRIAL, limitsFor, planById } from "@/lib/stillframe/plans-config";
 import { Link } from "@tanstack/react-router";
 import { Copy, MoreHorizontal, Pencil, Plus, Star, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -61,14 +62,19 @@ export function BrandKitsSection() {
   const [editing, setEditing] = useState<{ id?: string; draft: KitDraft } | null>(null);
   const [deleting, setDeleting] = useState<NamedBrandKit | null>(null);
 
+  const { data: access } = usePlanAccess();
+  // How many named kits this plan allows (null = unlimited); the database enforces the same count.
+  const kitLimit = !access || access.admin ? null : limitsFor(access.tier).namedKits;
+  const atLimit = kitLimit != null && kits.length >= kitLimit;
+
   if (loadingPlan) return <p className="text-[13px] text-secondary-text">Loading your brand kits…</p>;
 
-  if (!enabled) {
+  if (!enabled || (kitLimit === 0 && !isLoading && kits.length === 0)) {
     return (
       <section className="rounded-sm bg-card p-6 shadow-card">
-        <h2 className="text-[17px] font-semibold">Named brand kits are on Business and Team</h2>
+        <h2 className="text-[17px] font-semibold">Named brand kits start on Starter</h2>
         <p className="mt-1 max-w-[520px] text-[14px] text-secondary-text">
-          Save several kits, each with its own logo, colors, fonts, text style and voice, and put one on any reel in one tap. On the Team plan everyone in your team shares them.
+          A kit keeps a logo, colors, fonts, text style and voice together, ready to put on any reel in one tap. {TRIAL.name} has none, Starter includes {PLAN_LIMITS.starter.namedKits}, and {planById("team").name} has unlimited kits shared with your team.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button className="h-11 lg:h-9" onClick={() => openUpgrade("brand_kits")}><Plus strokeWidth={1.7} /> New kit</Button>
@@ -85,7 +91,7 @@ export function BrandKitsSection() {
       <div className="flex items-center gap-3">
         <h2 className="text-[17px] font-semibold">Your kits</h2>
         {canEdit && (
-          <Button className="ml-auto" onClick={() => setEditing({ draft: { ...EMPTY, name: kits.length ? `Brand kit ${kits.length + 1}` : "My brand" } })}>
+          <Button className="ml-auto" onClick={() => (atLimit ? openUpgrade("brand_kits") : setEditing({ draft: { ...EMPTY, name: kits.length ? `Brand kit ${kits.length + 1}` : "My brand" } }))}>
             <Plus strokeWidth={1.7} /> New kit
           </Button>
         )}

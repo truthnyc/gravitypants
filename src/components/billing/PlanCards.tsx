@@ -5,37 +5,25 @@ import { Button } from "@/components/ui/button";
 import { CheckoutDialog, type CheckoutTarget } from "@/components/billing/CheckoutDialog";
 import { currentWorkspaceId, isPaid, money, useBilling, useManageBilling, usePlans, type Plan } from "@/lib/stillframe/billing";
 import { cn } from "@/lib/utils";
-import { PLANS } from "@/lib/stillframe/plans-config";
-
-const FEATURE: Record<string, string[]> = {
-  simple: ["10 exports every month", "1 seat"],
-  simple_yearly: ["10 exports every month", "1 seat"],
-  team: ["150 shared exports every month", "You + 4 teammates", "HTML5 export", "Shared brand kits and templates", "Priority support"],
-  team_yearly: ["150 shared exports every month", "You + 4 teammates", "HTML5 export", "Shared brand kits and templates", "Priority support"],
-};
-const CTA: Record<string, { label: string; variant: "plain" | "default" }> = {
-  starter: { label: "Choose Starter", variant: "plain" },
-  starter_yearly: { label: "Choose Starter Yearly", variant: "plain" },
-  simple: { label: "Choose Simple", variant: "plain" },
-  simple_yearly: { label: "Choose Simple Yearly", variant: "plain" },
-  business: { label: "Choose Business", variant: "default" },
-  business_yearly: { label: "Choose Yearly", variant: "plain" },
-  team: { label: "Choose Team", variant: "plain" },
-  team_yearly: { label: "Choose Team Yearly", variant: "plain" },
-};
+import { PLANS, YEARLY_LABEL } from "@/lib/stillframe/plans-config";
+import { SALE_PRICE_KEYS } from "@/lib/stillframe/plan-map";
+import { SwitchPlanDialog, type SwitchTarget } from "@/components/billing/SwitchPlan";
 
 export function PlanCards({ compact = false }: { compact?: boolean }) {
   const { data: plans } = usePlans();
-  const { data: billing } = useBilling();
+  const { data: billing, isLoading: billingLoading } = useBilling();
   const navigate = useNavigate();
   const manage = useManageBilling();
   const [checkout, setCheckout] = useState<CheckoutTarget | null>(null);
+  const [switching, setSwitching] = useState<SwitchTarget | null>(null);
   const paid = isPaid(billing);
+  // A plan paid for here can be switched in place; covered or staff-granted plans go through Manage Billing.
+  const ownSubscription = paid && !!billing?.stripe_subscription_id && !billing.inherited && !(billing as { comp?: boolean }).comp;
 
   async function choose(p: Plan) {
-    // Switching plans happens in Manage Billing; call it first so the new tab isn't blocked.
-    if (paid) return void manage();
+    if (paid && !ownSubscription) return void manage();
     const ws = await currentWorkspaceId();
+    if (paid && ws) return setSwitching({ priceId: p.price_id, name: p.name, ws });
     if (!ws) {
       void navigate({ to: "/signup", search: { redirect: "/pricing" } });
       return;
@@ -46,20 +34,18 @@ export function PlanCards({ compact = false }: { compact?: boolean }) {
   return (
     <>
       <div className={cn("grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3", compact ? "gap-3" : "gap-5")}>
-        {(plans ?? []).filter((p) => !p.id.startsWith("simple") || (paid && billing?.plan === p.id)).map((p) => {
+        {(plans ?? []).filter((p) => SALE_PRICE_KEYS.includes(p.price_id) || (paid && billing?.plan === p.id)).map((p) => {
           const current = paid && billing?.plan === p.id;
-          const cta = CTA[p.id] ?? { label: `Choose ${p.name}`, variant: "plain" as const };
+          const cta = { label: paid ? `Switch to ${p.name}` : `Choose ${p.name}`, variant: "plain" as const };
           const tier = p.id.replace(/_yearly$/, "");
-          // Approved Starter/Business copy is shared with Pricing and the checkout catalogue.
-          const features = tier === "starter" || tier === "business"
-            ? PLANS.find((plan) => plan.id === tier)?.features ?? []
-            : FEATURE[p.id] ?? [];
+          // Every card reads the plan file, shared with Pricing and the checkout catalogue.
+          const features = PLANS.find((plan) => plan.id === tier)?.features ?? [];
           return (
             <div key={p.id} className={cn("flex flex-col rounded-sm bg-card shadow-card", compact ? "p-5" : "p-5 sm:p-7")}>
               <div className="flex items-center gap-2">
                 <h3 className="text-[17px] font-semibold">{p.name}</h3>
                 {p.interval === "year" && (
-                  <span className="rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-text">2 months free</span>
+                  <span className="rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-text">{YEARLY_LABEL}</span>
                 )}
               </div>
               <div className="mt-3 flex items-baseline gap-1">
@@ -78,7 +64,7 @@ export function PlanCards({ compact = false }: { compact?: boolean }) {
               <div className="flex-1" />
               <Button
                 variant={current ? "plain" : cta.variant}
-                disabled={current}
+                disabled={current || billingLoading}
                 className="mt-6 h-10 w-full"
                 onClick={() => void choose(p)}
               >
@@ -89,6 +75,7 @@ export function PlanCards({ compact = false }: { compact?: boolean }) {
         })}
       </div>
       <CheckoutDialog checkout={checkout} onClose={() => setCheckout(null)} />
+      <SwitchPlanDialog target={switching} onClose={() => setSwitching(null)} />
     </>
   );
 }

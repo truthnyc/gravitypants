@@ -5,7 +5,7 @@ import { EmailHeader, brandButton, brandContainer, brandFooter, brandH1, brandMa
 
 interface Props { workspaceName?: string; used?: string; limit?: string; percent?: number }
 
-const Email = ({ workspaceName, used = '4.0 GB', limit = '5 GB', percent = 80 }: Props) => (
+const Email = ({ workspaceName, used = '8.0 GB', limit = '10 GB', percent = 80 }: Props) => (
   <Html lang="en" dir="ltr">
     <Head />
     <Preview>You have used {String(percent)}% of your storage</Preview>
@@ -33,5 +33,5 @@ export const template = {
   component: Email,
   subject: (d: Record<string, any>) => `Your Gravity Pants storage is ${d['percent'] ?? 80}% full`,
   displayName: 'Storage warning',
-  previewData: { workspaceName: "Jane's ads", used: '4.1 GB', limit: '5 GB', percent: 82 },
+  previewData: { workspaceName: "Jane's ads", used: '8.2 GB', limit: '10 GB', percent: 82 },
 } satisfies TemplateEntry

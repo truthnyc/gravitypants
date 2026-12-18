@@ -45,5 +45,5 @@ export const template = {
   subject: (d: Record<string, any>) => `Client invite: ${d['clientEmail'] || 'new client'} · ${d['plan'] || ''} until ${d['until'] || ''}`,
   displayName: 'Client invite copy (to staff)',
   to: 'help@gravitypants.com',
-  previewData: { clientEmail: 'jane@example.com', clientName: 'Jane', plan: 'Business', until: '2027-01-01', reason: 'Agency partner', adminEmail: 'admin@gravitypants.com' },
+  previewData: { clientEmail: 'jane@example.com', clientName: 'Jane', plan: 'Team', until: '2027-01-01', reason: 'Agency partner', adminEmail: 'admin@gravitypants.com' },
 } satisfies TemplateEntry

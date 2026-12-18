@@ -6,7 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthShell, FieldGroup, GoogleButton, plainAuthError, safeRedirect } from "@/components/auth/AuthShell";
 import { Button } from "@/components/ui/button";
-import { planById } from "@/lib/stillframe/plans-config";
+import { SALE_PLANS, planById } from "@/lib/stillframe/plans-config";
 import { rememberSignupChoice } from "@/lib/stillframe/signup-choice";
 import { templateForExample } from "@/lib/site/example-template";
 import { siteHead } from "@/lib/site/seo";
@@ -110,7 +110,7 @@ function RegularSignUp({ redirect, plan, billing, template }: { redirect?: strin
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const target = typeof window === "undefined" ? "/app/reels" : safeRedirect(redirect);
-  const choice = plan ? { plan, billing: plan === "simple" ? "monthly" as const : billing ?? "monthly" as const } : null;
+  const choice = plan && SALE_PLANS.some((p) => p.id === plan) ? { plan, billing: plan === "simple" ? "monthly" as const : billing ?? "monthly" as const } : null;
 
   useEffect(() => {
     if (template && templateForExample(template)) sessionStorage.setItem("gravity-pants:example", template);

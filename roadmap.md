@@ -1,3 +1,18 @@
+# Three plans: Free, Starter, Team (Business retired)
+Approved plan: .lovable/plan/three-plans-free-starter-team-business-retired-2026-12-18.md
+- [x] Step 1: one plan file (limits, prices, seat add-on, coupons); storage, names and price map derived from it.
+- [x] Step 2: database limits, extra seats, kit count, product-link draft counter, Free export rule from plan limits.
+- [x] Step 3: Team seat product with monthly and yearly prices (test; copies to live on publish).
+- [x] Featured carousel: Team brands featured, existing Business brands stay featured (user chose Team only).
+- [x] Step 4: payment handler — unknown price keeps access, seats mirrored.
+- [x] Step 5: extra seats in Billing.
+- [x] Step 6: Starter ⇄ Team switch with proration; Manage Billing offers only Starter and Team.
+- [x] Step 7: Founding member link (/founding).
+- [x] Step 8: Business hidden everywhere for new purchases.
+- [x] Step 9: every plan name, price and limit shown reads the plan file.
+- [x] Step 10: tests and billing check.
+- [ ] Step 11: test-mode walkthrough. Run in test-mode Stripe by script: Starter and Team checkouts open, Starter → Team charges $110 prorated, seats on monthly and yearly, monthly → yearly moves seats, founding checkout totals $150 with tax handling on, Business subscription starts and moves to Team with the coupon; signed-in Pricing, /founding, Billing seat card and switch refusal checked. Not done: a real purchase through the checkout form on a fresh account, the payment handler receiving live events, saving seats in Billing. Open: checkout product descriptions in Stripe still carry the old Starter/Team wording (not changed without the owner's say-so). Not published.
+
 # Organic Instagram posting for brands (planned 2026-12-18, not built)
 Brands post an exported MP4 to their own Instagram as a Reel from the reel page, no ad spend. Reuses the brand's Meta connection and the caption/hashtag rules staff posting already uses.
 - [ ] Step 1: Meta permission — add `instagram_content_publish` (and `pages_read_engagement`) to the Login for Business configuration; brands reconnect once. Waits on the user's Meta dashboard and App Review, which needs the working screens first (memory: Meta App Review requirements).

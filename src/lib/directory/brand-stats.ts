@@ -1,8 +1,11 @@
 /** Pure helpers for the Organic results dashboard (shared by server and tests). */
-export const STATS_TIERS = ["business", "team"] as const;
+import { INSIGHTS_TIERS } from "@/lib/stillframe/plans-config";
+
+/** Plans with Aimanté insights, from the plan file. */
+export const STATS_TIERS = INSIGHTS_TIERS;
 
 export function statsAllowed(tier: string | null | undefined, admin = false): boolean {
-  return admin || (tier != null && (STATS_TIERS as readonly string[]).includes(tier));
+  return admin || (tier != null && STATS_TIERS.includes(tier));
 }
 
 export function clickRate(clicks: number, views: number): number {

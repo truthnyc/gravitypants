@@ -16,7 +16,7 @@ export function getSignupChoice(userId: string): SignupChoice | null {
   } catch { /* Ignore invalid old preferences. */ }
   return null;
 }
-/** Label for a trial account: "Business (trial)" if a plan was picked at sign-up, else "Free". */
+/** Label for a trial account: "Team (trial)" if a plan was picked at sign-up, else "Free". */
 export function trialLabel(choice: SignupChoice | null): string {
   if (!choice) return "Free";
   const plan = PLANS.find((p) => p.id === choice.plan);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { planById } from "@/lib/stillframe/plans-config";
 import { supabase } from '@/integrations/supabase/client'
 import { createFileRoute, Link, useRouterState } from '@tanstack/react-router'
 import { useServerFn } from '@tanstack/react-start'
@@ -238,8 +239,8 @@ const STEPS = [
 ]
 const PLANS = [
   { eyebrow: 'Brand page', price: 'Complimentary', note: 'With any Gravity Pants account', items: ['Your brand page with logo, description and website link', 'One category and up to three moods', 'Up to 3 reels'] },
-  { eyebrow: 'Full brand page', price: 'With Starter', note: 'from $19 a month', items: ['Everything in Brand page', 'Unlimited reels on your page', 'Every reel shown in mood and category search'], highlight: true },
-  { eyebrow: 'Brand insights', price: 'Included', note: 'With Business and Team', items: ['Everything in Full brand page', 'Views, saves and clicks to your website', 'See which reels and moods work best'] },
+  { eyebrow: 'Full brand page', price: 'With Starter', note: `from $${planById('starter').monthly} a month`, items: ['Everything in Brand page', 'Unlimited reels on your page', 'Every reel shown in mood and category search'], highlight: true },
+  { eyebrow: 'Brand insights', price: 'Included', note: 'With Starter and Team', items: ['Everything in Full brand page', 'Views, saves and clicks to your website', 'See which reels and moods work best'] },
 ]
 const WHO: [string, string][] = [['Fashion', 'Fashion'], ['Beauty', 'Beauty & Fragrance'], ['Food & Drink', 'Food & Drink'], ['Home', 'Home & Living'], ['Travel', 'Travel & Stays'], ['Crafts', 'Crafts & Making'], ['Photography', 'Art & Photography'], ['Nonprofits', 'Nonprofit & Events']]
 const FAQ = [

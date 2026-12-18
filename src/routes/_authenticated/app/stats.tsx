@@ -81,7 +81,7 @@ export function StatsPage({ tabs }: { tabs?: React.ReactNode } = {}) {
 
       {!isLoading && !allowed && (
         <section className="mt-10 rounded border border-ap-hairline bg-ap-card p-8 text-center">
-          <h2 className="text-[20px] font-semibold">Organic results come with Business and Team</h2>
+          <h2 className="text-[20px] font-semibold">Organic results come with Starter and Team</h2>
           <p className="mx-auto mt-2 max-w-[460px] text-[15px] text-ap-muted">See views, saves and website clicks for every reel, and which moods bring shoppers to your site.</p>
           <Button className="mt-5" onClick={() => openUpgrade("brand_stats")}>Upgrade</Button>
         </section>
