@@ -17,7 +17,7 @@ export const SECTION_DOT: Record<InspectorSection, string> = {
 };
 export const SECTION_LABEL: Record<InspectorSection, string> = { background: "Background", photo: "Photo", headline: "Headline", subline: "Subline", logo: "Logo" };
 
-const btn = "inline-flex h-7 min-h-0 min-w-0 items-center gap-1 rounded-lg px-2 text-[12px] font-medium text-ap-ink hover:bg-ap-panel disabled:opacity-35";
+const btn = "inline-flex h-7 min-h-0 min-w-0 shrink-0 whitespace-nowrap items-center gap-1 rounded-lg px-2 text-[12px] font-medium text-ap-ink hover:bg-ap-panel disabled:opacity-35";
 const Sep = () => <span aria-hidden className="mx-0.5 h-4 w-px bg-ap-hairline" />;
 
 function Stepper({ label, value, onMinus, onPlus }: { label: string; value: ReactNode; onMinus: () => void; onPlus: () => void }) {
@@ -60,7 +60,7 @@ export function EditToolbar({ section, frame, frameIndex, logo, hasLogo, actions
       <>
         <Tag section={section} />
         <Sep />
-        <button type="button" className={cn(btn, "max-w-[150px]")} onClick={onOpen} title="Change font">
+        <button type="button" className={cn(btn, "max-w-[150px] shrink")} onClick={onOpen} title="Change font">
           <span className="truncate text-[13px]" style={{ fontFamily: `"${family}"` }}>{family}</span>
         </button>
         <Sep />
@@ -72,7 +72,7 @@ export function EditToolbar({ section, frame, frameIndex, logo, hasLogo, actions
         <Sep />
         <button type="button" aria-pressed={own} onClick={() => (own ? actions.onMatchText?.(section) : set({ same_on_all: false }))}
           title={own ? "This frame has its own style. Click to use it on all frames." : "Click to give this frame its own style."}
-          className={cn("inline-flex h-7 min-h-0 items-center rounded-lg px-2.5 text-[12px] font-medium nums", own ? "bg-ap-dot-text/12 text-ap-dot-text" : "bg-ap-panel text-ap-body hover:text-ap-ink")}>
+          className={cn("inline-flex h-7 min-h-0 shrink-0 items-center whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium nums", own ? "bg-ap-dot-text/12 text-ap-dot-text" : "bg-ap-panel text-ap-body hover:text-ap-ink")}>
           {own ? `Only frame ${frameIndex + 1}` : "All frames"}
         </button>
       </>

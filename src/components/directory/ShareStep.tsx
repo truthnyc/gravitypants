@@ -9,7 +9,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { ChevronDown, CircleCheck, Download, X } from "lucide-react";
-import { AppButton, AppField, AppInput, AppSelect, AppSwitch, AppTag } from "@/components/app-ui";
+import { AppButton, AppField, AppInput, AppTag } from "@/components/app-ui";
+import { Chip, DropdownPill, Toggle } from "@/components/app-ui/controls";
 import { PublishToGravityPants } from "@/components/admin/PublishToGravityPants";
 import { AdMenu, FrameStrip, StageBar, StageChip, StudioBottom, StudioCanvas, StudioKitRow, StudioPanel, StudioShell } from "@/components/app-ui/StudioLayout";
 import { MAIN_SIZES, sizeLabel } from "@/lib/stillframe/main-size";
@@ -230,7 +231,7 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
             <h2 className="mb-1 text-[17px] font-semibold">Share to the Directory <span className="font-normal text-ap-muted">· optional</span></h2>
             <p className="text-[14px] leading-normal text-ap-body">Let people find this reel on Aimanté and your brand page. We may also feature it on the Gravity Pants Showcase and Examples pages.</p>
           </div>
-          <AppSwitch checked={show} disabled={locked} onCheckedChange={setShow} aria-label="Share to the Directory" />
+          <Toggle checked={show} disabled={locked} onCheckedChange={setShow} aria-label="Share to the Directory" />
         </div>
 
         {show && (
@@ -242,11 +243,11 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
             )}
             {ctx.brandChoices.length > 0 && (
               <AppField label="Brand page" htmlFor="d-brand-page" className="mb-[18px]">
-                <AppSelect id="d-brand-page" value={target} onChange={(e) => setTarget(e.target.value)}>
+                <DropdownPill fill id="d-brand-page" value={target} onChange={(e) => setTarget(e.target.value)}>
                   {target === "__none" && <option value="__none" disabled>Select a brand page…</option>}
                   <option value="">{ctx.brand.id ? `${ctx.brand.name} (this workspace)` : "This workspace's brand page"}</option>
                   {ctx.brandChoices.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                </AppSelect>
+                </DropdownPill>
                 {targetBrand && <p className="mt-1.5 text-[13px] text-ap-muted">Files this reel under {targetBrand.name}. That brand page's details stay as they are.</p>}
               </AppField>
             )}
@@ -256,10 +257,10 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
                 <FieldCount value={name} max={BRAND_NAME_MAX} />
               </AppField>
               <AppField label="Category" htmlFor="d-cat" className="mb-[18px]">
-                <AppSelect id="d-cat" value={category} onChange={(e) => setCategory(e.target.value as Category)}>
+                <DropdownPill fill id="d-cat" value={category} onChange={(e) => setCategory(e.target.value as Category)}>
                   {!category && <option value="" disabled>Select a category…</option>}
                   {categoryOptions(category || ctx.brand.category).map((c) => <option key={c}>{c}</option>)}
-                </AppSelect>
+                </DropdownPill>
               </AppField>
             </div>}
             <AppField label="Title" htmlFor="d-aim-title" className="mb-[18px]">
@@ -295,7 +296,7 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
                 <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                   <em className="mr-1 text-[12px] text-ap-muted not-italic">Suggested from your photos:</em>
                   {suggestions.map((s) => (
-                    <button key={s} type="button" onClick={() => addTag(s)} className="rounded-lg border border-dashed border-ap-hairline bg-ap-card px-2.5 py-1 text-[13px] hover:border-ap-blue hover:text-ap-blue">+ {s}</button>
+                    <Chip key={s} onClick={() => addTag(s)}>+ {s}</Chip>
                   ))}
                 </div>
               )}
@@ -305,12 +306,9 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
               <div className="flex items-center gap-3">
                 <div className="size-16 shrink-0 overflow-hidden rounded bg-ap-media">{thumb && <img src={thumb} alt="Thumbnail preview" className="size-full object-cover" />}</div>
                 {doc.frames.length > 1 && (
-                  <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Thumbnail photo">
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Thumbnail photo">
                     {doc.frames.map((_, i) => (
-                      <button key={i} type="button" role="radio" aria-checked={thumbFrame === i} onClick={() => setThumbFrame(i)}
-                        className={cn("h-9 min-w-11 rounded-lg px-3 text-[14px] nums", thumbFrame === i ? "bg-ap-blue text-ap-card" : "bg-ap-panel text-ap-body hover:bg-ap-media")}>
-                        Photo {i + 1}
-                      </button>
+                      <Chip key={i} selected={thumbFrame === i} onClick={() => setThumbFrame(i)}>Photo <span className="studio-mono">{i + 1}</span></Chip>
                     ))}
                   </div>
                 )}

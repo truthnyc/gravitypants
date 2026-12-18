@@ -10,6 +10,7 @@ import { GravityPantsLogo } from "@/components/GravityPantsLogo";
 import type { EditorDoc } from "@/lib/stillframe/data";
 import type { Format, NamedBrandKit } from "@/lib/stillframe/types";
 import { cn } from "@/lib/utils";
+import { Chip, DropdownPill } from "@/components/app-ui/controls";
 import { KitAgainButton } from "@/components/templates/KitAgain";
 import { useMakeGlobalTemplate } from "@/components/admin/MakeGlobalTemplate";
 import { Button } from "@/components/ui/button";
@@ -137,8 +138,7 @@ export function StageBar({ label, children }: { label?: string; children?: React
 }
 
 export function StageChip({ on, onClick, children }: { on?: boolean; onClick?: () => void; children: ReactNode }) {
-  const cls = cn("inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium nums outline-hidden focus-visible:shadow-ap-focus", on ? "bg-ap-soft-blue text-ap-blue" : "bg-ap-card text-ap-body");
-  return onClick ? <button type="button" aria-pressed={on} onClick={onClick} className={cn(cls, !on && "hover:text-ap-ink")}>{children}</button> : <span className={cls}>{children}</span>;
+  return <Chip selected={on} onClick={onClick} className="studio-mono">{children}</Chip>;
 }
 
 /** Timeline row (156px on laptops): play + time left, strip middle, summary right. */
@@ -220,13 +220,12 @@ export function StudioKitRow({ kits, kitId, onKit, disabled, after }: { kits: Na
   const current = kits?.find((k) => k.id === kitId);
   return (
     <div className="flex h-12 shrink-0 items-center gap-3 border-b border-ap-hairline px-6">
-      <span className="shrink-0 text-[12px] font-semibold text-ap-muted">Brand kit</span>
+      <span className="shrink-0 text-[13px] text-ap-body">Brand kit</span>
       {onKit ? (
-        <select aria-label="Brand kit" value={current?.id ?? ""} disabled={disabled} onChange={(e) => onKit(e.target.value || null)}
-          className="h-8 min-h-0 min-w-0 flex-1 truncate rounded-lg border border-ap-hairline bg-ap-card px-2.5 text-[13px] font-medium text-ap-ink disabled:opacity-50">
+        <DropdownPill fill aria-label="Brand kit" value={current?.id ?? ""} disabled={disabled} onChange={(e) => onKit(e.target.value || null)}>
           <option value="">None</option>
           {(kits ?? []).map((k) => <option key={k.id} value={k.id}>{k.name}{k.is_default ? " (default)" : ""}</option>)}
-        </select>
+        </DropdownPill>
       ) : (
         <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ap-ink">{current?.name ?? "None"}</span>
       )}

@@ -7,7 +7,7 @@ import { useKitApplication } from "./use-kit-application";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ChevronRight } from "lucide-react";
-import { AppSegmented } from "@/components/app-ui";
+import { Chip, PillSwitch } from "@/components/app-ui/controls";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Link } from "@tanstack/react-router";
 import { AppButton } from "@/components/app-ui";
@@ -931,14 +931,14 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
       stage={<>
           <div className="flex h-14 shrink-0 items-center gap-3">
             <span className="hidden shrink-0 whitespace-nowrap text-[12px] font-semibold text-ap-badge md:inline">Preview as</span>
-            <AppSegmented
-              className="grid w-full max-w-[340px] grid-cols-5"
+            <PillSwitch
+              label="Preview as"
               value={format}
-              onChange={(f) => setFormat(f as Format)}
+              onChange={(f) => setFormat(f)}
               options={PREVIEW_SHAPES.map((f) => ({
                 value: f,
                 label: (
-                  <span className="inline-flex items-center gap-1.5 nums">
+                  <span className="studio-mono inline-flex items-center gap-1.5">
                     {f}
                     {f === doc.project.primary_format
                       ? <span className="size-1.5 rounded-full bg-ap-blue" aria-label="main size" title="Main size" />
@@ -953,16 +953,8 @@ export function Editor({ initial, readOnly = false, banner, exportDisabled = fal
             <div className="flex min-w-0 flex-1 justify-center">
               <EditToolbar section={section} frame={frame} frameIndex={idx} logo={displayDoc.project.logo} hasLogo={Boolean(doc.project.logo.path || doc.project.logo.light_path || doc.project.logo.dark_path)} actions={actions} onOpen={() => setDrawerOpen(true)} />
             </div>
-            <button type="button" aria-pressed={grid} onClick={toggleGrid} title="Grid guide (not exported)"
-              className={cn("h-8 min-h-0 shrink-0 whitespace-nowrap rounded-lg border px-3 text-[12px] font-medium", grid ? "border-ap-blue bg-ap-soft-blue text-ap-blue" : "border-ap-hairline text-ap-muted hover:text-ap-ink")}>
-              Grid
-            </button>
-            {format === "9:16" && (
-              <button type="button" aria-pressed={safeZones} onClick={() => setSafeZones((v) => !v)} title="Reels / TikTok safe zones"
-                className={cn("h-8 min-h-0 shrink-0 whitespace-nowrap rounded-full border px-3 text-[12px] font-medium", safeZones ? "border-ap-blue bg-ap-soft-blue text-ap-blue" : "border-ap-hairline text-ap-muted hover:text-ap-ink")}>
-                Safe zones
-              </button>
-            )}
+            <Chip selected={grid} onClick={toggleGrid} title="Grid guide (not exported)">Grid</Chip>
+            {format === "9:16" && <Chip selected={safeZones} onClick={() => setSafeZones((v) => !v)} title="Reels / TikTok safe zones">Safe zones</Chip>}
           </div>
             <StudioCanvas ratio={FORMAT_RATIO[format]} label={`${format} · ${px.width} × ${px.height}`} notice={notice} onEmptyClick={clearSelection}>
               <div className={cn("h-full w-full", readOnly && "pointer-events-none select-none")}>

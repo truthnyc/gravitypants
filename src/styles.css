@@ -88,6 +88,28 @@
   --ap-switch-off: #d1d1d6;
   --ap-card: #ffffff;
   --aimante-divider: #f0f0f2;
+  /* Studio tokens: the layout brief's names, each pointing at the one existing site value. */
+  --studio-ink: var(--ap-ink);
+  --studio-body: var(--ap-body);
+  --studio-muted: var(--ap-muted);
+  --studio-faint: var(--ap-subhead);
+  --studio-blue: var(--ap-blue);
+  --studio-blue-soft: var(--ap-soft-blue);
+  --studio-blue-text: var(--ap-badge);
+  --studio-panel: var(--ap-panel);
+  --studio-media: var(--ap-media);
+  --studio-line: var(--ap-hairline);
+  --studio-inner: var(--ap-inner);
+  --studio-green: var(--ap-green);
+  --studio-off: var(--ap-switch-off);
+  --studio-amber-soft: var(--ap-amber-soft);
+  --studio-el-photo: var(--ap-dot-photo);
+  --studio-el-headline: var(--ap-dot-text);
+  --studio-el-subline: var(--ap-dot-subline);
+  --studio-el-logo: var(--ap-dot-logo);
+  --studio-el-background: var(--ap-muted);
+  --studio-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --studio-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --aimante-dim: rgba(29, 29, 31, 0.32);
   --aimante-menu-shadow: 0 12px 28px color-mix(in srgb, var(--ap-ink) 12%, transparent);
   --ap-focus-ring: 0 0 0 3px rgba(0, 113, 227, 0.15);
@@ -6882,28 +6904,8 @@ textarea.contact-input {
   --hairline: var(--ap-hairline);
   --link: var(--ap-blue);
   --secondary-text: var(--ap-muted);
-  /* Studio tokens: the layout brief's names, each pointing at the one existing site value. */
-  --studio-ink: var(--ap-ink);
-  --studio-body: var(--ap-body);
-  --studio-muted: var(--ap-muted);
-  --studio-faint: var(--ap-subhead);
-  --studio-blue: var(--ap-blue);
-  --studio-blue-soft: var(--ap-soft-blue);
-  --studio-blue-text: var(--ap-badge);
-  --studio-panel: var(--ap-panel);
-  --studio-media: var(--ap-media);
-  --studio-line: var(--ap-hairline);
-  --studio-inner: var(--ap-inner);
-  --studio-green: var(--ap-green);
-  --studio-off: var(--ap-switch-off);
-  --studio-amber-soft: var(--ap-amber-soft);
-  --studio-el-photo: var(--ap-dot-photo);
-  --studio-el-headline: var(--ap-dot-text);
-  --studio-el-subline: var(--ap-dot-subline);
-  --studio-el-logo: var(--ap-dot-logo);
-  --studio-el-background: var(--ap-muted);
-  --studio-mono: ui-monospace, "SF Mono", Menlo, monospace;
-  --studio-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Keyboard focus on every studio control: 3px of blue at 20%. */
+  --ap-focus-ring: 0 0 0 3px color-mix(in srgb, var(--ap-blue) 20%, transparent);
   background: var(--studio-panel);
   color: var(--studio-ink);
   font-family: var(--ap-font);
@@ -7949,6 +7951,58 @@ p.concept-reel-notice {
 }
 .stage-el.is-active {
   outline: 2px solid var(--accent-blue);
+}
+
+/* Studio slider: native range, 4px track filled in blue up to --p (0 to 1), 18px white thumb. */
+.studio-range {
+  appearance: none;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 999px;
+  outline: none;
+  --fill: calc(9px + (100% - 18px) * var(--p, 0));
+}
+.studio-range:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.studio-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--studio-blue) var(--fill), var(--studio-inner) var(--fill));
+}
+.studio-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--studio-blue) var(--fill), var(--studio-inner) var(--fill));
+}
+.studio-range::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--ap-card);
+  border: 1.5px solid var(--studio-blue);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--studio-ink) 22%, transparent);
+}
+.studio-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ap-card);
+  border: 1.5px solid var(--studio-blue);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--studio-ink) 22%, transparent);
+}
+.studio-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: var(--ap-focus-ring);
+}
+.studio-range:focus-visible::-moz-range-thumb {
+  box-shadow: var(--ap-focus-ring);
 }
 
 /* Studio numbers, times and sizes. */

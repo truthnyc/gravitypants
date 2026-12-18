@@ -97,13 +97,13 @@ export function EditDrawer({ open, compact, onClose, section, eyebrow, header, c
     );
   }
   return (
-    <aside aria-label="Settings" aria-hidden={!open} inert={!open} className={cn("shrink-0 overflow-hidden border-ap-hairline bg-ap-card transition-[width] duration-[280ms] ease-(--studio-ease) motion-reduce:transition-none", open ? "w-[352px] border-r" : "w-0")}>
+    <div aria-hidden={!open} inert={!open} className={cn("shrink-0 overflow-hidden border-ap-hairline bg-ap-card transition-[width] duration-[280ms] ease-(--studio-ease) motion-reduce:transition-none", open ? "w-[352px] border-r" : "w-0")}>
       <div className="flex h-full w-[352px] flex-col" inert={!open || undefined}>
         {header}
         <DrawerHead offBrand={offBrand} section={section} eyebrow={eyebrow} onClose={onClose} closeIcon={<ChevronLeft className="size-[18px]" strokeWidth={1.7} />} />
         {body}
       </div>
-    </aside>
+    </div>
   );
 }
 

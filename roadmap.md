@@ -1,7 +1,7 @@
 # Studio re-layout (ten prompts)
 Ground rule: re-layout, not rebuild; settings may move, none removed.
 - [x] Prompt 1: shared frame for all five reel steps and New reel; measured at 1440x900 and 1280x800, 870 tests pass. Not clicked through by hand. Not published.
-- [ ] Prompt 2: control kit — awaiting the user's prompt. Also fix Edit's cramped quick toolbar at 1280px.
+- [x] Prompt 2: control kit built and used in Edit, Photos, Format, Export quality, Share; panels checked in view-only mode at 1280px, slider keyboard change verified. Left in old style for Prompt 8: Format size cards, template tiles, Export size and Save-as cards, Export thumbnail picker, colour swatches, text boxes. Editing/undo not clicked through by hand. Not published.
 - [ ] Prompts 3-7: rebuild Edit (3 frame header and collapse button, 7 timeline) — awaiting the user's prompts.
 - [ ] Prompt 8: Format, Photos, Export, Share — already in the frame; restyle panel contents — awaiting the user's prompt.
 - [ ] Prompt 9: tooltips — awaiting the user's prompt.

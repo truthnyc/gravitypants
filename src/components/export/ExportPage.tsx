@@ -48,9 +48,7 @@ import { cn } from "@/lib/utils";
 import { fetchExportStatus, useExportStatus, useRefreshBilling } from "@/lib/stillframe/billing";
 import { ExportFooter } from "./ExportFooter";
 import { ReferralNote } from "@/components/billing/ReferralCard";
-import { Switch } from "@/components/ui/switch";
-import { RadioGroup } from "@/components/ui/radio-group";
-import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
+import { Chip, PillSwitch, SettingRow, Toggle } from "@/components/app-ui/controls";
 import { PlanCards } from "@/components/billing/PlanCards";
 
 import { DEFAULT_EXPORT_FORMATS, DEFAULT_VIDEO_FPS, DEFAULT_GIF_LOOP, DEFAULT_GIF_QUALITY, GIF_PRESETS, GIF_SIZE_OPTIONS, GIF_COLOR_OPTIONS, GIF_FPS_OPTIONS, VIDEO_FPS_OPTIONS, matchingGifPreset, estimateExportBytes, type GifSize, type GifPresetId } from "@/lib/stillframe/export-quality";
@@ -790,9 +788,9 @@ function CustomSizes({ on, setOn, rows, setRows }: { on: boolean; setOn: (v: boo
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="mr-1 text-[12px] text-ap-muted">Quick add</span>
             {CUSTOM_PRESETS.map((p) => (
-              <button key={p.label} type="button" onClick={() => preset(p.w, p.h)} className="min-h-0 rounded-full bg-ap-panel px-2.5 py-1 text-[12px] hover:bg-ap-inner">
-                <span className="nums">{p.w}×{p.h}</span> <span className="text-ap-muted">{p.label}</span>
-              </button>
+              <Chip key={p.label} onClick={() => preset(p.w, p.h)}>
+                <span className="studio-mono">{p.w}×{p.h}</span> <span className="text-ap-muted">{p.label}</span>
+              </Chip>
             ))}
           </div>
           <button type="button" onClick={() => setRows([...rows, { id: rid(), w: "", h: "" }])} className="min-h-0 text-[13px] font-medium text-ap-blue hover:underline">+ Add another size</button>
@@ -817,40 +815,11 @@ function IssueThumb({ project, frames, index, images, brand }: { project: Projec
 }
 
 function Sub({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <div className="mb-1.5 text-[13px] font-semibold">{label}</div>
-      {children}
-    </div>
-  );
+  return <SettingRow label={label} wide>{children}</SettingRow>;
 }
 
 function Seg<T extends string | number>({ value, onChange, options, label }: { value: T | null; onChange: (v: T) => void; options: { v: T; l: string; s?: string }[]; label: string }) {
-  return (
-    <RadioGroup aria-label={label} orientation="horizontal" value={value == null ? "" : String(value)} onKeyDown={(event) => {
-      const keys = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"];
-      if (!keys.includes(event.key)) return;
-      event.preventDefault();
-      const radios = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
-      const index = radios.indexOf(event.target as HTMLButtonElement);
-      const next = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1 : (index + (event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
-      const option = options[next];
-      if (!option) return;
-      onChange(option.v);
-      radios[next]?.focus();
-    }} onValueChange={(v) => {
-      const option = options.find((o) => String(o.v) === v);
-      if (option) onChange(option.v);
-    }} className="flex gap-[3px] rounded-lg bg-ap-panel p-[3px]">
-      {options.map((o) => (
-        <RadioGroupPrimitive.Item key={String(o.v)} value={String(o.v)} asChild>
-          <Button variant="ghost" className={cn("flex h-auto min-h-10 min-w-0 flex-1 flex-col items-center justify-center gap-0 whitespace-normal rounded-lg px-1.5 py-1 text-[13px] leading-tight", value === o.v && "bg-ap-card font-semibold shadow-ap-soft")}>
-            {o.l}{o.s && <span className="text-[11px] font-normal text-ap-muted nums">{o.s}</span>}
-          </Button>
-        </RadioGroupPrimitive.Item>
-      ))}
-    </RadioGroup>
-  );
+  return <PillSwitch fill label={label} value={value} onChange={onChange} options={options.map((o) => ({ value: o.v, label: o.l, ...(o.s ? { sub: o.s } : {}) }))} />;
 }
 
 function FormatCard({ on, onClick, icon, title, sub }: { on: boolean; onClick: () => void; icon: React.ReactNode; title: string; sub: string }) {
@@ -872,23 +841,11 @@ function PreviewPanel(props: ComponentProps<typeof ReelCard>) {
 function PlatformPills({ selected, onChange }: { selected: Set<SizeId>; onChange: (sizes: Set<SizeId>) => void }) {
   return (
           <div className="-mt-2 mb-4 flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-[12px] font-semibold text-ap-muted">Posting to</span>
+            <span className="mr-1 text-[13px] text-ap-body">Posting to</span>
             {PLATFORMS.map((p) => {
               const st = platformState(p.id, selected);
               return (
-                <Button
-                  variant="ghost"
-                  key={p.id}
-                  type="button"
-                  aria-pressed={st === "on"}
-                  onClick={() => onChange(togglePlatform(p.id, selected))}
-                  className={cn(
-                    "h-8 min-h-0 rounded-full border px-3 text-[13px] font-normal transition-colors",
-                    st === "on" ? "border-ap-blue bg-ap-soft-blue text-ap-blue" : "border-transparent bg-ap-panel text-ap-ink hover:bg-ap-inner",
-                  )}
-                >
-                  {p.name}
-                </Button>
+                <Chip key={p.id} selected={st === "on"} onClick={() => onChange(togglePlatform(p.id, selected))}>{p.name}</Chip>
               );
             })}
           </div>
@@ -912,15 +869,14 @@ function QualitySettings({ mp4, gif, fps, setFps, gSize, setGSize, gColors, setG
             <CollapsibleContent>
               {!mp4 && !gif && <p className="mt-4 text-[13px] text-ap-muted">Pick a format to see its options.</p>}
               <Reveal show={mp4}>
-                <div className="mt-5 mb-2 text-[13px] font-semibold">Video motion</div>
-                <Seg label="Video motion" value={fps} onChange={setFps} options={VIDEO_FPS_OPTIONS} />
+                <div className="mt-5"><Sub label="Video motion"><Seg label="Video motion" value={fps} onChange={setFps} options={VIDEO_FPS_OPTIONS} /></Sub></div>
               </Reveal>
               <Reveal show={gif}>
                 <div className="mt-6 border-t border-ap-hairline pt-5">
                   <AppSectionLabel className="mb-3">GIF quality</AppSectionLabel>
                   <Seg<GifPresetId> label="GIF quality presets" value={gifPreset} onChange={applyGifPreset} options={GIF_PRESETS.map((p) => ({ v: p.id, l: p.label, s: p.subtitle }))} />
                   {!gifPreset && <p className="mt-2 text-[12px] text-ap-muted" role="status">Custom settings in use</p>}
-                  <div className="mt-4 flex items-center justify-between gap-3"><label htmlFor="gif-loop" className="text-[13px] font-medium">Loop forever</label><Switch id="gif-loop" aria-label="Loop forever" checked={gLoop === "forever"} onCheckedChange={(v) => setGLoop(v ? "forever" : "once")} /></div>
+                  <div className="mt-4"><SettingRow label="Loop forever"><Toggle id="gif-loop" aria-label="Loop forever" checked={gLoop === "forever"} onCheckedChange={(v) => setGLoop(v ? "forever" : "once")} /></SettingRow></div>
                   <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen} className="mt-3">
                     <CollapsibleTrigger asChild><Button variant="ghost" className="h-7 px-0 text-[13px] font-normal text-ap-blue">Advanced <ChevronDown className={cn("size-3", advancedOpen && "rotate-180")} strokeWidth={1.7} /></Button></CollapsibleTrigger>
                     <CollapsibleContent className="mt-3 space-y-3">

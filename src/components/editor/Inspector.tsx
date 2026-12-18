@@ -22,8 +22,7 @@ import { WEIGHT_NAMES, closestWeight, loadFont, useFontList, weightsOf } from "@
 import { LOGO_TYPES, logoFileError, weightChoices } from "@/lib/stillframe/logo-file";
 import { ANCHORS, DEFAULT_FONT, totalDuration } from "@/render/renderFrame";
 import { Button } from "@/components/ui/button";
-import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
+import { DropdownPill, OutlineButton, PictureTile, PictureTiles, PillSwitch, PositionPicker, RangeSlider, SettingRow, SliderStep, Toggle, dropdownPillClass, pictureTileClass } from "@/components/app-ui/controls";
 import { Textarea } from "@/components/ui/textarea";
 import { FontPicker } from "@/components/stillframe/FontPicker";
 import { MediaImage } from "@/components/stillframe/MediaImage";
@@ -278,60 +277,19 @@ export function BrandKitRow({ kits, kitId, onKit, embedded, disabled = false, cl
 
 /* ---------------- shared controls */
 
-export function Field({ label, value, children }: { label: string; value?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-baseline justify-between text-[12px] font-semibold text-ap-muted">
-        <span>{label}</span>
-        {value !== undefined && <span className="text-foreground nums">{value}</span>}
-      </div>
-      {children}
-    </div>
-  );
+/** A setting: label left and control right, or `wide` (the default) with the control on its own line. */
+export function Field({ label, value, inline, children }: { label: string; value?: React.ReactNode; inline?: boolean; children: React.ReactNode }) {
+  return <SettingRow label={label} value={value} wide={!inline}>{children}</SettingRow>;
 }
 
-export function Segmented<T extends string>({
-  value,
-  options,
-  onChange,
-}: {
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div className="flex rounded-full bg-control-fill p-0.5" role="radiogroup">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={cn("h-7 flex-1 rounded-full px-1 text-[12px] font-medium outline-hidden focus-visible:shadow-ap-focus", value === o.value && "bg-card shadow-segment")}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
+export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return <PillSwitch fill value={value} options={options} onChange={onChange} />;
 }
 
-/** Slider whose live drag coalesces into a single undo step, committed on release. */
-export function ElementSlider({
-  name,
-  color,
-  min,
-  max,
-  step = 1,
-  value,
-  onChange,
-  left,
-  right,
-  snap,
-}: {
+/** Slider whose live drag coalesces into a single undo step, committed on release. Always blue; `color` is kept for callers only. */
+export function ElementSlider({ name, min, max, step = 1, value, onChange, left, right, snap }: {
   name: string;
-  color: string;
+  color?: string;
   min: number;
   max: number;
   step?: number;
@@ -343,55 +301,32 @@ export function ElementSlider({
   snap?: (v: number) => number;
 }) {
   const session = useRef(0);
+  const dirty = useRef(false);
   return (
-    <div className="flex items-center gap-2.5">
-      {left}
-      <Slider
-        min={min}
-        max={max}
-        step={step}
-        value={[value]}
-        aria-label={name}
-        style={{ "--slider-color": color } as React.CSSProperties}
-        onValueChange={([v]) => onChange(v ?? value, `drag:${name}:${session.current}`)}
-        onValueCommit={([v]) => {
-          if (snap && v !== undefined) {
-            const s = snap(v);
-            if (s !== v) onChange(s, `drag:${name}:${session.current}`);
-          }
-          session.current += 1;
-        }}
-      />
-      {right}
-    </div>
+    <RangeSlider label={name} min={min} max={max} step={step} value={value} left={left} right={right}
+      onChange={(v) => { dirty.current = true; onChange(v, `drag:${name}:${session.current}`); }}
+      onCommit={(v) => {
+        if (!dirty.current) return;
+        dirty.current = false;
+        if (snap) {
+          const s = snap(v);
+          if (s !== v) onChange(s, `drag:${name}:${session.current}`);
+        }
+        session.current += 1;
+      }}
+    />
   );
 }
 
-export function PositionGrid({ value, color, onChange }: { value: string; color: string; onChange: (a: string) => void }) {
-  return (
-    <div className="grid w-[96px] grid-cols-3 gap-1 rounded-sm bg-control-fill p-1">
-      {ANCHORS.map((a) => (
-        <button
-          key={a}
-          type="button"
-          aria-label={pretty(a)}
-          aria-pressed={value === a}
-          onClick={() => onChange(a)}
-          className="flex size-7 min-h-0 min-w-0 items-center justify-center rounded-sm hover:bg-card"
-          style={value === a ? { background: color } : undefined}
-        >
-          <span className={cn("size-2 rounded-full", value === a ? "bg-primary-foreground" : "bg-secondary-text/40")} />
-        </button>
-      ))}
-    </div>
-  );
+export function PositionGrid({ value, onChange }: { value: string; color?: string; onChange: (a: string) => void }) {
+  return <PositionPicker value={value} anchors={ANCHORS} labelOf={pretty} onChange={onChange} />;
 }
 
 function ToggleRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex items-center justify-between text-[13px]">
+    <label className="flex min-h-8 items-center justify-between gap-3 text-[13px] text-ap-body">
       {label}
-      <Switch checked={checked} onCheckedChange={onChange} className="data-[state=checked]:bg-toggle-on" />
+      <Toggle checked={checked} onCheckedChange={onChange} />
     </label>
   );
 }
@@ -429,7 +364,7 @@ function ApplyAll({ checked, onChange }: { checked: boolean; onChange: (v: boole
   return (
     <label className="flex items-center gap-2 text-[12px] font-medium text-secondary-text">
       Apply to all frames
-      <Switch checked={checked} onCheckedChange={onChange} className="data-[state=checked]:bg-toggle-on" />
+      <Toggle checked={checked} onCheckedChange={onChange} />
     </label>
   );
 }
@@ -577,11 +512,11 @@ function PhotoPanel({
           <div className="text-[14px] font-semibold nums">Photo {frameIndex + 1}</div>
           <div className="mt-0.5 text-[12px] leading-snug text-secondary-text">Drag on the preview to move · scroll to scale</div>
         </div>
-        <Button variant="default" size="sm" onClick={actions.onReplacePhoto}>Replace</Button>
       </div>
+      <OutlineButton onClick={actions.onReplacePhoto}>Replace</OutlineButton>
 
-      <Field label="Fill the frame">
-        <Segmented value={fit} options={[{ value: "fill", label: "Fill (crop)" }, { value: "fit", label: "Fit (whole photo)" }]} onChange={(v) => send({ fit: v })} />
+      <Field label="Fill the frame" inline>
+        <Segmented value={fit} options={[{ value: "fill", label: "Fill" }, { value: "fit", label: "Fit" }]} onChange={(v) => send({ fit: v })} />
       </Field>
 
       </>)}
@@ -595,20 +530,12 @@ function PhotoPanel({
 
 
       {showPhoto && (<>
-      <Field label="Movement">
-        <div className="flex flex-wrap gap-1.5">
-          {MOVEMENTS.filter((m) => (m.value !== "pan_up" && m.value !== "pan_down") || move === m.value).map((m) => (
-            <button
-              key={m.value}
-              type="button"
-              onClick={() => chooseMove(m.value)}
-              aria-pressed={move === m.value}
-              className={cn("h-9 rounded-lg px-4 text-[14px] font-medium", move === m.value ? "bg-ap-blue text-ap-card" : "bg-ap-panel text-ap-ink hover:bg-ap-segment-hover")}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
+      <div>
+        <Field label="Movement" inline>
+          <DropdownPill aria-label="Movement" value={move} onChange={(e) => chooseMove(e.target.value as NonNullable<PhotoSettings["movement"]>)}>
+            {MOVEMENTS.filter((m) => (m.value !== "pan_up" && m.value !== "pan_down") || move === m.value).map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+          </DropdownPill>
+        </Field>
         <Reveal open={move !== "none" && move !== "custom"}>
           <div className="pt-2">
             <Field label="Amount">
@@ -616,16 +543,16 @@ function PhotoPanel({
             </Field>
           </div>
         </Reveal>
-      </Field>
+      </div>
 
 
       <Reveal open={move === "custom"}>
             <div className="space-y-2 pt-2">
               <Segmented value={keyframe ?? "start"} options={[{ value: "start", label: "Start framing" }, { value: "end", label: "End framing" }]} onChange={(v) => onKeyframe(v)} />
               <p className="text-[12px] leading-snug text-secondary-text">Drag and zoom the photo on the preview to set where the movement starts and where it ends.</p>
-              <Button variant="default" size="sm" onClick={() => { onKeyframe(null); actions.onPlayFrame?.(); }}>
-                <Play strokeWidth={1.7} /> Preview movement
-              </Button>
+              <OutlineButton onClick={() => { onKeyframe(null); actions.onPlayFrame?.(); }}>
+                <Play className="size-3.5" strokeWidth={1.7} /> Preview movement
+              </OutlineButton>
             </div>
           </Reveal>
       <FineTune panel="photo">
@@ -690,8 +617,8 @@ function PhotoPanel({
           max={SCALE_MAX}
           value={scale}
           onChange={(v, k) => actions.onPhoto({ scale: clampScale(v) }, k)}
-          left={<button type="button" aria-label="Scale down" className="grid size-7 place-items-center rounded-lg bg-ap-panel text-ap-ink hover:bg-ap-segment-hover" onClick={() => actions.onPhoto({ scale: clampScale(scale - 5) })}><Minus className="size-3.5" strokeWidth={1.7} /></button>}
-          right={<button type="button" aria-label="Scale up" className="grid size-7 place-items-center rounded-lg bg-ap-panel text-ap-ink hover:bg-ap-segment-hover" onClick={() => actions.onPhoto({ scale: clampScale(scale + 5) })}><Plus className="size-3.5" strokeWidth={1.7} /></button>}
+          left={<SliderStep label="Scale down" onClick={() => actions.onPhoto({ scale: clampScale(scale - 5) })}><Minus className="size-3.5" strokeWidth={1.7} /></SliderStep>}
+          right={<SliderStep label="Scale up" onClick={() => actions.onPhoto({ scale: clampScale(scale + 5) })}><Plus className="size-3.5" strokeWidth={1.7} /></SliderStep>}
         />
         <p className="text-[12px] leading-snug text-secondary-text">Below 100% the background shows around the photo.</p>
         <div className="flex items-center gap-4">
@@ -811,15 +738,12 @@ function BackgroundPanel({ photo, frameIndex, frameCount, brandName, brandColors
         </div>
       )}
       {mode === "blur" && <p className="text-[13px] leading-snug text-ap-muted">A soft, blurred copy of this frame's photo fills the space around it.</p>}
-      <div className="flex items-center justify-between gap-3 border-t border-ap-hairline pt-4">
-        <div className="min-w-0">
-          <div className="text-[13px] font-medium text-ap-ink">Use on every frame</div>
-          <div className="text-[12px] leading-snug text-ap-muted nums">Copies this background to all {frameCount} frames.</div>
-        </div>
-        <Button variant="plain" size="sm" onClick={() => {
+      <div className="space-y-1.5 border-t border-ap-hairline pt-4">
+        <OutlineButton onClick={() => {
           actions.onPhotoAll?.({ background: mode, background_color: photo.background_color ?? null, background_gradient: grad });
           toast(`Background applied to all ${frameCount} frames.`, actions.onUndo ? { action: { label: "Undo", onClick: actions.onUndo } } : undefined);
-        }}>Apply to all</Button>
+        }}>Use on every frame</OutlineButton>
+        <p className="text-center text-[12px] leading-snug text-ap-muted nums">Copies this background to all {frameCount} frames.</p>
       </div>
     </>
   );
@@ -853,7 +777,7 @@ function FontField({ el, t, brandName, actions, onChange }: { el: "headline" | "
   const family = t.font_family ?? DEFAULT_FONT;
   const weight = t.font_weight ?? (el === "headline" ? 700 : 500);
   return (
-    <Field label="Font">
+    <Field label="Font" inline>
       <FontPicker
         title={el === "headline" ? "Headline font" : "Subline font"}
         family={family}
@@ -863,9 +787,9 @@ function FontField({ el, t, brandName, actions, onChange }: { el: "headline" | "
         onPreview={(f, w) => actions.onFontPreview?.(f ? { el, family: f, weight: w } : null)}
         onChange={(f, w) => onChange({ font_family: f, font_weight: w })}
       >
-        <button type="button" className="flex h-9 w-full items-center justify-between rounded-sm border bg-card px-3 text-left text-[14px]" aria-label={`Font: ${family}`}>
-          <span className="truncate" style={{ fontFamily: `"${family}"`, fontWeight: weight }}>{family}</span>
-          <ChevronRight className="size-3.5 text-secondary-text" strokeWidth={1.7} />
+        <button type="button" className={cn(dropdownPillClass, "relative max-w-[200px]")} aria-label={`Font: ${family}`}>
+          <span className="block truncate" style={{ fontFamily: `"${family}"`, fontWeight: weight }}>{family}</span>
+          <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-ap-muted" strokeWidth={1.7} />
         </button>
       </FontPicker>
     </Field>
@@ -953,21 +877,10 @@ export function ColorField({ el, t, brandColors, onChange, remember = true }: { 
 
 export function AnimationField({ value, onPick }: { value: NonNullable<TextSettings["animation"]>; onPick: (a: NonNullable<TextSettings["animation"]>) => void }) {
   return (
-    <Field label="Animation">
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Animation">
-        {ANIMATIONS.map((a) => (
-          <button
-            key={a.value}
-            type="button"
-            role="radio"
-            aria-checked={value === a.value}
-            onClick={() => onPick(a.value)}
-            className={cn("h-9 rounded-lg px-4 text-[14px] font-medium", value === a.value ? "bg-ap-blue text-ap-card" : "bg-ap-panel text-ap-ink hover:bg-ap-segment-hover")}
-          >
-            {a.label}
-          </button>
-        ))}
-      </div>
+    <Field label="Animation" inline>
+      <DropdownPill aria-label="Animation" value={value} onChange={(e) => onPick(e.target.value as NonNullable<TextSettings["animation"]>)}>
+        {ANIMATIONS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+      </DropdownPill>
     </Field>
   );
 }
@@ -1006,12 +919,11 @@ function TextTab({ selected, headline, subline, brandColors, brandName, actions,
       <AnimationField value={h.animation ?? "none"} onPick={(a) => play(setH, a)} />
       <Collapse label="More text options" open={moreHead} onToggle={() => setMoreHead((v) => !v)}>
         {weights.length > 1 && (
-          <Field label="Weight">
-            <Segmented
-              value={String(closestWeight(weights, weight))}
-              options={weights.map((w) => ({ value: String(w), label: WEIGHT_NAMES[w] ?? String(w) }))}
-              onChange={(v) => { const w = Number(v); void loadFont(family, w).then(() => setH({ font_weight: w })); setH({ font_weight: w }); }}
-            />
+          <Field label="Weight" inline>
+            <DropdownPill aria-label="Weight" value={String(closestWeight(weights, weight))}
+              onChange={(e) => { const w = Number(e.target.value); void loadFont(family, w).then(() => setH({ font_weight: w })); setH({ font_weight: w }); }}>
+              {weights.map((w) => <option key={w} value={String(w)}>{WEIGHT_NAMES[w] ?? String(w)}</option>)}
+            </DropdownPill>
           </Field>
         )}
         <Field label="Letter spacing" value={`${spacing > 0 ? "+" : ""}${spacing}`}>
@@ -1031,9 +943,9 @@ function TextTab({ selected, headline, subline, brandColors, brandName, actions,
       {part === "subline" && (<>
       <p className="text-[13px] text-ap-muted">Optional</p>
       <Textarea value={s.text ?? ""} placeholder="Add a line under the headline" aria-label="Subline" onChange={(e) => setS({ text: e.target.value }, "subline-text")} className="min-h-[56px] rounded-sm text-[15px]" />
-      <label className="flex items-center justify-between gap-3">
-        <span className="text-[13px]">Keep with headline</span>
-        <Switch checked={under} onCheckedChange={(v) => setS({ keep_under_headline: v })} className="data-[state=checked]:bg-toggle-on" />
+      <label className="flex min-h-8 items-center justify-between gap-3">
+        <span className="text-[13px] text-ap-body">Keep with headline</span>
+        <Toggle checked={under} onCheckedChange={(v) => setS({ keep_under_headline: v })} />
       </label>
       {under && <Segmented value={s.above_headline ? "above" : "under"} options={[{ value: "under", label: "Under headline" }, { value: "above", label: "Above headline" }]} onChange={(v) => setS({ above_headline: v === "above" })} />}
       <AnimationField value={subline ? s.animation ?? "none" : "fade"} onPick={(a) => play(setS, a)} />
@@ -1105,13 +1017,13 @@ function TextPanel({ el, ai, frameIndex, headline, subline, brandColors, brandNa
         </Field>
       ) : (
         <>
-          <label className="flex items-center justify-between gap-3">
-            <span className="text-[13px]">Keep with headline</span>
-            <Switch checked={under} onCheckedChange={(v) => set({ keep_under_headline: v })} className="data-[state=checked]:bg-toggle-on" />
+          <label className="flex min-h-8 items-center justify-between gap-3">
+            <span className="text-[13px] text-ap-body">Keep with headline</span>
+            <Toggle checked={under} onCheckedChange={(v) => set({ keep_under_headline: v })} />
           </label>
           {under ? (<>
-            <Field label="Order">
-              <Segmented value={raw.above_headline ? "above" : "under"} options={[{ value: "under", label: "Under headline" }, { value: "above", label: "Above headline" }]} onChange={(v) => set({ above_headline: v === "above" })} />
+            <Field label="Order" inline>
+              <Segmented value={raw.above_headline ? "above" : "under"} options={[{ value: "under", label: "Under" }, { value: "above", label: "Above" }]} onChange={(v) => set({ above_headline: v === "above" })} />
             </Field>
             <p className="text-[12px] leading-snug text-secondary-text">{raw.above_headline ? "Sits above the headline, like a small label, and moves with it." : "Sits under the headline and moves with it."}</p>
           </>
@@ -1139,12 +1051,11 @@ function TextPanel({ el, ai, frameIndex, headline, subline, brandColors, brandNa
       {(isHead || raw.mode !== "image") && <div className="space-y-4">
       <FontField el={el} t={t} brandName={brandName} actions={actions} onChange={set} />
       {weights.length > 1 && (
-        <Field label="Weight">
-          <Segmented
-            value={String(closestWeight(weights, weight))}
-            options={weights.map((w) => ({ value: String(w), label: WEIGHT_NAMES[w] ?? String(w) }))}
-            onChange={(v) => { const w = Number(v); void loadFont(family, w).then(() => set({ font_weight: w })); set({ font_weight: w }); }}
-          />
+        <Field label="Weight" inline>
+          <DropdownPill aria-label="Weight" value={String(closestWeight(weights, weight))}
+            onChange={(e) => { const w = Number(e.target.value); void loadFont(family, w).then(() => set({ font_weight: w })); set({ font_weight: w }); }}>
+            {weights.map((w) => <option key={w} value={String(w)}>{WEIGHT_NAMES[w] ?? String(w)}</option>)}
+          </DropdownPill>
         </Field>
       )}
       <SizeField el={el} t={t} onChange={set} />
@@ -1164,9 +1075,9 @@ function TextPanel({ el, ai, frameIndex, headline, subline, brandColors, brandNa
           <ElementSlider name={`${isHead ? "Headline" : "Subline"} line height`} color={tint} min={80} max={200} value={Math.round(lineHeight * 100)} onChange={(v, k) => set({ line_height: v / 100 }, k)} />
         </Field>
         {(
-          <label className="flex items-center justify-between gap-3">
-            <span className="text-[13px]">All capitals</span>
-            <Switch checked={Boolean(t.all_caps)} onCheckedChange={(v) => set({ all_caps: v })} className="data-[state=checked]:bg-toggle-on" />
+          <label className="flex min-h-8 items-center justify-between gap-3">
+            <span className="text-[13px] text-ap-body">All capitals</span>
+            <Toggle checked={Boolean(t.all_caps)} onCheckedChange={(v) => set({ all_caps: v })} />
           </label>
         )}
       </Collapse>}
@@ -1213,8 +1124,8 @@ function SublineImageField({ t, tint, onChange }: { t: TextSettings; tint: strin
               {t.image_path && <MediaImage path={t.image_path} alt="" className="max-h-10 max-w-[90%] object-contain" />}
             </span>
             <span className="min-w-0 flex-1 text-[12px] text-secondary-text">{t.image_path ? fileName(t.image_path) : "Add a PNG, JPG, WebP or SVG"}</span>
-            <Button variant="primary" size="sm" disabled={busy} onClick={() => input.current?.click()}>{busy ? "Adding…" : t.image_path ? "Replace" : "Add image"}</Button>
           </div>
+          <OutlineButton disabled={busy} onClick={() => input.current?.click()}>{busy ? "Adding…" : t.image_path ? "Replace" : "Upload image"}</OutlineButton>
           {t.image_path && (
             <Field label="Image size" value={`${size}%`}>
               <ElementSlider name="Subline image size" color={tint} min={5} max={100} value={size} onChange={(v, k) => onChange({ image_size_pct: v }, k)} />
@@ -1270,21 +1181,21 @@ function LogoPanel({
   const fileName = logo.file_name ?? (main ? main.split("/").pop() : null);
   const own = Boolean(logo.override_light_path || logo.override_dark_path);
   const versionCard = (v: "light" | "dark", path: string | null | undefined, label: string) => (
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5 rounded-[4px] border border-ap-hairline p-2">
-      <span className={cn("flex h-10 items-center justify-center rounded-[4px]", v === "light" ? "checker-dark" : "checker")}>
-        {path ? <MediaImage path={path} alt="" className="max-h-8 max-w-[85%] object-contain" /> : <span className="text-[11px] text-ap-faint">None yet</span>}
-      </span>
-      <span className="text-[11px] text-ap-body">{label}</span>
-      <button type="button" className="self-start text-[12px] font-medium text-link" onClick={() => { wanted.current = v; variantInput.current?.click(); }}>Replace</button>
+    <div className="min-w-0">
+      <div className={cn(pictureTileClass(version === v), "grid place-items-center", v === "light" ? "checker-dark" : "checker")}>
+        {path ? <MediaImage path={path} alt="" className="max-h-[70%] max-w-[85%] object-contain" /> : <span className="text-[11px] text-ap-faint">None yet</span>}
+      </div>
+      <div className="mt-1 text-[11.5px] leading-snug text-ap-body">{label}</div>
+      <button type="button" className="text-[12px] font-medium text-link" onClick={() => { wanted.current = v; variantInput.current?.click(); }}>Replace</button>
     </div>
   );
   return (
     <>
       <input ref={mainInput} type="file" accept={LOGO_TYPES.join(",")} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; pick(f, "auto"); }} />
       <input ref={variantInput} type="file" accept={LOGO_TYPES.join(",")} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; pick(f, wanted.current); }} />
-      <label className="flex items-center justify-between gap-3">
-        <span className="block text-[14px] font-semibold">Show logo</span>
-        <Switch checked={on} onCheckedChange={(v) => actions.onLogo({ enabled: v })} className="data-[state=checked]:bg-toggle-on" />
+      <label className="flex min-h-8 items-center justify-between gap-3">
+        <span className="block text-[13px] text-ap-body">Show logo</span>
+        <Toggle checked={on} onCheckedChange={(v) => actions.onLogo({ enabled: v })} />
       </label>
       {on && hasLogo && (
         <>
@@ -1318,9 +1229,9 @@ function LogoPanel({
             <span className="block truncate text-[13px] font-medium">{fileName ?? "No logo yet"}</span>
             <span className="block text-[12px] text-secondary-text">{main ? (own ? "Replaced on this video" : `Used on this video · from ${kitName ?? "your Brand kit"}`) : "Add a PNG, SVG, JPG or WebP"}</span>
           </span>
-          <Button variant="primary" size="sm" onClick={() => mainInput.current?.click()}>{main ? "Replace" : "Add logo"}</Button>
         </div>
-        {own && kitName && actions.onUseKitLogo && <Button variant="ghost" size="sm" className="mt-2" onClick={actions.onUseKitLogo}>Use the kit logo</Button>}
+        <OutlineButton className="mt-3" onClick={() => mainInput.current?.click()}>{main ? "Replace" : "Upload logo"}</OutlineButton>
+        {own && kitName && actions.onUseKitLogo && <OutlineButton className="mt-2" onClick={actions.onUseKitLogo}>Use the kit logo</OutlineButton>}
         {error && <p role="alert" className="mt-2 text-[12px] text-destructive">{error}</p>}
         <label className="mt-3 flex items-start gap-2">
           <input type="checkbox" checked={toKit} onChange={(e) => setToKit(e.target.checked)} disabled={!kitName} className="mt-0.5 size-4 accent-[var(--ap-blue)]" />
@@ -1333,13 +1244,13 @@ function LogoPanel({
 
       {on && hasLogo && <>
           <Field label="Versions">
-            <div className="flex gap-2">
+            <PictureTiles>
               {versionCard("light", light, "Light · dark photos")}
               {versionCard("dark", dark, "Dark · light photos")}
-            </div>
+            </PictureTiles>
             <Segmented
               value={version}
-              options={[{ value: "auto", label: "Auto (best contrast)" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]}
+              options={[{ value: "auto", label: "Auto" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]}
               onChange={(v) => {
                 if ((v === "light" && !light) || (v === "dark" && !dark)) return;
                 actions.onLogoVariant(v);
@@ -1352,7 +1263,7 @@ function LogoPanel({
           <Field label="Size" value={`${size}% of width`}>
             <ElementSlider name="Logo size" color={ACCENT} min={5} max={100} value={size} onChange={(v, k) => actions.onLogo({ size_pct: v }, k)} />
           </Field>
-          <Field label="See-through">
+          <Field label="See-through" inline>
             <Segmented value={logo.opacity ?? "solid"} options={[{ value: "solid", label: "Solid" }, { value: "soft", label: "Soft" }]} onChange={(v) => actions.onLogo({ opacity: v })} />
           </Field>
 
@@ -1433,26 +1344,16 @@ export function TransitionPanel({ frames, frame, first, actions }: { frames: Fra
   const rest = frames.slice(1);
   return (
     <>
-      <div className="grid grid-cols-3 gap-2">
+      <PictureTiles>
         {(Object.keys(TRANSITION_LABEL) as TransitionSettings["type"][]).map((type) => (
-          <Button variant="ghost"
-            key={type}
-            type="button"
-            data-type={type}
-            aria-pressed={tr.type === type}
-            onClick={() => actions.onTransition({ type })}
-            className={cn("tr-tile h-auto min-w-0 flex flex-col items-center gap-1.5 rounded-sm p-1.5", tr.type === type ? "ring-2 ring-primary" : "ring-1 ring-border")}
-            style={{ "--tr-anim": TR_ANIM[type] } as React.CSSProperties}
-          >
-            <span className="relative block h-12 w-full overflow-hidden rounded-[3px] bg-ap-panel">
-              <span className="tr-b absolute inset-0 bg-ap-blue" />
-              {type === "dip_black" && <span className="tr-k absolute inset-0 bg-foreground" />}
-            </span>
-            <span className="text-[11px] font-medium">{TRANSITION_LABEL[type]}</span>
-          </Button>
+          <PictureTile key={type} data-type={type} selected={tr.type === type} caption={TRANSITION_LABEL[type]} aria-label={TRANSITION_LABEL[type]}
+            onClick={() => actions.onTransition({ type })} className="tr-tile bg-ap-panel" style={{ "--tr-anim": TR_ANIM[type] } as React.CSSProperties}>
+            <span className="tr-b absolute inset-0 bg-ap-blue" />
+            {type === "dip_black" && <span className="tr-k absolute inset-0 bg-foreground" />}
+          </PictureTile>
         ))}
-      </div>
-      <Field label="Speed">
+      </PictureTiles>
+      <Field label="Speed" inline>
         <Segmented
           value={tr.speed}
           options={[

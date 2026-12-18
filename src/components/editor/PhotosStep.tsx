@@ -9,6 +9,7 @@ import { MAIN_SIZES, sizeLabel } from "@/lib/stillframe/main-size";
 import { ACCEPTED_IMAGE_TYPES, uploadMedia } from "@/lib/stillframe/media";
 import type { Format, Frame } from "@/lib/stillframe/types";
 import { cn } from "@/lib/utils";
+import { OutlineButton, PictureBadge, PictureTiles, pictureTileClass } from "@/components/app-ui/controls";
 import { FrameThumb } from "./FrameThumb";
 import { useReelPlayer } from "./ReelPreview";
 import { useAutosave, useEditorDoc, useRenderAssets } from "./use-editor";
@@ -107,9 +108,9 @@ export function PhotosStep({ initial, readOnly = false }: { initial: EditorDoc; 
             >
               <p className="text-[15px] font-semibold">Drop photos here</p>
               <p className="mt-1 text-[13px] text-ap-muted">JPG, PNG or HEIC, up to {MAX} photos. Phone photos are fine.</p>
-              <AppButton variant="ghost" size="sm" className="mt-3 bg-ap-card" disabled={uploading || frames.length >= MAX} onClick={() => inputRef.current?.click()}>
+              <OutlineButton className="mt-3" disabled={uploading || frames.length >= MAX} onClick={() => inputRef.current?.click()}>
                 {uploading ? "Adding…" : "Choose photos"}
-              </AppButton>
+              </OutlineButton>
               <input
                 ref={inputRef}
                 type="file"
@@ -121,7 +122,7 @@ export function PhotosStep({ initial, readOnly = false }: { initial: EditorDoc; 
             </div>
 
             <AppSectionLabel className="mt-6 mb-3">Your photos · {frames.length}</AppSectionLabel>
-            <div className="grid grid-cols-3 gap-3">
+            <PictureTiles>
               {frames.map((f, i) => (
                 <div
                   key={f.id}
@@ -133,14 +134,12 @@ export function PhotosStep({ initial, readOnly = false }: { initial: EditorDoc; 
                   onDrop={(e) => { e.preventDefault(); if (dragFrom !== null && dragFrom !== i) reorder(dragFrom, i); setDragFrom(null); setOver(null); }}
                   onDragEnd={() => { setDragFrom(null); setOver(null); }}
                   className={cn(
-                    "group relative aspect-square cursor-grab overflow-hidden rounded-[4px] bg-ap-media shadow-ap-soft ring-1 ring-ap-inner",
-                    player.frameIndex === i && "ring-2 ring-ap-blue",
-                    over === i && dragFrom !== i && "ring-2 ring-ap-blue",
+                    pictureTileClass(player.frameIndex === i || (over === i && dragFrom !== i)), "group cursor-grab",
                     dragFrom === i && "opacity-50",
                   )}
                 >
-                  <FrameThumb doc={doc} index={i} format="1:1" images={images} version={version} width={200} className="pointer-events-none h-full w-full" />
-                  <span className="absolute top-1.5 left-1.5 grid size-5 place-items-center rounded-full bg-ap-ink/75 text-[11px] font-semibold text-ap-card nums">{i + 1}</span>
+                  <FrameThumb doc={doc} index={i} format="5:4" images={images} version={version} width={200} className="pointer-events-none h-full w-full" />
+                  <PictureBadge>{i + 1}</PictureBadge>
                   <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); remove(i); }}
@@ -151,7 +150,7 @@ export function PhotosStep({ initial, readOnly = false }: { initial: EditorDoc; 
                   </button>
                 </div>
               ))}
-            </div>
+            </PictureTiles>
             <p className="mt-5 text-[13px] leading-normal text-ap-muted">The strip along the bottom shows the same frames. You can reorder them there too, and it stays the same in Edit.</p>
           </div>
         </StudioPanel>

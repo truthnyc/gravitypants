@@ -7,6 +7,7 @@ import { EXPORT_SIZES } from "@/lib/stillframe/export-sizes";
 import { MAIN_SIZES, sizeIdOf, sizeLabel } from "@/lib/stillframe/main-size";
 import type { Format } from "@/lib/stillframe/types";
 import { cn } from "@/lib/utils";
+import { Chip } from "@/components/app-ui/controls";
 
 /** "Posting to" on the Format step: one platform sets the main size. */
 export const FORMAT_PLATFORMS: { name: string; format: Format }[] = [
@@ -47,17 +48,11 @@ export function FormatChooser({ format, onFormat, template, onTemplate, readOnly
   return (
     <div className={cn(readOnly && "pointer-events-none opacity-60")}>
       <div className="mb-3.5 flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-[12px] font-semibold text-ap-muted">Posting to</span>
+        <span className="mr-1 text-[13px] text-ap-body">Posting to</span>
         {FORMAT_PLATFORMS.map((p) => {
           const on = platform === p.name;
           return (
-            <button
-              key={p.name} type="button" aria-pressed={on}
-              onClick={() => { if (on) setPlatform(null); else { setPlatform(p.name); onFormat(p.format); } }}
-              className={cn("min-h-9 rounded-full border px-3.5 text-[14px]", on ? "border-ap-blue bg-ap-soft-blue text-ap-blue" : "border-transparent bg-ap-panel text-ap-ink hover:bg-ap-segment-hover")}
-            >
-              {p.name}
-            </button>
+            <Chip key={p.name} selected={on} onClick={() => { if (on) setPlatform(null); else { setPlatform(p.name); onFormat(p.format); } }}>{p.name}</Chip>
           );
         })}
       </div>
