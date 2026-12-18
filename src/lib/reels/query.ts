@@ -14,6 +14,7 @@ export const CHANNEL_OPTIONS = [
   { id: "shopify", label: "Shopify" },
   { id: "klaviyo", label: "Klaviyo" },
   { id: "meta", label: "Meta" },
+  { id: "google_ads", label: "Google Ads" },
 ] as const;
 export const DATE_OPTIONS = [
   { id: "month", label: "This month" },

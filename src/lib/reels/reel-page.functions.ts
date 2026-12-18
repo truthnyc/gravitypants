@@ -171,11 +171,12 @@ export const getReelConnections = createServerFn({ method: "POST" })
     const { data: me } = await context.supabase.from("workspace_members").select("role").eq("workspace_id", data.workspaceId).eq("user_id", context.userId).maybeSingle();
     if (!me) throw new Error("You don't have access to this workspace.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [{ data: k }, { data: s }, { data: w }] = await Promise.all([
+    const [{ data: k }, { data: s }, { data: w }, { data: g }] = await Promise.all([
       supabaseAdmin.from("klaviyo_connections").select("workspace_id").eq("workspace_id", data.workspaceId).maybeSingle(),
       supabaseAdmin.from("shopify_shops").select("shop_domain").eq("web_workspace_id", data.workspaceId).is("uninstalled_at", null).maybeSingle(),
       context.supabase.from("workspaces").select("owner_id").eq("id", data.workspaceId).maybeSingle(),
+      supabaseAdmin.from("google_ads_connections").select("customer_id").eq("workspace_id", data.workspaceId).maybeSingle(),
     ]);
     const isOwner = w?.owner_id === context.userId;
-    return { klaviyo: !!k, shopify: s?.shop_domain ?? null, isOwner, canManage: isOwner || me.role === "admin" || me.role === "owner" };
+    return { klaviyo: !!k, shopify: s?.shop_domain ?? null, googleAds: g ? (g.customer_id ? "ready" as const : "setup" as const) : null, isOwner, canManage: isOwner || me.role === "admin" || me.role === "owner" };
   });

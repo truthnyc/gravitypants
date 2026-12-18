@@ -1,3 +1,12 @@
+# Google Ads for brand customers
+Approved plan: .lovable/plan/google-ads-for-brand-customers-connection-and-asset-sync-2026-12-18.md
+- [ ] Step 1: Google access — waits on the user: Google Cloud project with the Google Ads API on, production access applied for, consent screen with the Google Ads permission submitted for verification, redirect `https://gravitypants.com/api/public/google-ads/connect` registered, then GOOGLE_ADS_CLIENT_ID and GOOGLE_ADS_CLIENT_SECRET added. GOOGLE_ADS_TOKEN_KEY is already generated.
+- [x] Step 2: Connect — Google Ads card on Channels (owner connects, picks the ad account, reconnect, disconnect), fixed return address, return messages. Checked signed in at 1431/1280/820/390px in the "not available yet" state. Not exercised: a real Google sign-in (needs Step 1).
+- [x] Step 3: Send reels — Send to Google Ads on the reel page and the Reels bulk bar (MP4 in 9:16, 16:9, 1:1, 4:5), resumable upload, Uploading/Processing/Ready/Failed with Retry on the reel's Channels tab, no duplicate uploads. Rules tested; reel page checked while not connected. Not exercised: a real upload (needs Step 1). Videos go to the Google-managed channel only; choosing the brand's own YouTube channel is left out until its permission is confirmed.
+- [ ] Step 4: Results tab for Google Ads — after sync is live with real data.
+- [ ] Step 5: campaigns from a reel, pause/resume/budget, conversion help — separate decisions.
+- [ ] Optional, prepared in the plan, not built: A product link with the video (`final_url` column exists, unused), B Search Console per brand, C one Google group on Channels, D suggested titles and descriptions.
+
 # Studio re-layout (ten prompts)
 Ground rule: re-layout, not rebuild; settings may move, none removed.
 - [x] Prompt 1: shared frame for all five reel steps and New reel; measured at 1440x900 and 1280x800, 870 tests pass. Not clicked through by hand. Not published.

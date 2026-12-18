@@ -11,7 +11,7 @@ export function TeamChannelsGate({ children, title = "Channels" }: { children: R
     <div className="mt-8 max-w-xl space-y-4">
       <LockKeyhole className="size-6 text-secondary-text" strokeWidth={1.7} />
       <h2 className="text-[19px] font-semibold">Available on Team</h2>
-      <p className="text-[14px] text-secondary-text">Connect Shopify, Klaviyo and Meta Ads, send reels to your channels and see their results with the Team plan. Your reels and downloads stay available on your current plan.</p>
+      <p className="text-[14px] text-secondary-text">Connect Shopify, Klaviyo, Meta Ads and Google Ads, send reels to your channels and see their results with the Team plan. Your reels and downloads stay available on your current plan.</p>
       <Button onClick={() => openUpgrade("channels")}>Upgrade to Team</Button>
     </div>
   </main>;

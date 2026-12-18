@@ -1,0 +1,2 @@
+ALTER TABLE public.reel_channel_sends DROP CONSTRAINT IF EXISTS reel_channel_sends_channel_check;
+ALTER TABLE public.reel_channel_sends ADD CONSTRAINT reel_channel_sends_channel_check CHECK (channel IN ('shopify','klaviyo','google_ads'));

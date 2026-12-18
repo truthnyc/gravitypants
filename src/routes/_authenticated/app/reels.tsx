@@ -24,7 +24,8 @@ import { ShopifyPicker } from "@/components/channels/ShopifyPicker";
 import { useReelConnections } from "@/components/reel/SendToChannels";
 import { getReelExports } from "@/lib/reels/reel-page.functions";
 import { getBrandHome, type HomeFile, type HomeReel } from "@/lib/stillframe/brand-home.functions";
-import { SOURCE_OPTIONS, pickBulkExport, sourceScope } from "@/lib/reels/bulk-send";
+import { SOURCE_OPTIONS, pickBulkExport, pickGoogleAdsExport, sourceScope } from "@/lib/reels/bulk-send";
+import { sendToGoogleAds } from "@/lib/google-ads/google-ads.functions";
 import { CHANNEL_OPTIONS, DATE_OPTIONS, FORMAT_OPTIONS, SORT_OPTIONS, STATUS_OPTIONS, approxTotal, formatSeconds, reelsSearchSchema, joinList, splitList, toggleIn, type ReelsSearch } from "@/lib/reels/query";
 import { getReelSummary } from "@/lib/reels/reel-page.functions";
 import { summaryKey } from "@/components/reel/OwnReelPage";
@@ -91,7 +92,9 @@ function ReelsPage() {
   const homeFn = useServerFn(getBrandHome);
   const brandReels = useQuery({ queryKey: ["reels-brand", ws], queryFn: () => homeFn({ data: { workspaceId: ws, brandOnly: true } }), staleTime: 5 * 60_000, enabled: brandOnlyFilters && scope.origins.length > 0 });
   const brandRows = (brandReels.data?.reels ?? []).filter((r) => r.origin !== "own" && (scope.origins as string[]).includes(r.origin) && (!search.q || r.title.toLowerCase().includes(search.q.trim().toLowerCase())));
-  const shopify = useReelConnections().data?.shopify ?? null;
+  const connections = useReelConnections().data;
+  const shopify = connections?.shopify ?? null;
+  const googleAds = connections?.googleAds === "ready" && connections.canManage;
   const few = unfiltered && reels.isSuccess && rows.length < 3;
   const empty = few && rows.length === 0;
 
@@ -178,7 +181,7 @@ function ReelsPage() {
               )}
             </div>
           </div>
-          {selected.size > 0 && <BulkBar ids={[...selected]} names={new Map(rows.map((r) => [r.id, r.name]))} shopify={shopify} ws={ws} collections={meta.data?.collections ?? []} archived={search.archived === "1"} onDone={() => { setSelected(new Set()); refreshAll(); }} onClear={() => setSelected(new Set())} />}
+          {selected.size > 0 && <BulkBar ids={[...selected]} names={new Map(rows.map((r) => [r.id, r.name]))} shopify={shopify} googleAds={googleAds} ws={ws} collections={meta.data?.collections ?? []} archived={search.archived === "1"} onDone={() => { setSelected(new Set()); refreshAll(); }} onClear={() => setSelected(new Set())} />}
         </>
       )}
     </main>
@@ -414,7 +417,7 @@ function ReelListRow({ list, r, checked, toggle }: { list: string; r: ReelRow; c
   );
 }
 
-function BulkBar({ ids, names, shopify, ws, collections, archived, onDone, onClear }: { ids: string[]; names: Map<string, string>; shopify: string | null; ws: string; collections: { id: string; name: string }[]; archived: boolean; onDone: () => void; onClear: () => void }) {
+function BulkBar({ ids, names, shopify, googleAds, ws, collections, archived, onDone, onClear }: { ids: string[]; names: Map<string, string>; shopify: string | null; googleAds: boolean; ws: string; collections: { id: string; name: string }[]; archived: boolean; onDone: () => void; onClear: () => void }) {
   const access = usePlanAccess();
   const bulk = useServerFn(bulkReels);
   const dl = useServerFn(reelDownloads);
@@ -434,6 +437,26 @@ function BulkBar({ ids, names, shopify, ws, collections, archived, onDone, onCle
       if (!files.length) toast.error(`None of these reels have a saved export yet${skipped.length ? ` (${skipped.length} skipped)` : ""}.`);
       else setShop({ files, skipped });
     } finally { setPicking(false); }
+  };
+  const toGoogle = useServerFn(sendToGoogleAds);
+  const [googleBusy, setGoogleBusy] = useState<string | null>(null);
+  // One reel at a time, so several uploads never run at once.
+  const sendGoogle = async () => {
+    const list = ids.slice(0, 20);
+    let sent = 0, skipped = 0, failed = 0;
+    try {
+      for (const [i, id] of list.entries()) {
+        setGoogleBusy(`Sending ${i + 1} of ${list.length}…`);
+        const f = pickGoogleAdsExport(await exportsFn({ data: { workspaceId: ws, id } }).catch(() => []));
+        if (!f) { skipped += 1; continue; }
+        const r = await toGoogle({ data: { workspaceId: ws, id, path: f.path } }).catch(() => ({ ok: false as const, error: "" }));
+        if (r.ok) sent += 1; else failed += 1;
+      }
+    } finally { setGoogleBusy(null); }
+    const notes = [skipped ? `${skipped} had no exported video` : "", failed ? `${failed} couldn't be sent` : "", ids.length > 20 ? `only the first 20 of ${ids.length} were sent` : ""].filter(Boolean).join("; ");
+    if (sent) toast.success(`${sent} reel${sent === 1 ? "" : "s"} sent to Google Ads${notes ? ` (${notes})` : ""}.`);
+    else toast.error(`Nothing was sent to Google Ads${notes ? `: ${notes}` : ""}.`);
+    if (sent) onDone();
   };
   type BulkInput = { action: "archive" | "unarchive" | "collect" | "uncollect" | "tag"; collectionId?: string; tag?: string };
   const run = (data: BulkInput, msg: string) =>
@@ -455,6 +478,7 @@ function BulkBar({ ids, names, shopify, ws, collections, archived, onDone, onCle
         : shopify
         ? <Button variant="ghost" className={btn} disabled={picking} onClick={() => void sendShopify()}>{picking ? "Finding exports…" : "Send to Shopify"}</Button>
         : <Link to="/app/channels" className={btn} title="Connect Shopify in Channels first">Send to Shopify</Link>}
+      {access.canUse("channels") && googleAds && <Button variant="ghost" className={btn} disabled={!!googleBusy} onClick={() => void sendGoogle()}>{googleBusy ?? "Send to Google Ads"}</Button>}
       {shop && <ShopifyPicker files={shop.files} skipped={shop.skipped} onClose={() => setShop(null)} />}
       <button type="button" className={btn} onClick={() => void dl({ data: { workspaceId: ws, ids: ids.slice(0, 40) } }).then((files) => {
         if (!files.length) { toast.error("None of these reels have a saved export yet."); return; }

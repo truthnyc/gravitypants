@@ -1509,6 +1509,199 @@ export type Database = {
           },
         ]
       }
+      google_ads_action_log: {
+        Row: {
+          action: string
+          asset_id: string | null
+          created_at: string
+          id: string
+          request: Json | null
+          response: Json | null
+          success: boolean
+          user_id: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          asset_id?: string | null
+          created_at?: string
+          id?: string
+          request?: Json | null
+          response?: Json | null
+          success?: boolean
+          user_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          action?: string
+          asset_id?: string | null
+          created_at?: string
+          id?: string
+          request?: Json | null
+          response?: Json | null
+          success?: boolean
+          user_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_ads_action_log_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      google_ads_assets: {
+        Row: {
+          asset_resource: string | null
+          attempts: number
+          bytes: number
+          created_at: string
+          customer_id: string
+          error: string | null
+          error_details: string | null
+          file_name: string
+          file_path: string
+          final_url: string | null
+          format: string | null
+          id: string
+          project_id: string
+          run_after: string
+          sent_by: string | null
+          state: string
+          title: string
+          updated_at: string
+          upload_resource: string | null
+          upload_url: string | null
+          workspace_id: string
+          youtube_video_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          asset_resource?: string | null
+          attempts?: number
+          bytes?: number
+          created_at?: string
+          customer_id: string
+          error?: string | null
+          error_details?: string | null
+          file_name: string
+          file_path: string
+          final_url?: string | null
+          format?: string | null
+          id?: string
+          project_id: string
+          run_after?: string
+          sent_by?: string | null
+          state?: string
+          title: string
+          updated_at?: string
+          upload_resource?: string | null
+          upload_url?: string | null
+          workspace_id: string
+          youtube_video_id?: string | null
+        }
+        Update: {
+          asset_resource?: string | null
+          attempts?: number
+          bytes?: number
+          created_at?: string
+          customer_id?: string
+          error?: string | null
+          error_details?: string | null
+          file_name?: string
+          file_path?: string
+          final_url?: string | null
+          format?: string | null
+          id?: string
+          project_id?: string
+          run_after?: string
+          sent_by?: string | null
+          state?: string
+          title?: string
+          updated_at?: string
+          upload_resource?: string | null
+          upload_url?: string | null
+          workspace_id?: string
+          youtube_video_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_ads_assets_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "google_ads_assets_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      google_ads_connections: {
+        Row: {
+          accounts: NonNullable<Json>
+          connected_at: string
+          connected_by: string | null
+          currency: string | null
+          customer_id: string | null
+          customer_name: string | null
+          google_email: string | null
+          login_customer_id: string | null
+          status: string
+          time_zone: string | null
+          token_enc: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accounts?: NonNullable<Json>
+          connected_at?: string
+          connected_by?: string | null
+          currency?: string | null
+          customer_id?: string | null
+          customer_name?: string | null
+          google_email?: string | null
+          login_customer_id?: string | null
+          status?: string
+          time_zone?: string | null
+          token_enc: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          accounts?: NonNullable<Json>
+          connected_at?: string
+          connected_by?: string | null
+          currency?: string | null
+          customer_id?: string | null
+          customer_name?: string | null
+          google_email?: string | null
+          login_customer_id?: string | null
+          status?: string
+          time_zone?: string | null
+          token_enc?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_ads_connections_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guides: {
         Row: {
           categories: string[]

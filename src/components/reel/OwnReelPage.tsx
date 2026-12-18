@@ -13,6 +13,7 @@ import { PublishToMeta, Previews, PUBLISH_TO_META_EVENT } from "@/components/met
 import { MetaActions } from "@/components/meta/MetaActions";
 import { PlaceholderWarning } from "@/components/reel/PlaceholderWarning";
 import { SendToChannels } from "@/components/reel/SendToChannels";
+import { GoogleAdsAssets } from "@/components/channels/GoogleAdsSend";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { syncedText } from "@/components/results/ResultsBits";
@@ -331,7 +332,7 @@ function Overview({ ws, id, s, connections, onChange }: { ws: string; id: string
       <PhotoStrip ws={ws} id={id} />
       <div>
         <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-secondary-text">Sent to</h2>
-        <p className="mt-1 text-[15px]">{[...s.channels.map((c) => c === "meta" ? "Meta" : c === "shopify" ? "Shopify" : c === "klaviyo" ? "Klaviyo" : c), ...(s.onAimante ? ["Aimanté"] : [])].join(", ") || "Not sent anywhere yet."}</p>
+        <p className="mt-1 text-[15px]">{[...s.channels.map((c) => c === "meta" ? "Meta" : c === "shopify" ? "Shopify" : c === "klaviyo" ? "Klaviyo" : c === "google_ads" ? "Google Ads" : c), ...(s.onAimante ? ["Aimanté"] : [])].join(", ") || "Not sent anywhere yet."}</p>
       </div>
       {access.canUse("channels") && <div>
         <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-secondary-text">Meta ad</h2>
@@ -445,6 +446,10 @@ function ChannelsTab({ ws, id }: { ws: string; id: string }) {
           )}
         </div>
       ))}
+      <div>
+        <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-secondary-text">Google Ads videos</h2>
+        <GoogleAdsAssets ws={ws} id={id} />
+      </div>
       <p className="text-[12px] text-secondary-text">Sends from before December 2026 aren't listed.</p>
     </div>
   );

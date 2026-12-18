@@ -15,6 +15,19 @@ export function pickBulkExport<T extends ExportLike>(files: T[]): T | null {
   return latest.find((f) => f.kind === "gif") ?? null;
 }
 
+/** Google Ads takes video only: newest export folder, vertical first (Shorts), then widescreen, square and 4:5. */
+export const GOOGLE_ADS_VIDEO_ORDER = ["9:16", "16:9", "1:1", "4:5"] as const;
+export function pickGoogleAdsExport<T extends ExportLike>(files: T[]): T | null {
+  if (!files.length) return null;
+  const newest = files.reduce((m, f) => (f.stamp > m ? f.stamp : m), files[0]!.stamp);
+  const latest = files.filter((f) => f.stamp === newest && f.kind === "mp4");
+  for (const r of GOOGLE_ADS_VIDEO_ORDER) {
+    const hit = latest.find((f) => f.ratio === r);
+    if (hit) return hit;
+  }
+  return null;
+}
+
 export const SOURCE_OPTIONS = [
   { id: "here", label: "Made here" },
   { id: "staff", label: "Made by Gravity Pants" },

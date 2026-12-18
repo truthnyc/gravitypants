@@ -140,6 +140,7 @@ import { Route as AuthenticatedAppNewFormatRouteImport } from './routes/_authent
 import { Route as AuthenticatedAppReelKeyRouteImport } from './routes/_authenticated/app/reel.$key'
 import { Route as AuthenticatedAppTemplatesIndexRouteImport } from './routes/_authenticated/app/templates.index'
 import { Route as AuthenticatedAppTemplatesSlugRouteImport } from './routes/_authenticated/app/templates.$slug'
+import { Route as ApiPublicGoogleAdsConnectRouteImport } from './routes/api/public/google-ads/connect'
 import { Route as ApiPublicJobsMetaNightlyRouteImport } from './routes/api/public/jobs/meta-nightly'
 import { Route as ApiPublicJobsMetaWorkerRouteImport } from './routes/api/public/jobs/meta-worker'
 import { Route as ApiPublicJobsStorageAlertsRouteImport } from './routes/api/public/jobs/storage-alerts'
@@ -860,6 +861,12 @@ const AuthenticatedAppTemplatesSlugRoute =
     path: '/templates/$slug',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const ApiPublicGoogleAdsConnectRoute =
+  ApiPublicGoogleAdsConnectRouteImport.update({
+    id: '/api/public/google-ads/connect',
+    path: '/api/public/google-ads/connect',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsMetaNightlyRoute =
   ApiPublicJobsMetaNightlyRouteImport.update({
     id: '/api/public/jobs/meta-nightly',
@@ -1151,6 +1158,7 @@ export interface FileRoutesByFullPath {
   '/app/new/format': typeof AuthenticatedAppNewFormatRoute
   '/app/reel/$key': typeof AuthenticatedAppReelKeyRoute
   '/app/templates/$slug': typeof AuthenticatedAppTemplatesSlugRoute
+  '/api/public/google-ads/connect': typeof ApiPublicGoogleAdsConnectRoute
   '/api/public/jobs/meta-nightly': typeof ApiPublicJobsMetaNightlyRoute
   '/api/public/jobs/meta-worker': typeof ApiPublicJobsMetaWorkerRoute
   '/api/public/jobs/storage-alerts': typeof ApiPublicJobsStorageAlertsRoute
@@ -1309,6 +1317,7 @@ export interface FileRoutesByTo {
   '/app/new/format': typeof AuthenticatedAppNewFormatRoute
   '/app/reel/$key': typeof AuthenticatedAppReelKeyRoute
   '/app/templates/$slug': typeof AuthenticatedAppTemplatesSlugRoute
+  '/api/public/google-ads/connect': typeof ApiPublicGoogleAdsConnectRoute
   '/api/public/jobs/meta-nightly': typeof ApiPublicJobsMetaNightlyRoute
   '/api/public/jobs/meta-worker': typeof ApiPublicJobsMetaWorkerRoute
   '/api/public/jobs/storage-alerts': typeof ApiPublicJobsStorageAlertsRoute
@@ -1472,6 +1481,7 @@ export interface FileRoutesById {
   '/_authenticated/app/new_/format': typeof AuthenticatedAppNewFormatRoute
   '/_authenticated/app/reel/$key': typeof AuthenticatedAppReelKeyRoute
   '/_authenticated/app/templates/$slug': typeof AuthenticatedAppTemplatesSlugRoute
+  '/api/public/google-ads/connect': typeof ApiPublicGoogleAdsConnectRoute
   '/api/public/jobs/meta-nightly': typeof ApiPublicJobsMetaNightlyRoute
   '/api/public/jobs/meta-worker': typeof ApiPublicJobsMetaWorkerRoute
   '/api/public/jobs/storage-alerts': typeof ApiPublicJobsStorageAlertsRoute
@@ -1635,6 +1645,7 @@ export interface FileRouteTypes {
     | '/app/new/format'
     | '/app/reel/$key'
     | '/app/templates/$slug'
+    | '/api/public/google-ads/connect'
     | '/api/public/jobs/meta-nightly'
     | '/api/public/jobs/meta-worker'
     | '/api/public/jobs/storage-alerts'
@@ -1793,6 +1804,7 @@ export interface FileRouteTypes {
     | '/app/new/format'
     | '/app/reel/$key'
     | '/app/templates/$slug'
+    | '/api/public/google-ads/connect'
     | '/api/public/jobs/meta-nightly'
     | '/api/public/jobs/meta-worker'
     | '/api/public/jobs/storage-alerts'
@@ -1955,6 +1967,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/new_/format'
     | '/_authenticated/app/reel/$key'
     | '/_authenticated/app/templates/$slug'
+    | '/api/public/google-ads/connect'
     | '/api/public/jobs/meta-nightly'
     | '/api/public/jobs/meta-worker'
     | '/api/public/jobs/storage-alerts'
@@ -2060,6 +2073,7 @@ export interface RootRouteChildren {
   EmbedReelIdRoute: typeof EmbedReelIdRoute
   ShopifyReelIdRoute: typeof ShopifyReelIdRoute
   AimanteGuidesIndexRoute: typeof AimanteGuidesIndexRoute
+  ApiPublicGoogleAdsConnectRoute: typeof ApiPublicGoogleAdsConnectRoute
   ApiPublicJobsMetaNightlyRoute: typeof ApiPublicJobsMetaNightlyRoute
   ApiPublicJobsMetaWorkerRoute: typeof ApiPublicJobsMetaWorkerRoute
   ApiPublicJobsStorageAlertsRoute: typeof ApiPublicJobsStorageAlertsRoute
@@ -3004,6 +3018,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppTemplatesSlugRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/api/public/google-ads/connect': {
+      id: '/api/public/google-ads/connect'
+      path: '/api/public/google-ads/connect'
+      fullPath: '/api/public/google-ads/connect'
+      preLoaderRoute: typeof ApiPublicGoogleAdsConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/meta-nightly': {
       id: '/api/public/jobs/meta-nightly'
       path: '/api/public/jobs/meta-nightly'
@@ -3502,6 +3523,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmbedReelIdRoute: EmbedReelIdRoute,
   ShopifyReelIdRoute: ShopifyReelIdRoute,
   AimanteGuidesIndexRoute: AimanteGuidesIndexRoute,
+  ApiPublicGoogleAdsConnectRoute: ApiPublicGoogleAdsConnectRoute,
   ApiPublicJobsMetaNightlyRoute: ApiPublicJobsMetaNightlyRoute,
   ApiPublicJobsMetaWorkerRoute: ApiPublicJobsMetaWorkerRoute,
   ApiPublicJobsStorageAlertsRoute: ApiPublicJobsStorageAlertsRoute,

@@ -652,6 +652,20 @@
       "when": 1797462794276,
       "tag": "0092_reel_cover_frame",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1797625240699,
+      "tag": "0093_google_ads_connection_and_assets",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1797625384157,
+      "tag": "0094_channel_sends_allow_google_ads",
+      "breakpoints": true
     }
   ]
 }
