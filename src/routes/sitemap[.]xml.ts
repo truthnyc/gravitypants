@@ -7,18 +7,19 @@ import { listPublicBrands } from "@/lib/directory/directory.functions";
 /** Public website pages only — the signed-in app under /app is never listed. */
 /** lastmod = the date that page last really changed. Update it when you edit the page. */
 const PAGES: { path: string; priority: string; changefreq: string; lastmod: string }[] = [
-  { path: "/", priority: "1.0", changefreq: "weekly", lastmod: "2026-09-30" },
-  { path: "/how-it-works", priority: "0.9", changefreq: "monthly", lastmod: "2026-09-30" },
+  { path: "/", priority: "1.0", changefreq: "weekly", lastmod: "2026-12-19" },
+  { path: "/how-it-works", priority: "0.9", changefreq: "monthly", lastmod: "2026-12-19" },
   { path: "/meta-ads", priority: "0.7", changefreq: "monthly", lastmod: "2026-12-08" },
-  { path: "/features", priority: "0.9", changefreq: "monthly", lastmod: "2026-09-30" },
+  { path: "/google-ads", priority: "0.7", changefreq: "monthly", lastmod: "2026-12-19" },
+  { path: "/features", priority: "0.9", changefreq: "monthly", lastmod: "2026-12-19" },
   { path: "/examples", priority: "0.9", changefreq: "weekly", lastmod: "2026-09-30" },
   { path: "/showcase", priority: "0.8", changefreq: "weekly", lastmod: "2026-09-30" },
   // Directory intentionally not listed yet — the public Directory is not part of the marketing site.
   { path: "/contact", priority: "0.6", changefreq: "monthly", lastmod: "2026-09-30" },
-  { path: "/pricing", priority: "0.9", changefreq: "monthly", lastmod: "2026-09-30" },
+  { path: "/pricing", priority: "0.9", changefreq: "monthly", lastmod: "2026-12-19" },
   { path: "/about", priority: "0.6", changefreq: "yearly", lastmod: "2026-09-30" },
   { path: "/blog", priority: "0.7", changefreq: "weekly", lastmod: "2026-09-30" },
-  { path: "/help", priority: "0.6", changefreq: "monthly", lastmod: "2026-09-30" },
+  { path: "/help", priority: "0.6", changefreq: "monthly", lastmod: "2026-12-19" },
   { path: "/photo-to-video", priority: "0.7", changefreq: "monthly", lastmod: "2026-10-31" },
   { path: "/product-video-maker", priority: "0.7", changefreq: "monthly", lastmod: "2026-10-31" },
   { path: "/instagram-reels-from-photos", priority: "0.7", changefreq: "monthly", lastmod: "2026-10-31" },
@@ -26,7 +27,7 @@ const PAGES: { path: string; priority: string; changefreq: string; lastmod: stri
   { path: "/shopify-product-videos", priority: "0.7", changefreq: "monthly", lastmod: "2026-10-31" },
   { path: "/etsy-listing-videos", priority: "0.7", changefreq: "monthly", lastmod: "2026-10-31" },
   { path: "/gif-for-email", priority: "0.7", changefreq: "monthly", lastmod: "2026-10-31" },
-  { path: "/html5-ads", priority: "0.7", changefreq: "monthly", lastmod: "2026-11-01" },
+  { path: "/html5-ads", priority: "0.7", changefreq: "monthly", lastmod: "2026-12-19" },
   { path: "/video-ads-for-small-business", priority: "0.7", changefreq: "monthly", lastmod: "2026-10-31" },
   { path: "/for/jewelry", priority: "0.7", changefreq: "monthly", lastmod: "2026-10-31" },
   { path: "/for/home-decor", priority: "0.7", changefreq: "monthly", lastmod: "2026-10-31" },

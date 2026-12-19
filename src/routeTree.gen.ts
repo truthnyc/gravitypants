@@ -21,6 +21,7 @@ import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as FoundingRouteImport } from './routes/founding'
 import { Route as GalleryPatternsRouteImport } from './routes/gallery-patterns'
 import { Route as GifForEmailRouteImport } from './routes/gif-for-email'
+import { Route as GoogleAdsRouteImport } from './routes/google-ads'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as Html5AdsRouteImport } from './routes/html5-ads'
@@ -230,6 +231,11 @@ const GalleryPatternsRoute = GalleryPatternsRouteImport.update({
 const GifForEmailRoute = GifForEmailRouteImport.update({
   id: '/gif-for-email',
   path: '/gif-for-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GoogleAdsRoute = GoogleAdsRouteImport.update({
+  id: '/google-ads',
+  path: '/google-ads',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HelpRoute = HelpRouteImport.update({
@@ -1055,6 +1061,7 @@ export interface FileRoutesByFullPath {
   '/founding': typeof FoundingRoute
   '/gallery-patterns': typeof GalleryPatternsRouteWithChildren
   '/gif-for-email': typeof GifForEmailRoute
+  '/google-ads': typeof GoogleAdsRoute
   '/help': typeof HelpRoute
   '/how-it-works': typeof HowItWorksRoute
   '/html5-ads': typeof Html5AdsRoute
@@ -1218,6 +1225,7 @@ export interface FileRoutesByTo {
   '/founding': typeof FoundingRoute
   '/gallery-patterns': typeof GalleryPatternsRouteWithChildren
   '/gif-for-email': typeof GifForEmailRoute
+  '/google-ads': typeof GoogleAdsRoute
   '/help': typeof HelpRoute
   '/how-it-works': typeof HowItWorksRoute
   '/html5-ads': typeof Html5AdsRoute
@@ -1382,6 +1390,7 @@ export interface FileRoutesById {
   '/founding': typeof FoundingRoute
   '/gallery-patterns': typeof GalleryPatternsRouteWithChildren
   '/gif-for-email': typeof GifForEmailRoute
+  '/google-ads': typeof GoogleAdsRoute
   '/help': typeof HelpRoute
   '/how-it-works': typeof HowItWorksRoute
   '/html5-ads': typeof Html5AdsRoute
@@ -1548,6 +1557,7 @@ export interface FileRouteTypes {
     | '/founding'
     | '/gallery-patterns'
     | '/gif-for-email'
+    | '/google-ads'
     | '/help'
     | '/how-it-works'
     | '/html5-ads'
@@ -1711,6 +1721,7 @@ export interface FileRouteTypes {
     | '/founding'
     | '/gallery-patterns'
     | '/gif-for-email'
+    | '/google-ads'
     | '/help'
     | '/how-it-works'
     | '/html5-ads'
@@ -1874,6 +1885,7 @@ export interface FileRouteTypes {
     | '/founding'
     | '/gallery-patterns'
     | '/gif-for-email'
+    | '/google-ads'
     | '/help'
     | '/how-it-works'
     | '/html5-ads'
@@ -2040,6 +2052,7 @@ export interface RootRouteChildren {
   FoundingRoute: typeof FoundingRoute
   GalleryPatternsRoute: typeof GalleryPatternsRouteWithChildren
   GifForEmailRoute: typeof GifForEmailRoute
+  GoogleAdsRoute: typeof GoogleAdsRoute
   HelpRoute: typeof HelpRoute
   HowItWorksRoute: typeof HowItWorksRoute
   Html5AdsRoute: typeof Html5AdsRoute
@@ -2209,6 +2222,13 @@ declare module '@tanstack/react-router' {
       path: '/gif-for-email'
       fullPath: '/gif-for-email'
       preLoaderRoute: typeof GifForEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/google-ads': {
+      id: '/google-ads'
+      path: '/google-ads'
+      fullPath: '/google-ads'
+      preLoaderRoute: typeof GoogleAdsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/help': {
@@ -3507,6 +3527,7 @@ const rootRouteChildren: RootRouteChildren = {
   FoundingRoute: FoundingRoute,
   GalleryPatternsRoute: GalleryPatternsRouteWithChildren,
   GifForEmailRoute: GifForEmailRoute,
+  GoogleAdsRoute: GoogleAdsRoute,
   HelpRoute: HelpRoute,
   HowItWorksRoute: HowItWorksRoute,
   Html5AdsRoute: Html5AdsRoute,

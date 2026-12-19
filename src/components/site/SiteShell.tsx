@@ -12,9 +12,9 @@ import { MADE_FOR_LINKS } from "@/lib/site/search-pages";
 
 const STATUS_URL = "https://status.gravitypants.com";
 
-type FooterLink = { label: string; to: string; external?: boolean; badge?: string; search?: Record<string, string> };
+type FooterLink = { label: string; to: string; hash?: string; external?: boolean; badge?: string; search?: Record<string, string> };
 const columns: { label: string; links: FooterLink[] }[] = [
-  { label: "Product", links: [{ label: "How it works", to: "/how-it-works" }, { label: "Features", to: "/features" }, { label: "Pricing", to: "/pricing" }, { label: "Meta Ads", to: "/meta-ads" }] },
+  { label: "Product", links: [{ label: "How it works", to: "/how-it-works" }, { label: "Features", to: "/features" }, { label: "Pricing", to: "/pricing" }, { label: "Meta Ads", to: "/meta-ads" }, { label: "Google Ads", to: "/google-ads" }] },
   {
     label: "Explore",
     links: [
@@ -43,7 +43,7 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
   return link.external ? (
     <a href={link.to} target="_blank" rel="noopener noreferrer" className={linkCls}>{inner}</a>
   ) : (
-    <Link to={link.to as "/"} {...(link.search ? { search: link.search as never } : {})} className={linkCls}>{inner}</Link>
+    <Link to={link.to as "/"} {...(link.hash ? { hash: link.hash } : {})} {...(link.search ? { search: link.search as never } : {})} className={linkCls}>{inner}</Link>
   );
 }
 

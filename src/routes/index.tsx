@@ -683,9 +683,9 @@ function Home() {
         >
           <div className="home-hero-copy">
             {copy.showAnnouncement && (
-              <a className="home-announcement" href="#features">
+              <Link className="home-announcement" to="/google-ads">
                 {copy.announcement} {copy.announcementLink && <span>{copy.announcementLink}</span>}
-              </a>
+              </Link>
             )}
             <h1>
               {copy.line1}

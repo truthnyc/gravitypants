@@ -444,7 +444,7 @@ export const SEARCH_PAGES: SearchPage[] = [
 export const searchPage = (path: string) => SEARCH_PAGES.find((p) => p.path === path)!;
 
 /** Short footer labels for the "Made for" column. */
-export const MADE_FOR_LINKS: { label: string; to: string }[] = [
+export const MADE_FOR_LINKS: { label: string; to: string; hash?: string }[] = [
   { label: "Photo to video", to: "/photo-to-video" },
   { label: "Product video maker", to: "/product-video-maker" },
   { label: "Instagram Reels", to: "/instagram-reels-from-photos" },
@@ -453,6 +453,8 @@ export const MADE_FOR_LINKS: { label: string; to: string }[] = [
   { label: "Etsy listing videos", to: "/etsy-listing-videos" },
   { label: "GIFs for email", to: "/gif-for-email" },
   { label: "HTML5 ads", to: "/html5-ads" },
+  { label: "Google Ads video ads", to: "/google-ads" },
+  { label: "YouTube Shorts ads", to: "/google-ads", hash: "shorts" },
   { label: "Small business ads", to: "/video-ads-for-small-business" },
   { label: "Jewelry", to: "/for/jewelry" },
   { label: "Home decor", to: "/for/home-decor" },

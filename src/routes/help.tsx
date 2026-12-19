@@ -1,3 +1,4 @@
+import { useEffect, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PLAN_LIMITS, SEAT_ADDON } from "@/lib/stillframe/plans-config";
 import { SiteShell } from "@/components/site/SiteShell";
@@ -31,7 +32,33 @@ const videoAds = [
   { q: "Can I try it before paying?", a: "Yes. Every account starts on the Free plan, with no time limit and no card. Your first export has no watermark, and you get 5 more exports with a small Gravity Pants mark. Free also includes one AI draft from a product link; AI headline suggestions need a paid plan. Your reels and brand kit stay saved, and a reel on Aimanté stays live." },
 ];
 
+type HelpItem = { q: string; a: ReactNode; id?: string; href?: "/referrals" };
+const helpLink = "font-semibold text-site-primary underline underline-offset-4";
+const GOOGLE_PAUSED = "Can a Google ad go live by mistake?";
+
+/** Opens the answer an in-page link points at, so the visitor lands on the open article. */
+function openArticle(id: string) {
+  const el = document.getElementById(id);
+  if (el instanceof HTMLDetailsElement) el.open = true;
+}
+
+/** Google Ads articles, shown with the plan questions and each reachable by its own anchor. */
+const googleArticles: HelpItem[] = [
+  { id: "connect-google-ads", q: "How do I connect Google Ads?", a: "On the Team plan, open Channels and choose Connect Google Ads. Sign in with Google, then choose your ad account and YouTube channel. You need admin or standard access to the Google Ads account." },
+  { id: "google-ad-paused", q: GOOGLE_PAUSED, a: "No. Every campaign and ad is created paused. It only runs when you turn it on in Google Ads or press “Turn on” in Gravity Pants and confirm the budget." },
+  { id: "reel-on-youtube", q: "Why does my reel appear on my YouTube channel?", a: "Google Ads video ads must come from YouTube, so we upload the reel to the channel you chose, as unlisted where Google allows. You can delete it in YouTube Studio." },
+  { id: "disconnect-google-ads", q: "How do I disconnect Google Ads and delete my data?", a: <>Open Channels → Google Ads → Disconnect, or remove Gravity Pants at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" className={helpLink}>myaccount.google.com/permissions</a>. We delete the token immediately and the rest within 30 days. <Link to="/privacy" hash="google-ads" className={helpLink}>How we handle Google data</Link></> },
+];
+
+const faqItems: HelpItem[] = FAQ.flatMap((item): HelpItem[] => {
+  if (item.q === GOOGLE_PAUSED) return googleArticles;
+  if (item.q === "Can a Meta ad go live by mistake?") return [{ ...item, a: <>{item.a} <a href="#google-ad-paused" onClick={() => openArticle("google-ad-paused")} className={helpLink}>Can a Google ad go live by mistake?</a></> }];
+  return [item];
+});
+
 function HelpPage() {
+  // A link straight to an article (for example /help#connect-google-ads) arrives with it open.
+  useEffect(() => { if (window.location.hash) openArticle(window.location.hash.slice(1)); }, []);
   return (
     <SiteShell>
       <section className="mx-auto max-w-[1248px] px-5 pb-20 pt-16 md:px-8 md:pt-24 lg:px-16 xl:px-24">
@@ -77,8 +104,8 @@ function HelpPage() {
       <section className="mx-auto max-w-[1248px] px-5 pb-24 md:px-8 lg:px-16 xl:px-24">
         <h2 className="text-[28px] font-semibold tracking-[-0.02em] text-site-ink md:text-[40px]">Frequently asked questions</h2>
         <div className="mt-8 flex flex-col gap-3">
-          {FAQ.map((item) => (
-            <details key={item.q} className="group rounded-[16px] bg-site-panel px-6 py-5">
+          {faqItems.map((item) => (
+            <details key={item.q} id={item.id} className="group scroll-mt-24 rounded-[16px] bg-site-panel px-6 py-5">
               <summary className="cursor-pointer list-none text-[17px] font-semibold text-site-ink">{item.q}</summary>
               <p className="mt-3 text-[15px] leading-[1.5] text-site-secondary">{item.a}</p>
               {item.href && <Link to={item.href} className="mt-3 inline-block text-[15px] font-semibold text-site-primary underline underline-offset-4">Read the referral guide →</Link>}
