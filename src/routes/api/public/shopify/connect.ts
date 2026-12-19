@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { safeClaimReturn } from "@/lib/directory/reel-claim";
-import { adminGraphql, encryptToken, exchangeAuthCode, isAllowedReturnOrigin, isShopDomain, tokenExpiry, verifyOAuthHmac, verifyState } from "@/lib/shopify/shopify.server";
+import { adminGraphql, encryptToken, exchangeAuthCode, isAllowedReturnOrigin, isShopDomain, stateApp, tokenExpiry, verifyOAuthHmac, verifyState } from "@/lib/shopify/shopify.server";
+import { appById } from "@/lib/shopify/apps.server";
 import { saveWebConnection, SHOP_IDENTITY_QUERY, shopIdentity, type ConnectionStore, type ShopIdentityData } from "@/lib/shopify/web-connect.server";
 
 // Shopify sends the store owner back here after they approve "Connect your store" on Channels.
@@ -13,11 +14,13 @@ export const Route = createFileRoute("/api/public/shopify/connect")({
       GET: async ({ request }) => {
         const url = new URL(request.url);
         const origin = `${url.hostname === "localhost" ? url.protocol : "https:"}//${url.host}`;
-        const apiKey = process.env["SHOPIFY_API_KEY"];
-        const secret = process.env["SHOPIFY_API_SECRET"];
-        const tokenKey = process.env["SHOPIFY_TOKEN_KEY"];
-        if (!apiKey || !secret || !tokenKey) return back(origin, "error");
         const p = url.searchParams;
+        // The app that started the flow is named in the state; that app's secret must verify both
+        // Shopify's HMAC and the state itself, so naming another app gains nothing.
+        const app = appById(stateApp(p.get("state") ?? ""));
+        const tokenKey = process.env["SHOPIFY_TOKEN_KEY"];
+        if (!app || !tokenKey) return back(origin, "error");
+        const { apiKey, secret } = app;
         const shop = p.get("shop") ?? "";
         const code = p.get("code") ?? "";
         if (!isShopDomain(shop) || !code || !(await verifyOAuthHmac(p, secret))) return back(origin, "error");
@@ -52,7 +55,7 @@ export const Route = createFileRoute("/api/public/shopify/connect")({
             update: async (rowId, fields) => ok(await supabaseAdmin.from("shopify_shops").update(fields as never).eq("id", rowId)),
             insert: async (fields) => ok(await supabaseAdmin.from("shopify_shops").insert(fields as never)),
           };
-          await saveWebConnection(store, st.ws, id, tokens);
+          await saveWebConnection(store, st.ws, id, { ...tokens, app: app.id });
           return back(returnOrigin, "connected", st.ret);
         } catch (e) {
           console.error("shopify web connect", shop, e);

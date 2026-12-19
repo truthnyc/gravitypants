@@ -5,9 +5,10 @@ import {
   exchangeOfflineToken,
   SHOP_BRAND_QUERY,
   tokenExpiry,
-  verifySessionToken,
+  verifySessionTokenForApps,
   type OfflineTokenPair,
 } from "@/lib/shopify/shopify.server";
+import { shopifyApps, type ShopifyApp } from "@/lib/shopify/apps.server";
 
 type ShopBasics = {
   shop: {
@@ -20,28 +21,28 @@ type ShopBasics = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
-// Public route, but every call must carry a valid App Bridge session token signed with our app secret.
+// Public route, but every call must carry a valid App Bridge session token signed with the secret of the app named in its `aud`.
 export const Route = createFileRoute("/api/public/shopify/auth")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const apiKey = process.env["SHOPIFY_API_KEY"];
-        const secret = process.env["SHOPIFY_API_SECRET"];
+        const apps = shopifyApps();
         const tokenKey = process.env["SHOPIFY_TOKEN_KEY"];
-        if (!apiKey || !secret || !tokenKey) return json({ error: "Shopify app is not configured yet." }, 503);
+        if (!apps.length || !tokenKey) return json({ error: "Shopify app is not configured yet." }, 503);
 
         const auth = request.headers.get("authorization") ?? "";
         const sessionToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
         let shop: string;
+        let app: ShopifyApp;
         try {
-          shop = await verifySessionToken(sessionToken, apiKey, secret);
+          ({ shop, app } = await verifySessionTokenForApps(sessionToken, apps));
         } catch (e) {
           return json({ error: (e as Error).message }, 401);
         }
 
         let pair: OfflineTokenPair;
         try {
-          pair = await exchangeOfflineToken(shop, sessionToken, apiKey, secret);
+          pair = await exchangeOfflineToken(shop, sessionToken, app.apiKey, app.secret);
         } catch (e) {
           console.error("shopify-auth exchange", e);
           return json({ error: (e as Error).message }, 502);
@@ -52,6 +53,7 @@ export const Route = createFileRoute("/api/public/shopify/auth")({
           const { error } = await supabaseAdmin.from("shopify_shops").upsert(
             {
               shop_domain: shop,
+              app: app.id,
               access_token: await encryptToken(pair.access_token, tokenKey),
               refresh_token: pair.refresh_token ? await encryptToken(pair.refresh_token, tokenKey) : null,
               token_expires_at: tokenExpiry(pair.expires_in),

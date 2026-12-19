@@ -18,7 +18,8 @@ export const Route = createFileRoute("/shopify")({
     host: typeof s["host"] === "string" ? (s["host"] as string) : undefined,
     plan_handle: typeof s["plan_handle"] === "string" ? (s["plan_handle"] as string) : undefined,
   }),
-  loader: () => getShopifyConfig(),
+  loaderDeps: ({ search }) => ({ shop: search.shop }),
+  loader: ({ deps }) => getShopifyConfig({ data: deps.shop ? { shop: deps.shop } : {} }),
   head: ({ loaderData }) => ({
     meta: [
       { title: "Gravity Pants for Shopify" },

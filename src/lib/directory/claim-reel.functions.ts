@@ -80,7 +80,7 @@ export const getClaim = createServerFn({ method: "POST" })
     return {
       id: c.id, workspaceId: c.workspace_id, brand: c.brand, kind, url: view?.signedUrl ?? null, downloadUrl: dl?.signedUrl ?? null,
       size: sizeFromName(c.format ?? ""), shop: shop?.shop_domain ?? null,
-      configured: Boolean(process.env["SHOPIFY_API_KEY"] && process.env["SHOPIFY_API_SECRET"]),
+      configured: (await import("@/lib/shopify/apps.server")).shopifyApps().length > 0,
       products: (media ?? []).map((m) => ({ id: m.product_id, title: m.product_title, status: m.status as "added" | "failed", error: m.error })),
       embed,
     };

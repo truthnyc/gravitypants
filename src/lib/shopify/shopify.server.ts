@@ -32,6 +32,25 @@ export async function verifySessionToken(token: string, apiKey: string, secret: 
   return dest;
 }
 
+/** Reads a claim from a token WITHOUT trusting it; only used to choose which app's secret verifies it. */
+function unverifiedAud(token: string): unknown {
+  const parts = token.split(".");
+  if (parts.length !== 3) throw new Error("Malformed session token");
+  try {
+    return (JSON.parse(new TextDecoder().decode(b64urlToBytes(parts[1] ?? ""))) as { aud?: unknown }).aud;
+  } catch {
+    throw new Error("Malformed session token");
+  }
+}
+
+/** Picks the configured app named by the token's `aud`, then verifies the token with that app's secret. */
+export async function verifySessionTokenForApps<A extends { id: string; apiKey: string; secret: string }>(token: string, apps: A[]): Promise<{ shop: string; app: A }> {
+  const aud = unverifiedAud(token);
+  const app = typeof aud === "string" && aud ? apps.find((a) => a.apiKey === aud) : undefined;
+  if (!app) throw new Error("Token audience mismatch");
+  return { shop: await verifySessionToken(token, app.apiKey, app.secret), app };
+}
+
 async function aesKey(raw: string) {
   const digest = await crypto.subtle.digest("SHA-256", enc.encode(raw));
   return crypto.subtle.importKey("raw", digest, { name: "AES-GCM", hash: "SHA-256" }, false, ["encrypt", "decrypt"]);
@@ -178,7 +197,17 @@ export function normalizeShop(input: string): string | null {
   return isShopDomain(s) ? s : null;
 }
 
-export type ConnectState = { ws: string; uid: string; shop: string; exp: number; ret?: string; origin?: string };
+export type ConnectState = { ws: string; uid: string; shop: string; exp: number; ret?: string; origin?: string; app?: "public" | "custom" };
+/** Which app started this flow, read WITHOUT trusting the state; verifyState with that app's secret decides. States from before two apps were custom. */
+export function stateApp(token: string): "public" | "custom" {
+  try {
+    const p = token.split(".")[0] ?? "";
+    const app = (JSON.parse(atob(p.replace(/-/g, "+").replace(/_/g, "/"))) as { app?: unknown }).app;
+    return app === "public" ? "public" : "custom";
+  } catch {
+    return "custom";
+  }
+}
 export async function signState(st: ConnectState, secret: string) {
   const p = b64url(JSON.stringify(st));
   return `${p}.${await hmacHex(secret, `state:${p}`)}`;

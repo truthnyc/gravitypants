@@ -722,6 +722,13 @@
       "when": 1797644283960,
       "tag": "0102_google_ads_campaign_totals",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1797693854314,
+      "tag": "0103_shopify_shops_app",
+      "breakpoints": true
     }
   ]
 }

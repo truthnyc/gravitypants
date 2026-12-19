@@ -1,6 +1,7 @@
 // Resolves an App Bridge session token to the shop's own workspace. Every /api/public/shopify/* route
 // (except auth) starts here; the browser never sends a workspace id.
-import { decryptToken, encryptToken, migrateOfflineToken, refreshOfflineToken, tokenExpiry, verifySessionToken } from "./shopify.server";
+import { decryptToken, encryptToken, migrateOfflineToken, refreshOfflineToken, tokenExpiry, verifySessionTokenForApps } from "./shopify.server";
+import { shopifyApps, type ShopifyApp } from "./apps.server";
 import { tokenAction } from "./token-state";
 
 export const json = (body: unknown, status = 200) =>
@@ -21,24 +22,26 @@ const inFlight = new Map<string, Promise<string>>();
 const ms = (v: unknown) => (typeof v === "string" && v ? Date.parse(v) : null);
 
 export async function shopFromRequest(request: Request) {
-  const apiKey = process.env["SHOPIFY_API_KEY"];
-  const secret = process.env["SHOPIFY_API_SECRET"];
+  const apps = shopifyApps();
   const tokenKey = process.env["SHOPIFY_TOKEN_KEY"];
-  if (!apiKey || !secret || !tokenKey) throw new ShopError("Shopify app is not configured yet.", 503);
+  if (!apps.length || !tokenKey) throw new ShopError("Shopify app is not configured yet.", 503);
   const auth = request.headers.get("authorization") ?? "";
   let shop: string;
+  let app: ShopifyApp;
   try {
-    shop = await verifySessionToken(auth.startsWith("Bearer ") ? auth.slice(7) : "", apiKey, secret);
+    ({ shop, app } = await verifySessionTokenForApps(auth.startsWith("Bearer ") ? auth.slice(7) : "", apps));
   } catch (e) {
     throw new ShopError((e as Error).message, 401);
   }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: row } = await supabaseAdmin
     .from("shopify_shops")
-    .select("shop_domain, access_token, refresh_token, token_expires_at, refresh_token_expires_at, uninstalled_at, workspace_id")
+    .select("shop_domain, access_token, refresh_token, token_expires_at, refresh_token_expires_at, uninstalled_at, workspace_id, app")
     .eq("shop_domain", shop)
     .maybeSingle();
-  if (!row || row.uninstalled_at) throw new ShopError("Open Gravity Pants from your Shopify admin to reconnect your store.", 403);
+  if (!row || row.uninstalled_at) throw new ShopError(RECONNECT, 403);
+  // Saved through the other app: only auth.ts may move a store between apps, so ask the page to re-run it.
+  if (row.app !== app.id) throw new ShopError(RECONNECT, 403);
   let ws = row.workspace_id as string | null;
   if (!ws) {
     const { data, error } = await supabaseAdmin.rpc("ensure_shop_workspace" as never, { _shop: shop } as never);
@@ -46,9 +49,9 @@ export async function shopFromRequest(request: Request) {
     ws = data as unknown as string;
   }
 
-  const accessToken = tokenGetter(supabaseAdmin, row, { apiKey, secret, tokenKey });
+  const accessToken = tokenGetter(supabaseAdmin, row, { apiKey: app.apiKey, secret: app.secret, tokenKey });
 
-  return { shop, ws, admin: supabaseAdmin, accessToken };
+  return { shop, app: app.id, ws, admin: supabaseAdmin, accessToken };
 }
 
 export async function handle(fn: () => Promise<Response>) {
@@ -76,7 +79,8 @@ export async function listTemplates(admin: Awaited<ReturnType<typeof shopFromReq
 type ShopRow = { shop_domain: string; access_token: string; refresh_token: string | null; token_expires_at: string | null; refresh_token_expires_at: string | null };
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
 
-/** Returns a function giving a usable Admin API token for this shop (stored, migrated or refreshed). Shared by the embedded app and Channels. */
+/** Returns a function giving a usable Admin API token for this shop (stored, migrated or refreshed). Shared by the embedded app and Channels.
+ *  `creds` must be the credentials of the app saved on the shop row (`shopify_shops.app`): Shopify only refreshes a token for the app that issued it. */
 export function tokenGetter(supabaseAdmin: Admin, row: ShopRow, creds: { apiKey: string; secret: string; tokenKey: string }) {
   const { apiKey, secret, tokenKey } = creds;
   const shop = row.shop_domain;

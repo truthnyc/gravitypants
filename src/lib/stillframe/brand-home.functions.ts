@@ -109,7 +109,7 @@ export const getBrandHome = createServerFn({ method: "POST" })
     own.sort((a, b) => ((a.updated ?? "") < (b.updated ?? "") ? 1 : -1));
 
     const { data: shop } = await supabaseAdmin.from("shopify_shops").select("shop_domain").eq("web_workspace_id", data.workspaceId).is("uninstalled_at", null).maybeSingle();
-    return { reels: [...own, ...others], shop: shop?.shop_domain ?? null, configured: Boolean(process.env["SHOPIFY_API_KEY"] && process.env["SHOPIFY_API_SECRET"]) };
+    return { reels: [...own, ...others], shop: shop?.shop_domain ?? null, configured: (await import("@/lib/shopify/apps.server")).shopifyApps().length > 0 };
   });
 
 export const startShopifyConnect = createServerFn({ method: "POST" })
@@ -119,9 +119,9 @@ export const startShopifyConnect = createServerFn({ method: "POST" })
     await assertMember(context.supabase, data.workspaceId, true);
     const { requireTeamChannels } = await import("./channel-access.server");
     await requireTeamChannels(context.supabase, data.workspaceId);
-    const apiKey = process.env["SHOPIFY_API_KEY"];
-    const secret = process.env["SHOPIFY_API_SECRET"];
-    if (!apiKey || !secret) return { ok: false as const, error: "Shopify isn't set up yet." };
+    const app = (await import("@/lib/shopify/apps.server")).webConnectApp();
+    if (!app) return { ok: false as const, error: "Shopify isn't set up yet." };
+    const { apiKey, secret } = app;
     const { isAllowedReturnOrigin, normalizeShop, shopifyAuthorizeUrl, signState } = await import("@/lib/shopify/shopify.server");
     const shop = normalizeShop(data.shop);
     if (!shop) return { ok: false as const, error: "Enter your store address, like mystore.myshopify.com." };
@@ -130,7 +130,7 @@ export const startShopifyConnect = createServerFn({ method: "POST" })
     const { safeClaimReturn } = await import("@/lib/directory/reel-claim");
     const ret = safeClaimReturn(data.ret);
     const state = await signState(
-      { ws: data.workspaceId, uid: context.userId, shop, exp: Date.now() + 10 * 60_000, ...(ret ? { ret } : {}), ...(isAllowedReturnOrigin(origin) ? { origin } : {}) },
+      { ws: data.workspaceId, uid: context.userId, shop, exp: Date.now() + 10 * 60_000, app: app.id, ...(ret ? { ret } : {}), ...(isAllowedReturnOrigin(origin) ? { origin } : {}) },
       secret,
     );
     return { ok: true as const, url: shopifyAuthorizeUrl(shop, apiKey, state) };
@@ -147,20 +147,22 @@ export const disconnectShopify = createServerFn({ method: "POST" })
   });
 
 export async function shopFor(workspaceId: string) {
-  const apiKey = process.env["SHOPIFY_API_KEY"];
-  const secret = process.env["SHOPIFY_API_SECRET"];
   const tokenKey = process.env["SHOPIFY_TOKEN_KEY"];
-  if (!apiKey || !secret || !tokenKey) throw new Error("Shopify isn't set up yet.");
+  const { appById, shopifyApps } = await import("@/lib/shopify/apps.server");
+  if (!shopifyApps().length || !tokenKey) throw new Error("Shopify isn't set up yet.");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: row } = await supabaseAdmin
     .from("shopify_shops")
-    .select("shop_domain, access_token, refresh_token, token_expires_at, refresh_token_expires_at")
+    .select("shop_domain, access_token, refresh_token, token_expires_at, refresh_token_expires_at, app")
     .eq("web_workspace_id", workspaceId)
     .is("uninstalled_at", null)
     .maybeSingle();
   if (!row) throw new Error("Connect your Shopify store first.");
   const { tokenGetter } = await import("@/lib/shopify/session.server");
-  const get = tokenGetter(supabaseAdmin, row, { apiKey, secret, tokenKey });
+  // Tokens are refreshed with the app that issued them, which is the one saved on the row.
+  const app = appById(row.app);
+  if (!app) throw new Error("Shopify isn't set up yet.");
+  const get = tokenGetter(supabaseAdmin, row, { apiKey: app.apiKey, secret: app.secret, tokenKey });
   try {
     return { shop: row.shop_domain, token: await get(), admin: supabaseAdmin };
   } catch {
@@ -260,5 +262,5 @@ export const getShopifyChannelStatus = createServerFn({ method: "POST" })
     await assertMember(context.supabase, data.workspaceId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: shop } = await supabaseAdmin.from("shopify_shops").select("shop_domain").eq("web_workspace_id", data.workspaceId).is("uninstalled_at", null).maybeSingle();
-    return { shop: shop?.shop_domain ?? null, configured: Boolean(process.env["SHOPIFY_API_KEY"] && process.env["SHOPIFY_API_SECRET"]) };
+    return { shop: shop?.shop_domain ?? null, configured: (await import("@/lib/shopify/apps.server")).shopifyApps().length > 0 };
   });

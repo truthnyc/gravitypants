@@ -3268,6 +3268,7 @@ export type Database = {
         Row: {
           access_token: string
           aimante_opt_in: boolean
+          app: string
           billing_period: string | null
           billing_source: string
           branding_synced_at: string | null
@@ -3298,6 +3299,7 @@ export type Database = {
         Insert: {
           access_token: string
           aimante_opt_in?: boolean
+          app?: string
           billing_period?: string | null
           billing_source?: string
           branding_synced_at?: string | null
@@ -3327,6 +3329,7 @@ export type Database = {
         Update: {
           access_token?: string
           aimante_opt_in?: boolean
+          app?: string
           billing_period?: string | null
           billing_source?: string
           branding_synced_at?: string | null

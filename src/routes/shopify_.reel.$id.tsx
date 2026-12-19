@@ -25,7 +25,8 @@ export const Route = createFileRoute("/shopify_/reel/$id")({
     host: typeof s["host"] === "string" ? (s["host"] as string) : undefined,
     note: typeof s["note"] === "string" ? (s["note"] as string) : undefined,
   }),
-  loader: () => getShopifyConfig(),
+  loaderDeps: ({ search }) => ({ shop: search.shop }),
+  loader: ({ deps }) => getShopifyConfig({ data: deps.shop ? { shop: deps.shop } : {} }),
   head: ({ loaderData }) => ({
     meta: [
       { title: "Your reel · Gravity Pants for Shopify" },
