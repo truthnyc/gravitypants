@@ -25,6 +25,7 @@ import { template as directoryNotice } from './directory-notice'
 import { template as brandApplication } from './brand-application'
 import { template as trialSignup } from './trial-signup'
 import { template as storageWarning } from './storage-warning'
+import { template as businessPlanOptions } from './business-plan-options'
 import { template as newsletterConfirmation, aimanteTemplate as aimanteNewsletterConfirmation } from './newsletter-confirmation'
 
 /**
@@ -33,6 +34,7 @@ import { template as newsletterConfirmation, aimanteTemplate as aimanteNewslette
  */
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'storage-warning': storageWarning,
+  'business-plan-options': businessPlanOptions,
   welcome,
   'plan-started': planStarted,
   'payment-failed': paymentFailed,

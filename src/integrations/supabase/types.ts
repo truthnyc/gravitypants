@@ -3607,6 +3607,10 @@ export type Database = {
       }
       workspace_billing: {
         Row: {
+          business_banner_dismissed_at: string | null
+          business_offer_choice: string | null
+          business_offer_chosen_at: string | null
+          business_offer_sent_at: string | null
           cancel_at_period_end: boolean
           comp_plan: string | null
           comp_until: string | null
@@ -3634,6 +3638,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          business_banner_dismissed_at?: string | null
+          business_offer_choice?: string | null
+          business_offer_chosen_at?: string | null
+          business_offer_sent_at?: string | null
           cancel_at_period_end?: boolean
           comp_plan?: string | null
           comp_until?: string | null
@@ -3660,6 +3668,10 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          business_banner_dismissed_at?: string | null
+          business_offer_choice?: string | null
+          business_offer_chosen_at?: string | null
+          business_offer_sent_at?: string | null
           cancel_at_period_end?: boolean
           comp_plan?: string | null
           comp_until?: string | null
@@ -3903,6 +3915,7 @@ export type Database = {
           views: number
         }[]
       }
+      dismiss_business_banner: { Args: { _ws: string }; Returns: boolean }
       dismiss_pack_nudge: { Args: { _ws: string }; Returns: boolean }
       effective_billing: { Args: { _ws: string }; Returns: Json }
       ensure_shop_workspace: { Args: { _shop: string }; Returns: string }

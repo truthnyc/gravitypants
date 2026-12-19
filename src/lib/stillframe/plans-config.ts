@@ -42,6 +42,8 @@ export const PLAN_LIMITS: Record<Tier, PlanLimits> = {
 };
 /** `business_legacy` is the Business plan kept for existing subscribers. */
 export const BUSINESS_LEGACY = PLAN_LIMITS.business;
+/** Offer to Business subscribers: the customer picks one of two moves; nothing happens automatically. Days run from the offer email. */
+export const BUSINESS_OFFER = { days: 30, teamPriceId: "team_monthly", starterPriceId: "starter_monthly" } as const;
 
 const TIERS = Object.keys(PLAN_LIMITS) as Tier[];
 /** "team_yearly" -> "team"; trial, none or anything unknown -> "free". */
@@ -383,6 +385,6 @@ export const FAQ: { q: string; a: string; href?: "/referrals" }[] = [
   { q: "Do I own the reels I make?", a: "Yes. You own everything you export and can use it anywhere, including paid ads." },
   { q: "Do you offer discounts?", a: "Yearly billing gives you 2 months free. Registered nonprofits get 10% off. Agencies can ask about partner pricing." },
   { q: "What counts as an export?", a: "One export is one reel, however many sizes and files you download. Export counts reset on each billing date and don't roll over." },
-  { q: "What happened to the Business plan?", a: "We simplified to three plans. Starter now includes a named brand kit and Aimanté insights, and Team includes HTML5 export. Current Business customers keep their plan until they choose a new one; we've emailed them their options." },
+  { q: "What happened to the Business plan?", a: "We simplified to three plans. Starter now includes a named brand kit and Aimanté insights, and Team includes HTML5 export. Current Business customers keep their plan until they choose a new one; we're emailing them their options." },
   { q: "Can I add more people?", a: "Team includes 5 seats; extra seats are $19 a month each." },
 ];

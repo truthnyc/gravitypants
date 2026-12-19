@@ -84,6 +84,11 @@ async function syncSubscription(sub: any, env: StripeEnv, deleted = false) {
     console.error("Webhook: subscription has no known plan price; current access kept", sub.id, read.unknown);
     return { ws, plan: undefined };
   }
+  if (!deleted && plan) {
+    // Read before the plan is overwritten: a move away from Business records which option was taken.
+    const { recordBusinessChoice } = await import("@/lib/stillframe/growth.server");
+    await recordBusinessChoice(db, ws, plan).catch((e) => console.error("Business choice not recorded", e));
+  }
   await db
     .from("workspace_billing")
     .update({

@@ -3,6 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 import { priceKeyOf, readSubscriptionItems } from "./plan-map";
 import { planSwitch, seatChange } from "./plan-change";
+import { PRICE_PLANS } from "./plans-config";
 
 const uuid = /^[0-9a-f-]{36}$/i;
 const idRe = /^[a-zA-Z0-9_-]+$/;
@@ -98,6 +99,10 @@ export const changePlan = createServerFn({ method: "POST" })
         payment_behavior: "error_if_incomplete",
         ...(discounts ? { discounts } : {}),
       } as never);
+      if (PRICE_PLANS[l.planKey]?.tier === "business") {
+        const [{ supabaseAdmin }, { recordBusinessChoice }] = await Promise.all([import("@/integrations/supabase/client.server"), import("./growth.server")]);
+        await recordBusinessChoice(supabaseAdmin, data.workspaceId, PRICE_PLANS[data.priceId]?.tier ?? "", true).catch((e) => console.error("Business choice not recorded", e));
+      }
       if (data.priceId.startsWith("team")) {
         const [{ supabaseAdmin }, { markTrialConverted }] = await Promise.all([import("@/integrations/supabase/client.server"), import("./growth.server")]);
         await markTrialConverted(supabaseAdmin, data.workspaceId).catch((e) => console.error("Team trial conversion not recorded", e));

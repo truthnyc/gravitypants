@@ -82,6 +82,7 @@ import { Route as AuthenticatedAdminAdminsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminAnalyticsRouteImport } from './routes/_authenticated/admin/analytics'
 import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin/audit'
 import { Route as AuthenticatedAdminBrandApplicationsRouteImport } from './routes/_authenticated/admin/brand-applications'
+import { Route as AuthenticatedAdminBusinessLegacyRouteImport } from './routes/_authenticated/admin/business-legacy'
 import { Route as AuthenticatedAdminCategoriesRouteImport } from './routes/_authenticated/admin/categories'
 import { Route as AuthenticatedAdminClientsRouteImport } from './routes/_authenticated/admin/clients'
 import { Route as AuthenticatedAdminDirectoryRouteImport } from './routes/_authenticated/admin/directory'
@@ -540,6 +541,12 @@ const AuthenticatedAdminBrandApplicationsRoute =
   AuthenticatedAdminBrandApplicationsRouteImport.update({
     id: '/brand-applications',
     path: '/brand-applications',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminBusinessLegacyRoute =
+  AuthenticatedAdminBusinessLegacyRouteImport.update({
+    id: '/business-legacy',
+    path: '/business-legacy',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminCategoriesRoute =
@@ -1108,6 +1115,7 @@ export interface FileRoutesByFullPath {
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/admin/brand-applications': typeof AuthenticatedAdminBrandApplicationsRoute
+  '/admin/business-legacy': typeof AuthenticatedAdminBusinessLegacyRoute
   '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/admin/directory': typeof AuthenticatedAdminDirectoryRoute
@@ -1268,6 +1276,7 @@ export interface FileRoutesByTo {
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/admin/brand-applications': typeof AuthenticatedAdminBrandApplicationsRoute
+  '/admin/business-legacy': typeof AuthenticatedAdminBusinessLegacyRoute
   '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/admin/directory': typeof AuthenticatedAdminDirectoryRoute
@@ -1433,6 +1442,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/_authenticated/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/_authenticated/admin/brand-applications': typeof AuthenticatedAdminBrandApplicationsRoute
+  '/_authenticated/admin/business-legacy': typeof AuthenticatedAdminBusinessLegacyRoute
   '/_authenticated/admin/categories': typeof AuthenticatedAdminCategoriesRoute
   '/_authenticated/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/_authenticated/admin/directory': typeof AuthenticatedAdminDirectoryRoute
@@ -1598,6 +1608,7 @@ export interface FileRouteTypes {
     | '/admin/analytics'
     | '/admin/audit'
     | '/admin/brand-applications'
+    | '/admin/business-legacy'
     | '/admin/categories'
     | '/admin/clients'
     | '/admin/directory'
@@ -1758,6 +1769,7 @@ export interface FileRouteTypes {
     | '/admin/analytics'
     | '/admin/audit'
     | '/admin/brand-applications'
+    | '/admin/business-legacy'
     | '/admin/categories'
     | '/admin/clients'
     | '/admin/directory'
@@ -1922,6 +1934,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/analytics'
     | '/_authenticated/admin/audit'
     | '/_authenticated/admin/brand-applications'
+    | '/_authenticated/admin/business-legacy'
     | '/_authenticated/admin/categories'
     | '/_authenticated/admin/clients'
     | '/_authenticated/admin/directory'
@@ -2625,6 +2638,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminBrandApplicationsRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/business-legacy': {
+      id: '/_authenticated/admin/business-legacy'
+      path: '/business-legacy'
+      fullPath: '/admin/business-legacy'
+      preLoaderRoute: typeof AuthenticatedAdminBusinessLegacyRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/categories': {
       id: '/_authenticated/admin/categories'
       path: '/categories'
@@ -3271,6 +3291,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminAnalyticsRoute: typeof AuthenticatedAdminAnalyticsRoute
   AuthenticatedAdminAuditRoute: typeof AuthenticatedAdminAuditRoute
   AuthenticatedAdminBrandApplicationsRoute: typeof AuthenticatedAdminBrandApplicationsRoute
+  AuthenticatedAdminBusinessLegacyRoute: typeof AuthenticatedAdminBusinessLegacyRoute
   AuthenticatedAdminCategoriesRoute: typeof AuthenticatedAdminCategoriesRoute
   AuthenticatedAdminClientsRoute: typeof AuthenticatedAdminClientsRoute
   AuthenticatedAdminDirectoryRoute: typeof AuthenticatedAdminDirectoryRoute
@@ -3300,6 +3321,8 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminAuditRoute: AuthenticatedAdminAuditRoute,
     AuthenticatedAdminBrandApplicationsRoute:
       AuthenticatedAdminBrandApplicationsRoute,
+    AuthenticatedAdminBusinessLegacyRoute:
+      AuthenticatedAdminBusinessLegacyRoute,
     AuthenticatedAdminCategoriesRoute: AuthenticatedAdminCategoriesRoute,
     AuthenticatedAdminClientsRoute: AuthenticatedAdminClientsRoute,
     AuthenticatedAdminDirectoryRoute: AuthenticatedAdminDirectoryRoute,

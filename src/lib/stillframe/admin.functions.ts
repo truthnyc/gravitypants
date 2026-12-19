@@ -1091,3 +1091,77 @@ export const adminDeleteEmailTemplate = createServerFn({ method: "POST" })
     await log((await import("@/integrations/supabase/client.server")).supabaseAdmin, context.userId, "marketing_template_delete", null, data.id);
     return { ok: true };
   });
+
+
+/* ── Business (legacy) customers and their move offer ── */
+
+export type BusinessLegacyRow = {
+  id: string; name: string; ownerEmail: string; plan: string; onBusiness: boolean; comp: boolean; status: string;
+  renewsAt: string | null; endsAtPeriodEnd: boolean; sentAt: string | null; choice: string | null; chosenAt: string | null;
+};
+
+/** Everyone still on Business, plus those who already moved off it through the offer. */
+export const adminListBusinessLegacy = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<BusinessLegacyRow[]> => {
+    const db = await adminDb(context as Ctx);
+    const { data: bills } = await db.from("workspace_billing")
+      .select("workspace_id, plan, status, current_period_end, cancel_at_period_end, comp_plan, comp_until, business_offer_sent_at, business_offer_choice, business_offer_chosen_at")
+      .or("plan.in.(business,business_yearly),comp_plan.in.(business,business_yearly),business_offer_choice.not.is.null,business_offer_sent_at.not.is.null");
+    const rows = (bills ?? []) as any[];
+    if (!rows.length) return [];
+    const ids = rows.map((b) => b.workspace_id);
+    const [{ data: ws }, users] = await Promise.all([db.from("workspaces").select("id, name, owner_id").in("id", ids), allUsers(db)]);
+    const wsBy = new Map(((ws ?? []) as any[]).map((w) => [w.id, w]));
+    const emailBy = new Map(users.map((u) => [u.id, u.email]));
+    return rows.map((b) => {
+      const w: any = wsBy.get(b.workspace_id) ?? {};
+      const comp = !!b.comp_plan && /^business/.test(b.comp_plan) && !!b.comp_until && new Date(b.comp_until) > new Date();
+      const paying = /^business/.test(b.plan ?? "") && (b.status !== "canceled" || (!!b.current_period_end && new Date(b.current_period_end) > new Date()));
+      return {
+        id: b.workspace_id, name: w.name ?? "Deleted workspace", ownerEmail: emailBy.get(w.owner_id) ?? "",
+        plan: comp ? b.comp_plan : b.plan, onBusiness: comp || paying, comp, status: b.status ?? "none",
+        renewsAt: comp ? b.comp_until : b.current_period_end ?? null, endsAtPeriodEnd: !!b.cancel_at_period_end,
+        sentAt: b.business_offer_sent_at ?? null, choice: b.business_offer_choice ?? null, chosenAt: b.business_offer_chosen_at ?? null,
+      };
+    }).filter((r) => r.onBusiness || r.choice || r.sentAt) // an expired staff-given Business plan is no longer on Business
+      .sort((x, y) => Number(y.onBusiness) - Number(x.onBusiness) || (x.renewsAt ?? "").localeCompare(y.renewsAt ?? ""));
+  });
+
+/** Sends the approved Business options email to one workspace owner, once. The claim on the sent date blocks a second send. */
+export const adminSendBusinessOffer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ workspaceId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }): Promise<{ ok: true; email: string } | { error: string }> => {
+    const ctx = context as Ctx;
+    const db = await adminDb(ctx);
+    const { data: owner } = await db.from("workspace_members").select("user_id").eq("workspace_id", data.workspaceId).eq("role", "owner").maybeSingle();
+    const { data: u } = owner ? await db.auth.admin.getUserById(owner.user_id) : { data: null };
+    const email = u?.user?.email as string | undefined;
+    if (!owner || !email) return { error: "This workspace has no owner email to send to." };
+    const sentAt = new Date().toISOString();
+    const { data: claimed } = await db.from("workspace_billing").update({ business_offer_sent_at: sentAt })
+      .eq("workspace_id", data.workspaceId).in("plan", ["business", "business_yearly"]).is("business_offer_sent_at", null).is("business_offer_choice", null)
+      .select("workspace_id");
+    if (!claimed?.length) return { error: "The offer was already sent, or this workspace is no longer paying for Business." };
+    const release = () => db.from("workspace_billing").update({ business_offer_sent_at: null }).eq("workspace_id", data.workspaceId).eq("business_offer_sent_at", sentAt);
+    try {
+      const [{ sendTemplateEmail }, { offerDeadline }, { data: p }] = await Promise.all([
+        import("@/lib/email-templates/send-email"), import("./business-offer"),
+        db.from("profiles").select("display_name").eq("user_id", owner.user_id).maybeSingle(),
+      ]);
+      const deadline = offerDeadline(sentAt)!.toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+      const res = await sendTemplateEmail("business-plan-options", email, {
+        templateData: { name: p?.display_name ?? undefined, deadline },
+        idempotencyKey: `business-plan-options-${data.workspaceId}`,
+        replyTo: "help@gravitypants.com",
+      });
+      if (!res.sent) { await release(); return { error: "This customer has unsubscribed from our emails, so the offer was not sent. Contact them another way." }; }
+    } catch (e) {
+      console.error("Business offer email failed", e);
+      await release();
+      return { error: "The email could not be sent. Nothing was recorded; try again." };
+    }
+    await log(db, ctx.userId, "business_offer_sent", data.workspaceId, email);
+    return { ok: true, email };
+  });

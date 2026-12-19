@@ -9,3 +9,15 @@ export async function markTrialConverted(db: any, ws: string) {
     .update({ team_trial_converted_at: new Date().toISOString(), ...(isTrialComp ? { comp_plan: null, comp_until: null } : {}) })
     .eq("workspace_id", ws);
 }
+
+/** A Business customer moved to Team or Starter: remember which option they took (first move only). */
+export async function recordBusinessChoice(db: any, ws: string, toPlan: string, knownFromBusiness = false) {
+  const { businessChoice } = await import("./business-offer");
+  const { tierOf } = await import("./plans-config");
+  const { data: b } = await db.from("workspace_billing").select("plan, business_offer_choice").eq("workspace_id", ws).maybeSingle();
+  if (!b || b.business_offer_choice) return;
+  const to = tierOf(toPlan);
+  const choice = knownFromBusiness ? (to === "team" || to === "starter" ? to : null) : businessChoice(b.plan, toPlan);
+  if (!choice) return;
+  await db.from("workspace_billing").update({ business_offer_choice: choice, business_offer_chosen_at: new Date().toISOString() }).eq("workspace_id", ws);
+}

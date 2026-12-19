@@ -1,6 +1,7 @@
 import { APP_NAV, appNavActive } from "@/lib/app-navigation";
 import { PackNudgeBanner, TeamTrialBadge } from "@/components/billing/TeamTrial";
 import { useBilling } from "@/lib/stillframe/billing";
+import { BusinessOfferBanner } from "@/components/billing/BusinessOffer";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronDown, Menu, Search, X } from "lucide-react";
 import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
@@ -111,7 +112,7 @@ export function SiteHeader({ variant, homeHref }: { variant: "site" | "app"; hom
         <MenuButton ref={menuButton} open={open} onToggle={() => setOpen((v) => !v)} signedIn={signedIn} />
       </div>
       <MobileMenu open={open} signedIn={signedIn} pathname={pathname} close={close} />
-      {variant === "app" && <PackNudgeBanner />}
+      {variant === "app" && <><PackNudgeBanner /><BusinessOfferBanner /></>}
     </header>
   );
 }

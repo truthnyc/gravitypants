@@ -18,6 +18,10 @@ export const PLAN_NAMES: Record<string, string> = Object.fromEntries(
   PLANS.flatMap((p) => [[p.id, p.name], ...(p.yearly != null ? [[`${p.id}_yearly`, `${p.name} Yearly`]] : [])]),
 );
 
+// Business is no longer sold: screens name it as the legacy plan it is.
+PLAN_NAMES["business"] = "Business (legacy)";
+PLAN_NAMES["business_yearly"] = "Business (legacy) Yearly";
+
 export function mapStatus(s: string): string {
   if (s === "active" || s === "trialing") return "active";
   if (s === "past_due" || s === "unpaid" || s === "incomplete") return "past_due";

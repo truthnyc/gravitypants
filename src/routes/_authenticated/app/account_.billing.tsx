@@ -8,6 +8,7 @@ import { StorageCard } from "@/components/billing/StorageCard";
 import { ReferralCard } from "@/components/billing/ReferralCard";
 import { BillingHelp } from "@/components/billing/BillingHelp";
 import { SeatControl } from "@/components/billing/SeatControl";
+import { BusinessOfferCard } from "@/components/billing/BusinessOffer";
 import { TeamTrialButton, useTeamTrial } from "@/components/billing/TeamTrial";
 import { teamTrialDaysLeft, teamTrialHint } from "@/lib/stillframe/growth";
 import { TEAM_TRIAL } from "@/lib/stillframe/plans-config";
@@ -17,7 +18,7 @@ import { useMyWorkspaces } from "@/components/stillframe/WorkspaceSwitcher";
 import { peekWorkspaceId } from "@/lib/stillframe/workspace";
 
 export const Route = createFileRoute("/_authenticated/app/account_/billing")({
-  validateSearch: z.object({ checkout: z.string().optional() }),
+  validateSearch: z.object({ checkout: z.string().optional(), offer: z.string().optional() }),
   head: () => ({
     meta: [
       { title: "Billing — Gravity Pants" },
@@ -32,7 +33,7 @@ export const Route = createFileRoute("/_authenticated/app/account_/billing")({
 });
 
 function BillingPage() {
-  const { checkout } = Route.useSearch();
+  const { checkout, offer } = Route.useSearch();
   const navigate = useNavigate();
   const { data: billing, refetch } = useBilling();
   const { data: status } = useExportStatus();
@@ -140,6 +141,7 @@ function BillingPage() {
         )}
       </section>
 
+      <BusinessOfferCard auto={offer === "team" || offer === "starter" ? offer : undefined} />
       <TeamTrialCard />
       {canManage && paid && billing && tierOf(billing.plan) === "team" && !billing.inherited && !(billing as { comp?: boolean }).comp && billing.stripe_subscription_id && <SeatControl billing={billing} />}
       {canManage && <TopUpCard extras={status?.extras ?? billing?.extra_exports} />}

@@ -28,6 +28,10 @@ export type Billing = {
   team_trial_ends_at?: string | null;
   team_trial_converted_at?: string | null;
   pack_nudge_dismissed_at?: string | null;
+  comp?: boolean;
+  business_offer_sent_at?: string | null;
+  business_offer_choice?: string | null;
+  business_banner_dismissed_at?: string | null;
   /** Set when this workspace runs on a plan paid for by another workspace of the same owner. */
   inherited?: boolean;
   source_workspace_id?: string;
