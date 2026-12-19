@@ -26,8 +26,17 @@ export const appById = (id: unknown, apps: ShopifyApp[] = shopifyApps()) => apps
 export const appByApiKey = (apiKey: unknown, apps: ShopifyApp[] = shopifyApps()) =>
   (typeof apiKey === "string" && apiKey ? apps.find((a) => a.apiKey === apiKey) : undefined) ?? null;
 
-/** Website "Connect your store" uses the public app when it is configured, else the custom app. */
-export const webConnectApp = (apps: ShopifyApp[] = shopifyApps()) => appById("public", apps) ?? appById("custom", apps);
+/**
+ * The app the website "Connect your store" flow starts with. Shopify refuses to install the public
+ * app on merchant stores until it passes App Store review, so it is the custom app until then;
+ * set this to "public" once the public app is approved.
+ */
+export const WEB_CONNECT_APP: ShopifyAppId = "custom";
+const other = (id: ShopifyAppId): ShopifyAppId => (id === "public" ? "custom" : "public");
+
+/** Website "Connect your store" uses WEB_CONNECT_APP when it is configured, else the other app. */
+export const webConnectApp = (apps: ShopifyApp[] = shopifyApps(), preferred: ShopifyAppId = WEB_CONNECT_APP) =>
+  appById(preferred, apps) ?? appById(other(preferred), apps);
 
 /** Client ID for the embedded page's App Bridge tag: the custom app only for stores saved as custom. */
 export function embeddedApiKey(rowApp: string | null | undefined, apps: ShopifyApp[] = shopifyApps()) {

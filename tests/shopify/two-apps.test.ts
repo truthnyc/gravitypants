@@ -53,9 +53,11 @@ describe("two Shopify apps", () => {
     expect(embeddedApiKey(null, [])).toBe("");
   });
 
-  it("connects websites through the public app when it is configured, else the custom app", () => {
-    expect(webConnectApp(apps)?.id).toBe("public");
-    expect(webConnectApp(shopifyApps({ SHOPIFY_API_KEY: "cus-key", SHOPIFY_API_SECRET: "cus-secret" }))?.id).toBe("custom");
+  it("connects websites through the custom app until the public app is approved, else whichever is configured", () => {
+    expect(webConnectApp(apps)?.id).toBe("custom");
+    expect(webConnectApp(shopifyApps({ SHOPIFY_PUBLIC_API_KEY: "pub-key", SHOPIFY_PUBLIC_API_SECRET: "pub-secret" }))?.id).toBe("public");
+    expect(webConnectApp(apps, "public")?.id).toBe("public");
+    expect(webConnectApp(shopifyApps({ SHOPIFY_API_KEY: "cus-key", SHOPIFY_API_SECRET: "cus-secret" }), "public")?.id).toBe("custom");
     expect(webConnectApp([])).toBeNull();
   });
 
