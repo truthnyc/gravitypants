@@ -2,18 +2,27 @@
 // workspace's workspace_billing row, so SQL export_status/record_export apply the web plan rules unchanged.
 // We never create charges here.
 import { adminGraphql } from "./shopify.server";
+import type { ShopifyAppId } from "./apps.server";
 import { appPlanFor, isPlanHandle, pricingPlansUrl, resolveShopPlan, type ActiveSubscription, type StoredPlan } from "./app-pricing";
 
-type Ctx = { shop: string; ws: string; admin: typeof import("@/integrations/supabase/client.server").supabaseAdmin; accessToken: () => Promise<string> };
+type Ctx = { shop: string; app: ShopifyAppId; ws: string; admin: typeof import("@/integrations/supabase/client.server").supabaseAdmin; accessToken: () => Promise<string> };
 
 const PARTNER_VERSION = "2026-07";
 const QUERY = `query ActiveSubscription($appId: ID!, $shopId: ID!) { activeSubscription(appId: $appId, shopId: $shopId) { billingPeriod cancelAtEndOfCycle trialEndsAt currentBillingCycle { startTime endTime } items { handle } } }`;
 
-export function partnerConfig() {
-  const org = process.env["SHOPIFY_PARTNER_ORG_ID"];
-  const token = process.env["SHOPIFY_PARTNER_API_ACCESS_TOKEN"];
-  const appId = process.env["SHOPIFY_APP_GID"];
-  const appHandle = process.env["SHOPIFY_APP_HANDLE"];
+// Each app has its own Partner app id and App Pricing handle; the Partner organisation and token are shared.
+const APP_ENV: Record<ShopifyAppId, { gid: string; handle: string }> = {
+  public: { gid: "SHOPIFY_PUBLIC_APP_GID", handle: "SHOPIFY_PUBLIC_APP_HANDLE" },
+  custom: { gid: "SHOPIFY_APP_GID", handle: "SHOPIFY_APP_HANDLE" },
+};
+
+/** Billing settings of one app. An app without its own id and handle is "not configured": its stores keep
+ *  their last confirmed plan and never read another app's subscription. */
+export function partnerConfig(app: ShopifyAppId, env: Record<string, string | undefined> = process.env) {
+  const org = env["SHOPIFY_PARTNER_ORG_ID"];
+  const token = env["SHOPIFY_PARTNER_API_ACCESS_TOKEN"];
+  const appId = env[APP_ENV[app].gid];
+  const appHandle = env[APP_ENV[app].handle];
   return { org, token, appId, appHandle, configured: Boolean(org && token && appId && appHandle) };
 }
 
@@ -26,8 +35,8 @@ async function throttle() {
   if (wait) await new Promise((r) => setTimeout(r, wait));
 }
 
-async function partnerQuery(appId: string, shopId: string): Promise<ActiveSubscription> {
-  const { org, token } = partnerConfig();
+async function partnerQuery(app: ShopifyAppId, appId: string, shopId: string): Promise<ActiveSubscription> {
+  const { org, token } = partnerConfig(app);
   for (let attempt = 0; attempt < 2; attempt++) {
     await throttle();
     const res = await fetch(`https://partners.shopify.com/${org}/api/${PARTNER_VERSION}/graphql.json`, {
@@ -53,7 +62,7 @@ async function shopGid(ctx: Ctx, stored: string | null) {
 
 /** Current plan for the shop. force=true bypasses the 5-minute cache (welcome page). */
 export async function checkShopPlan(ctx: Ctx, force = false) {
-  const cfg = partnerConfig();
+  const cfg = partnerConfig(ctx.app);
   const { data: row } = await ctx.admin
     .from("shopify_shops")
     .select("billing_source, shop_gid, plan_handle, billing_period, last_checked_at, plan_cycle_start, plan_cycle_end, plan_cancel_at_end")
@@ -72,7 +81,7 @@ export async function checkShopPlan(ctx: Ctx, force = false) {
     stored,
     configured: cfg.configured,
     force,
-    fetchSubscription: async () => partnerQuery(cfg.appId!, await shopGid(ctx, row?.shop_gid ?? null)),
+    fetchSubscription: async () => partnerQuery(ctx.app, cfg.appId!, await shopGid(ctx, row?.shop_gid ?? null)),
     save: async (p) => {
       await ctx.admin.from("shopify_shops").update({
         plan_handle: p.handle, billing_period: p.period, last_checked_at: p.checkedAt,

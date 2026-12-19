@@ -160,6 +160,7 @@ import { Route as ApiPublicShopifyConnectRouteImport } from './routes/api/public
 import { Route as ApiPublicShopifyExportRouteImport } from './routes/api/public/shopify/export'
 import { Route as ApiPublicShopifyProductsRouteImport } from './routes/api/public/shopify/products'
 import { Route as ApiPublicShopifyReelRouteImport } from './routes/api/public/shopify/reel'
+import { Route as ApiPublicShopifyWebhooksRouteImport } from './routes/api/public/shopify/webhooks'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
@@ -974,6 +975,12 @@ const ApiPublicShopifyReelRoute = ApiPublicShopifyReelRouteImport.update({
   path: '/api/public/shopify/reel',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicShopifyWebhooksRoute =
+  ApiPublicShopifyWebhooksRouteImport.update({
+    id: '/api/public/shopify/webhooks',
+    path: '/api/public/shopify/webhooks',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
   id: '/lovable/email/auth/preview',
   path: '/lovable/email/auth/preview',
@@ -1197,6 +1204,7 @@ export interface FileRoutesByFullPath {
   '/api/public/shopify/export': typeof ApiPublicShopifyExportRoute
   '/api/public/shopify/products': typeof ApiPublicShopifyProductsRoute
   '/api/public/shopify/reel': typeof ApiPublicShopifyReelRoute
+  '/api/public/shopify/webhooks': typeof ApiPublicShopifyWebhooksRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -1359,6 +1367,7 @@ export interface FileRoutesByTo {
   '/api/public/shopify/export': typeof ApiPublicShopifyExportRoute
   '/api/public/shopify/products': typeof ApiPublicShopifyProductsRoute
   '/api/public/shopify/reel': typeof ApiPublicShopifyReelRoute
+  '/api/public/shopify/webhooks': typeof ApiPublicShopifyWebhooksRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -1526,6 +1535,7 @@ export interface FileRoutesById {
   '/api/public/shopify/export': typeof ApiPublicShopifyExportRoute
   '/api/public/shopify/products': typeof ApiPublicShopifyProductsRoute
   '/api/public/shopify/reel': typeof ApiPublicShopifyReelRoute
+  '/api/public/shopify/webhooks': typeof ApiPublicShopifyWebhooksRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -1693,6 +1703,7 @@ export interface FileRouteTypes {
     | '/api/public/shopify/export'
     | '/api/public/shopify/products'
     | '/api/public/shopify/reel'
+    | '/api/public/shopify/webhooks'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -1855,6 +1866,7 @@ export interface FileRouteTypes {
     | '/api/public/shopify/export'
     | '/api/public/shopify/products'
     | '/api/public/shopify/reel'
+    | '/api/public/shopify/webhooks'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -2021,6 +2033,7 @@ export interface FileRouteTypes {
     | '/api/public/shopify/export'
     | '/api/public/shopify/products'
     | '/api/public/shopify/reel'
+    | '/api/public/shopify/webhooks'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -2129,6 +2142,7 @@ export interface RootRouteChildren {
   ApiPublicShopifyExportRoute: typeof ApiPublicShopifyExportRoute
   ApiPublicShopifyProductsRoute: typeof ApiPublicShopifyProductsRoute
   ApiPublicShopifyReelRoute: typeof ApiPublicShopifyReelRoute
+  ApiPublicShopifyWebhooksRoute: typeof ApiPublicShopifyWebhooksRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -3197,6 +3211,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicShopifyReelRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/shopify/webhooks': {
+      id: '/api/public/shopify/webhooks'
+      path: '/api/public/shopify/webhooks'
+      fullPath: '/api/public/shopify/webhooks'
+      preLoaderRoute: typeof ApiPublicShopifyWebhooksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/auth/preview': {
       id: '/lovable/email/auth/preview'
       path: '/lovable/email/auth/preview'
@@ -3605,6 +3626,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicShopifyExportRoute: ApiPublicShopifyExportRoute,
   ApiPublicShopifyProductsRoute: ApiPublicShopifyProductsRoute,
   ApiPublicShopifyReelRoute: ApiPublicShopifyReelRoute,
+  ApiPublicShopifyWebhooksRoute: ApiPublicShopifyWebhooksRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,

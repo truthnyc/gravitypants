@@ -729,6 +729,13 @@
       "when": 1797693854314,
       "tag": "0103_shopify_shops_app",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1797695757802,
+      "tag": "0104_shopify_compliance_requests",
+      "breakpoints": true
     }
   ]
 }

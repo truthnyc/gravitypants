@@ -234,3 +234,20 @@ export async function verifyOAuthHmac(params: URLSearchParams, secret: string) {
 export async function exchangeAuthCode(shop: string, code: string, apiKey: string, secret: string) {
   return postToken(shop, { client_id: apiKey, client_secret: secret, code, expiring: "1" });
 }
+
+/** Shopify webhook check: base64 HMAC-SHA256 of the raw body with the client secret of the app that sent it.
+ *  Returns the first app whose secret matches, or null. Every app is compared, in constant time. */
+export async function verifyWebhookHmac<T extends { secret: string }>(raw: ArrayBuffer | Uint8Array, header: string | null, apps: T[]): Promise<T | null> {
+  const given = (header ?? "").trim();
+  let match: T | null = null;
+  for (const app of apps) {
+    const key = await crypto.subtle.importKey("raw", enc.encode(app.secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, raw as BufferSource));
+    let bin = "";
+    for (const b of sig) bin += String.fromCharCode(b);
+    const expected = btoa(bin);
+    const same = given.length === expected.length && [...given].reduce((d, c, i) => d | (c.charCodeAt(0) ^ expected.charCodeAt(i)), 0) === 0;
+    if (same && !match) match = app;
+  }
+  return match;
+}

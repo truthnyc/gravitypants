@@ -3264,6 +3264,49 @@ export type Database = {
         }
         Relationships: []
       }
+      shopify_compliance_requests: {
+        Row: {
+          app: string
+          customer_id: string | null
+          data_request_id: string | null
+          detail: string | null
+          id: string
+          received_at: string
+          shop_domain: string
+          shop_id: string | null
+          status: string
+          topic: string
+          webhook_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          app: string
+          customer_id?: string | null
+          data_request_id?: string | null
+          detail?: string | null
+          id?: string
+          received_at?: string
+          shop_domain: string
+          shop_id?: string | null
+          status: string
+          topic: string
+          webhook_id: string
+        }
+        Update: {
+          app?: string
+          customer_id?: string | null
+          data_request_id?: string | null
+          detail?: string | null
+          id?: string
+          received_at?: string
+          shop_domain?: string
+          shop_id?: string | null
+          status?: string
+          topic?: string
+          webhook_id?: string
+        }
+        Relationships: []
+      }
       shopify_shops: {
         Row: {
           access_token: string
