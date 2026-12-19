@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { PLAN_LIMITS, SEAT_LINE } from "@/lib/stillframe/plans-config";
+import { PLAN_LIMITS, SEAT_ADDON } from "@/lib/stillframe/plans-config";
 import { SiteShell } from "@/components/site/SiteShell";
 import { FAQ } from "@/lib/stillframe/plans-config";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,10 @@ const guides = [
   { q: "Where do my exports go?", a: "Every finished export appears on the Export page under Exports and stays available to download for 30 days." },
   { q: "What counts as one export?", a: "One export is one reel, however many formats and files it produces. Export counts reset on each billing date." },
   { q: "Can I use my own fonts and logo?", a: "Yes. Add your logo, colors and fonts to a brand kit, then use it when you make a new ad. Every Google Font is included on all plans." },
-  { q: "How do I work with my team?", a: `The Team plan lets you invite ${PLAN_LIMITS.team.seats - 1} teammates with shared brand kits, shared templates and ${PLAN_LIMITS.team.exports} exports a month shared across the workspace. ${SEAT_LINE}. Invite people from Account → Team.` },
+  { q: "How do I work with my team?", a: `The Team plan lets you invite ${PLAN_LIMITS.team.seats - 1} teammates with shared brand kits, shared templates and ${PLAN_LIMITS.team.exports} exports a month shared across the workspace. Extra seats are $${SEAT_ADDON.monthly.price}/month each. Invite people from Account → Team.` },
+  { q: `What if I need more than ${PLAN_LIMITS.starter.exports} exports on Starter?`, a: `Making more than ${PLAN_LIMITS.starter.exports} reels a month? Add an export pack, or move to Team for ${PLAN_LIMITS.team.exports} shared exports plus publishing to Shopify, Klaviyo and Meta.` },
+  { q: "Which plans include Aimanté insights and named brand kits?", a: "Starter and Team include Aimanté insights. Starter has 1 named brand kit; Team has unlimited." },
+  { q: "How much storage do I get?", a: `Free includes ${PLAN_LIMITS.free.storageGb} GB, Starter ${PLAN_LIMITS.starter.storageGb} GB and Team ${PLAN_LIMITS.team.storageGb} GB.` },
   { q: "How do I change or cancel my plan?", a: "Go to Account → Billing to switch plans, update your card or cancel. Changes start right away; cancellations keep your access until the end of the paid period." },
 ];
 
@@ -25,7 +28,7 @@ const videoAds = [
   { q: "Should I export an MP4 or a GIF?", a: "Use MP4 for social media ads and anywhere video plays. Use an animated GIF for email newsletters and places that do not play video. Use HTML5 for display ads on websites and apps. Gravity Pants makes all three from the same ad, and they look the same." },
   { q: "Do I need video editing experience?", a: "No. Gravity Pants starts with a finished reel instead of an empty timeline. Tap the words, colors, photo framing or movement to change them." },
   { q: "Can my video ads match my brand?", a: "Yes. Save your logo, colors and fonts in a brand kit and every new ad starts with them. You can also add a light and a dark version of your logo and pick which one shows on each frame." },
-  { q: "Can I try it before paying?", a: "Yes. Every account starts on the Free plan, with no time limit and no card. Your first export has no watermark, and you get 5 more exports with a small Gravity Pants mark. Your reels and brand kit stay saved, and a reel on Aimanté stays live." },
+  { q: "Can I try it before paying?", a: "Yes. Every account starts on the Free plan, with no time limit and no card. Your first export has no watermark, and you get 5 more exports with a small Gravity Pants mark. Free also includes one AI draft from a product link; AI headline suggestions need a paid plan. Your reels and brand kit stay saved, and a reel on Aimanté stays live." },
 ];
 
 function HelpPage() {

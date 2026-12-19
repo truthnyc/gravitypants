@@ -1,7 +1,7 @@
 import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { Link } from "@tanstack/react-router";
-import { TRIAL, planById } from "@/lib/stillframe/plans-config";
+import { SALE_PLANS, TRIAL, planById } from "@/lib/stillframe/plans-config";
 import { getSignupChoice } from "@/lib/stillframe/signup-choice";
 import { AlertCircle, Check, CircleCheck, ChevronDown, ChevronLeft, ChevronRight, Code2, Download, Film, Image as ImageIcon, Plus, X } from "lucide-react";
 import { AppButton, AppSectionLabel } from "@/components/app-ui";
@@ -608,7 +608,7 @@ export function ExportPage({ project, frames }: { project: Project; frames: Fram
             {exportStatus?.watermark && (
               <p className="mt-1 text-[13px] text-ap-muted">
                 This export will carry a small Gravity Pants mark.{" "}
-                <button type="button" className="font-medium text-ap-blue hover:underline" onClick={() => setPlanSheet("no_plan")}>Remove the watermark — Simple, $35/month</button>
+                <button type="button" className="font-medium text-ap-blue hover:underline" onClick={() => setPlanSheet("no_plan")}>Remove the watermark — {SALE_PLANS[0]!.name}, ${SALE_PLANS[0]!.monthly}/month</button>
               </p>
             )}
             {lastTrial && (

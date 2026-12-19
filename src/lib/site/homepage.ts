@@ -69,7 +69,7 @@ const purl: SitePhoto[] = [
 ];
 
 export const DEFAULT_HERO: HomeHero = {
-  announcement: "New · MP4, GIF and HTML5 in one export · HTML5 on Team", announcementLink: "",
+  announcement: "New · MP4, GIF and HTML5 (on Team) in one export", announcementLink: "",
   line1: "Photos in.", line2: "Reels out.",
   lede: "Turn your photos into video ads, Reels and GIFs. Add a few images and Gravity Pants makes a short video with your words, logo and colors, sized for Instagram, TikTok and Facebook.",
   primary: "Make your first reel", secondary: "Watch examples",

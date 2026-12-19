@@ -415,7 +415,7 @@ export const SEARCH_PAGES: SearchPage[] = [
       { q: "Does the banner link work?", a: "Yes. The link you type is written into the ad as a click tag, the standard way ad platforms read where a click should go. Most platforms let you set or replace the link when they serve the ad." },
       { q: "Will it work on Google Ads?", a: "Not yet. Google Ads asks for a much smaller file and only certain file types inside the zip, and Gravity Pants builds the banner at full quality in your ad's main size. Platforms that take a full HTML5 zip, such as Display & Video 360, work today." },
       { q: "Does it use another export?", a: "No. One export is one reel, however many files it makes, so adding HTML5 to an export you already run does not use another one." },
-      { q: "Which plans include HTML5?", a: "HTML5 on Team. The Free and Starter plans export MP4 and GIF." },
+      { q: "Which plans include HTML5?", a: "HTML5 on Team. Free and Starter export MP4 and GIF." },
     ],
     related: ["/gif-for-email", "/product-video-maker", "/video-ads-for-small-business"],
   },

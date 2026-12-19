@@ -77,7 +77,7 @@ export const GUIDE_SECTIONS: readonly GuideSectionData[] = [
 ];
 
 export const HELP_FAQ = [
-  ["Which plan includes channel connections and Results?", "Team only. Connect Shopify, Klaviyo and Meta Ads in Channels, send from a reel page and track performance in Results. Other plans still download MP4s and GIFs; Starter and Team include Aimanté brand insights."],
+  ["Which plan includes channel connections and Results?", "Team only. Connect Shopify, Klaviyo and Meta Ads in Channels, send from a reel page and track performance in Results. Other plans still download MP4s and GIFs; Starter and Team include Aimanté insights. Starter has 1 named brand kit; Team has unlimited."],
   ["Does sending to Klaviyo send an email?", "No. On Team, Send to Klaviyo adds an exported GIF to your image library. You choose it in your email; no campaign or flow starts automatically."],
   ["Who pays for Meta advertising?", "Meta bills your own ad account directly. Meta publishing is included in Team, and Gravity Pants adds no ad-spend commission. New ads start paused until the workspace owner chooses Go live."],
   ["How do I create a reel from a product link?", "Open New reel, choose Start from a template or a product link, pick your size and brand kit, then paste a product-page link. Review What we understood before writing drafts: keep or remove facts and photos, edit what makes it different and add a must-say line. Make three drafts, then choose a story to open in the editor. Each uses a different template matched to its slide count and your selected brand kit. Check the result before exporting or sharing. If a website blocks reading, start with your own photos instead."],

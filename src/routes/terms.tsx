@@ -11,7 +11,7 @@ const sections: { h: string; body: string[] }[] = [
   {
     h: "The service",
     body: [
-      "Gravity Pants turns your still photos into short video ads and animated GIFs. New accounts start with a 7-day free trial with 3 exports; paid plans add more exports, seats and sharing features as described on the Pricing page.",
+      "Gravity Pants turns your still photos into short video ads and animated GIFs. Every account starts on the Free plan, with no time limit and 6 exports (the first without a watermark). Paid plans add more exports, seats and sharing features as described on the Pricing page.",
     ],
   },
   {

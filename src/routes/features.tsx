@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { PLAN_LIMITS } from "@/lib/stillframe/plans-config";
+import { PLAN_LIMITS, SEAT_ADDON } from "@/lib/stillframe/plans-config";
 import { ArrowRight, Check } from "lucide-react";
 import { SiteShell } from "@/components/site/SiteShell";
 import { Button } from "@/components/ui/button";
@@ -38,7 +38,7 @@ const groups = [
       "Story shapes include Why it exists, How it’s made, A moment with it, Look closer and Just the product, where the page supports them",
       "Templates matched to the story’s slide count, with checks for unsupported claims and clichés",
       "Open your chosen draft in the editor; nothing is posted automatically",
-      `${PLAN_LIMITS.free.linkDrafts} draft on Free, ${PLAN_LIMITS.starter.linkDrafts} a month on Starter, unlimited on Team`,
+      `${PLAN_LIMITS.free.linkDrafts} draft on Free, up to ${PLAN_LIMITS.starter.linkDrafts} a month on Starter, unlimited on Team`,
     ],
   },
   {
@@ -92,7 +92,7 @@ const groups = [
     points: [
       "Logo, colors and fonts on every plan",
       "Creative brief on paid plans: what you sell, who it is for, key messages and claims never to make",
-      "One named brand kit on Starter and unlimited on Team, each with text style, allowed colors, positions, motion and voice",
+      "Named brand kits: 1 on Starter, unlimited and shareable on Team, each with text style, allowed colors, positions, motion and voice",
       "Switching kits changes logo and fonts at every size; Apply style is a separate choice",
       "Templates keep their own layout; your kit fills in the rest",
       "Logo placement, size and opacity",
@@ -160,17 +160,17 @@ const groups = [
     title: "Room for the people you work with.",
     points: [
       "Your ads, photos and exports stay private to your workspace",
-      `Team plan: ${PLAN_LIMITS.team.seats} seats with shared templates and brand kits`,
+      `Team plan: ${PLAN_LIMITS.team.seats} seats with shared templates and brand kits; extra seats $${SEAT_ADDON.monthly.price}/month each`,
       "Invite people by email, with owner, admin and editor roles",
       "Plan, exports and invoices on one billing page",
-      "Faster replies on paid plans",
+      "Email support on Starter; priority support on Team",
     ],
   },
 ] as const;
 
 const allFeatures = [
   ["Channels & publishing — Team only", "Shopify product-page videos and GIFs", "Klaviyo GIF image library", "Paused Meta ads with a daily budget cap", "Unified Results and Meta ad reporting", "No ad-spend commission"],
-  ["AI product-link drafts", "Product facts checked against the page", "Review facts and photos before generation", "Your own must-say line", "Three stories on different templates", "Selected brand kit applied", "Paid plans only"],
+  ["AI product-link drafts", "Product facts checked against the page", "Review facts and photos before generation", "Your own must-say line", "Three stories on different templates", "Selected brand kit applied", `${PLAN_LIMITS.free.linkDrafts} draft on Free, up to ${PLAN_LIMITS.starter.linkDrafts} a month on Starter, unlimited on Team`],
   ["Photos", "Start from photos", "Default kit and preset size", "Drag-and-drop photos", "Automatic frames and timing", "Move and zoom inside a frame", "Add, duplicate, delete frames"],
   ["Editing", "Photo, headline, subline, logo", "Tap to select", "Fine-tune for extra controls", "Off brand and Reset to brand style", "Undo and redo", "Saves as you work"],
   ["Text", "AI suggestions in your brand voice (paid)", "Google Fonts picker", "Upload your own font", "Size, weight, color", "Nine-point position", "Same on all frames"],
@@ -180,7 +180,7 @@ const allFeatures = [
   ["Export", "MP4, GIF and HTML5", "HTML5 on Team", "All sizes at once", "Brand check with one-click fixes", "Placeholder text check", "Made in your browser", "Kept for 30 days"],
   ["Templates", "Ready-made templates", "Save your own", "Make another from a kit", "Duplicate and rename"],
   ["Account", "Private workspace", "Team seats and roles", "Email invites", "Billing and invoices"],
-  ["Support", "Help center", "Email support", "Priority on paid plans"],
+  ["Support", "Help center", "Email support on Starter; priority support on Team"],
 ];
 
 function FeaturesPage() {
