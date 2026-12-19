@@ -8493,14 +8493,14 @@ p.concept-reel-notice {
 
 .home-step-channels {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   width: 78%;
 }
 .home-step-channels span {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  padding: 12px 14px;
+  padding: 10px 14px;
   border-radius: 4px;
   background: var(--ap-card);
   border: 1px solid var(--ap-hairline);
