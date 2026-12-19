@@ -23,7 +23,7 @@ const LABEL: Record<string, string> = {
   view_client: "Viewed client", open_ad: "Opened ad", support_start: "Started support editing", support_end: "Ended support editing",
   support_write: "Changed during support", extend_trial: "Extended trial", comp_plan: "Gave free plan", end_comp: "Ended free plan",
   reset_exports: "Reset exports", suspend: "Paused client", unsuspend: "Unpaused client", delete: "Deleted client",
-  grant_admin: "Added admin", revoke_admin: "Removed admin",
+  shop_plan: "Set store plan", grant_admin: "Added admin", revoke_admin: "Removed admin",
 };
 
 function Audit() {

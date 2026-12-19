@@ -736,6 +736,13 @@
       "when": 1797695757802,
       "tag": "0104_shopify_compliance_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1797698424341,
+      "tag": "0105_shopify_staff_plan",
+      "breakpoints": true
     }
   ]
 }

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { OUTSIDE_ADMIN_MESSAGE, shopifyFetch } from "@/lib/shopify/bridge";
+import { MANAGED_PLAN_NOTE } from "@/lib/shopify/app-pricing";
 
 export type ExportStatus = { allowed?: boolean; reason?: string | null; used?: number; limit?: number; trial?: boolean; watermark?: boolean; staff?: boolean };
-export type PlanInfo = { status: ExportStatus | null; plan: { source: "web" | "shopify"; handle: string; name: string; period: string | null; configured: boolean } };
+export type PlanInfo = { status: ExportStatus | null; plan: { source: "web" | "shopify" | "staff"; handle: string; name: string; period: string | null; configured: boolean } };
 
 export function useShopPlan() {
   const [info, setInfo] = useState<PlanInfo | null>(null);
@@ -73,6 +74,7 @@ export function PlanBar({ info, returnTo }: { info: PlanInfo | null; returnTo?: 
     <div className="flex flex-wrap items-center gap-3 rounded border border-border p-3 text-sm">
       <span>Plan: <b>{info.plan.source === "web" ? "Gravity Pants account" : info.plan.name}</b></span>
       <span className="text-muted-foreground tabular-nums">{remainingText(info.status)}</span>
+      {info.plan.source === "staff" && <span className="text-muted-foreground">{MANAGED_PLAN_NOTE}</span>}
       {info.plan.source === "shopify" && !paidShopify && <UpgradeButton returnTo={returnTo} />}
       {paidShopify && <UpgradeButton returnTo={returnTo} label="Change plan" variant="outline" cta="shopify-change-plan" />}
     </div>

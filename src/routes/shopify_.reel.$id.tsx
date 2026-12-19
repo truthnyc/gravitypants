@@ -12,6 +12,7 @@ import { applyReelStyle, SHOPIFY_SIZES, type StyleChange } from "@/lib/shopify/r
 import { ReelStylePanel } from "@/components/shopify/ReelStylePanel";
 import { Button } from "@/components/ui/button";
 import { OutsideAdmin, PlanBar, UpgradeButton, useShopPlan } from "@/components/shopify/ShopPlan";
+import { MANAGED_PLAN_NOTE } from "@/lib/shopify/app-pricing";
 import { placeholderBlock, placeholderBlockMessage } from "@/lib/stillframe/placeholder-text";
 
 type TemplateLite = { id: string; name: string; thumbnail_url: string | null };
@@ -261,7 +262,7 @@ function ShopifyReel() {
                   {photos && !photos.length && <p className="text-sm text-muted-foreground">No other product photos found.</p>}
                 </div>
               )}
-              <ExportPanel project={reel.project} images={images} beforeExport={flushStyles} watermarked={Boolean(plan.info?.status?.watermark) && plan.info?.plan.source === "shopify"} onDone={plan.refresh} />
+              <ExportPanel project={reel.project} images={images} beforeExport={flushStyles} watermarked={Boolean(plan.info?.status?.watermark) && plan.info?.plan.source !== "web"} managed={plan.info?.plan.source === "staff"} onDone={plan.refresh} />
             </div>
           </div>
         )}
@@ -313,7 +314,7 @@ function WordsPanel({ project, busy, onSave }: { project: ProjectWithFrames; bus
   );
 }
 
-function ExportPanel({ project, images, beforeExport, watermarked, onDone }: { project: ProjectWithFrames; images: Map<string, HTMLImageElement>; beforeExport: () => Promise<void>; watermarked: boolean; onDone: () => void }) {
+function ExportPanel({ project, images, beforeExport, watermarked, managed, onDone }: { project: ProjectWithFrames; images: Map<string, HTMLImageElement>; beforeExport: () => Promise<void>; watermarked: boolean; managed: boolean; onDone: () => void }) {
   const textCheck = placeholderBlock(project.frames, "export", [project.primary_format]);
   const [lastWatermarked, setLastWatermarked] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
@@ -364,7 +365,7 @@ function ExportPanel({ project, images, beforeExport, watermarked, onDone }: { p
       {msg && <p className="mt-2 text-sm" aria-live="polite">{msg}</p>}
       {link && <a href={link} target="_blank" rel="noreferrer" className="mt-1 inline-block text-sm text-primary hover:underline">Download file</a>}
       {mp4Path && <AddToProducts reelId={project.id} path={mp4Path} />}
-      {(watermarked || lastWatermarked) && <div className="mt-2"><p className="mb-1 text-sm text-muted-foreground">This export carries a small watermark.</p><UpgradeButton returnTo={project.id} label="Remove watermark" cta="shopify-remove-watermark" variant="outline" /></div>}
+      {(watermarked || lastWatermarked) && <div className="mt-2"><p className="mb-1 text-sm text-muted-foreground">This export carries a small watermark.{managed ? ` ${MANAGED_PLAN_NOTE}.` : ""}</p>{!managed && <UpgradeButton returnTo={project.id} label="Remove watermark" cta="shopify-remove-watermark" variant="outline" />}</div>}
     </div>
   );
 }

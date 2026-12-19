@@ -1165,3 +1165,47 @@ export const adminSendBusinessOffer = createServerFn({ method: "POST" })
     await log(db, ctx.userId, "business_offer_sent", data.workspaceId, email);
     return { ok: true, email };
   });
+
+/* ── Shopify stores: staff-set plans for custom-app stores ── */
+export type ShopifyStoreRow = {
+  shop: string; name: string; app: "public" | "custom"; source: "web" | "shopify"; plan: string;
+  staffPlan: "free" | "starter" | "team"; staffUntil: string | null; installedAt: string | null; uninstalledAt: string | null;
+};
+
+export const adminListShopifyStores = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<ShopifyStoreRow[]> => {
+    const db = await adminDb(context as Ctx);
+    const { staffPlanNow } = await import("@/lib/shopify/app-pricing");
+    const { data } = await db.from("shopify_shops")
+      .select("shop_domain, display_host, shop_name, app, billing_source, plan_handle, staff_plan, staff_plan_until, installed_at, uninstalled_at")
+      .order("installed_at", { ascending: false }).limit(500);
+    return ((data ?? []) as any[]).map((r) => ({
+      shop: r.shop_domain, name: r.shop_name || r.display_host || r.shop_domain, app: r.app === "custom" ? "custom" : "public",
+      source: r.billing_source === "web" ? "web" : "shopify", plan: r.plan_handle ?? "free",
+      staffPlan: staffPlanNow({ plan: r.staff_plan, until: r.staff_plan_until }), staffUntil: r.staff_plan ? r.staff_plan_until ?? null : null,
+      installedAt: r.installed_at ?? null, uninstalledAt: r.uninstalled_at ?? null,
+    }));
+  });
+
+export const adminSetShopPlan = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(async (d) => (await import("@/lib/shopify/app-pricing")).staffPlanInput.parse(d))
+  .handler(async ({ data, context }): Promise<{ ok: true } | { error: string }> => {
+    const ctx = context as Ctx;
+    const db = await adminDb(ctx);
+    const { data: row } = await db.from("shopify_shops").select("shop_domain, app, workspace_id").eq("shop_domain", data.shop).maybeSingle();
+    if (!row) return { error: "Store not found." };
+    if (row.app !== "custom") return { error: "This store uses the App Store app, so its plan comes from its Shopify subscription." };
+    let ws = row.workspace_id as string | null;
+    if (!ws) ws = ((await db.rpc("ensure_shop_workspace", { _shop: data.shop })).data as string | null) ?? null;
+    if (!ws) return { error: "Couldn't set up this store's space. Try again." };
+    const paid = data.plan !== "free";
+    const until = paid && data.until ? new Date(`${data.until}T23:59:59Z`).toISOString() : null;
+    const { error } = await db.from("shopify_shops").update({ staff_plan: paid ? data.plan : null, staff_plan_until: until }).eq("shop_domain", data.shop);
+    if (error) return { error: "Couldn't save the plan. Try again." };
+    const { saveShopPlan } = await import("@/lib/shopify/app-pricing.server");
+    await saveShopPlan(db, data.shop, ws, { handle: data.plan, period: null, checkedAt: new Date().toISOString(), cycleStart: null, cycleEnd: null, cancelAtEnd: false });
+    await log(db, ctx.userId, "shop_plan", ws, data.shop, `${data.plan}${until ? ` until ${data.until}` : paid ? ", no end date" : ""}`);
+    return { ok: true };
+  });

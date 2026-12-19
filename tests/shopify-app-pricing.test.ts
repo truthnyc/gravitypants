@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { SHOPIFY_PLAN_HANDLES, appPlanFor, isPlanHandle, limitsFor, planFromSubscription, pricingPlansUrl, resolveShopPlan, type StoredPlan } from "@/lib/shopify/app-pricing";
+import { staffPlanInput, staffPlanNow, SHOPIFY_PLAN_HANDLES, appPlanFor, isPlanHandle, limitsFor, planFromSubscription, pricingPlansUrl, resolveShopPlan, type StoredPlan } from "@/lib/shopify/app-pricing";
 
 const free: StoredPlan = { handle: "free", period: null, checkedAt: null, cycleStart: null, cycleEnd: null, cancelAtEnd: false };
 const sub = (handle: string, billingPeriod = "MONTHLY") => ({ billingPeriod, cancelAtEndOfCycle: false, trialEndsAt: null, currentBillingCycle: { startTime: "2026-10-01T00:00:00Z", endTime: "2026-11-01T00:00:00Z" }, items: [{ handle }] });
@@ -57,5 +57,42 @@ describe("resolveShopPlan", () => {
     const r = await resolveShopPlan({ billingSource: "shopify", stored: free, configured: false, fetchSubscription, save: vi.fn() });
     expect(r.plan.handle).toBe("free");
     expect(fetchSubscription).not.toHaveBeenCalled();
+  });
+});
+
+describe("staff-set plans for custom-app stores", () => {
+  const now = Date.parse("2026-12-19T12:00:00Z");
+  const run = (staff: { plan: string | null; until: string | null }, stored = free) => {
+    const fetchSubscription = vi.fn(async () => null);
+    const save = vi.fn(async () => undefined);
+    return resolveShopPlan({ billingSource: "shopify", stored, configured: true, fetchSubscription, save, staff, now }).then((r) => ({ r, fetchSubscription, save }));
+  };
+  it("Team with no end date stays Team and Shopify is never asked", async () => {
+    const { r, fetchSubscription, save } = await run({ plan: "team", until: null });
+    expect(r).toMatchObject({ source: "staff", plan: { handle: "team" } });
+    expect(fetchSubscription).not.toHaveBeenCalled();
+    expect(save).toHaveBeenCalledOnce();
+    expect(limitsFor("team").exports).toBe(150);
+  });
+  it("returns to Free once the end date passes", async () => {
+    expect(staffPlanNow({ plan: "starter", until: "2026-12-20T00:00:00Z" }, now)).toBe("starter");
+    const { r, save } = await run({ plan: "starter", until: "2026-12-18T00:00:00Z" }, { ...free, handle: "starter" });
+    expect(r.plan.handle).toBe("free");
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ handle: "free" }));
+  });
+  it("no staff plan means Free, and an unchanged plan is not saved again", async () => {
+    const { r, save } = await run({ plan: null, until: null });
+    expect(r).toMatchObject({ source: "staff", plan: { handle: "free" } });
+    expect(save).not.toHaveBeenCalled();
+  });
+  it("Starter carries the Starter limits", () => {
+    expect(limitsFor("starter")).toMatchObject({ name: "Starter", exports: 10, watermark: "never" });
+    expect(appPlanFor("starter")).toBe("starter");
+  });
+  it("only Free, Starter or Team with an optional future end date can be set", () => {
+    expect(staffPlanInput.safeParse({ shop: "a-b.myshopify.com", plan: "team", until: null }).success).toBe(true);
+    expect(staffPlanInput.safeParse({ shop: "a-b.myshopify.com", plan: "business", until: null }).success).toBe(false);
+    expect(staffPlanInput.safeParse({ shop: "a-b.myshopify.com", plan: "team", until: "2020-01-01" }).success).toBe(false);
+    expect(staffPlanInput.safeParse({ shop: "evil.com", plan: "team", until: null }).success).toBe(false);
   });
 });

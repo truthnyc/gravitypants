@@ -3,7 +3,7 @@
 // We never create charges here.
 import { adminGraphql } from "./shopify.server";
 import type { ShopifyAppId } from "./apps.server";
-import { appPlanFor, appGid, isPlanHandle, pricingPlansUrl, resolveShopPlan, type ActiveSubscription, type StoredPlan } from "./app-pricing";
+import { appPlanFor, appGid, isStoredHandle, pricingPlansUrl, resolveShopPlan, type ActiveSubscription, type StoredPlan } from "./app-pricing";
 
 type Ctx = { shop: string; app: ShopifyAppId; ws: string; admin: typeof import("@/integrations/supabase/client.server").supabaseAdmin; accessToken: () => Promise<string> };
 
@@ -61,16 +61,34 @@ async function shopGid(ctx: Ctx, stored: string | null) {
   return d.shop.id;
 }
 
+/** Stores a store's plan and mirrors it into its workspace's billing row, which the SQL export rules read. */
+export async function saveShopPlan(admin: Ctx["admin"], shop: string, ws: string, p: StoredPlan) {
+  await admin.from("shopify_shops").update({
+    plan_handle: p.handle, billing_period: p.period, last_checked_at: p.checkedAt,
+    plan_cycle_start: p.cycleStart, plan_cycle_end: p.cycleEnd, plan_cancel_at_end: p.cancelAtEnd,
+  }).eq("shop_domain", shop);
+  const paid = p.handle !== "free";
+  await admin.from("workspace_billing").upsert({
+    workspace_id: ws,
+    environment: "shopify",
+    plan: appPlanFor(p.handle, p.period),
+    status: paid ? "active" : "trialing",
+    current_period_start: paid ? p.cycleStart : null,
+    current_period_end: paid ? p.cycleEnd : null,
+    cancel_at_period_end: p.cancelAtEnd,
+  }, { onConflict: "workspace_id" });
+}
+
 /** Current plan for the shop. force=true bypasses the 5-minute cache (welcome page). */
 export async function checkShopPlan(ctx: Ctx, force = false) {
   const cfg = partnerConfig(ctx.app);
   const { data: row } = await ctx.admin
     .from("shopify_shops")
-    .select("billing_source, shop_gid, plan_handle, billing_period, last_checked_at, plan_cycle_start, plan_cycle_end, plan_cancel_at_end")
+    .select("billing_source, shop_gid, staff_plan, staff_plan_until, plan_handle, billing_period, last_checked_at, plan_cycle_start, plan_cycle_end, plan_cancel_at_end")
     .eq("shop_domain", ctx.shop)
     .single();
   const stored: StoredPlan = {
-    handle: isPlanHandle(row?.plan_handle) ? row.plan_handle : "free",
+    handle: isStoredHandle(row?.plan_handle) ? row.plan_handle : "free",
     period: row?.billing_period ?? null,
     checkedAt: row?.last_checked_at ?? null,
     cycleStart: row?.plan_cycle_start ?? null,
@@ -82,24 +100,11 @@ export async function checkShopPlan(ctx: Ctx, force = false) {
     stored,
     configured: cfg.configured,
     force,
+    // Shopify refuses subscription lookups for custom apps, so staff set those stores' plans.
+    ...(ctx.app === "custom" ? { staff: { plan: row?.staff_plan ?? null, until: row?.staff_plan_until ?? null } } : {}),
     fetchSubscription: async () => partnerQuery(ctx.app, cfg.appId!, await shopGid(ctx, row?.shop_gid ?? null)),
-    save: async (p) => {
-      await ctx.admin.from("shopify_shops").update({
-        plan_handle: p.handle, billing_period: p.period, last_checked_at: p.checkedAt,
-        plan_cycle_start: p.cycleStart, plan_cycle_end: p.cycleEnd, plan_cancel_at_end: p.cancelAtEnd,
-      }).eq("shop_domain", ctx.shop);
-      const paid = p.handle !== "free";
-      await ctx.admin.from("workspace_billing").upsert({
-        workspace_id: ctx.ws,
-        environment: "shopify",
-        plan: appPlanFor(p.handle, p.period),
-        status: paid ? "active" : "trialing",
-        current_period_start: paid ? p.cycleStart : null,
-        current_period_end: paid ? p.cycleEnd : null,
-        cancel_at_period_end: p.cancelAtEnd,
-      }, { onConflict: "workspace_id" });
-    },
+    save: (p) => saveShopPlan(ctx.admin, ctx.shop, ctx.ws, p),
   });
   if (result.error) console.error("shopify plan check", ctx.shop, result.error);
-  return { ...result, configured: cfg.configured, upgradeUrl: cfg.configured ? pricingPlansUrl(ctx.shop, cfg.appHandle!) : null };
+  return { ...result, configured: cfg.configured, upgradeUrl: cfg.configured && result.source !== "staff" ? pricingPlansUrl(ctx.shop, cfg.appHandle!) : null };
 }

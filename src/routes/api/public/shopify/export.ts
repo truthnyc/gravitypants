@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { handle, json, shopFromRequest } from "@/lib/shopify/session.server";
 import { checkShopPlan } from "@/lib/shopify/app-pricing.server";
-import { limitsFor } from "@/lib/shopify/app-pricing";
+import { limitsFor, MANAGED_PLAN_NOTE } from "@/lib/shopify/app-pricing";
 import { fetchProducts } from "@/lib/shopify/reel.server";
 import { addVideoToProducts, reelProductIds } from "@/lib/shopify/product-media.server";
 import { placeholderBlock, placeholderBlockMessage } from "@/lib/stillframe/placeholder-text";
@@ -45,13 +45,14 @@ export const Route = createFileRoute("/api/public/shopify/export")({
 
           if (b.action === "upgrade") {
             const plan = await checkShopPlan(ctx);
+            if (plan.source === "staff") return json({ error: `${MANAGED_PLAN_NOTE}.` }, 409);
             if (!plan.upgradeUrl) return json({ error: "Billing isn't set up for this app yet. Exports use the free plan until it is." }, 409);
             await ctx.admin.from("shopify_shops").update({ upgrade_return_project: b.returnTo ?? null }).eq("shop_domain", ctx.shop);
             return json({ url: plan.upgradeUrl });
           }
 
           if (b.action === "start") {
-            await checkShopPlan(ctx);
+            const plan = await checkShopPlan(ctx);
             const { data: p } = await ctx.admin.from("projects").select("id, primary_format").eq("id", b.id).eq("workspace_id", ctx.ws).maybeSingle();
             if (!p) return json({ error: "Reel not found." }, 404);
             const { data: frames, error: textError } = await ctx.admin.from("frames").select("headline, subline, format_overrides").eq("project_id", p.id).order("sort_order");
@@ -60,7 +61,7 @@ export const Route = createFileRoute("/api/public/shopify/export")({
             if (textCheck.blocked) return json({ error: placeholderBlockMessage([...new Set(textCheck.issues.map((issue) => issue.photo))]) }, 409);
             const { data: status } = await ctx.admin.rpc("export_status", { _ws: ctx.ws });
             const st = (status ?? {}) as { allowed?: boolean; watermark?: boolean; reason?: string };
-            if (!st.allowed) return json({ error: st.reason === "limit_reached" ? "Your free exports are used up. Choose a plan to keep exporting." : "Exporting isn't available on this store's plan.", reason: st.reason }, 402);
+            if (!st.allowed) return json({ error: st.reason === "limit_reached" ? (plan.source === "staff" ? "This plan's exports are used up. Contact Gravity Pants to change your plan." : "Your free exports are used up. Choose a plan to keep exporting.") : "Exporting isn't available on this store's plan.", reason: st.reason }, 402);
             const stamp = new Date().toISOString().replace(/[:.]/g, "-");
             const { data: ok } = await ctx.admin.rpc("record_export", { _ws: ctx.ws, _project: b.id, _stamp: stamp });
             if (!ok) return json({ error: "Exporting isn't available right now." }, 402);

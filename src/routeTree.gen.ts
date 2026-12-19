@@ -98,6 +98,7 @@ import { Route as AuthenticatedAdminNewsletterRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdminOnboardingRouteImport } from './routes/_authenticated/admin/onboarding'
 import { Route as AuthenticatedAdminPublishedRouteImport } from './routes/_authenticated/admin/published'
 import { Route as AuthenticatedAdminReelsRouteImport } from './routes/_authenticated/admin/reels'
+import { Route as AuthenticatedAdminShopifyStoresRouteImport } from './routes/_authenticated/admin/shopify-stores'
 import { Route as AuthenticatedAdminSupportRouteImport } from './routes/_authenticated/admin/support'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app/index'
 import { Route as AuthenticatedAppAccountRouteImport } from './routes/_authenticated/app/account'
@@ -638,6 +639,12 @@ const AuthenticatedAdminReelsRoute = AuthenticatedAdminReelsRouteImport.update({
   path: '/reels',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any)
+const AuthenticatedAdminShopifyStoresRoute =
+  AuthenticatedAdminShopifyStoresRouteImport.update({
+    id: '/shopify-stores',
+    path: '/shopify-stores',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminSupportRoute =
   AuthenticatedAdminSupportRouteImport.update({
     id: '/support',
@@ -1144,6 +1151,7 @@ export interface FileRoutesByFullPath {
   '/admin/onboarding': typeof AuthenticatedAdminOnboardingRoute
   '/admin/published': typeof AuthenticatedAdminPublishedRoute
   '/admin/reels': typeof AuthenticatedAdminReelsRoute
+  '/admin/shopify-stores': typeof AuthenticatedAdminShopifyStoresRoute
   '/admin/support': typeof AuthenticatedAdminSupportRoute
   '/app/account': typeof AuthenticatedAppAccountRoute
   '/app/ads': typeof AuthenticatedAppAdsRoute
@@ -1307,6 +1315,7 @@ export interface FileRoutesByTo {
   '/admin/onboarding': typeof AuthenticatedAdminOnboardingRoute
   '/admin/published': typeof AuthenticatedAdminPublishedRoute
   '/admin/reels': typeof AuthenticatedAdminReelsRoute
+  '/admin/shopify-stores': typeof AuthenticatedAdminShopifyStoresRoute
   '/admin/support': typeof AuthenticatedAdminSupportRoute
   '/app/account': typeof AuthenticatedAppAccountRoute
   '/app/ads': typeof AuthenticatedAppAdsRoute
@@ -1475,6 +1484,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/onboarding': typeof AuthenticatedAdminOnboardingRoute
   '/_authenticated/admin/published': typeof AuthenticatedAdminPublishedRoute
   '/_authenticated/admin/reels': typeof AuthenticatedAdminReelsRoute
+  '/_authenticated/admin/shopify-stores': typeof AuthenticatedAdminShopifyStoresRoute
   '/_authenticated/admin/support': typeof AuthenticatedAdminSupportRoute
   '/_authenticated/app/account': typeof AuthenticatedAppAccountRoute
   '/_authenticated/app/ads': typeof AuthenticatedAppAdsRoute
@@ -1643,6 +1653,7 @@ export interface FileRouteTypes {
     | '/admin/onboarding'
     | '/admin/published'
     | '/admin/reels'
+    | '/admin/shopify-stores'
     | '/admin/support'
     | '/app/account'
     | '/app/ads'
@@ -1806,6 +1817,7 @@ export interface FileRouteTypes {
     | '/admin/onboarding'
     | '/admin/published'
     | '/admin/reels'
+    | '/admin/shopify-stores'
     | '/admin/support'
     | '/app/account'
     | '/app/ads'
@@ -1973,6 +1985,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/onboarding'
     | '/_authenticated/admin/published'
     | '/_authenticated/admin/reels'
+    | '/_authenticated/admin/shopify-stores'
     | '/_authenticated/admin/support'
     | '/_authenticated/app/account'
     | '/_authenticated/app/ads'
@@ -2777,6 +2790,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminReelsRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/shopify-stores': {
+      id: '/_authenticated/admin/shopify-stores'
+      path: '/shopify-stores'
+      fullPath: '/admin/shopify-stores'
+      preLoaderRoute: typeof AuthenticatedAdminShopifyStoresRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/support': {
       id: '/_authenticated/admin/support'
       path: '/support'
@@ -3347,6 +3367,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminOnboardingRoute: typeof AuthenticatedAdminOnboardingRoute
   AuthenticatedAdminPublishedRoute: typeof AuthenticatedAdminPublishedRoute
   AuthenticatedAdminReelsRoute: typeof AuthenticatedAdminReelsRoute
+  AuthenticatedAdminShopifyStoresRoute: typeof AuthenticatedAdminShopifyStoresRoute
   AuthenticatedAdminSupportRoute: typeof AuthenticatedAdminSupportRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminClientsIdRoute: typeof AuthenticatedAdminClientsIdRoute
@@ -3379,6 +3400,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminOnboardingRoute: AuthenticatedAdminOnboardingRoute,
     AuthenticatedAdminPublishedRoute: AuthenticatedAdminPublishedRoute,
     AuthenticatedAdminReelsRoute: AuthenticatedAdminReelsRoute,
+    AuthenticatedAdminShopifyStoresRoute: AuthenticatedAdminShopifyStoresRoute,
     AuthenticatedAdminSupportRoute: AuthenticatedAdminSupportRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
     AuthenticatedAdminClientsIdRoute: AuthenticatedAdminClientsIdRoute,

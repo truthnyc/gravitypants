@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { pendingBrandRequestCount } from '@/lib/directory/applications.functions';
-import { BookOpen, BarChart3, ChevronLeft, Clapperboard, FileClock, Home, Inbox, LayoutDashboard, LayoutTemplate, Mail, ShieldCheck, Users, Video , Search, Tags, LayoutGrid } from "lucide-react";
+import { BookOpen, BarChart3, ChevronLeft, Clapperboard, FileClock, Home, Inbox, LayoutDashboard, LayoutTemplate, Mail, ShieldCheck, Store, Users, Video , Search, Tags, LayoutGrid } from "lucide-react";
 
 const NAV = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
@@ -12,6 +12,7 @@ const NAV = [
   { to: "/admin/clients", label: "Clients", icon: Users },
   { to: "/admin/onboarding", label: "Client onboarding", icon: Users },
   { to: "/admin/business-legacy", label: "Business (legacy)", icon: Users },
+  { to: "/admin/shopify-stores", label: "Shopify stores", icon: Store },
   { to: "/admin/templates", label: "Templates", icon: LayoutTemplate },
   { to: "/admin/published", label: "Published reels", icon: Clapperboard },
   { to: "/admin/reels", label: "Website Reels", icon: Clapperboard },
