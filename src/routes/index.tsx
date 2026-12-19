@@ -624,7 +624,7 @@ function FeatureArt({ art }: { art: string }) {
     );
   if (art === "channels")
     return (
-      <div className="home-feature-art home-export-art">
+      <div className="home-feature-art home-export-art home-channel-art">
         <span>
           <b>Shopify</b>
           <small>product pages</small>
@@ -636,6 +636,10 @@ function FeatureArt({ art }: { art: string }) {
         <span>
           <b>Meta Ads</b>
           <small>Views · Spend · ROAS</small>
+        </span>
+        <span>
+          <b>Google Ads</b>
+          <small>YouTube · Shorts · Discover · Gmail</small>
         </span>
       </div>
     );
@@ -836,6 +840,7 @@ function Home() {
                   <span><b>Shopify</b><small>Product pages</small></span>
                   <span><b>Klaviyo</b><small>GIF library</small></span>
                   <span><b>Meta Ads</b><small>Paused ads</small></span>
+                  <span><b>Google Ads</b><small>Paused ads</small></span>
                 </div>
               </div>
               <div className="home-step-copy">
@@ -845,6 +850,7 @@ function Home() {
                   Connect Shopify, Klaviyo, Meta Ads and Google Ads. Send videos to product pages, GIFs to your email library, and
                   create paused ads with a daily budget cap.
                 </p>
+                <Link className="home-text-link" to="/google-ads">Explore Google Ads</Link>
               </div>
             </article>
           </div>

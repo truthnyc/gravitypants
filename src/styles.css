@@ -2052,6 +2052,10 @@
   color: var(--site-secondary);
   line-height: 1.4;
 }
+.home-export-art.home-channel-art {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .home-font-art {
   display: flex;
   flex-direction: column;
