@@ -14,6 +14,7 @@ import { MetaActions } from "@/components/meta/MetaActions";
 import { PlaceholderWarning } from "@/components/reel/PlaceholderWarning";
 import { SendToChannels } from "@/components/reel/SendToChannels";
 import { GoogleAdsAssets } from "@/components/channels/GoogleAdsSend";
+import { GoogleAdsAds } from "@/components/channels/GoogleAdsAdRow";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { syncedText } from "@/components/results/ResultsBits";
@@ -137,7 +138,7 @@ export function OwnReelPage({ id }: { id: string }) {
               : tab === "overview" ? <Overview ws={ws} id={id} s={s} connections={connections.data} onChange={refresh} />
               : tab === "exports" ? <ExportsTab ws={ws} id={id} />
               : !access.canUse("channels") ? <div className="space-y-3"><p className="text-[14px] text-secondary-text">Channel sending, Meta ads and Results are part of Team.</p><Button onClick={() => openUpgrade("channels")}>Upgrade to Team</Button></div>
-              : tab === "channels" ? <ChannelsTab ws={ws} id={id} />
+              : tab === "channels" ? <ChannelsTab ws={ws} id={id} name={name} />
               : tab === "meta" ? <MetaTab s={s} connections={connections.data} onChange={refresh} />
               : <ResultsTab ws={ws} id={id} />}
           </div>
@@ -430,7 +431,7 @@ function ExportsTab({ ws, id }: { ws: string; id: string }) {
   );
 }
 
-function ChannelsTab({ ws, id }: { ws: string; id: string }) {
+function ChannelsTab({ ws, id, name }: { ws: string; id: string; name: string }) {
   const fn = useServerFn(getReelChannels);
   const q = useQuery({ queryKey: ["reel-channels", ws, id], queryFn: () => fn({ data: { workspaceId: ws, id } }) });
   if (q.isLoading) return <div className="h-24 animate-pulse rounded-sm bg-ap-panel" />;
@@ -449,6 +450,10 @@ function ChannelsTab({ ws, id }: { ws: string; id: string }) {
       <div>
         <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-secondary-text">Google Ads videos</h2>
         <GoogleAdsAssets ws={ws} id={id} />
+      </div>
+      <div>
+        <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-secondary-text">Google Ads ads</h2>
+        <GoogleAdsAds ws={ws} id={id} reelName={name} />
       </div>
       <p className="text-[12px] text-secondary-text">Sends from before December 2026 aren't listed.</p>
     </div>

@@ -5,5 +5,8 @@
 - Ad accounts offered are only those Google listed for that sign-in (`accounts`), with `login_customer_id` kept beside an account reached through a manager, so the browser cannot name an arbitrary account.
 - The `google_ads_assets` row is the job (`state`, `attempts`, `run_after`): `sendToGoogleAds` uploads in the user's request with a resumable session read from private export storage by range, then processing is checked while the reel is open and by the existing per-minute Meta worker route, so no second frequent schedule exists. `upload_url` is excluded from the members' column grant.
 - Unique `(workspace_id, customer_id, file_path)` plus the processing -> ready compare-and-set means a file is never uploaded twice and a send is recorded in `reel_channel_sends` exactly once.
-- Videos go to the ad account's Google-managed channel as unlisted; nothing here creates campaigns or spends money.
+- Videos are always unlisted, on the owner's chosen channel (`youtube_channel_id`) or the ad account's Google-managed one; channels are pasted, not listed, because only the `adwords` scope is requested.
+- Ads are built only by `demandGenOperations` in `campaign.ts`, which creates campaign, ad group and ad PAUSED in one mutate (a test asserts it); budgets and turn on are owner-only server functions and turn on re-checks the budget the owner confirmed, so nothing spends without the owner's explicit action.
+- Every write goes through `loggedMutate`, so the change log is complete; request bodies and logo data are never logged.
+- `disconnectWorkspace` in `purge.server.ts` is the single way a connection ends (owner disconnect or `invalid_grant` on refresh): the row is deleted at once and `google_ads_purges` schedules the rest for the existing nightly job, which also saves daily metrics; no second schedule exists.
 - `friendlyGoogleAdsError` returns Google's wording only as `details`; every write is logged in `google_ads_action_log`.

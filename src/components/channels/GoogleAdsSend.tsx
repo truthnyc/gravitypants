@@ -28,6 +28,7 @@ export function GoogleAdsSend({ ws, projectId, path, state }: { ws: string; proj
     setBusy(true);
     try {
       const r = await send({ data: { workspaceId: ws, id: projectId, path } });
+      if (r.ok && r.state !== "ready") window.__lovableEvents?.track?.("project.google_ads_reel_sent", { source: "reel" });
       if (r.ok) toast.success(r.state === "ready" ? "Already in your Google Ads account" : "Sent. Google is processing the video, usually a few minutes.");
       else toast.error(r.error);
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't send. Try again."); }
@@ -61,7 +62,7 @@ export function GoogleAdsAssets({ ws, id }: { ws: string; id: string }) {
             </span>
           </div>
           {a.state === "failed" && a.error && <div className="mt-1 text-[13px] text-secondary-text"><p>{a.error}</p>{a.details && <details className="mt-1"><summary className="cursor-pointer text-[12px]">Details</summary><p className="mt-1 break-words text-[12px]">{a.details}</p></details>}</div>}
-          {a.state === "ready" && <p className="mt-1 text-[12px] text-secondary-text">In your Google Ads asset library as "{a.title}".</p>}
+          {a.state === "ready" && <p className="mt-1 text-[12px] text-secondary-text">In your Google Ads asset library as "{a.title}". Create a paused ad from it below.</p>}
         </li>))}</ul>
     </>
   );

@@ -42,11 +42,21 @@ export function googleAdsAuthUrl(o: { clientId: string; state: string }) {
     scope: `${GOOGLE_ADS_SCOPE} openid email`,
     access_type: "offline",
     prompt: "consent",
-    include_granted_scopes: "true",
     state: o.state,
   });
   return `https://accounts.google.com/o/oauth2/v2/auth?${p}`;
 }
+
+/** A YouTube channel ID from what the owner pasted: the bare ID or a youtube.com/channel/ link. Handles cannot be resolved without YouTube access. */
+export function youtubeChannelId(input: string): string | null {
+  return input.trim().match(/(?:^|\/channel\/)(UC[\w-]{22})(?:[/?#]|$)/)?.[1] ?? null;
+}
+
+/** What is left after a disconnect is deleted this many days later. */
+export const PURGE_DAYS = 30;
+export const purgeAfter = (from: Date) => new Date(from.getTime() + PURGE_DAYS * 86_400_000);
+/** "Account name · Portrait" -> "Portrait": the reel keeps its sent line without the ad account's name. */
+export const sendTargetWithoutAccount = (target: string | null) => (target && target.includes(" · ") ? target.slice(target.lastIndexOf(" · ") + 3) : target);
 
 /** An ad account the signed-in Google user can reach, directly or through a manager account. */
 export type GoogleAdsAccount = { id: string; name: string; currency?: string; timeZone?: string; managerId?: string; managerName?: string };

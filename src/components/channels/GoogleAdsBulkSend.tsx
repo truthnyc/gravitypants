@@ -22,6 +22,7 @@ export function GoogleAdsBulkSend({ ws, ids, names, className, onDone }: { ws: s
         (id, path) => send({ data: { workspaceId: ws, id, path } }),
         (result) => {
           setResults((previous) => [...previous.filter((r) => r.id !== result.id), result]);
+          if (result.status === "processing") window.__lovableEvents?.track?.("project.google_ads_reel_sent", { source: "bulk" });
           void qc.invalidateQueries({ queryKey: googleAdsKey(ws, result.id) });
         });
     },

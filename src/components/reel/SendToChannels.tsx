@@ -68,7 +68,7 @@ export function SendToChannels({ reel }: { reel: Target }) {
             : !available.length ? (reel.kind === "own"
               ? <><p className="text-[13px] text-secondary-text">{channel === "klaviyo" ? "Export a GIF to send this reel to Klaviyo." : channel === "google" ? "Export an MP4 in 9:16, 16:9, 1:1 or 4:5 to send this reel to Google Ads." : "These exports have expired. Export the reel again."}</p><Button asChild><Link to="/app/ad/$id/export" params={{ id: reel.id }}>Export reel</Link></Button></>
               : <p className="text-[13px] text-secondary-text">This reel has no video to send yet.</p>)
-            : <>{channel === "google" && <p className="text-[12px] text-secondary-text">The video is added to your Google Ads asset library. Nothing is published and nothing is spent.</p>}<ul className="max-h-72 divide-y divide-border overflow-y-auto">{available.map((f) => (
+            : <>{channel === "google" && <p className="text-[12px] text-secondary-text">The video is uploaded unlisted and added to your Google Ads asset library. Nothing is spent. Once it is Ready, create a paused ad from the reel's Channels tab.</p>}<ul className="max-h-72 divide-y divide-border overflow-y-auto">{available.map((f) => (
               <li key={f.file.name + ("stamp" in f.file.source ? f.file.source.stamp : "")} className="flex items-center justify-between gap-3 py-2">
                 <span className="text-[13px] tabular-nums">{f.label}</span>
                 {channel === "google"

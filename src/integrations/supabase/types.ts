@@ -1552,6 +1552,7 @@ export type Database = {
         Row: {
           action: string
           asset_id: string | null
+          campaign_id: string | null
           created_at: string
           id: string
           request: Json | null
@@ -1564,6 +1565,7 @@ export type Database = {
         Insert: {
           action: string
           asset_id?: string | null
+          campaign_id?: string | null
           created_at?: string
           id?: string
           request?: Json | null
@@ -1575,6 +1577,7 @@ export type Database = {
         Update: {
           action?: string
           asset_id?: string | null
+          campaign_id?: string | null
           created_at?: string
           id?: string
           request?: Json | null
@@ -1616,6 +1619,7 @@ export type Database = {
           upload_resource: string | null
           upload_url: string | null
           workspace_id: string
+          youtube_channel_id: string | null
           youtube_video_id: string | null
         }
         ComputedFields: never
@@ -1641,6 +1645,7 @@ export type Database = {
           upload_resource?: string | null
           upload_url?: string | null
           workspace_id: string
+          youtube_channel_id?: string | null
           youtube_video_id?: string | null
         }
         Update: {
@@ -1665,6 +1670,7 @@ export type Database = {
           upload_resource?: string | null
           upload_url?: string | null
           workspace_id?: string
+          youtube_channel_id?: string | null
           youtube_video_id?: string | null
         }
         Relationships: [
@@ -1677,6 +1683,109 @@ export type Database = {
           },
           {
             foreignKeyName: "google_ads_assets_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      google_ads_campaigns: {
+        Row: {
+          ad_group_resource: string | null
+          ad_resource: string | null
+          budget_resource: string | null
+          business_name: string
+          campaign_resource: string | null
+          country: string
+          created_at: string
+          created_by: string
+          currency: string
+          customer_id: string
+          daily_budget_micros: number
+          description: string
+          error: string | null
+          error_details: string | null
+          final_url: string
+          google_campaign_id: string | null
+          headline: string
+          id: string
+          language: string
+          name: string
+          project_id: string | null
+          status: string
+          turned_on_at: string | null
+          turned_on_by: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad_group_resource?: string | null
+          ad_resource?: string | null
+          budget_resource?: string | null
+          business_name: string
+          campaign_resource?: string | null
+          country: string
+          created_at?: string
+          created_by: string
+          currency: string
+          customer_id: string
+          daily_budget_micros: number
+          description: string
+          error?: string | null
+          error_details?: string | null
+          final_url: string
+          google_campaign_id?: string | null
+          headline: string
+          id?: string
+          language: string
+          name: string
+          project_id?: string | null
+          status?: string
+          turned_on_at?: string | null
+          turned_on_by?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          ad_group_resource?: string | null
+          ad_resource?: string | null
+          budget_resource?: string | null
+          business_name?: string
+          campaign_resource?: string | null
+          country?: string
+          created_at?: string
+          created_by?: string
+          currency?: string
+          customer_id?: string
+          daily_budget_micros?: number
+          description?: string
+          error?: string | null
+          error_details?: string | null
+          final_url?: string
+          google_campaign_id?: string | null
+          headline?: string
+          id?: string
+          language?: string
+          name?: string
+          project_id?: string | null
+          status?: string
+          turned_on_at?: string | null
+          turned_on_by?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_ads_campaigns_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "google_ads_campaigns_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -1699,6 +1808,7 @@ export type Database = {
           token_enc: string
           updated_at: string
           workspace_id: string
+          youtube_channel_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1715,6 +1825,7 @@ export type Database = {
           token_enc: string
           updated_at?: string
           workspace_id: string
+          youtube_channel_id?: string | null
         }
         Update: {
           accounts?: NonNullable<Json>
@@ -1730,12 +1841,110 @@ export type Database = {
           token_enc?: string
           updated_at?: string
           workspace_id?: string
+          youtube_channel_id?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "google_ads_connections_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      google_ads_daily_metrics: {
+        Row: {
+          campaign_id: string
+          clicks: number
+          conversions: number
+          cost_micros: number
+          currency: string
+          day: string
+          id: string
+          impressions: number
+          updated_at: string
+          views: number
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          clicks?: number
+          conversions?: number
+          cost_micros?: number
+          currency: string
+          day: string
+          id?: string
+          impressions?: number
+          updated_at?: string
+          views?: number
+          workspace_id: string
+        }
+        Update: {
+          campaign_id?: string
+          clicks?: number
+          conversions?: number
+          cost_micros?: number
+          currency?: string
+          day?: string
+          id?: string
+          impressions?: number
+          updated_at?: string
+          views?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_ads_daily_metrics_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "google_ads_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "google_ads_daily_metrics_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      google_ads_purges: {
+        Row: {
+          customer_id: string | null
+          disconnected_at: string
+          done_at: string | null
+          id: string
+          purge_after: string
+          reason: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          customer_id?: string | null
+          disconnected_at?: string
+          done_at?: string | null
+          id?: string
+          purge_after: string
+          reason: string
+          workspace_id: string
+        }
+        Update: {
+          customer_id?: string | null
+          disconnected_at?: string
+          done_at?: string | null
+          id?: string
+          purge_after?: string
+          reason?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_ads_purges_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
             referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
@@ -3809,7 +4018,38 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      google_ads_campaign_totals: {
+        Row: {
+          campaign_id: string | null
+          clicks: number | null
+          conversions: number | null
+          cost_micros: number | null
+          currency: string | null
+          first_day: string | null
+          impressions: number | null
+          last_day: string | null
+          updated_at: string | null
+          views: number | null
+          workspace_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "google_ads_daily_metrics_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "google_ads_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "google_ads_daily_metrics_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       accept_invite: { Args: { _token: string }; Returns: string }

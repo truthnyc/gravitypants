@@ -40,6 +40,76 @@
         "type": "object"
       }
     },
+    "project.google_ads_ad_created": {
+      "event_schema_version": 1,
+      "description": "A paused Demand Gen ad was created in Google Ads from a reel.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "videos": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "videos"
+        ],
+        "type": "object"
+      }
+    },
+    "project.google_ads_connected": {
+      "event_schema_version": 1,
+      "description": "A workspace owner finished connecting Google Ads and returned to Channels.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
+    "project.google_ads_disconnected": {
+      "event_schema_version": 1,
+      "description": "A workspace owner disconnected Google Ads from Channels.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
+    "project.google_ads_reel_sent": {
+      "event_schema_version": 1,
+      "description": "A reel video was accepted for upload to Google Ads, from a reel page or the bulk bar.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "enum": [
+              "reel",
+              "bulk"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      }
+    },
     "project.pack_nudge_shown": {
       "event_schema_version": 1,
       "description": "The pack-to-Team banner was first shown to a Starter workspace after a qualifying pack purchase.",

@@ -13,16 +13,22 @@ const MEDIA = "media";
 const now = () => new Date().toISOString();
 
 /** A fresh access token for the workspace's chosen ad account. A rejected sign-in marks the connection for reconnecting. */
-export async function googleAdsAccess(admin: Admin, workspaceId: string): Promise<{ access: GoogleAdsAccess; customerName: string }> {
+export async function googleAdsAccess(admin: Admin, workspaceId: string): Promise<{ access: GoogleAdsAccess; customerName: string; channelId: string | null; currency: string | null }> {
   const env = googleAdsEnv();
   if (!env) throw new GoogleAdsError("configuration", { message: "Google Ads connection isn't set up yet." });
-  const { data: c } = await admin.from("google_ads_connections").select("token_enc, customer_id, customer_name, login_customer_id, status").eq("workspace_id", workspaceId).maybeSingle();
+  const { data: c } = await admin.from("google_ads_connections").select("token_enc, customer_id, customer_name, login_customer_id, status, youtube_channel_id, currency").eq("workspace_id", workspaceId).maybeSingle();
   if (!c) throw new GoogleAdsError("connection", { code: "NOT_CONNECTED", message: "Google Ads isn't connected." });
   if (!c.customer_id) throw new GoogleAdsError("connection", { code: "NO_ACCOUNT", message: "No ad account is chosen." });
   try {
     const accessToken = await refreshGoogleAccess(await decryptGoogleToken(c.token_enc, env), env);
-    return { access: { accessToken, customerId: c.customer_id, loginCustomerId: c.login_customer_id, env }, customerName: c.customer_name ?? formatCustomerId(c.customer_id) };
+    return { access: { accessToken, customerId: c.customer_id, loginCustomerId: c.login_customer_id, env }, customerName: c.customer_name ?? formatCustomerId(c.customer_id), channelId: c.youtube_channel_id, currency: c.currency };
   } catch (e) {
+    if (e instanceof GoogleAdsError && e.step === "refresh" && (e.info.code ?? "").toUpperCase() === "INVALID_GRANT") {
+      // Access was removed at Google: end the connection and schedule the same deletion as a disconnect.
+      const { disconnectWorkspace } = await import("./purge.server");
+      await disconnectWorkspace(admin, workspaceId, "revoked").catch((err) => console.error("Google Ads revoked cleanup failed", err instanceof Error ? err.message : "Unknown error"));
+      throw new GoogleAdsError("connection", { code: "NOT_CONNECTED", message: "Google Ads access was removed in the Google account." });
+    }
     if (e instanceof GoogleAdsError && friendlyGoogleAdsError(e.info).reconnect) {
       await admin.from("google_ads_connections").update({ status: "needs_reconnect", updated_at: now() }).eq("workspace_id", workspaceId);
     }
@@ -53,7 +59,7 @@ export async function uploadAsset(admin: Admin, row: AssetRow, access: GoogleAds
     const got = url ? await uploadedBytes(access, url) : null;
     if (url && got !== null) offset = got;
     else {
-      const started = await startVideoUpload(access, { title: row.title, bytes: row.bytes });
+      const started = await startVideoUpload(access, { title: row.title, bytes: row.bytes, channelId: row.youtube_channel_id });
       url = started.url; chunk = started.chunk;
       await admin.from("google_ads_assets").update({ upload_url: url, updated_at: now() }).eq("id", row.id);
     }

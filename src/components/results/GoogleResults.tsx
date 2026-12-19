@@ -3,7 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
-import { getGoogleAdsReport } from "@/lib/google-ads/reporting.functions";
+import { useState } from "react";
+import { adStatusLabel, formatBudget } from "@/lib/google-ads/campaign";
+import { getGoogleAdsCreated, getGoogleAdsReport, refreshGoogleAdsCreated } from "@/lib/google-ads/reporting.functions";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { BigKpi, RangePicker, SmallKpi, SyncLine, syncedText, type RangeValue } from "./ResultsBits";
 
@@ -25,6 +27,7 @@ export function GoogleResults({ value, campaignId, onRange, onCampaign }: { valu
         <option value="">All campaigns</option>{r.campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
       </select>}
     </div>
+    <CreatedAds workspaceId={workspaceId} />
     {q.isLoading && <p role="status" className="mt-10 text-[15px] text-ap-muted">Loading your Google Ads results…</p>}
     {(state === "disconnected" || state === "no_account" || state === "reconnect") && <section className="mt-8 rounded border border-ap-hairline bg-ap-card p-8 text-center">
       <h2 className="text-[20px] font-semibold">{state === "reconnect" ? "Reconnect Google Ads" : state === "no_account" ? "Choose your Google Ads account" : "Connect Google Ads"}</h2>
@@ -53,7 +56,7 @@ export function GoogleResults({ value, campaignId, onRange, onCampaign }: { valu
       </div>
       {r.totals.spend === 0 && <section className="mt-6 rounded border border-ap-hairline bg-ap-card p-6">
         <h2 className="text-[18px] font-semibold">No spend in this date range</h2>
-        <p className="mt-2 text-[14px] text-ap-muted">Sending a reel adds a video to your asset library. It does not create or start an ad. Use the video in a campaign in Google Ads to start getting results.</p>
+        <p className="mt-2 text-[14px] text-ap-muted">Sending a reel adds a video to your asset library. Create a paused ad from the reel's Channels tab; it starts getting results once the account owner turns it on.</p>
       </section>}
       {r.daily.length > 0 && <section className="mt-6 rounded border border-ap-hairline bg-ap-card p-4">
         <h2 className="mb-2 text-[15px] font-semibold">Daily spend</h2>
@@ -68,7 +71,39 @@ export function GoogleResults({ value, campaignId, onRange, onCampaign }: { valu
           <tbody>{campaigns.map((c) => <tr key={c.id} className="border-b border-ap-hairline last:border-0"><td className="max-w-[260px] px-3 py-3 font-medium">{c.name}</td><td className="px-3 py-3 text-ap-muted">{c.status.toLowerCase().replace(/_/g, " ")}</td>{[money(c.spend), number(c.conversions), c.roas === null ? "—" : `${c.roas.toFixed(2)}×`, pct(c.ctr), number(c.impressions), number(c.clicks)].map((v, i) => <td key={i} className="px-3 py-3 text-right">{v}</td>)}</tr>)}</tbody>
         </table>}
       </section>
-      <p className="mt-3 text-[12px] text-ap-muted">Conversions are not necessarily purchases. ROAS uses the conversion values configured in Google Ads. This page cannot start campaigns or change budgets.</p>
+      <p className="mt-3 text-[12px] text-ap-muted">Conversions are not necessarily purchases. ROAS uses the conversion values configured in Google Ads. Ads are turned on and budgets changed from each reel's Channels tab, by the account owner.</p>
     </>}
   </>;
+}
+
+/** Ads made in Gravity Pants with their saved daily numbers: pulled once a day, and now on Refresh. */
+function CreatedAds({ workspaceId }: { workspaceId: string }) {
+  const load = useServerFn(getGoogleAdsCreated), refresh = useServerFn(refreshGoogleAdsCreated);
+  const q = useQuery({ queryKey: ["google-ads-created", workspaceId], queryFn: () => load({ data: { workspaceId } }), staleTime: 60_000, retry: false });
+  const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
+  const pull = async () => {
+    setBusy(true); setError(null);
+    const r = await refresh({ data: { workspaceId } }).catch(() => ({ ok: false as const, error: "Couldn't refresh. Try again." }));
+    if (!r.ok) setError(r.error);
+    await q.refetch();
+    setBusy(false);
+  };
+  const ads = q.data?.ads ?? [];
+  if (!ads.length) return null;
+  const n = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  return <section className="mt-6 rounded border border-ap-hairline bg-ap-card" aria-label="Ads made in Gravity Pants">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-4">
+      <div className="min-w-0"><h2 className="text-[15px] font-semibold">Ads made in Gravity Pants</h2><p className="mt-0.5 text-[12px] text-ap-muted">{q.data?.updatedAt ? `Saved daily, last ${new Date(q.data.updatedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : "Saved once a day. No results yet."} · Last 30 days and earlier saved days</p></div>
+      <Button variant="outline" size="sm" disabled={busy} onClick={() => void pull()}>{busy ? "Refreshing…" : "Refresh"}</Button>
+    </div>
+    {error && <p role="alert" className="px-4 pb-3 text-[13px] text-destructive">{error}</p>}
+    <div className="overflow-x-auto border-t border-ap-hairline"><table className="w-full min-w-[820px] text-[13px] tabular-nums">
+      <thead className="text-left text-ap-muted"><tr className="border-b border-ap-hairline"><th className="px-3 py-3 font-medium">Ad</th><th className="px-3 py-3 font-medium">Status</th>{["Daily budget", "Impressions", "Views", "Clicks", "Conversions", "Cost"].map((h) => <th key={h} className="px-3 py-3 text-right font-medium">{h}</th>)}</tr></thead>
+      <tbody>{ads.map((a) => <tr key={a.id} className="border-b border-ap-hairline last:border-0">
+        <td className="max-w-[280px] px-3 py-3 font-medium">{a.projectId ? <Link to="/app/reel/$key" params={{ key: `own:${a.projectId}` }} className="text-link hover:underline">{a.name}</Link> : a.name}</td>
+        <td className="px-3 py-3 text-ap-muted">{adStatusLabel(a.status)}</td>
+        {[formatBudget(a.budgetMicros, a.currency), n(a.impressions), n(a.views), n(a.clicks), n(a.conversions), formatBudget(a.costMicros, a.currency)].map((v, i) => <td key={i} className="px-3 py-3 text-right">{v}</td>)}
+      </tr>)}</tbody>
+    </table></div>
+  </section>;
 }

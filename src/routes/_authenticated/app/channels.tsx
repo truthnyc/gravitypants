@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -34,6 +34,8 @@ function Channels() {
   const shop = useSuspenseQuery(shopQuery()), klaviyo = useSuspenseQuery(klaviyoQuery());
   const [, setMetaConnected] = useState(false), [busy, setBusy] = useState(false);
   const connect = useServerFn(startMetaConnect);
+  // Counted once per return from Google, not on every later render of this page.
+  useEffect(() => { if (google === "connected") window.__lovableEvents?.track?.("project.google_ads_connected", {}); }, [google]);
   const retry = async () => { setBusy(true); try { const r = await connect({ data: { workspaceId: getWorkspaceId(), origin: window.location.origin } }); if (r.ok) window.location.href = r.url; else toast.error(r.error); } catch { toast.error("Couldn't start. Try again."); } finally { setBusy(false); } };
   return <main className="mx-auto max-w-[1280px] px-4 md:px-6 pb-16 pt-6 sm:px-8 sm:pt-8">
     <h1 className="text-[22px] font-semibold">Channels</h1>

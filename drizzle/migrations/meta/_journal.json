@@ -708,6 +708,20 @@
       "when": 1797642808598,
       "tag": "0100_business_offer_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1797644201556,
+      "tag": "0101_google_ads_campaigns_metrics_purges",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1797644283960,
+      "tag": "0102_google_ads_campaign_totals",
+      "breakpoints": true
     }
   ]
 }

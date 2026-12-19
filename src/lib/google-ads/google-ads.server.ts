@@ -150,6 +150,12 @@ export async function searchGoogleAdsReport<T>(a: GoogleAdsAccess, query: string
   return rows;
 }
 
+/** One atomic write of several linked changes. Only the error shape is ever logged, never the request. */
+export async function mutateGoogleAds(a: GoogleAdsAccess, step: string, mutateOperations: unknown[]) {
+  const res = await call(step, `${API}/customers/${a.customerId}/googleAds:mutate`, { method: "POST", headers: headers(a, { "content-type": "application/json" }), body: JSON.stringify({ mutateOperations }) });
+  return ((await res.json()) as { mutateOperationResponses?: Record<string, { resourceName?: string } | undefined>[] }).mutateOperationResponses ?? [];
+}
+
 type ClientRow = { customerClient?: { id?: string; descriptiveName?: string; manager?: boolean; currencyCode?: string; timeZone?: string; level?: string | number; status?: string } };
 /** Maps one reachable customer's client list to choosable ad accounts. Managers are never ad accounts themselves. */
 export function accountsFromClients(rootId: string, rows: ClientRow[]): GoogleAdsAccount[] {
@@ -182,12 +188,12 @@ export async function discoverGoogleAdsAccounts(accessToken: string, env: Google
   return mergeAccounts(lists);
 }
 
-/** Opens a resumable upload on the Google-managed channel of the ad account. */
-export async function startVideoUpload(a: GoogleAdsAccess, o: { title: string; bytes: number }) {
+/** Opens a resumable upload, always unlisted: to the brand's own channel when one is chosen, otherwise the Google-managed channel of the ad account. */
+export async function startVideoUpload(a: GoogleAdsAccess, o: { title: string; bytes: number; channelId?: string | null }) {
   const res = await call("upload_start", `${UPLOAD}/customers/${a.customerId}/youTubeVideoUploads:create`, {
     method: "POST",
     headers: headers(a, { "content-type": "application/json", "x-goog-upload-protocol": "resumable", "x-goog-upload-command": "start", "x-goog-upload-header-content-length": String(o.bytes), "x-goog-upload-header-content-type": "video/mp4" }),
-    body: JSON.stringify({ customer_id: a.customerId, you_tube_video_upload: { video_title: o.title, video_privacy: "UNLISTED" } }),
+    body: JSON.stringify({ customer_id: a.customerId, you_tube_video_upload: { video_title: o.title, video_privacy: "UNLISTED", ...(o.channelId ? { channel_id: o.channelId } : {}) } }),
   });
   const url = res.headers.get("x-goog-upload-url");
   if (!url) throw new GoogleAdsError("upload_start", { message: "Google returned no upload address." });

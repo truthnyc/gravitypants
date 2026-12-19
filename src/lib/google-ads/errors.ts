@@ -21,6 +21,15 @@ function explain(e: GoogleAdsErrorInfo): { title: string; message: string; recon
   if (e.status === 403 || code.includes("PERMISSION") || code.includes("USER_PERMISSION_DENIED") || code.includes("ACCESS_NOT_PERMITTED")) {
     return { title: "Missing permission", message: "Your Google sign-in can't add videos to this ad account. Ask an admin of the account for Standard access, or choose another account on Channels.", reconnect: false };
   }
+  if (code.includes("CHANNEL") || msg.includes("channel")) {
+    return { title: "YouTube channel not accepted", message: "Google couldn't upload to that YouTube channel. Check the channel ID on Channels and that your Google sign-in owns or manages it.", reconnect: false };
+  }
+  if (code.includes("BUDGET") || msg.includes("budget")) {
+    return { title: "Budget not accepted", message: "Google Ads didn't accept this daily budget. See Details for Google's minimum, then try a different amount.", reconnect: false };
+  }
+  if (code.includes("POLICY") || msg.includes("policy")) {
+    return { title: "Ad not accepted", message: "Google Ads didn't accept this ad's text, logo or link. See Details, change it and try again.", reconnect: false };
+  }
   if (code.includes("VIDEO") || code.includes("MEDIA") || code.includes("UPLOAD")) {
     return { title: "Google didn't accept this video", message: "Google couldn't use this video. Export the reel again and send the new file.", reconnect: false };
   }

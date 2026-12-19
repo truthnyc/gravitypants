@@ -4,23 +4,11 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { isAllowedOrigin } from "@/lib/meta/meta";
 import { ownerOnly, ADMIN_ONLY } from "@/lib/meta/permissions";
 import { fileInfo } from "@/lib/reels/reel-page";
-import { GOOGLE_ADS_MAX_BYTES, canSendToGoogleAds, googleAdsAuthUrl, isCustomerId, videoTitle, type GoogleAdsAccount } from "./google-ads";
+import { GOOGLE_ADS_MAX_BYTES, canSendToGoogleAds, googleAdsAuthUrl, isCustomerId, videoTitle, youtubeChannelId, type GoogleAdsAccount } from "./google-ads";
+import { roleIn } from "./role.server";
 
 const ws = z.object({ workspaceId: z.string().uuid() });
 const reel = ws.extend({ id: z.string().uuid() });
-type Sb = import("@supabase/supabase-js").SupabaseClient<import("@/integrations/supabase/types").Database>;
-
-/** The caller's place in the workspace, read as the signed-in person so RLS applies. */
-async function roleIn(sb: Sb, workspaceId: string, userId: string) {
-  const [{ data: me }, { data: w }] = await Promise.all([
-    sb.from("workspace_members").select("role").eq("workspace_id", workspaceId).eq("user_id", userId).maybeSingle(),
-    sb.from("workspaces").select("owner_id").eq("id", workspaceId).maybeSingle(),
-  ]);
-  if (!me) throw new Error("You don't have access to this workspace.");
-  const isOwner = w?.owner_id === userId;
-  return { isOwner, canManage: isOwner || me.role === "admin" || me.role === "owner" };
-}
-
 export const getGoogleAdsStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => ws.parse(d))
@@ -29,13 +17,14 @@ export const getGoogleAdsStatus = createServerFn({ method: "POST" })
     const { googleAdsEnv } = await import("./google-ads.server");
     const configured = googleAdsEnv() !== null;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin.from("google_ads_connections").select("google_email, accounts, customer_id, customer_name, currency, time_zone, status, connected_at").eq("workspace_id", data.workspaceId).maybeSingle();
+    const { data: row } = await supabaseAdmin.from("google_ads_connections").select("google_email, accounts, customer_id, customer_name, currency, time_zone, status, connected_at, youtube_channel_id").eq("workspace_id", data.workspaceId).maybeSingle();
     if (!row) return { configured, connected: false as const, isOwner, canManage };
     return {
       configured, connected: true as const, isOwner, canManage,
       needsReconnect: row.status === "needs_reconnect",
       email: row.google_email, connectedAt: row.connected_at,
       accounts: row.accounts as unknown as GoogleAdsAccount[],
+      channelId: row.youtube_channel_id,
       selected: row.customer_id ? { id: row.customer_id, name: row.customer_name, currency: row.currency, timeZone: row.time_zone } : null,
     };
   });
@@ -82,16 +71,27 @@ export const disconnectGoogleAds = createServerFn({ method: "POST" })
     const { isOwner } = await roleIn(context.supabase, data.workspaceId, context.userId);
     if (!isOwner) return { ok: false as const, error: ownerOnly("disconnect Google Ads") };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin.from("google_ads_connections").select("token_enc").eq("workspace_id", data.workspaceId).maybeSingle();
-    if (row) {
-      const { googleAdsEnv, decryptGoogleToken, revokeGoogleToken } = await import("./google-ads.server");
-      const env = googleAdsEnv();
-      // Withdrawing access at Google is best effort; removing our copy always happens.
-      if (env) await decryptGoogleToken(row.token_enc, env).then(revokeGoogleToken).catch(() => null);
-      const { error } = await supabaseAdmin.from("google_ads_connections").delete().eq("workspace_id", data.workspaceId);
-      if (error) throw new Error("Couldn't disconnect. Try again.");
-    }
+    const { disconnectWorkspace } = await import("./purge.server");
+    await disconnectWorkspace(supabaseAdmin, data.workspaceId, "disconnect");
     return { ok: true as const };
+  });
+
+/** Where videos go: the brand's own YouTube channel, or (null) the channel Google manages for the ad account. */
+export const selectGoogleAdsChannel = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => ws.extend({ channel: z.string().max(200).nullable() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { isOwner } = await roleIn(context.supabase, data.workspaceId, context.userId);
+    if (!isOwner) return { ok: false as const, error: ownerOnly("choose the YouTube channel") };
+    const { requireTeamChannels } = await import("@/lib/stillframe/channel-access.server");
+    await requireTeamChannels(context.supabase, data.workspaceId);
+    const channelId = data.channel === null ? null : youtubeChannelId(data.channel);
+    if (data.channel !== null && !channelId) return { ok: false as const, error: "Paste the channel ID, which starts with UC. Find it in YouTube Studio under Settings, Channel, Advanced settings." };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: saved, error } = await supabaseAdmin.from("google_ads_connections").update({ youtube_channel_id: channelId, updated_at: new Date().toISOString() }).eq("workspace_id", data.workspaceId).select("workspace_id");
+    if (error) throw new Error("Couldn't save your choice.");
+    if (!saved?.length) return { ok: false as const, error: "Connect Google Ads first." };
+    return { ok: true as const, channelId };
   });
 
 const ASSET_COLS = "id, file_path, file_name, format, title, state, youtube_video_id, error, error_details, created_at, updated_at, customer_id" as const;
@@ -158,7 +158,7 @@ export const sendToGoogleAds = createServerFn({ method: "POST" })
     const { data: existing } = await supabaseAdmin.from("google_ads_assets").select("*").match(key).maybeSingle();
     if (existing && (existing.state === "ready" || existing.state === "processing")) return { ok: true, state: existing.state };
     // A failed or interrupted send starts again; an unfinished upload session is resumed by uploadAsset.
-    const fresh = { ...key, project_id: data.id, file_name: fileName, format: info.ratio, bytes, title: videoTitle(project.name || "Reel", info.ratio), state: "uploading", sent_by: context.userId, error: null, error_details: null, upload_resource: null, attempts: 0, updated_at: new Date().toISOString(), ...(existing?.state === "failed" ? { upload_url: null } : {}) };
+    const fresh = { ...key, project_id: data.id, file_name: fileName, format: info.ratio, bytes, title: videoTitle(project.name || "Reel", info.ratio), state: "uploading", youtube_channel_id: access.channelId, sent_by: context.userId, error: null, error_details: null, upload_resource: null, attempts: 0, updated_at: new Date().toISOString(), ...(existing?.state === "failed" ? { upload_url: null } : {}) };
     const { data: row, error } = await supabaseAdmin.from("google_ads_assets").upsert(fresh, { onConflict: "workspace_id,customer_id,file_path" }).select("*").single();
     if (error || !row) throw new Error("Couldn't start the send. Try again.");
     const r = await uploadAsset(supabaseAdmin, row, access.access);
