@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { verifyWebhookHmac } from "@/lib/shopify/shopify.server";
 import { complianceStep } from "@/lib/shopify/compliance";
 import { partnerConfig } from "@/lib/shopify/app-pricing.server";
+import { appGid } from "@/lib/shopify/app-pricing";
 
 const apps = [
   { id: "public" as const, apiKey: "pub-key", secret: "pub-secret" },
@@ -51,13 +52,22 @@ describe("Shopify compliance rules", () => {
 describe("Shopify billing settings per app", () => {
   const shared = { ["SHOPIFY_PARTNER" + "_ORG_ID"]: "123", SHOPIFY_PARTNER_API_ACCESS_TOKEN: "t" };
   it("each app reads its own app id and handle", () => {
-    const env = { ...shared, SHOPIFY_APP_GID: "gid://c", SHOPIFY_APP_HANDLE: "custom-h", SHOPIFY_PUBLIC_APP_GID: "gid://p", SHOPIFY_PUBLIC_APP_HANDLE: "public-h" };
-    expect(partnerConfig("custom", env)).toMatchObject({ appId: "gid://c", appHandle: "custom-h", configured: true });
-    expect(partnerConfig("public", env)).toMatchObject({ appId: "gid://p", appHandle: "public-h", configured: true });
+    const env = { ...shared, SHOPIFY_APP_GID: "gid://partners/App/461015023617", SHOPIFY_APP_HANDLE: "custom-h", SHOPIFY_PUBLIC_APP_GID: "434280038401", SHOPIFY_PUBLIC_APP_HANDLE: "public-h" };
+    expect(partnerConfig("custom", env)).toMatchObject({ appId: "gid://shopify/App/461015023617", appHandle: "custom-h", configured: true });
+    expect(partnerConfig("public", env)).toMatchObject({ appId: "gid://shopify/App/434280038401", appHandle: "public-h", configured: true });
   });
   it("an app without its own settings is not configured and never borrows the other app's", () => {
-    const env = { ...shared, SHOPIFY_APP_GID: "gid://c", SHOPIFY_APP_HANDLE: "custom-h" };
+    const env = { ...shared, SHOPIFY_APP_GID: "gid://partners/App/461015023617", SHOPIFY_APP_HANDLE: "custom-h" };
     expect(partnerConfig("public", env)).toMatchObject({ appId: undefined, configured: false });
     expect(partnerConfig("custom", env).configured).toBe(true);
+  });
+  it("names the app in the form each Partner lookup accepts", () => {
+    expect(appGid("gid://shopify/App/434280038401", "partners")).toBe("gid://partners/App/434280038401");
+    expect(appGid("gid://partners/App/434280038401", "shopify")).toBe("gid://shopify/App/434280038401");
+    expect(appGid("", "shopify")).toBeNull();
+  });
+  it("an app id that is not a number is not configured", () => {
+    const env = { ...shared, SHOPIFY_APP_GID: "gid://shopify/Shop/1", SHOPIFY_APP_HANDLE: "custom-h" };
+    expect(partnerConfig("custom", env)).toMatchObject({ appId: undefined, configured: false });
   });
 });

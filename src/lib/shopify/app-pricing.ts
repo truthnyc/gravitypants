@@ -27,6 +27,14 @@ export function limitsFor(handle: ShopifyPlanHandle): PlanLimits {
   return { name: p.name, seats: p.seats, exports: p.monthlyExports, total: false, watermark: "never" };
 }
 
+/** Shopify names one app two ways. The Partner API's subscription lookup (`activeSubscription`) wants
+ *  `gid://shopify/App/<id>`; its app lookup (`app(id:)`) wants `gid://partners/App/<id>`, and each rejects the other.
+ *  Accepts either form (or the bare number) and returns the requested one; null when there is no app number. */
+export function appGid(value: string | null | undefined, form: "shopify" | "partners"): string | null {
+  const m = /^(?:gid:\/\/(?:shopify|partners)\/App\/)?(\d+)$/.exec((value ?? "").trim());
+  return m ? `gid://${form}/App/${m[1]}` : null;
+}
+
 /** Shopify's hosted plan page. storeHandle is the myshopify prefix. */
 export function pricingPlansUrl(shopDomain: string, appHandle: string) {
   const store = shopDomain.replace(/\.myshopify\.com$/, "");

@@ -3,7 +3,7 @@
 // We never create charges here.
 import { adminGraphql } from "./shopify.server";
 import type { ShopifyAppId } from "./apps.server";
-import { appPlanFor, isPlanHandle, pricingPlansUrl, resolveShopPlan, type ActiveSubscription, type StoredPlan } from "./app-pricing";
+import { appPlanFor, appGid, isPlanHandle, pricingPlansUrl, resolveShopPlan, type ActiveSubscription, type StoredPlan } from "./app-pricing";
 
 type Ctx = { shop: string; app: ShopifyAppId; ws: string; admin: typeof import("@/integrations/supabase/client.server").supabaseAdmin; accessToken: () => Promise<string> };
 
@@ -16,12 +16,13 @@ const APP_ENV: Record<ShopifyAppId, { gid: string; handle: string }> = {
   custom: { gid: "SHOPIFY_APP_GID", handle: "SHOPIFY_APP_HANDLE" },
 };
 
-/** Billing settings of one app. An app without its own id and handle is "not configured": its stores keep
+/** Billing settings of one app; `appId` is the form the subscription lookup accepts (`gid://shopify/App/<id>`). An app without its own id and handle is "not configured": its stores keep
  *  their last confirmed plan and never read another app's subscription. */
 export function partnerConfig(app: ShopifyAppId, env: Record<string, string | undefined> = process.env) {
   const org = env["SHOPIFY_PARTNER_ORG_ID"];
   const token = env["SHOPIFY_PARTNER_API_ACCESS_TOKEN"];
-  const appId = env[APP_ENV[app].gid];
+  // The subscription lookup only accepts the gid://shopify/App form, whichever form the setting was saved in.
+  const appId = appGid(env[APP_ENV[app].gid], "shopify") ?? undefined;
   const appHandle = env[APP_ENV[app].handle];
   return { org, token, appId, appHandle, configured: Boolean(org && token && appId && appHandle) };
 }
