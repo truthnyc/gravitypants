@@ -30,6 +30,12 @@ const sections: { h: string; body: string[] }[] = [
     ],
   },
   {
+    h: "Connected ad accounts",
+    body: [
+      "When you connect Meta Ads or Google Ads, you're responsible for the ads, budgets and spend in your own ad accounts, and Meta's and Google's advertising terms and policies apply to them. Gravity Pants creates ads paused and never turns them on for you. Reels sent to Google Ads are uploaded to your YouTube channel and are subject to YouTube's Terms of Service.",
+    ],
+  },
+  {
     h: "Fair use",
     body: [
       "Don't abuse the service: no automated scraping, no reselling access to your account, and no attempting to break plan limits or security measures. We may suspend accounts that do.",
@@ -59,7 +65,7 @@ function TermsPage() {
       <article className="mx-auto max-w-[760px] px-5 pb-24 pt-16 md:pt-24">
         <p className="text-[15px] font-semibold text-site-eyebrow">Legal</p>
         <h1 className="mt-3 text-[40px] font-semibold leading-[1.05] tracking-[-0.03em] text-site-ink md:text-[56px]">Terms of service</h1>
-        <p className="mt-4 text-[15px] text-site-muted">Last updated: September 2026</p>
+        <p className="mt-4 text-[15px] text-site-muted">Last updated: December 2026</p>
         <p className="mt-6 text-[17px] leading-[1.5] text-site-secondary">These terms govern your use of Gravity Pants. We've written them in plain language; by using the service you agree to them.</p>
         {sections.map((s) => (
           <section key={s.h} className="mt-10">

@@ -7,7 +7,7 @@ export const Route = createFileRoute("/privacy")({
   component: PrivacyPage,
 });
 
-const sections: { h: string; body: string[] }[] = [
+const sections: { h: string; id?: string; body: string[] }[] = [
   {
     h: "What we collect",
     body: [
@@ -44,12 +44,24 @@ const sections: { h: string; body: string[] }[] = [
   },
   {
     h: "Meta Ads connection",
+    id: "data-deletion",
     body: [
       "When you connect Meta Ads through Facebook Login for Business, you choose exactly which ad account, Facebook Page, Instagram account and pixel Gravity Pants can use. We don't access anything else.",
       "We store: your Meta user ID and name; the ad accounts you shared (ID, name, currency, status and time zone); the Facebook Pages you shared; the Instagram professional accounts linked to them; the pixels you shared; your saved choices and maximum daily budget; and the access token, stored encrypted with AES-256-GCM and never sent to the browser.",
       "When you use the connection, we also store the campaigns, ad sets, ads, creatives and videos in that ad account (IDs, names, status, budgets and dates, and Meta's review feedback); daily results for each ad (spend, impressions, reach, clicks, landing page views, purchases, purchase value and currency); and a log of each change Gravity Pants made in Meta on your behalf.",
       "We use that access only to create and manage the ads you ask for and to show you their results in Gravity Pants. Your connection is encrypted, and we never sell or share your data.",
       "You can remove access at any time, from Channels in Gravity Pants or from Business integrations in Meta Business Suite, and ask us to delete your Meta data. Removing Gravity Pants in Meta sends us a deletion request and deletes the stored connection automatically; you can also email info@gravitypants.com. Meta gives you a confirmation code you can use on our Meta data deletion status page. The private record of the request keeps the Meta user ID, confirmation code, status and dates; the public status page shows only the status and dates.",
+    ],
+  },
+  {
+    h: "Google Ads connection",
+    id: "google-ads",
+    body: [
+      "Available on the Team plan. When you connect Google Ads, you sign in with Google and choose the Google Ads account and YouTube channel Gravity Pants can use. We ask Google only for access to manage your Google Ads accounts, plus your email address to show which Google account is connected.",
+      "What we store: your Google account email; the Google Ads account ID and name you choose (and manager account ID, if you use one); the YouTube channel ID; the campaigns, ads and video assets we create for you; their daily performance (impressions, views, clicks, conversions and cost); a log of every change we make in Google Ads; and the refresh token, stored encrypted with AES-256-GCM and never sent to the browser.",
+      "How we use it: only to upload the reels you choose, to create and manage the paused ads you ask for, and to show you their results in Gravity Pants. Reels you send to Google Ads are uploaded to your YouTube channel through Google Ads, because Google requires video ads to come from YouTube. We never turn ads on or change budgets unless you do it yourself.",
+      "What we never do: we don't sell Google user data, use it for advertising, use it to train AI models, or share it with anyone except the service providers who host and run Gravity Pants under contract. Our staff can't see your Google data unless you ask us for support and agree to it, or unless it's needed for security or to comply with the law.",
+      "Removing access: disconnect from Channels in Gravity Pants, or remove Gravity Pants at myaccount.google.com/permissions. Either way we delete the stored token straight away and the rest of your Google Ads data within 30 days. Videos already on your YouTube channel and ads already in your Google Ads account stay there; you can delete them in YouTube Studio and Google Ads.",
     ],
   },
   {
@@ -67,12 +79,13 @@ const sections: { h: string; body: string[] }[] = [
       "You can delete ads, photos and brand kits from the app whenever you like.",
       "To delete your account and all associated data, write to info@gravitypants.com and we'll take care of it.",
       "To delete information shared through Meta, remove Gravity Pants from your Facebook Business Integrations and choose Send Request. Meta will give you a confirmation code for checking the request status with us.",
+      "Google Ads: disconnect from Channels or remove Gravity Pants at myaccount.google.com/permissions; we delete your Google Ads data within 30 days.",
     ],
   },
   {
     h: "Advertising measurement and cookies",
     body: [
-      "On Gravity Pants and Aimanté public pages, Meta Pixel measures page visits for Facebook and Instagram advertising. Meta receives the page address (without query parameters or fragments), advertising cookie identifiers and technical connection data such as IP address and browser information. On Aimanté, the Google Ads tag also measures page visits so Google can tell which ad clicks lead to a visit and optimize those ads. Google receives the page address including the ad click identifier, advertising cookie identifiers and technical connection data; ad personalization is turned off for these visits. We do not send account details, uploaded content, registrations or purchase events through either installation. Private account pages, Shopify and embedded reel players load neither.",
+      "On Gravity Pants and Aimanté public pages, Meta Pixel measures page visits for Facebook and Instagram advertising. Meta receives the page address (without query parameters or fragments), advertising cookie identifiers and technical connection data such as IP address and browser information. On Aimanté, the Google Ads tag also measures page visits so Google can tell which ad clicks lead to a visit and optimize those ads. Google receives the page address including the ad click identifier, advertising cookie identifiers and technical connection data; ad personalization is turned off for these visits. This is separate from the Google Ads connection above. Data from your connected Google Ads account is never used for our own advertising or measurement. We do not send account details, uploaded content, registrations or purchase events through either installation. Private account pages, Shopify and embedded reel players load neither.",
       "In regions requiring advertising consent, tracking remains off until you accept. Elsewhere it may run without a banner, subject to your saved refusal and browser opt-outs. Unresolved locations default to requiring consent. Ad clicks and impressions are reported by the advertising platforms regardless of your website choice.",
       "Cookie settings lets you accept, reject or withdraw advertising consent at any time. We keep a visitor reference, timestamps, region and the notice and choices shown in this browser, preserving earlier acceptance when you later withdraw. Changes apply to other open tabs on the same site. Clearing browser storage removes that local record. Withdrawal stops new advertising events; it does not undo data already received by Meta or Google.",
     ],
@@ -101,12 +114,13 @@ function PrivacyPage() {
         <p className="mt-4 text-[15px] text-site-muted">Last updated: December 2026</p>
         <p className="mt-6 text-[17px] leading-[1.5] text-site-secondary">Gravity Pants turns your photos into video ads. This policy explains what we collect, why, and the choices you have. The short version: your content is yours, we don't sell data, and we keep things private by default.</p>
         {sections.map((s) => (
-          <section key={s.h} id={s.h === "Meta Ads connection" ? "data-deletion" : undefined} className="mt-10 scroll-mt-24">
+          <section key={s.h} id={s.id} className="mt-10 scroll-mt-24">
             <h2 className="text-[24px] font-semibold tracking-[-0.02em] text-site-ink">{s.h}</h2>
             <ul className="mt-4 flex list-disc flex-col gap-2 pl-5 text-[15px] leading-[1.55] text-site-secondary">
               {s.body.map((p) => <li key={p}>{p}</li>)}
             </ul>
             {s.h === "Meta Ads connection" && <Link to="/meta-deletion-status" className="mt-4 inline-block text-[15px] text-link hover:underline">Check a Meta data deletion request</Link>}
+            {s.id === "google-ads" && <p className="mt-4 text-[15px] leading-[1.55] text-site-secondary">Gravity Pants' use and transfer of information received from Google APIs to any other app will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" className="text-link hover:underline">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>}
             {s.h === "Visitor analytics and hosting" && <p className="mt-4 text-[15px] leading-[1.55] text-site-secondary">Lovable collects this data for us. <a href="https://lovable.dev/privacy" className="text-link hover:underline">Lovable's privacy policy</a> explains how it handles it.</p>}
           </section>
         ))}
