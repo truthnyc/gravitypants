@@ -265,7 +265,7 @@
   --success-text: #1b6b2f;
   --warning-soft: #fff4e5;
   --warning-text: #9a5b00;
-  --canvas: #f1f3f0;
+  --canvas: #ffffff;
   --rail: #f7f8f5;
   --inspector: #eceeea;
   --background: #ffffff;
@@ -6900,7 +6900,7 @@ textarea.contact-input {
 
 /* Ad step pages (Photos, Edit, Export, Share): publish.html look. Remaps app tokens inside the flow. */
 .ap-flow {
-  --canvas: var(--ap-panel);
+  --canvas: #ffffff;
   --rail: var(--ap-card);
   --inspector: var(--ap-card);
   --toggle-on: var(--ap-blue);
@@ -6975,7 +6975,7 @@ textarea.contact-input {
 html:has(.acct),
 body:has(.acct),
 body:has(.acct) .bg-canvas {
-  background: var(--ap-panel) !important;
+  background: var(--canvas) !important;
 }
 .acct {
   font-family: var(--ap-font);
