@@ -402,7 +402,7 @@ export const SEARCH_PAGES: SearchPage[] = [
       { title: "Before you upload", items: [
         "No sound. The banner plays without audio.",
         "One banner per export, in your ad's main size.",
-        "Google Ads does not accept these yet. Its upload rules are tighter than most ad platforms. Display & Video 360 and other platforms that take a full HTML5 zip work today.",
+        "Google Ads does not accept these yet. Its upload rules are tighter than most ad platforms. Display & Video 360 and other platforms that take a full HTML5 zip work today. To run on Google, send the reel as video from Channels on Team.",
         "Some platforms ask for a still backup image beside the zip. Export a GIF or use one of your photos.",
         "Social posts still take MP4 or GIF. Instagram, TikTok and Facebook do not run HTML5 ads in feed.",
       ] },
@@ -413,7 +413,7 @@ export const SEARCH_PAGES: SearchPage[] = [
       { q: "What size is the banner?", a: "One HTML5 file, in your ad's main size — the shape you picked when you started the ad. Your other sizes still come out as MP4 and GIF." },
       { q: "Do I need to code anything?", a: "No. Turn on HTML5 in Export and Gravity Pants makes the zip. You upload it as it is." },
       { q: "Does the banner link work?", a: "Yes. The link you type is written into the ad as a click tag, the standard way ad platforms read where a click should go. Most platforms let you set or replace the link when they serve the ad." },
-      { q: "Will it work on Google Ads?", a: "Not yet. Google Ads asks for a much smaller file and only certain file types inside the zip, and Gravity Pants builds the banner at full quality in your ad's main size. Platforms that take a full HTML5 zip, such as Display & Video 360, work today." },
+      { q: "Will it work on Google Ads?", a: "Not yet. Google Ads asks for a much smaller file and only certain file types inside the zip, and Gravity Pants builds the banner at full quality in your ad's main size. Platforms that take a full HTML5 zip, such as Display & Video 360, work today. To run on Google, send the reel as video from Channels on Team." },
       { q: "Does it use another export?", a: "No. One export is one reel, however many files it makes, so adding HTML5 to an export you already run does not use another one." },
       { q: "Which plans include HTML5?", a: "HTML5 on Team. Free and Starter export MP4 and GIF." },
     ],

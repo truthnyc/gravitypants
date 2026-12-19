@@ -62,12 +62,13 @@ describe("pricing page copy", () => {
   it("Team card: lead line, badge and bullets", () => {
     const team = planById("team");
     expect(team.badge).toBe("Best for brands running ads");
-    expect(team.card.lead).toBe("Publish to Shopify, Klaviyo and Meta Ads, and see your results in one place.");
+    expect(team.card.lead).toBe("Publish to Shopify, Klaviyo, Meta Ads and Google Ads, and see your results in one place.");
     expect(texts(team.card)).toEqual([
       "5 seats (you + 4 teammates), extra seats $19/month each · 150 shared exports a month · 50 GB storage",
       "Everything in Starter, plus:",
-      "Shopify, Klaviyo and Meta Ads connections: send reels to product pages and email libraries, publish paused Meta ads and manage spend",
-      "Unified Results and Meta ad reporting",
+      "Shopify, Klaviyo, Meta Ads and Google Ads connections: send reels to product pages and email libraries, publish paused Meta ads and manage spend",
+      "Google Ads: send reels to YouTube, Shorts, Discover and Gmail as paused Demand Gen ads",
+      "Unified Results with Meta and Google Ads reporting",
       "HTML5 export for display ads",
       "Unlimited named brand kits, shared brand kits and shared templates",
       "Priority support (reply within 6 hours)",
@@ -97,7 +98,7 @@ describe("pricing page copy", () => {
       ["Team plan, monthly", "129"],
       ["Team plan, yearly", "1290"],
     ]);
-    expect(PRICING_DESCRIPTION).toBe("Free, Starter from $19 a month and Team from $129 a month. Shopify, Klaviyo and Meta Ads publishing with Results on Team. No card needed to start.");
+    expect(PRICING_DESCRIPTION).toBe("Free, Starter from $19 a month and Team from $129 a month. Shopify, Klaviyo, Meta Ads and Google Ads publishing with Results on Team. No card needed to start.");
   });
 });
 
@@ -121,5 +122,26 @@ describe("gates", () => {
   it("Simple and Business are no longer sold but still exist for existing subscribers", () => {
     expect(SALE_PLANS.map((p) => p.id)).toEqual(["starter", "team"]);
     expect(planById("simple").monthlyExports).toBe(10);
+  });
+});
+
+describe("Google Ads on pricing", () => {
+  it("lists the six Channels rows in order, Team only", () => {
+    const g = COMPARE.find((c) => c.group === "Channels & publishing")!;
+    expect(g.rows.map((r) => r.label)).toEqual([
+      "Connect Shopify, Klaviyo, Meta Ads & Google Ads",
+      "Send reels to Shopify product pages and Klaviyo email libraries",
+      "Publish paused Meta ads and manage spend",
+      "Send reels to Google Ads as paused Demand Gen ads (YouTube, Shorts, Discover, Gmail)",
+      "Uploads to your YouTube channel for Google video ads",
+      "Unified Results with Meta and Google Ads reporting",
+    ]);
+    for (const r of g.rows) expect(r.cells).toEqual([false, false, true]);
+  });
+  it("answers the Google questions", () => {
+    const qs = FAQ.map((f) => f.q);
+    expect(qs).toContain("Which plan includes Shopify, Klaviyo, Meta Ads and Google Ads?");
+    expect(FAQ.find((f) => f.q === "Do you charge extra to run Meta or Google ads?")!.a).toBe("No. Your ad spend is billed by Meta or Google directly to your ad account. Gravity Pants never adds a fee to it.");
+    expect(qs.indexOf("Can a Google ad go live by mistake?")).toBe(qs.indexOf("Can a Meta ad go live by mistake?") + 1);
   });
 });

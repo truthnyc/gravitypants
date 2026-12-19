@@ -20,7 +20,7 @@ export const BUSINESS_BANNER = {
 } as const;
 
 export const OFFER_LINES = {
-  team: `Team adds ${PLAN_LIMITS.team.seats} seats, ${PLAN_LIMITS.team.exports} shared exports a month, ${PLAN_LIMITS.team.storageGb} GB, publishing to Shopify, Klaviyo and Meta Ads, Results reporting and HTML5 export.`,
+  team: `Team adds ${PLAN_LIMITS.team.seats} seats, ${PLAN_LIMITS.team.exports} shared exports a month, ${PLAN_LIMITS.team.storageGb} GB, publishing to Shopify, Klaviyo, Meta Ads and Google Ads, Results reporting and HTML5 export.`,
   starter: `Starter has ${PLAN_LIMITS.starter.seats} seat, ${PLAN_LIMITS.starter.exports} exports a month, ${PLAN_LIMITS.starter.storageGb} GB, one named brand kit and Aimanté insights. That is fewer exports and less storage than you have now.`,
 } as const;
 

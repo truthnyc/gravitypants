@@ -11,7 +11,7 @@ const L = PLAN_LIMITS;
 const team = planById("team");
 // Every number and plan name here comes from the plan file.
 const COPY: Record<Feature, { title: string; body: string }> = {
-  channels: { title: `Channels and Results are part of ${team.name}`, body: "Connect Shopify, Klaviyo and Meta Ads, send reels to product pages and email libraries, and track their results. Meta bills your advertising spend directly." },
+  channels: { title: `Channels and Results are part of ${team.name}`, body: "Connect Shopify, Klaviyo, Meta Ads and Google Ads, send reels to product pages, email libraries and ad accounts, and track their results. Meta and Google bill your advertising spend directly." },
   export: { title: "You've used your exports", body: `The ${TRIAL.name} plan includes ${FREE_EXPORTS} exports. Pick a plan to keep exporting. Paid plans can also add packs of extra exports.` },
   gif: { title: "Animated GIFs come with a paid plan", body: "Every paid plan saves your reels as GIFs as well as videos." },
   brand_kits: { title: "You've reached your plan's brand kits", body: `${TRIAL.name} has no named brand kits, Starter includes ${L.starter.namedKits} with its own text style and voice, and ${team.name} has unlimited kits shared with your teammates.` },

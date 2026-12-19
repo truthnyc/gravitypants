@@ -17,12 +17,13 @@ const groups = [
     title: "One reel. Your store, email and ads.",
     points: [
       "Available exclusively on the Team plan",
-      "Connect your Shopify store, Klaviyo email and Meta Ads accounts in Channels",
+      "Connect your Shopify store, Klaviyo email, Meta Ads and Google Ads accounts in Channels",
       "Send exported videos and GIFs to the Shopify products you choose",
       "Send GIFs to your Klaviyo image library; no email or flow starts automatically",
       "Create paused Facebook and Instagram ads, then review before going live",
       "Set a maximum daily budget; Meta bills your ad spend directly with no Gravity Pants markup",
       "See organic activity and Meta ad performance together in Results",
+      "Google Ads — Upload reels to your YouTube channel and create paused Demand Gen ads for YouTube, Shorts, Discover and Gmail. Turn them on when you're ready, and see views, clicks and cost in Results.",
     ],
   },
   {
@@ -169,7 +170,7 @@ const groups = [
 ] as const;
 
 const allFeatures = [
-  ["Channels & publishing — Team only", "Shopify product-page videos and GIFs", "Klaviyo GIF image library", "Paused Meta ads with a daily budget cap", "Unified Results and Meta ad reporting", "No ad-spend commission"],
+  ["Channels & publishing (Shopify, Klaviyo, Meta Ads, Google Ads) — Team only", "Shopify product-page videos and GIFs", "Klaviyo GIF image library", "Paused Meta ads with a daily budget cap", "Paused Google Demand Gen ads on YouTube, Shorts, Discover and Gmail", "Unified Results with Meta and Google Ads reporting", "No ad-spend commission"],
   ["AI product-link drafts", "Product facts checked against the page", "Review facts and photos before generation", "Your own must-say line", "Three stories on different templates", "Selected brand kit applied", `${PLAN_LIMITS.free.linkDrafts} draft on Free, up to ${PLAN_LIMITS.starter.linkDrafts} a month on Starter, unlimited on Team`],
   ["Photos", "Start from photos", "Default kit and preset size", "Drag-and-drop photos", "Automatic frames and timing", "Move and zoom inside a frame", "Add, duplicate, delete frames"],
   ["Editing", "Photo, headline, subline, logo", "Tap to select", "Fine-tune for extra controls", "Off brand and Reset to brand style", "Undo and redo", "Saves as you work"],

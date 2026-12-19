@@ -233,7 +233,7 @@ const tabCopy: Record<Tab, { title: string; body: string }> = {
   },
   Export: {
     title: "Download every size you need.",
-    body: "Export Vertical 9:16, Portrait 4:5, Square 1:1, Wide 5:4 and Landscape 16:9 together, plus custom sizes. Choose MP4 for ads and social posts, GIF for email and websites, or HTML5 for display ads (HTML5 on Team). On Team, send reels straight to Shopify, Klaviyo and Meta Ads.",
+    body: "Export Vertical 9:16, Portrait 4:5, Square 1:1, Wide 5:4 and Landscape 16:9 together, plus custom sizes. Choose MP4 for ads and social posts, GIF for email and websites, or HTML5 for display ads (HTML5 on Team). On Team, send reels straight to Shopify, Klaviyo, Meta Ads and Google Ads.",
   },
 };
 function Primary({
@@ -540,7 +540,7 @@ const features = [
   },
   {
     title: "Publish to store, email and ads · Team",
-    body: "Send MP4s to Shopify product pages, GIFs to Klaviyo, and paused Facebook and Instagram ads with a daily budget. Track plays, spend and ROAS in Results.",
+    body: "Send MP4s to Shopify product pages, GIFs to Klaviyo, paused Facebook and Instagram ads with a daily budget, and paused Google ads for YouTube. Track plays, spend and ROAS in Results.",
     art: "channels",
   },
   {
@@ -842,7 +842,7 @@ function Home() {
                 <span>04 · Team plan</span>
                 <h3>Publish to your channels</h3>
                 <p>
-                  Connect Shopify, Klaviyo and Meta Ads. Send videos to product pages, GIFs to your email library, and
+                  Connect Shopify, Klaviyo, Meta Ads and Google Ads. Send videos to product pages, GIFs to your email library, and
                   create paused ads with a daily budget cap.
                 </p>
               </div>

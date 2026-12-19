@@ -31,7 +31,7 @@ describe("pack-to-Team nudge", () => {
     expect(packNudge([...two, buy("c", 1, 8000)], { tier: "starter", now, dismissedAt: at(4) })).toEqual({ key: "c", count: 3, spentCents: 13000 });
   });
   it("words the banner as asked", () => {
-    expect(packNudgeText(7000)).toBe("You've spent $70 on packs. Team gives you 150 exports a month plus publishing to Shopify, Klaviyo and Meta.");
+    expect(packNudgeText(7000)).toBe("You've spent $70 on packs. Team gives you 150 exports a month plus publishing to Shopify, Klaviyo, Meta and Google Ads.");
     expect(TEAM_TRIAL_CTA).toBe("Try Team free for 14 days");
   });
 });

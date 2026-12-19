@@ -24,7 +24,7 @@ export function packNudge(purchases: PackPurchase[], o: { tier: string | null | 
 }
 
 export const packNudgeText = (spentCents: number) =>
-  `You've spent $${Math.round(spentCents / 100).toLocaleString("en-US")} on packs. Team gives you ${PLAN_LIMITS.team.exports} exports a month plus publishing to Shopify, Klaviyo and Meta.`;
+  `You've spent $${Math.round(spentCents / 100).toLocaleString("en-US")} on packs. Team gives you ${PLAN_LIMITS.team.exports} exports a month plus publishing to Shopify, Klaviyo, Meta and Google Ads.`;
 
 /** Shown to Free once its product-link draft is used. */
 export const LINK_DRAFT_UPSELL = `Upgrade to Starter for ${PLAN_LIMITS.starter.linkDrafts} product-link drafts a month.`;

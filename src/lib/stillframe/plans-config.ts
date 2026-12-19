@@ -234,12 +234,13 @@ export const PLANS: PlanConfig[] = [
     team: true,
     badge: "Best for brands running ads",
     card: {
-      lead: "Publish to Shopify, Klaviyo and Meta Ads, and see your results in one place.",
+      lead: "Publish to Shopify, Klaviyo, Meta Ads and Google Ads, and see your results in one place.",
       summary: [`${L.team.seats} seats (you + ${L.team.seats - 1} teammates), extra seats $${SEAT_ADDON.monthly.price}/month each`, `${L.team.exports} shared exports a month`, gb(L.team)],
       inherits: "Starter",
       items: [
-        "Shopify, Klaviyo and Meta Ads connections: send reels to product pages and email libraries, publish paused Meta ads and manage spend",
-        "Unified Results and Meta ad reporting",
+        "Shopify, Klaviyo, Meta Ads and Google Ads connections: send reels to product pages and email libraries, publish paused Meta ads and manage spend",
+        "Google Ads: send reels to YouTube, Shorts, Discover and Gmail as paused Demand Gen ads",
+        "Unified Results with Meta and Google Ads reporting",
         "HTML5 export for display ads",
         "Unlimited named brand kits, shared brand kits and shared templates",
         `Priority support (reply within ${PRIORITY_REPLY_HOURS} hours)`,
@@ -278,7 +279,7 @@ export const SALE_PLANS: PlanConfig[] = PLANS.filter((p) => !p.retired);
 export const planById = (id: PlanId) => PLANS.find((p) => p.id === id)!;
 
 /** Search and share description for /pricing. */
-export const PRICING_DESCRIPTION = `Free, ${SALE_PLANS.map((p) => `${p.name} from $${p.monthly} a month`).join(" and ")}. Shopify, Klaviyo and Meta Ads publishing with Results on Team. No card needed to start.`;
+export const PRICING_DESCRIPTION = `Free, ${SALE_PLANS.map((p) => `${p.name} from $${p.monthly} a month`).join(" and ")}. Shopify, Klaviyo, Meta Ads and Google Ads publishing with Results on Team. No card needed to start.`;
 
 /** Structured-data offers for /pricing: Free, then one offer per plan on sale and billing period. */
 export function pricingOffers(url: string) {
@@ -362,16 +363,17 @@ export const COMPARE: CompareGroup[] = [
   },
   {
     group: "Channels & publishing",
-    rows: ["Connect Shopify, Klaviyo & Meta Ads", "Send reels to product pages and email libraries", "Publish paused Meta ads and manage spend", "Unified Results & Meta ad reporting"].map((label) => ({ label, cells: byPlan(false, (p) => p.team) })),
+    rows: ["Connect Shopify, Klaviyo, Meta Ads & Google Ads", "Send reels to Shopify product pages and Klaviyo email libraries", "Publish paused Meta ads and manage spend", "Send reels to Google Ads as paused Demand Gen ads (YouTube, Shorts, Discover, Gmail)", "Uploads to your YouTube channel for Google video ads", "Unified Results with Meta and Google Ads reporting"].map((label) => ({ label, cells: byPlan(false, (p) => p.team) })),
   },
 ];
 
 export const FAQ: { q: string; a: string; href?: "/referrals" }[] = [
-  { q: "Which plan includes Shopify, Klaviyo and Meta Ads?", a: "Team. Connections, direct channel sending and unified Results reporting are only on Team." },
-  { q: "Do you charge extra to run Meta ads?", a: "Meta Ads publishing is included in Team. Meta charges your ad budget directly; Gravity Pants adds no ad-spend fee." },
+  { q: "Which plan includes Shopify, Klaviyo, Meta Ads and Google Ads?", a: "Team. Shopify, Klaviyo, Meta Ads and Google Ads connections, direct channel sending and unified Results reporting are only on Team." },
+  { q: "Do you charge extra to run Meta or Google ads?", a: "No. Your ad spend is billed by Meta or Google directly to your ad account. Gravity Pants never adds a fee to it." },
   { q: "How do I send a reel to Shopify?", a: "On Team, connect your store in Channels. Open a saved reel, choose Send to Shopify and select your products." },
   { q: "Can I use my reels in Klaviyo email?", a: "Yes. On Team, connect Klaviyo in Channels, export a GIF and send it to your Klaviyo image library. You choose when to use it in an email." },
   { q: "Can a Meta ad go live by mistake?", a: "Ads created here start paused. Only the workspace owner can choose Go live after reviewing the ad and its budget." },
+  { q: "Can a Google ad go live by mistake?", a: "No. Every campaign and ad is created paused. It only runs when you turn it on in Google Ads, or press Turn on in Gravity Pants and confirm the budget." },
   { q: "Can I create a reel from a product link?", a: "Yes. Paste a product link when starting a reel, then review the details and photos before generating it. Free includes one draft, Starter up to 20 a month and Team unlimited drafts." },
   { q: "Can I try it before paying?", a: "Yes. Free needs no card and has no time limit. Your first reel exports without a watermark, and you get one AI draft from a product link." },
   { q: "What is the difference between brand settings and brand kits?", a: "Every plan saves your logo, colors and fonts. Starter adds one named brand kit with text style and voice. Team adds unlimited named kits that you can share with teammates." },

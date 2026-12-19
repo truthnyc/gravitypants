@@ -12,8 +12,8 @@ const page = (title: string, description: string, type: PageMetadata["type"] = "
 
 export const PAGE_METADATA: Record<string, PageMetadata> = {
   "/": page("Product Video Maker from Photos", "Turn photos into branded video ads and GIFs. Paste a product link, review facts and photos and choose from three AI reel drafts."),
-  "/how-it-works": page("How to Make Video Ads from Photos or Product Links", "Create, edit and export a reel from photos or a product link. On Team, connect Shopify, Klaviyo and Meta Ads, send your reels and track Results."),
-  "/features": page("Video Ad Maker Features and AI Product-Link Drafts", "Explore product-link drafts, brand kits, motion and five export shapes. Shopify, Klaviyo, Meta Ads publishing and unified Results are Team-only."),
+  "/how-it-works": page("How to Make Video Ads from Photos or Product Links", "Create, edit and export a reel from photos or a product link. On Team, connect Shopify, Klaviyo, Meta Ads and Google Ads, send your reels and track Results."),
+  "/features": page("Video Ad Maker Features and AI Product-Link Drafts", "Explore product-link drafts, brand kits, motion and five export shapes. Shopify, Klaviyo, Meta Ads and Google Ads publishing and unified Results are Team-only."),
   "/examples": page("Product Video Ad Examples and Styles", "Explore product video ads made from photos across fashion, jewellery, beauty, food and home decor. Compare reel styles and find ideas for your brand.", "CollectionPage"),
   "/showcase": page("Brand Reels and Product Video Showcase", "Watch branded product reels made with Gravity Pants, including fashion, homeware and beauty examples. See how still photos become short video ads.", "CollectionPage"),
   "/contact": page("Commission a Product Reel", "Tell Gravity Pants about your brand, products and the reel you want to make. Send a commission enquiry for a short video ad built from your photos.", "ContactPage"),
@@ -30,7 +30,7 @@ export const PAGE_METADATA: Record<string, PageMetadata> = {
   "/shopify-product-videos": page("Shopify Product Videos from Photos", "Use your Shopify product photos to make branded videos for product galleries and social posts. Choose your photos, add words and export your MP4."),
   "/etsy-listing-videos": page("Etsy Listing Videos from Product Photos", "Create a short Etsy listing video from photos of your products. Show the item, texture and details, then download the MP4 and upload it to Etsy."),
   "/gif-for-email": page("Animated Product GIF Maker for Email", "Make animated GIFs from product photos for email newsletters and websites. Add your brand, keep the first frame clear and export from the same reel."),
-  "/html5-ads": page("HTML5 Ad Maker from Product Photos", "Export your edited reel as an HTML5 ZIP with photos, fonts and a click-through link at its main size. Team plan only; not for Google Ads yet."),
+  "/html5-ads": page("HTML5 Ad Maker from Product Photos", "Export your edited reel as an HTML5 ZIP with photos, fonts and a click-through link at its main size. Team plan only. HTML5 isn't uploaded to Google Ads yet; send reels to Google Ads as video on Team."),
   "/video-ads-for-small-business": page("Video Ads for Small Businesses", "Create branded video ads from product photos without filming. Make versions for Instagram, Facebook and TikTok using your words, logo and motion."),
   "/for/jewelry": page("Jewelry Video Ads from Product Photos", "Turn jewellery photos into branded video ads and Reels. Show pieces worn, close-up details and gift ideas with text and motion, without a video shoot."),
   "/for/home-decor": page("Home Decor Video Ads from Photos", "Make video ads from photos of furniture, rugs, bedding and homeware. Show room settings, texture and scale in branded reels for social and your store."),
