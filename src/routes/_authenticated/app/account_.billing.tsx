@@ -8,6 +8,9 @@ import { StorageCard } from "@/components/billing/StorageCard";
 import { ReferralCard } from "@/components/billing/ReferralCard";
 import { BillingHelp } from "@/components/billing/BillingHelp";
 import { SeatControl } from "@/components/billing/SeatControl";
+import { TeamTrialButton, useTeamTrial } from "@/components/billing/TeamTrial";
+import { teamTrialDaysLeft, teamTrialHint } from "@/lib/stillframe/growth";
+import { TEAM_TRIAL } from "@/lib/stillframe/plans-config";
 import { PLAN_LIMITS, planById, tierOf } from "@/lib/stillframe/plans-config";
 import { type ExportStatus, isPaid, money, planName, statusLine, useBilling, useExportStatus, useManageBilling, usePlans, useRefreshBilling } from "@/lib/stillframe/billing";
 import { useMyWorkspaces } from "@/components/stillframe/WorkspaceSwitcher";
@@ -137,12 +140,46 @@ function BillingPage() {
         )}
       </section>
 
+      <TeamTrialCard />
       {canManage && paid && billing && tierOf(billing.plan) === "team" && !billing.inherited && !(billing as { comp?: boolean }).comp && billing.stripe_subscription_id && <SeatControl billing={billing} />}
       {canManage && <TopUpCard extras={status?.extras ?? billing?.extra_exports} />}
       <StorageCard canManage={canManage} />
       <ReferralCard />
       {canManage && <BillingHelp />}
     </main>
+  );
+}
+
+/** Starter only: start the one-time Team trial, see what is still needed, or see how long is left. */
+function TeamTrialCard() {
+  const { data: billing } = useBilling();
+  const { status } = useTeamTrial();
+  const team = PLAN_LIMITS.team;
+  if (billing?.team_trial) {
+    const days = teamTrialDaysLeft(billing.team_trial_ends_at);
+    return (
+      <section className="acct-card" aria-label="Team trial">
+        <h2 className="text-[17px] font-semibold">Team trial</h2>
+        <p className="mt-1 text-[14px] text-secondary-text nums">
+          {days <= 1 ? "Your trial ends today." : `${days} days left.`} You have everything on Team until {longDate(billing.team_trial_ends_at)}, then you go back to {planName(billing.plan)} automatically. Nothing extra is charged.
+        </p>
+        <div className="mt-4"><Button asChild><Link to="/pricing">Switch to Team</Link></Button></div>
+      </section>
+    );
+  }
+  if (!status || tierOf(billing?.plan) !== "starter" || billing?.inherited) return null;
+  const hint = teamTrialHint(status);
+  if (!status.eligible && !hint) return null;
+  return (
+    <section className="acct-card" aria-label="Team trial">
+      <h2 className="text-[17px] font-semibold">Try Team free for {TEAM_TRIAL.days} days</h2>
+      <p className="mt-1 text-[14px] text-secondary-text nums">
+        {status.eligible
+          ? `${team.seats} seats, ${team.exports} shared exports a month, and publishing to Shopify, Klaviyo and Meta Ads. No charge, once per workspace. You go back to Starter automatically unless you switch.`
+          : hint}
+      </p>
+      <div className="mt-4"><TeamTrialButton source="billing" /></div>
+    </section>
   );
 }
 

@@ -694,6 +694,13 @@
       "when": 1797635829841,
       "tag": "0098_featured_brands_include_team",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1797638941552,
+      "tag": "0099_team_trial_and_pack_purchases",
+      "breakpoints": true
     }
   ]
 }

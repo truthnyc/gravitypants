@@ -73,6 +73,11 @@ export const PACKS_LINE = "Extra exports: 5 for $25, 10 for $45, 20 for $80";
 
 export const YEARLY_LABEL = "2 months free";
 
+/** One-time Team trial for Starter workspaces, run in the app only (no Stripe change). Mirrored by SQL private.team_trial_state. */
+export const TEAM_TRIAL = { days: 14, minExports: 3 } as const;
+/** The pack-to-Team banner: shown after this many pack purchases inside the window. */
+export const PACK_NUDGE = { purchases: 2, windowDays: 60 } as const;
+
 /** Monthly storage add-on: paid plans only, stackable. */
 export const STORAGE_ADDON = { priceId: "storage_10gb_monthly", gb: 10, price: 5, max: 20 } as const;
 

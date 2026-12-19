@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Link2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -12,6 +13,8 @@ import type { Format } from "@/lib/stillframe/types";
 import { readProductForDrafts, writeDraftsFromBrief } from "@/lib/stillframe/url-reel.functions";
 import { DIFFERENCE_MAX, MUST_SAY_MAX, priceLine, type ProductBrief, type ReelDraft } from "@/lib/stillframe/url-reel";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
+import { supabase } from "@/integrations/supabase/client";
+import { LINK_DRAFT_UPSELL } from "@/lib/stillframe/growth";
 import { cn } from "@/lib/utils";
 
 type Photo = { assetId: string; path: string; width: number; height: number; name: string };
@@ -36,8 +39,11 @@ const startChoices = (r: Read): Choices => ({
   mustSay: "",
 });
 
+export const linkDraftKey = ["link-draft-status"] as const;
+
 /** New reel screen: paste a product link, check what was understood, get three drafts (each its own template, with the chosen brand kit), pick one. */
-export function FromLink({ format, kitId }: { format: Format; kitId: string | null }) {
+export function FromLink({ format, kitId, start = false }: { format: Format; kitId: string | null; /** The empty dashboard's main action: bigger, with its own wording. */ start?: boolean }) {
+  const qc = useQueryClient();
   const read = useServerFn(readProductForDrafts);
   const write = useServerFn(writeDraftsFromBrief);
   const navigate = useNavigate();
@@ -45,6 +51,18 @@ export function FromLink({ format, kitId }: { format: Format; kitId: string | nu
   const { data: templates } = useTemplates();
   const { data: access } = usePlanAccess();
   const allowance = access?.admin ? null : limitsFor(access?.tier);
+  // Free gets one draft in total: once it is used, the form gives way to the Starter line.
+  const free = !!access && !access.admin && !access.tier;
+  const ws = getWorkspaceId();
+  const left = useQuery({
+    queryKey: [...linkDraftKey, ws],
+    enabled: free,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("link_draft_status", { _ws: ws });
+      if (error) throw error;
+      return data as unknown as { allowed: boolean };
+    },
+  });
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState<null | "reading" | "writing">(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,7 +96,11 @@ export function FromLink({ format, kitId }: { format: Format; kitId: string | nu
     try {
       const res = await write({ data: { workspaceId: getWorkspaceId(), format, token: understood.token, edits } });
       if (!res.ok) fail(res as never);
-      else setResult({ photos: res.photos, drafts: res.drafts, format });
+      else {
+        setResult({ photos: res.photos, drafts: res.drafts, format });
+        window.__lovableEvents?.track?.("project.product_link_draft_created", { plan: access?.admin ? "staff" : access?.tier ?? "free" });
+        void qc.invalidateQueries({ queryKey: linkDraftKey });
+      }
     } catch {
       setError("We couldn't write the drafts. Try again.");
     } finally { setBusy(null); }
@@ -99,17 +121,27 @@ export function FromLink({ format, kitId }: { format: Format; kitId: string | nu
   const set = (patch: Partial<Choices>) => setChoices((c) => (c ? { ...c, ...patch } : c));
   const photosOn = choices?.photos.filter(Boolean).length ?? 0;
 
+  const usedUp = free && left.data?.allowed === false && !understood && !result;
+  if (usedUp) {
+    return (
+      <section className={cn("rounded-[4px] bg-ap-panel", start ? "p-6 text-center" : "mb-6 p-4")} aria-label="Create from a product link">
+        <p className={cn("text-ap-ink", start ? "text-[17px] font-semibold" : "text-[14px] font-medium")}>{LINK_DRAFT_UPSELL}</p>
+        <AppButton asChild size="sm" className="mt-3"><Link to="/pricing">Choose Starter</Link></AppButton>
+      </section>
+    );
+  }
+
   return (
-    <section className="mb-6 rounded-[4px] bg-ap-panel p-4" aria-label="Create from a product link">
-      <div className="mb-1 flex items-center gap-2 text-[14px] font-semibold text-ap-ink">
-        <Link2 strokeWidth={1.7} className="size-4" /> Create from a product link
+    <section className={cn("rounded-[4px] bg-ap-panel", start ? "p-6" : "mb-6 p-4")} aria-label="Create from a product link">
+      <div className={cn("mb-1 flex items-center gap-2 font-semibold text-ap-ink", start ? "text-[20px]" : "text-[14px]")}>
+        <Link2 strokeWidth={1.7} className={start ? "size-5" : "size-4"} /> {start ? "Paste a product link" : "Create from a product link"}
         {allowance?.linkDrafts != null && <span className="nums text-[12px] font-normal text-ap-muted">· {allowance.linkDraftsLifetime ? `${allowance.linkDrafts} on ${TRIAL.name}` : `${allowance.linkDrafts} a month`}</span>}
       </div>
-      <p className="mb-3 text-[13px] text-ap-body">Paste a product page. You'll get three drafts to choose from.</p>
+      <p className={cn("mb-3 text-ap-body", start ? "text-[14px]" : "text-[13px]")}>{start ? "We'll use the product's photos, title and price to draft your first reel. You'll get three drafts to choose from." : "Paste a product page. You'll get three drafts to choose from."}</p>
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (url.trim()) void go(); }}>
         <AppInput type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://yourshop.com/products/…" aria-label="Product page link" className="min-w-0 flex-1" />
         <AppButton type="submit" size="sm" className="h-10" disabled={!!busy || !url.trim()}>
-          <Sparkles strokeWidth={1.7} className="size-4" />{busy === "reading" ? "Working…" : "Make drafts"}
+          <Sparkles strokeWidth={1.7} className="size-4" />{busy === "reading" ? "Working…" : start ? "Make my reel" : "Make drafts"}
         </AppButton>
       </form>
       {busy === "reading" && <p className="mt-3 text-[13px] text-ap-muted">Reading the page…</p>}

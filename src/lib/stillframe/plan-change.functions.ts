@@ -21,8 +21,10 @@ async function load(context: Ctx, workspaceId: string, environment: StripeEnv): 
   const { data: source } = await sb.rpc("billing_source", { _ws: workspaceId });
   const payer = (source as string | null) ?? workspaceId;
   if (payer !== workspaceId) return { error: "This workspace is covered by a plan on another workspace. Change the plan there." };
-  const { data: wb } = await sb.from("workspace_billing").select("stripe_subscription_id, comp_plan, comp_until").eq("workspace_id", payer).maybeSingle();
-  if (wb?.comp_plan && wb.comp_until && new Date(wb.comp_until) > new Date()) return { error: "This plan was set up by Gravity Pants, so it can't be changed here. Contact support." };
+  const { data: wb } = await sb.from("workspace_billing").select("stripe_subscription_id, comp_plan, comp_until, team_trial_ends_at").eq("workspace_id", payer).maybeSingle();
+  // A Team trial rides on the same columns as a staff-given plan, but the customer still pays for Starter and may switch.
+  const onTrial = !!wb?.team_trial_ends_at && wb.comp_plan === "team" && Date.parse(wb.comp_until ?? "") === Date.parse(wb.team_trial_ends_at);
+  if (!onTrial && wb?.comp_plan && wb.comp_until && new Date(wb.comp_until) > new Date()) return { error: "This plan was set up by Gravity Pants, so it can't be changed here. Contact support." };
   if (!wb?.stripe_subscription_id) return { error: "This plan isn't billed here, so it can't be changed. Contact support." };
   const [{ count: members }, { count: invites }] = await Promise.all([
     sb.from("workspace_members").select("user_id", { count: "exact", head: true }).eq("workspace_id", payer),
@@ -96,6 +98,10 @@ export const changePlan = createServerFn({ method: "POST" })
         payment_behavior: "error_if_incomplete",
         ...(discounts ? { discounts } : {}),
       } as never);
+      if (data.priceId.startsWith("team")) {
+        const [{ supabaseAdmin }, { markTrialConverted }] = await Promise.all([import("@/integrations/supabase/client.server"), import("./growth.server")]);
+        await markTrialConverted(supabaseAdmin, data.workspaceId).catch((e) => console.error("Team trial conversion not recorded", e));
+      }
       return summary;
     } catch (e) {
       return { error: getStripeErrorMessage(e) };

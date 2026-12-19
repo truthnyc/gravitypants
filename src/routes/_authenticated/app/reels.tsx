@@ -26,6 +26,7 @@ import { getReelExports } from "@/lib/reels/reel-page.functions";
 import { getBrandHome, type HomeFile, type HomeReel } from "@/lib/stillframe/brand-home.functions";
 import { SOURCE_OPTIONS, pickBulkExport, sourceScope } from "@/lib/reels/bulk-send";
 import { GoogleAdsBulkSend } from "@/components/channels/GoogleAdsBulkSend";
+import { FromLink } from "@/components/editor/FromLink";
 import { CHANNEL_OPTIONS, DATE_OPTIONS, FORMAT_OPTIONS, SORT_OPTIONS, STATUS_OPTIONS, approxTotal, formatSeconds, reelsSearchSchema, joinList, splitList, toggleIn, type ReelsSearch } from "@/lib/reels/query";
 import { getReelSummary } from "@/lib/reels/reel-page.functions";
 import { summaryKey } from "@/components/reel/OwnReelPage";
@@ -97,6 +98,9 @@ function ReelsPage() {
   const googleAds = connections?.googleAds === "ready" && connections.canManage;
   const few = unfiltered && reels.isSuccess && rows.length < 3;
   const empty = few && rows.length === 0;
+  const access = usePlanAccess();
+  // Free workspaces with nothing yet start from a product link; everyone else keeps the photo drop.
+  const freeStart = !!access.data && !access.data.admin && !access.data.tier;
 
   const colsFn = useServerFn(listCollections);
   const meta = useQuery({ queryKey: ["reel-collections", ws], queryFn: () => colsFn({ data: { workspaceId: ws } }) });
@@ -146,7 +150,13 @@ function ReelsPage() {
 
       {search.tab === "exports" ? <div className="-mx-4 sm:-mx-8 lg:-mx-12"><ExportsPage /></div> : (
         <>
-          {empty && <div className="mx-auto mt-6 max-w-[860px]"><DropZone spacious /></div>}
+          {empty && (freeStart ? (
+            <div className="mx-auto mt-6 max-w-[860px] space-y-4">
+              <FromLink start format="4:5" kitId={null} />
+              <p className="text-center text-[13px] text-secondary-text">Or start with your own photos</p>
+              <DropZone />
+            </div>
+          ) : <div className="mx-auto mt-6 max-w-[860px]"><DropZone spacious /></div>)}
           <div className="mt-5 flex gap-6">
             <CollectionsSidebar open={sidebar} onClose={() => setSidebar(false)} collections={meta.data?.collections ?? []} current={search.collection} onPick={(id) => { set({ collection: id }); setSidebar(false); }} ws={ws} onChange={refreshAll} />
             <div className="min-w-0 flex-1">

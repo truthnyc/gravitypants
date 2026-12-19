@@ -1,4 +1,6 @@
 import { APP_NAV, appNavActive } from "@/lib/app-navigation";
+import { PackNudgeBanner, TeamTrialBadge } from "@/components/billing/TeamTrial";
+import { useBilling } from "@/lib/stillframe/billing";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronDown, Menu, Search, X } from "lucide-react";
 import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
@@ -109,6 +111,7 @@ export function SiteHeader({ variant, homeHref }: { variant: "site" | "app"; hom
         <MenuButton ref={menuButton} open={open} onToggle={() => setOpen((v) => !v)} signedIn={signedIn} />
       </div>
       <MobileMenu open={open} signedIn={signedIn} pathname={pathname} close={close} />
+      {variant === "app" && <PackNudgeBanner />}
     </header>
   );
 }
@@ -138,6 +141,8 @@ function AppBar({ pathname }: { pathname: string }) {
   const { query, setQuery, submit } = useSearch();
   const { data: access, canUse } = usePlanAccess();
   const metaConnected = useMetaConnected(true);
+  // The trial label needs room on laptop widths, so search narrows while a trial runs.
+  const trial = !!useBilling().data?.team_trial;
   const navItems = appNav.filter((i) => (i.label !== "Results" || (!!access && canUse("brand_stats")) || metaConnected));
   return (
     <>
@@ -148,8 +153,9 @@ function AppBar({ pathname }: { pathname: string }) {
       <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(); }} className="relative hidden lg:block">
           <Search size={15} strokeWidth={1.7} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ap-muted" aria-hidden="true" />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search your reels" className="h-9 w-[210px] rounded-lg bg-ap-panel pl-8 pr-3 text-[14px] text-ap-ink placeholder:text-ap-muted focus-visible:outline-none" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search your reels" className={cn("h-9 rounded-lg bg-ap-panel pl-8 pr-3 text-[14px] text-ap-ink placeholder:text-ap-muted focus-visible:outline-none", trial ? "w-[120px] xl:w-[210px]" : "w-[210px]")} />
         </form>
+        <TeamTrialBadge />
         <div className="hidden lg:contents"><HelpMenu /><UserMenu /></div>
       </div>
     </>

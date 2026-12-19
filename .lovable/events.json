@@ -40,6 +40,40 @@
         "type": "object"
       }
     },
+    "project.pack_nudge_shown": {
+      "event_schema_version": 1,
+      "description": "The pack-to-Team banner was first shown to a Starter workspace after a qualifying pack purchase.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "spent_usd": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "project.product_link_draft_created": {
+      "event_schema_version": 1,
+      "description": "A reel draft was successfully made from a product link.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "plan": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
     "project.reel_download_clicked": {
       "event_schema_version": 1,
       "description": "A visitor clicked a published reel's Download reel link (popup, Showcase or Examples).",
@@ -72,6 +106,48 @@
             ]
           }
         }
+      }
+    },
+    "project.team_trial_converted": {
+      "event_schema_version": 1,
+      "description": "A workspace that started a Team trial switched to the paid Team plan.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "days_in": {
+            "type": "number"
+          },
+          "during_trial": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "project.team_trial_started": {
+      "event_schema_version": 1,
+      "description": "A Starter workspace started its one-time 14-day Team trial.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "enum": [
+              "pack_nudge",
+              "billing",
+              "upgrade_prompt"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
       }
     }
   }

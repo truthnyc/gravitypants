@@ -1337,6 +1337,45 @@ export type Database = {
           },
         ]
       }
+      export_pack_purchases: {
+        Row: {
+          amount_cents: number
+          checkout_session: string
+          created_at: string
+          exports: number
+          id: string
+          pack_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          checkout_session: string
+          created_at?: string
+          exports: number
+          id?: string
+          pack_id: string
+          workspace_id: string
+        }
+        Update: {
+          amount_cents?: number
+          checkout_session?: string
+          created_at?: string
+          exports?: number
+          id?: string
+          pack_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "export_pack_purchases_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       export_usage: {
         Row: {
           created_at: string
@@ -3579,12 +3618,16 @@ export type Database = {
           extra_seats: number
           grandfathered_exports: number | null
           last_topup_session: string | null
+          pack_nudge_dismissed_at: string | null
           plan: string
           referral_credits: number
           status: string
           storage_addon_units: number
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
+          team_trial_converted_at: string | null
+          team_trial_ends_at: string | null
+          team_trial_started_at: string | null
           trial_ends_at: string
           updated_at: string
           workspace_id: string
@@ -3602,12 +3645,16 @@ export type Database = {
           extra_seats?: number
           grandfathered_exports?: number | null
           last_topup_session?: string | null
+          pack_nudge_dismissed_at?: string | null
           plan?: string
           referral_credits?: number
           status?: string
           storage_addon_units?: number
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
+          team_trial_converted_at?: string | null
+          team_trial_ends_at?: string | null
+          team_trial_started_at?: string | null
           trial_ends_at?: string
           updated_at?: string
           workspace_id: string
@@ -3624,12 +3671,16 @@ export type Database = {
           extra_seats?: number
           grandfathered_exports?: number | null
           last_topup_session?: string | null
+          pack_nudge_dismissed_at?: string | null
           plan?: string
           referral_credits?: number
           status?: string
           storage_addon_units?: number
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
+          team_trial_converted_at?: string | null
+          team_trial_ends_at?: string | null
+          team_trial_started_at?: string | null
           trial_ends_at?: string
           updated_at?: string
           workspace_id?: string
@@ -3852,6 +3903,7 @@ export type Database = {
           views: number
         }[]
       }
+      dismiss_pack_nudge: { Args: { _ws: string }; Returns: boolean }
       effective_billing: { Args: { _ws: string }; Returns: Json }
       ensure_shop_workspace: { Args: { _shop: string }; Returns: string }
       ensure_workspace: { Args: Record<PropertyKey, never>; Returns: string }
@@ -3937,6 +3989,8 @@ export type Database = {
         Returns: boolean
       }
       slug_status: { Args: { _brand?: string; _slug: string }; Returns: string }
+      start_team_trial: { Args: { _ws: string }; Returns: Json }
+      team_trial_status: { Args: { _ws: string }; Returns: Json }
       workspace_is_team: { Args: { _ws: string }; Returns: boolean }
       workspace_member_list: {
         Args: { _ws: string }

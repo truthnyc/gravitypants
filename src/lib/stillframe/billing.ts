@@ -7,6 +7,7 @@ import { getStripeEnvironment } from "@/lib/stripe";
 import { createPortalSession } from "./billing.functions";
 import { PLAN_NAMES } from "./plan-map";
 import { TRIAL } from "./plans-config";
+import { teamTrialLabel } from "./growth";
 
 export type Plan = { id: string; name: string; price_id: string; amount_cents: number; interval: string; monthly_exports: number | null; sort_order: number; seats?: number };
 export type Billing = {
@@ -21,6 +22,12 @@ export type Billing = {
   extra_exports?: number;
   extra_seats?: number;
   stripe_subscription_id?: string | null;
+  /** A one-time Team trial is running: Team access while the Starter subscription keeps billing. */
+  team_trial?: boolean;
+  team_trial_started_at?: string | null;
+  team_trial_ends_at?: string | null;
+  team_trial_converted_at?: string | null;
+  pack_nudge_dismissed_at?: string | null;
   /** Set when this workspace runs on a plan paid for by another workspace of the same owner. */
   inherited?: boolean;
   source_workspace_id?: string;
@@ -105,6 +112,7 @@ export function statusLine(b: Billing): string {
   if ((b as { comp?: boolean }).comp) return `${planName(b.plan)} · free until ${shortDate(b.current_period_end)}`;
   if (b.status === "past_due") return "Payment problem — update your card";
   if (b.cancel_at_period_end || b.status === "canceled") return `Cancels on ${shortDate(b.current_period_end)}`;
+  if (b.team_trial) return `${teamTrialLabel(b.team_trial_ends_at)} · then ${planName(b.plan)}, renews ${shortDate(b.current_period_end)}`;
   return `${planName(b.plan)} · renews ${shortDate(b.current_period_end)}`;
 }
 

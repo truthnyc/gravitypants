@@ -3,6 +3,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { closeUpgrade, FREE_EXPORTS, useUpgradeFeature, type Feature } from "@/lib/stillframe/plan";
 import { PLAN_LIMITS, SEAT_LINE, TRIAL, planById } from "@/lib/stillframe/plans-config";
+import { TeamTrialButton } from "./TeamTrial";
+
+const TEAM_ONLY: Feature[] = ["channels", "team_sharing", "html5", "priority_support", "seats"];
 
 const L = PLAN_LIMITS;
 const team = planById("team");
@@ -35,9 +38,10 @@ export function UpgradeDialog() {
         </DialogHeader>
         <DialogFooter className="gap-2">
           <Button variant="plain" className="h-11 lg:h-9" onClick={closeUpgrade}>Not now</Button>
-          <Button asChild className="h-11 lg:h-9" onClick={closeUpgrade}>
+          <Button asChild variant={f && TEAM_ONLY.includes(f) ? "plain" : "default"} className="h-11 lg:h-9" onClick={closeUpgrade}>
             <Link to="/pricing">See plans</Link>
           </Button>
+          {f && TEAM_ONLY.includes(f) && <TeamTrialButton source="upgrade_prompt" className="h-11 lg:h-9" onStarted={closeUpgrade} />}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -4,9 +4,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getStripeEnvironment } from "@/lib/stripe";
-import { useRefreshBilling } from "@/lib/stillframe/billing";
+import { useBilling, useRefreshBilling } from "@/lib/stillframe/billing";
+import { teamTrialDaysLeft } from "@/lib/stillframe/growth";
 import { changePlan, type PlanChangeResult } from "@/lib/stillframe/plan-change.functions";
-import { COUPONS } from "@/lib/stillframe/plans-config";
+import { COUPONS, TEAM_TRIAL } from "@/lib/stillframe/plans-config";
 
 export type SwitchTarget = { priceId: string; name: string; ws: string };
 
@@ -16,6 +17,7 @@ const usd = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minim
 export function SwitchPlanDialog({ target, onClose }: { target: SwitchTarget | null; onClose: () => void }) {
   const change = useServerFn(changePlan);
   const refresh = useRefreshBilling();
+  const { data: billing } = useBilling();
   const [quote, setQuote] = useState<PlanChangeResult | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -35,6 +37,12 @@ export function SwitchPlanDialog({ target, onClose }: { target: SwitchTarget | n
     try {
       const r = await change({ data: { workspaceId: target.ws, priceId: target.priceId, preview: false, environment: getStripeEnvironment() } });
       if ("error" in r) throw new Error(r.error);
+      if (target.priceId.startsWith("team") && billing?.team_trial_started_at && !billing.team_trial_converted_at) {
+        window.__lovableEvents?.track?.("project.team_trial_converted", {
+          during_trial: !!billing.team_trial,
+          days_in: Math.min(TEAM_TRIAL.days, TEAM_TRIAL.days - teamTrialDaysLeft(billing.team_trial_ends_at)),
+        });
+      }
       toast.success(`You're on ${target.name}. It can take a moment to show.`);
       onClose();
       // The plan arrives from the payment provider a moment later.

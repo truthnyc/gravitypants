@@ -99,6 +99,10 @@ async function syncSubscription(sub: any, env: StripeEnv, deleted = false) {
       extra_seats: deleted || read.tier !== "team" ? 0 : read.extraSeats,
     } as never)
     .eq("workspace_id", ws);
+  if (!deleted && read.tier === "team") {
+    const { markTrialConverted } = await import("@/lib/stillframe/growth.server");
+    await markTrialConverted(db, ws);
+  }
   return { ws, plan };
 }
 
@@ -116,6 +120,11 @@ async function handle(req: Request, env: StripeEnv) {
       const pack = EXPORT_PACKS.find((p) => p.id === obj.metadata?.topup);
       if (ws && pack && obj.mode === "payment" && obj.payment_status !== "unpaid") {
         const db = await admin();
+        // Kept as a history so the app can tell when packs are bought often (one row per payment).
+        await db.from("export_pack_purchases" as never).upsert(
+          { workspace_id: ws, pack_id: pack.id, exports: pack.exports, amount_cents: obj.amount_subtotal ?? pack.price * 100, checkout_session: obj.id } as never,
+          { onConflict: "checkout_session", ignoreDuplicates: true },
+        );
         const { data: b } = await db.from("workspace_billing").select("extra_exports, last_topup_session").eq("workspace_id", ws).maybeSingle();
         if (b && b.last_topup_session !== obj.id) {
           await db
