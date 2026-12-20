@@ -49,6 +49,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TiktokVideoFromPhotosRouteImport } from './routes/tiktok-video-from-photos'
 import { Route as VideoAdsForSmallBusinessRouteImport } from './routes/video-ads-for-small-business'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticated/app/route'
@@ -377,6 +378,11 @@ const VideoAdsForSmallBusinessRoute =
     path: '/video-ads-for-small-business',
     getParentRoute: () => rootRouteImport,
   } as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const Char91DotwellKnownChar93OauthProtectedResourceRoute =
   Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
     id: '/.well-known/oauth-protected-resource',
@@ -1103,6 +1109,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/tiktok-video-from-photos': typeof TiktokVideoFromPhotosRoute
   '/video-ads-for-small-business': typeof VideoAdsForSmallBusinessRoute
+  '/welcome': typeof WelcomeRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/app': typeof AuthenticatedAppRouteRouteWithChildren
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -1269,6 +1276,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/tiktok-video-from-photos': typeof TiktokVideoFromPhotosRoute
   '/video-ads-for-small-business': typeof VideoAdsForSmallBusinessRoute
+  '/welcome': typeof WelcomeRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/aimante/about': typeof AimanteAboutRoute
   '/aimante/brands': typeof AimanteBrandsRoute
@@ -1436,6 +1444,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/tiktok-video-from-photos': typeof TiktokVideoFromPhotosRoute
   '/video-ads-for-small-business': typeof VideoAdsForSmallBusinessRoute
+  '/welcome': typeof WelcomeRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/_authenticated/app': typeof AuthenticatedAppRouteRouteWithChildren
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -1605,6 +1614,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/tiktok-video-from-photos'
     | '/video-ads-for-small-business'
+    | '/welcome'
     | '/admin'
     | '/app'
     | '/.well-known/oauth-protected-resource'
@@ -1771,6 +1781,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/tiktok-video-from-photos'
     | '/video-ads-for-small-business'
+    | '/welcome'
     | '/.well-known/oauth-protected-resource'
     | '/aimante/about'
     | '/aimante/brands'
@@ -1937,6 +1948,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/tiktok-video-from-photos'
     | '/video-ads-for-small-business'
+    | '/welcome'
     | '/_authenticated/admin'
     | '/_authenticated/app'
     | '/.well-known/oauth-protected-resource'
@@ -2106,6 +2118,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   TiktokVideoFromPhotosRoute: typeof TiktokVideoFromPhotosRoute
   VideoAdsForSmallBusinessRoute: typeof VideoAdsForSmallBusinessRoute
+  WelcomeRoute: typeof WelcomeRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   AimanteAboutRoute: typeof AimanteAboutRoute
   AimanteBrandsRoute: typeof AimanteBrandsRoute
@@ -2445,6 +2458,13 @@ declare module '@tanstack/react-router' {
       path: '/video-ads-for-small-business'
       fullPath: '/video-ads-for-small-business'
       preLoaderRoute: typeof VideoAdsForSmallBusinessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/oauth-protected-resource': {
@@ -3598,6 +3618,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   TiktokVideoFromPhotosRoute: TiktokVideoFromPhotosRoute,
   VideoAdsForSmallBusinessRoute: VideoAdsForSmallBusinessRoute,
+  WelcomeRoute: WelcomeRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   AimanteAboutRoute: AimanteAboutRoute,
