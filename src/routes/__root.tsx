@@ -28,7 +28,11 @@ import favicon from "@/assets/site/gravity-pants-symbol.svg.asset.json";
 import touchIcon from "@/assets/site/gravity-pants-touch-icon.png.asset.json";
 
 function NotFoundComponent() {
-  if (useBrandSite() === "aimante") return <AimanteNotFound />;
+  const site = useBrandSite();
+  const location = useRouterState({ select: (s) => s.location });
+  const shopify = location.pathname === "/shopify" || location.pathname.startsWith("/shopify/");
+  const search = new URLSearchParams(location.searchStr);
+  if (site === "aimante" && !shopify) return <AimanteNotFound />;
   return (
     <div className="flex min-h-dvh items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
@@ -38,12 +42,22 @@ function NotFoundComponent() {
           The page you're looking for doesn't exist or has been moved.
         </p>
         <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
+          {shopify ? (
+            <Link
+              to="/shopify"
+              search={{ shop: search.get("shop") ?? undefined, host: search.get("host") ?? undefined, plan_handle: undefined }}
+              className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              Go home
+            </Link>
+          ) : (
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              Go home
+            </Link>
+          )}
         </div>
       </div>
     </div>
