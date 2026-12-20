@@ -2,13 +2,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { getShopifyConfig } from "@/lib/shopify/config.functions";
 import { remainingText, usePlanWelcome } from "@/components/shopify/ShopPlan";
+import { shopifyWelcomeSearch } from "@/lib/shopify/welcome-redirect";
 
 export const Route = createFileRoute("/shopify_/welcome")({
-  validateSearch: (s: Record<string, unknown>) => ({
-    plan_handle: typeof s["plan_handle"] === "string" ? (s["plan_handle"] as string) : undefined,
-    shop: typeof s["shop"] === "string" ? (s["shop"] as string) : undefined,
-    host: typeof s["host"] === "string" ? (s["host"] as string) : undefined,
-  }),
+  validateSearch: shopifyWelcomeSearch,
   loaderDeps: ({ search }) => ({ shop: search.shop }),
   loader: ({ deps }) => getShopifyConfig({ data: deps.shop ? { shop: deps.shop } : {} }),
   head: ({ loaderData }) => ({
