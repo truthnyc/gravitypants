@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { staffPlanInput, staffPlanNow, SHOPIFY_PLAN_HANDLES, appPlanFor, isPlanHandle, limitsFor, planFromSubscription, pricingPlansUrl, resolveShopPlan, type StoredPlan } from "@/lib/shopify/app-pricing";
+import { PLAN_LIMITS } from "@/lib/stillframe/plans-config";
 
 const free: StoredPlan = { handle: "free", period: null, checkedAt: null, cycleStart: null, cycleEnd: null, cancelAtEnd: false };
 const sub = (handle: string, billingPeriod = "MONTHLY") => ({ billingPeriod, cancelAtEndOfCycle: false, trialEndsAt: null, currentBillingCycle: { startTime: "2026-10-01T00:00:00Z", endTime: "2026-11-01T00:00:00Z" }, items: [{ handle }] });
@@ -11,8 +12,23 @@ describe("Shopify plan handles", () => {
     expect(limitsFor("business")).toMatchObject({ exports: 30, watermark: "never", seats: 1 });
     expect(limitsFor("team")).toMatchObject({ exports: 150, watermark: "never", seats: 5 });
   });
-  it("Simple is retired there too: not sold, but existing shops keep it", () => {
-    expect(SHOPIFY_PLAN_HANDLES).toEqual(["free", "business", "team"]);
+  it("sells exactly the App Store listing's plans; a Starter subscription is honoured", () => {
+    expect(SHOPIFY_PLAN_HANDLES).toEqual(["free", "starter", "team"]);
+    expect(planFromSubscription(sub("starter")).handle).toBe("starter");
+    expect(appPlanFor("starter", "ANNUAL")).toBe("starter_yearly");
+    expect(planFromSubscription(sub("team")).handle).toBe("team");
+  });
+  it("the listing's limits come from the one plan config, keyed by handle", () => {
+    expect(PLAN_LIMITS.free).toMatchObject({ exports: 6, exportsLifetime: true, cleanExports: 1, linkDrafts: 1, linkDraftsLifetime: true, seats: 1, storageGb: 1, aiCopy: false, namedKits: 0 });
+    expect(PLAN_LIMITS.starter).toMatchObject({ exports: 10, exportsLifetime: false, cleanExports: null, aiCopy: true, namedKits: 1, storageGb: 10, seats: 1 });
+    expect(PLAN_LIMITS.starter.linkDrafts).not.toBe(0);
+    expect(PLAN_LIMITS.team).toMatchObject({ exports: 150, exportsLifetime: false, cleanExports: null, seats: 5, namedKits: null, sharedKits: true, storageGb: 50 });
+    for (const h of SHOPIFY_PLAN_HANDLES) expect(limitsFor(h)).toMatchObject({ exports: PLAN_LIMITS[h].exports, seats: PLAN_LIMITS[h].seats, total: PLAN_LIMITS[h].exportsLifetime });
+    expect(limitsFor("starter").watermark).toBe("never");
+  });
+  it("Simple and Business are retired there too: not sold, but existing shops keep them", () => {
+    expect(isPlanHandle("business")).toBe(true);
+    expect(planFromSubscription(sub("business")).handle).toBe("business");
     expect(isPlanHandle("simple")).toBe(true);
     expect(isPlanHandle("nope")).toBe(false);
     expect(planFromSubscription(sub("simple")).handle).toBe("simple");

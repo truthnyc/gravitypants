@@ -1,12 +1,12 @@
 // Shopify App Pricing rules (pure, shared by server and browser). Shopify hosts the plan page and
 // creates the subscription; we only read it. Each handle maps to the same app plan as gravitypants.com.
 import { z } from "zod";
-import { PLANS, TRIAL, type PlanId } from "@/lib/stillframe/plans-config";
+import { PLAN_LIMITS, PLANS } from "@/lib/stillframe/plans-config";
 
-/** Handles the app sells: the same plans gravitypants.com sells, plus the free plan. */
-export const SHOPIFY_PLAN_HANDLES = ["free", "business", "team"] as const;
-/** No longer sold; kept so shops already on it keep their plan and limits. */
-export const RETIRED_SHOPIFY_HANDLES = ["simple"] as const;
+/** Handles the App Store listing sells. They must match the listing exactly, and each is a key of PLAN_LIMITS. */
+export const SHOPIFY_PLAN_HANDLES = ["free", "starter", "team"] as const;
+/** No longer sold; kept so shops already on one keep their plan and limits. */
+export const RETIRED_SHOPIFY_HANDLES = ["simple", "business"] as const;
 export type ShopifyPlanHandle = (typeof SHOPIFY_PLAN_HANDLES)[number] | (typeof RETIRED_SHOPIFY_HANDLES)[number];
 export const CACHE_MS = 5 * 60 * 1000;
 /** Plans Gravity Pants staff can give a custom-app store (Shopify cannot bill those). */
@@ -28,7 +28,7 @@ export function staffPlanNow(s: StaffPlan | null, now = Date.now()): StaffPlanHa
 export const isPlanHandle = (h: unknown): h is ShopifyPlanHandle =>
   typeof h === "string" && ([...SHOPIFY_PLAN_HANDLES, ...RETIRED_SHOPIFY_HANDLES] as readonly string[]).includes(h);
 /** A handle saved on a store row, which may also be a staff-set plan. */
-export const isStoredHandle = (h: unknown): h is PlanHandle => isPlanHandle(h) || h === "starter";
+export const isStoredHandle = (h: unknown): h is PlanHandle => isPlanHandle(h);
 export const isYearly = (period: string | null | undefined) => /ANNUAL|YEAR/i.test(period ?? "");
 
 /** workspace_billing.plan for a handle + billing period ('trial' = the web free trial). */
@@ -38,10 +38,11 @@ export function appPlanFor(handle: PlanHandle, period?: string | null): string {
 }
 
 export type PlanLimits = { name: string; seats: number; exports: number; total: boolean; watermark: "after_first" | "never" };
+/** A handle's limits, read from the one plan config (PLAN_LIMITS, keyed by plan handle). */
 export function limitsFor(handle: PlanHandle): PlanLimits {
-  if (handle === "free") return { name: "Free", seats: 1, exports: TRIAL.exports, total: true, watermark: "after_first" };
-  const p = PLANS.find((x) => x.id === (handle as PlanId))!;
-  return { name: p.name, seats: p.seats, exports: p.monthlyExports, total: false, watermark: "never" };
+  const l = PLAN_LIMITS[handle];
+  const name = handle === "free" ? "Free" : (PLANS.find((x) => x.id === handle)?.name ?? handle);
+  return { name, seats: l.seats, exports: l.exports, total: l.exportsLifetime, watermark: l.cleanExports == null ? "never" : "after_first" };
 }
 
 /** Shopify names one app two ways. The Partner API's subscription lookup (`activeSubscription`) wants
