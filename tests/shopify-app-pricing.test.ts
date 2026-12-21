@@ -49,28 +49,28 @@ describe("Shopify plan handles", () => {
 });
 
 describe("resolveShopPlan", () => {
-  it("skips the Partner API for web billing", async () => {
+  it("skips the Partner API for a custom-app store on web billing", async () => {
     const fetchSubscription = vi.fn();
-    const r = await resolveShopPlan({ billingSource: "web", stored: free, configured: true, fetchSubscription, save: vi.fn() });
+    const r = await resolveShopPlan({ app: "custom", billingSource: "web", stored: free, configured: true, fetchSubscription, save: vi.fn() });
     expect(fetchSubscription).not.toHaveBeenCalled();
     expect(r.source).toBe("web");
   });
   it("does not downgrade a cached paid plan on error", async () => {
     const paid: StoredPlan = { ...free, handle: "business", period: "MONTHLY", checkedAt: "2020-01-01T00:00:00Z" };
     const save = vi.fn();
-    const r = await resolveShopPlan({ billingSource: "shopify", stored: paid, configured: true, fetchSubscription: () => Promise.reject(new Error("throttled")), save });
+    const r = await resolveShopPlan({ app: "public", billingSource: "shopify", stored: paid, configured: true, fetchSubscription: () => Promise.reject(new Error("throttled")), save });
     expect(r.plan.handle).toBe("business");
     expect(save).not.toHaveBeenCalled();
   });
   it("uses the cache for 5 minutes unless forced", async () => {
     const paid: StoredPlan = { ...free, handle: "simple", checkedAt: new Date().toISOString() };
     const fetchSubscription = vi.fn(async () => sub("team"));
-    expect((await resolveShopPlan({ billingSource: "shopify", stored: paid, configured: true, fetchSubscription, save: vi.fn() })).plan.handle).toBe("simple");
-    expect((await resolveShopPlan({ billingSource: "shopify", stored: paid, configured: true, fetchSubscription, save: vi.fn(), force: true })).plan.handle).toBe("team");
+    expect((await resolveShopPlan({ app: "public", billingSource: "shopify", stored: paid, configured: true, fetchSubscription, save: vi.fn() })).plan.handle).toBe("simple");
+    expect((await resolveShopPlan({ app: "public", billingSource: "shopify", stored: paid, configured: true, fetchSubscription, save: vi.fn(), force: true })).plan.handle).toBe("team");
   });
   it("behaves as free when billing isn't configured", async () => {
     const fetchSubscription = vi.fn();
-    const r = await resolveShopPlan({ billingSource: "shopify", stored: free, configured: false, fetchSubscription, save: vi.fn() });
+    const r = await resolveShopPlan({ app: "public", billingSource: "shopify", stored: free, configured: false, fetchSubscription, save: vi.fn() });
     expect(r.plan.handle).toBe("free");
     expect(fetchSubscription).not.toHaveBeenCalled();
   });
@@ -81,7 +81,7 @@ describe("staff-set plans for custom-app stores", () => {
   const run = (staff: { plan: string | null; until: string | null }, stored = free) => {
     const fetchSubscription = vi.fn(async () => null);
     const save = vi.fn(async () => undefined);
-    return resolveShopPlan({ billingSource: "shopify", stored, configured: true, fetchSubscription, save, staff, now }).then((r) => ({ r, fetchSubscription, save }));
+    return resolveShopPlan({ app: "custom", billingSource: "shopify", stored, configured: true, fetchSubscription, save, staff, now }).then((r) => ({ r, fetchSubscription, save }));
   };
   it("Team with no end date stays Team and Shopify is never asked", async () => {
     const { r, fetchSubscription, save } = await run({ plan: "team", until: null });

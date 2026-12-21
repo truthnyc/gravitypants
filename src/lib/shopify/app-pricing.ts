@@ -87,6 +87,8 @@ export function planFromSubscription(sub: ActiveSubscription, now = new Date()):
 export const cacheFresh = (p: StoredPlan, now = Date.now()) => p.handle !== "free" && !!p.checkedAt && now - Date.parse(p.checkedAt) < CACHE_MS;
 
 export type Deps = {
+  /** Which Shopify app the store installed. App Store ("public") stores are billed only by Shopify. */
+  app: "public" | "custom";
   billingSource: "web" | "shopify";
   stored: StoredPlan;
   configured: boolean;
@@ -99,9 +101,10 @@ export type Deps = {
 };
 export type Resolved = { source: "web" | "shopify" | "staff"; plan: StoredPlan; checked: boolean; error?: string };
 
-/** Web billing skips Shopify; errors keep the last confirmed plan (never downgrade on a failed check). */
+/** App Store stores always read their Shopify subscription and never a website plan; only custom-app stores may use
+ *  web billing. Errors keep the last confirmed plan (never downgrade on a failed check). */
 export async function resolveShopPlan(d: Deps): Promise<Resolved> {
-  if (d.billingSource === "web") return { source: "web", plan: d.stored, checked: false };
+  if (d.app !== "public" && d.billingSource === "web") return { source: "web", plan: d.stored, checked: false };
   if (d.staff !== undefined) {
     const handle = staffPlanNow(d.staff, d.now);
     const plan: StoredPlan = { handle, period: null, checkedAt: new Date(d.now ?? Date.now()).toISOString(), cycleStart: null, cycleEnd: null, cancelAtEnd: false };

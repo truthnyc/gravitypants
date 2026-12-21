@@ -743,6 +743,13 @@
       "when": 1797698424341,
       "tag": "0105_shopify_staff_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1797815072568,
+      "tag": "0106_shopify_public_app_billing_separation",
+      "breakpoints": true
     }
   ]
 }

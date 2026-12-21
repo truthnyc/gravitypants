@@ -2,7 +2,7 @@
 - Embedded app lives at /shopify; auth is App Bridge session tokens only (no cookies/localStorage) so it works in third-party iframes.
 - Server endpoints are TanStack routes under /api/public/shopify/* (not edge functions) and must verify the session token before anything else.
 - Offline tokens live AES-GCM encrypted (SHOPIFY_TOKEN_KEY) in `shopify_shops`, which has no RLS policies: service role only. They must be expiring pairs (request with `expiring=1`), and `session.server.ts` migrates legacy non-expiring tokens and refreshes expired ones using the decision in `token-state.ts` — Shopify rejects non-expiring offline tokens on the Admin API.
-- `billing_source` is set by a SQL trigger from the linked user's paid web plan, never by app code.
+- `billing_source` is set by a SQL trigger from the linked user's paid web plan, never by app code, and only custom-app stores can be `web`. App Store (`app = 'public'`) stores are billed only by Shopify: `resolveShopPlan` ignores `web` for them and SQL `private.billing_source_core` returns their own workspace, so a website subscription never unlocks paid features in an App Store install.
 - src/server.ts sets the per-shop `frame-ancestors` CSP for /shopify, because Shopify rejects meta-tag CSP.
 - Admin API is GraphQL only, version pinned in SHOPIFY_API_VERSION.
 - Each shop owns one member-less workspace (`shopify_shops.workspace_id`, created by SQL `ensure_shop_workspace`); routes resolve it via `shopFromRequest()` in session.server.ts so the browser never sends a workspace id.

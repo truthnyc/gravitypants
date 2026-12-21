@@ -1182,7 +1182,7 @@ export const adminListShopifyStores = createServerFn({ method: "GET" })
       .order("installed_at", { ascending: false }).limit(500);
     return ((data ?? []) as any[]).map((r) => ({
       shop: r.shop_domain, name: r.shop_name || r.display_host || r.shop_domain, app: r.app === "custom" ? "custom" : "public",
-      source: r.billing_source === "web" ? "web" : "shopify", plan: r.plan_handle ?? "free",
+      source: r.app === "custom" && r.billing_source === "web" ? "web" : "shopify", plan: r.plan_handle ?? "free",
       staffPlan: staffPlanNow({ plan: r.staff_plan, until: r.staff_plan_until }), staffUntil: r.staff_plan ? r.staff_plan_until ?? null : null,
       installedAt: r.installed_at ?? null, uninstalledAt: r.uninstalled_at ?? null,
     }));

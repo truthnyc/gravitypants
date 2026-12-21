@@ -117,6 +117,7 @@ export async function checkShopPlan(ctx: Ctx, force = false) {
     cancelAtEnd: Boolean(row?.plan_cancel_at_end),
   };
   const result = await resolveShopPlan({
+    app: ctx.app,
     billingSource: row?.billing_source === "web" ? "web" : "shopify",
     stored,
     configured: cfg.configured,
