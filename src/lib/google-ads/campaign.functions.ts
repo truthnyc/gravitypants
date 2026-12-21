@@ -23,10 +23,12 @@ export const getGoogleAdDefaults = createServerFn({ method: "POST" })
     const sb = context.supabase;
     const { data: project } = await sb.from("projects").select("id, name, brand_kit_id").eq("id", data.id).eq("workspace_id", data.workspaceId).maybeSingle();
     if (!project) throw new Error("That reel couldn't be found.");
+    // Brand kits belong to paid plans; without one the workspace name is used and no logo is offered.
+    const { data: kitsOn } = await sb.rpc("brand_kits_enabled", { _ws: data.workspaceId });
     const [{ data: frames }, { data: brands }, { data: kits }, { data: w }, { data: assets }] = await Promise.all([
       sb.from("frames").select("headline, subline").eq("project_id", data.id).order("sort_order").limit(20),
       sb.from("directory_brands").select("website_url").eq("workspace_id", data.workspaceId).not("website_url", "is", null).limit(1),
-      sb.from("brand_kits").select("id, name, logo_url, is_default").eq("workspace_id", data.workspaceId).limit(50),
+      kitsOn === true ? sb.from("brand_kits").select("id, name, logo_url, is_default").eq("workspace_id", data.workspaceId).limit(50) : Promise.resolve({ data: [] as { id: string; name: string; logo_url: string | null; is_default: boolean }[] }),
       sb.from("workspaces").select("name").eq("id", data.workspaceId).maybeSingle(),
       sb.from("google_ads_assets").select("format, state, asset_resource").eq("workspace_id", data.workspaceId).eq("project_id", data.id).eq("state", "ready").limit(50),
     ]);

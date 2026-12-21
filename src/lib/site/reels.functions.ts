@@ -3,6 +3,9 @@ import { z } from "zod";
 import { REEL_PREFIX, type SiteReel } from "./reels";
 import { directoryToSiteReel, mergeShowcase, showcaseEligible } from "./featured-reels";
 
+// Public media links last an hour, so an unpublished or hidden reel stops being viewable soon after.
+const PUBLIC_LINK_SECONDS = 60 * 60;
+
 /** Public: published brand reels in order, with uploaded files turned into viewable links. */
 export const listSiteReels = createServerFn({ method: "GET" }).handler(async (): Promise<SiteReel[]> => {
   const { publicClient } = await import("./reels.server");
@@ -22,7 +25,7 @@ export const listSiteReels = createServerFn({ method: "GET" }).handler(async ():
   if (paths.length) {
     // Bucket is private with no public read; sign only paths of published rows, server-side.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: s } = await supabaseAdmin.storage.from("site-reels").createSignedUrls(paths, 60 * 60 * 24 * 7);
+    const { data: s } = await supabaseAdmin.storage.from("site-reels").createSignedUrls(paths, PUBLIC_LINK_SECONDS);
     for (const x of s ?? []) if (x.path && x.signedUrl) signed.set(x.path, x.signedUrl);
   }
   const resolve = (u: string | null) => (u && u.startsWith(REEL_PREFIX) ? signed.get(u.slice(REEL_PREFIX.length)) ?? null : u);
@@ -81,7 +84,7 @@ async function featuredDirectoryReels() {
   const paths = keep.flatMap((r: any) => [r.video_url, r.poster_url]).filter((p: string | null) => p?.startsWith(P)).map((p: string) => p.slice(P.length)); // eslint-disable-line @typescript-eslint/no-explicit-any
   const signed = new Map<string, string>();
   if (paths.length) {
-    const { data: s } = await sb.storage.from("media").createSignedUrls(paths, 60 * 60 * 24);
+    const { data: s } = await sb.storage.from("media").createSignedUrls(paths, PUBLIC_LINK_SECONDS);
     for (const x of s ?? []) if (x.path && x.signedUrl) signed.set(x.path, x.signedUrl);
   }
   const res = (u: string | null) => (u?.startsWith(P) ? signed.get(u.slice(P.length)) ?? null : u);

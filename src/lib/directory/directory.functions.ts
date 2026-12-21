@@ -16,6 +16,8 @@ import {
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const POSTER_PREFIX = "media:";
+// Public media links last an hour, so a reel that is hidden or unpublished stops being viewable soon after.
+const PUBLIC_LINK_SECONDS = 60 * 60;
 
 /** Keep only moods that exist in the master moods table (deduped, in order). */
 async function cleanMoods(sb: any, moods: string[]): Promise<string[]> {
@@ -31,7 +33,7 @@ async function signPosters<T extends { poster_url: string | null }>(rows: T[]): 
   const m = new Map<string, string>();
   if (paths.length) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data } = await supabaseAdmin.storage.from("media").createSignedUrls(paths, 60 * 60 * 24);
+    const { data } = await supabaseAdmin.storage.from("media").createSignedUrls(paths, PUBLIC_LINK_SECONDS);
     for (const x of data ?? []) if (x.path && x.signedUrl) m.set(x.path, x.signedUrl);
   }
   return rows.map((r) => ({ ...r, poster: r.poster_url?.startsWith(POSTER_PREFIX) ? m.get(r.poster_url.slice(POSTER_PREFIX.length)) ?? null : r.poster_url }));
@@ -104,7 +106,9 @@ export const getShareContext = createServerFn({ method: "POST" })
     // Staff may file a reel under any existing brand page; read the reel by ad so a reel already filed elsewhere is found.
     const { data: reel } = b || isStaff === true ? await sb.from("directory_reels").select("id, status, tags, moods, title, display_title, description, brand_id").eq("ad_id", ad.id).maybeSingle() : { data: null };
     const { data: last } = b && !reel ? await sb.from("directory_reels").select("tags, moods").eq("brand_id", b.id).order("updated_at", { ascending: false }).limit(1).maybeSingle() : { data: null };
-    const { data: kit } = await sb.from("brand_kits").select("name").eq("workspace_id", ad.workspace_id).order("is_default", { ascending: false }).limit(1).maybeSingle();
+    // Brand kits belong to paid plans; without one the workspace name is the starting brand name.
+    const { data: kitsOn } = await sb.rpc("brand_kits_enabled", { _ws: ad.workspace_id });
+    const { data: kit } = kitsOn === true ? await sb.from("brand_kits").select("name").eq("workspace_id", ad.workspace_id).order("is_default", { ascending: false }).limit(1).maybeSingle() : { data: null };
     const { data: ws } = await sb.from("workspaces").select("name").eq("id", ad.workspace_id).maybeSingle();
     const { data: member } = await sb.from("workspace_members").select("role").eq("workspace_id", ad.workspace_id).eq("user_id", context.userId).maybeSingle();
     const { data: profile } = await sb.from("profiles").select("display_name").eq("user_id", context.userId).maybeSingle();
@@ -968,7 +972,7 @@ export const searchDirectory = createServerFn({ method: "POST" })
     const sm = new Map<string, string>();
     if (sitePaths.length) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { data: s } = await supabaseAdmin.storage.from("site-reels").createSignedUrls(sitePaths, 60 * 60 * 24);
+      const { data: s } = await supabaseAdmin.storage.from("site-reels").createSignedUrls(sitePaths, PUBLIC_LINK_SECONDS);
       for (const x of s ?? []) if (x.path && x.signedUrl) sm.set(x.path, x.signedUrl);
     }
     const sign = (u: string | null) => (u?.startsWith("site-reels:") ? sm.get(u.slice(11)) ?? null : u);
@@ -977,7 +981,7 @@ export const searchDirectory = createServerFn({ method: "POST" })
     const dv = new Map<string, string>();
     if (dirVideoPaths.length) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { data: s } = await supabaseAdmin.storage.from("media").createSignedUrls(dirVideoPaths, 60 * 60 * 24);
+      const { data: s } = await supabaseAdmin.storage.from("media").createSignedUrls(dirVideoPaths, PUBLIC_LINK_SECONDS);
       for (const x of s ?? []) if (x.path && x.signedUrl) dv.set(x.path, x.signedUrl);
     }
     const signDirVideo = (u: string | null) => (u?.startsWith(POSTER_PREFIX) ? dv.get(u.slice(POSTER_PREFIX.length)) ?? null : u ?? null);

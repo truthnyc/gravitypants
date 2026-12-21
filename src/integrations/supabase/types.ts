@@ -4234,6 +4234,7 @@ export type Database = {
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_workspace_admin: { Args: { _ws: string }; Returns: boolean }
       is_workspace_member: { Args: { _ws: string }; Returns: boolean }
+      is_workspace_owner: { Args: { _ws: string }; Returns: boolean }
       join_password_info: { Args: { _ws: string }; Returns: Json }
       join_with_password: {
         Args: { _password: string; _ws: string }

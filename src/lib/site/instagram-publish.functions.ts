@@ -66,6 +66,9 @@ export const checkInstagramPost = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ reelId: z.string().uuid(), containerId: z.string().regex(/^\d+$/) }).parse(d))
   .handler(async ({ data, context }) => {
     const db = await staff(context);
+    // Only an upload this app started for this reel can be published.
+    const { data: mine } = await db.from("admin_audit_log").select("id").eq("action", "instagram.upload").eq("target", data.reelId).eq("reason", data.containerId).limit(1);
+    if (!mine?.length) throw new Error("This upload doesn't belong to that reel. Start the post again.");
     const s = await graph(`/${data.containerId}?fields=status_code,status`);
     if (s.status_code === "ERROR" || s.status_code === "EXPIRED") return { state: "failed" as const, message: String(s.status ?? s.status_code) };
     if (s.status_code !== "FINISHED") return { state: "processing" as const };

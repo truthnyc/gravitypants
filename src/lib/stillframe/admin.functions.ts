@@ -230,8 +230,14 @@ export const adminDeleteOutreach = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const db = await adminDb(context);
+    const { data: row } = await db.from("brand_outreach").select("preview_path").eq("id", data.id).maybeSingle();
     const { error } = await db.from("brand_outreach").delete().eq("id", data.id);
     if (error) throw new Error("Couldn't delete this invitation.");
+    // Remove the preview file too, so a link opened earlier stops working at once.
+    if (row?.preview_path) {
+      const { count } = await db.from("brand_outreach").select("id", { count: "exact", head: true }).eq("preview_path", row.preview_path);
+      if (!count) { const { error: rmErr } = await db.storage.from("outreach-previews").remove([row.preview_path]); if (rmErr) console.error("invite preview cleanup failed", rmErr.message); }
+    }
     await log(db, context.userId, "marketing_outreach_delete", null, data.id);
     return { ok: true };
   });
