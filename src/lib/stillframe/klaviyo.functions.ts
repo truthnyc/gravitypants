@@ -74,11 +74,15 @@ export const disconnectKlaviyo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => ws.parse(d))
   .handler(async ({ data, context }) => {
-    await assertMember(context.supabase, data.workspaceId);
-    { const { data: isAdmin } = await (context.supabase as any).rpc("is_workspace_admin", { _ws: data.workspaceId }); if (!isAdmin) throw new Error("Only account owners and admins can change the Klaviyo connection."); }
+    const fail = (error: string) => ({ ok: false as const, error });
+    const { data: member, error: memberError } = await context.supabase.rpc("is_workspace_member", { _ws: data.workspaceId });
+    if (memberError || member !== true) return fail(P.noAccess);
+    const { data: isAdmin } = await (context.supabase as any).rpc("is_workspace_admin", { _ws: data.workspaceId });
+    if (!isAdmin) return fail(P.notAdmin);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("klaviyo_connections").delete().eq("workspace_id", data.workspaceId);
-    return { ok: true };
+    const { error } = await supabaseAdmin.from("klaviyo_connections").delete().eq("workspace_id", data.workspaceId);
+    if (error) { console.error("Klaviyo disconnect failed", error.code, error.message); return fail(P.notRemoved); }
+    return { ok: true as const };
   });
 
 const sendSchema = ws.extend({
@@ -91,28 +95,36 @@ export const sendGifToKlaviyo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => sendSchema.parse(d))
   .handler(async ({ data, context }) => {
-    await assertMember(context.supabase, data.workspaceId);
-    const { requireTeamChannels } = await import("./channel-access.server");
-    await requireTeamChannels(context.supabase, data.workspaceId);
+    const { data: member, error: memberError } = await context.supabase.rpc("is_workspace_member", { _ws: data.workspaceId });
+    if (memberError || member !== true) return { ok: false as const, error: P.noAccess };
+    const { data: team, error: teamError } = await context.supabase.rpc("workspace_is_team", { _ws: data.workspaceId });
+    if (teamError || !hasTeamChannels({ team: team === true })) return { ok: false as const, error: P.sendNotTeam };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row } = await supabaseAdmin.from("klaviyo_connections").select("api_key_enc").eq("workspace_id", data.workspaceId).maybeSingle();
     if (!row) return { ok: false as const, error: "Connect Klaviyo first." };
     const { decryptToken } = await import("@/lib/shopify/shopify.server");
-    const key = await decryptToken(row.api_key_enc, cryptoKey());
+    let key: string;
+    try { key = await decryptToken(row.api_key_enc, cryptoKey()); }
+    catch (e) { console.error("Klaviyo send: saved key unreadable", e instanceof Error ? e.message : e); return { ok: false as const, error: P.keyUnreadable }; }
     const path = `${data.workspaceId}/exports/${data.projectId}/${data.stamp}/${data.name}`;
     // Signed with the user's own client so storage RLS confirms the file is theirs.
     const { data: signed, error: sErr } = await context.supabase.storage.from("media").createSignedUrl(path, 600);
     if (sErr || !signed) return { ok: false as const, error: "That file couldn't be found." };
-    const res = await fetch(`${KLAVIYO}/images/`, {
-      method: "POST",
-      headers: headers(key),
-      body: JSON.stringify({ data: { type: "image", attributes: { name: data.name.replace(/\.gif$/i, ""), import_from_url: signed.signedUrl, hidden: false } } }),
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${KLAVIYO}/images/`, {
+        method: "POST",
+        headers: headers(key),
+        body: JSON.stringify({ data: { type: "image", attributes: { name: data.name.replace(/\.gif$/i, ""), import_from_url: signed.signedUrl, hidden: false } } }),
+      });
+    } catch (e) { console.error("Klaviyo send: request failed", e instanceof Error ? e.message : e); return { ok: false as const, error: P.unreachable }; }
     if (!res.ok) {
       const t = await res.text();
       console.error("Klaviyo image upload failed", res.status, t);
       if (res.status === 401 || res.status === 403) return { ok: false as const, error: "Klaviyo refused the upload. Reconnect with a key that has Images full access." };
       if (res.status === 413 || /size/i.test(t)) return { ok: false as const, error: "This GIF is too large for Klaviyo (5 MB limit). Try the small file preset." };
+      if (res.status === 429) return { ok: false as const, error: klaviyoCheckProblem(429) };
+      if (res.status >= 500) return { ok: false as const, error: klaviyoCheckProblem(res.status) };
       return { ok: false as const, error: `Klaviyo couldn't take this file (${res.status}).` };
     }
     const body = (await res.json()) as { data?: { attributes?: { image_url?: string } } };

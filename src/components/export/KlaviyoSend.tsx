@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { connectKlaviyo, disconnectKlaviyo, getKlaviyoStatus, sendGifToKlaviyo } from "@/lib/stillframe/klaviyo.functions";
+import { KLAVIYO_CONNECT_PROBLEMS } from "@/lib/stillframe/klaviyo-connect";
 import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
 
 /** "Send to Klaviyo" for one exported GIF; asks for the brand's key once if not connected. */
@@ -48,7 +49,7 @@ export function KlaviyoSend({
     try {
       const r = await send({ data: { workspaceId: getWorkspaceId(), projectId, stamp, name } });
       if (r.ok) { setSent(true); toast.success("Sent to your Klaviyo image library"); void qc.invalidateQueries({ queryKey: ["reel-channels"] }); void qc.invalidateQueries({ queryKey: ["reel-summary"] }); } else toast.error(r.error);
-    } catch { toast.error("Couldn't send to Klaviyo. Try again."); }
+    } catch { toast.error(KLAVIYO_CONNECT_PROBLEMS.sendUnknown); }
     setBusy(false);
   };
 
@@ -61,7 +62,7 @@ export function KlaviyoSend({
       setChecked(true); setOpen(false); setKey("");
       onConnected?.();
       toast.success(r.accountName ? `Connected to ${r.accountName}` : "Klaviyo connected");
-    } catch (e) { toast.error(e instanceof Error && e.message.includes("pk_") ? "That doesn't look like a Klaviyo private key (it starts with pk_)." : "Couldn't connect. Try again."); setBusy(false); return; }
+    } catch { toast.error(KLAVIYO_CONNECT_PROBLEMS.unknown); setBusy(false); return; }
     setBusy(false);
     await doSend();
   };
@@ -105,7 +106,7 @@ export function KlaviyoDisconnect() {
   return (
     <p className="text-[12px] text-secondary-text">
       GIFs go to {name}.{" "}
-      <button className="text-ap-blue hover:underline" data-cta="klaviyo-disconnect" onClick={() => void disconnect({ data: { workspaceId: getWorkspaceId() } }).then(() => { setName(undefined); toast.success("Klaviyo disconnected"); })}>Disconnect</button>
+      <button className="text-ap-blue hover:underline" data-cta="klaviyo-disconnect" onClick={() => void disconnect({ data: { workspaceId: getWorkspaceId() } }).then((r) => { if (!r.ok) { toast.error(r.error); return; } setName(undefined); toast.success("Klaviyo disconnected"); }).catch(() => toast.error(KLAVIYO_CONNECT_PROBLEMS.disconnectUnknown))}>Disconnect</button>
     </p>
   );
 }

@@ -31,5 +31,10 @@ export const KLAVIYO_CONNECT_PROBLEMS = {
   unreachable: "We couldn't reach Klaviyo. Check your connection and try again.",
   notSetUp: "Klaviyo connections aren't switched on for Gravity Pants yet. Contact support.",
   notSaved: "Klaviyo accepted the key, but we couldn't save the connection on our side. Try again.",
+  notRemoved: "We couldn't remove the Klaviyo connection on our side. Try again.",
+  sendNotTeam: "Sending to Klaviyo is part of the Team plan, and this account isn't on Team.",
+  keyUnreadable: "The saved Klaviyo key can no longer be read. Disconnect Klaviyo in Channels and connect it again.",
+  sendUnknown: "We couldn't finish sending to Klaviyo. Refresh the page, sign in again if asked, and try once more.",
+  disconnectUnknown: "We couldn't finish disconnecting Klaviyo. Refresh the page, sign in again if asked, and try once more.",
   unknown: "We couldn't finish connecting Klaviyo. Refresh the page, sign in again if asked, and try once more.",
 } as const;
