@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { SHOPIFY_CONNECT_PROBLEMS as P, shopifyConnectionAccessProblem } from "./shopify-connect";
 
 // Channels: one place where a client sees every reel tied to their workspace
 // (their own ads, reels staff made for their brand, their live Aimanté reels) and
@@ -114,36 +115,47 @@ export const getBrandHome = createServerFn({ method: "POST" })
 
 export const startShopifyConnect = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => ws.extend({ shop: z.string().trim().min(1).max(200), ret: z.string().max(80).optional() }).parse(d))
+  .inputValidator((d) => ws.extend({ shop: z.string().trim().max(200), ret: z.string().max(80).optional() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertMember(context.supabase, data.workspaceId, true);
-    const { requireTeamChannels } = await import("./channel-access.server");
-    await requireTeamChannels(context.supabase, data.workspaceId);
-    const app = (await import("@/lib/shopify/apps.server")).webConnectApp();
-    if (!app) return { ok: false as const, error: "Shopify isn't set up yet." };
-    const { apiKey, secret } = app;
-    const { isAllowedReturnOrigin, normalizeShop, shopifyAuthorizeUrl, signState } = await import("@/lib/shopify/shopify.server");
-    const shop = normalizeShop(data.shop);
-    if (!shop) return { ok: false as const, error: "Enter your store address, like mystore.myshopify.com." };
-    const u = new URL(getRequest().url);
-    const origin = `${u.hostname === "localhost" ? u.protocol : "https:"}//${u.host}`;
-    const { safeClaimReturn } = await import("@/lib/directory/reel-claim");
-    const ret = safeClaimReturn(data.ret);
-    const state = await signState(
-      { ws: data.workspaceId, uid: context.userId, shop, exp: Date.now() + 10 * 60_000, app: app.id, ...(ret ? { ret } : {}), ...(isAllowedReturnOrigin(origin) ? { origin } : {}) },
-      secret,
-    );
-    return { ok: true as const, url: shopifyAuthorizeUrl(shop, apiKey, state) };
+    try {
+      const accessProblem = await shopifyConnectionAccessProblem(context.supabase, data.workspaceId, true);
+      if (accessProblem) return { ok: false as const, error: accessProblem };
+      const app = (await import("@/lib/shopify/apps.server")).webConnectApp();
+      if (!app) return { ok: false as const, error: P.notSetUp };
+      const { apiKey, secret } = app;
+      const { isAllowedReturnOrigin, normalizeShop, shopifyAuthorizeUrl, signState } = await import("@/lib/shopify/shopify.server");
+      const shop = normalizeShop(data.shop);
+      if (!shop) return { ok: false as const, error: P.invalidShop };
+      const u = new URL(getRequest().url);
+      const origin = `${u.hostname === "localhost" ? u.protocol : "https:"}//${u.host}`;
+      const { safeClaimReturn } = await import("@/lib/directory/reel-claim");
+      const ret = safeClaimReturn(data.ret);
+      const state = await signState(
+        { ws: data.workspaceId, uid: context.userId, shop, exp: Date.now() + 10 * 60_000, app: app.id, ...(ret ? { ret } : {}), ...(isAllowedReturnOrigin(origin) ? { origin } : {}) },
+        secret,
+      );
+      return { ok: true as const, url: shopifyAuthorizeUrl(shop, apiKey, state) };
+    } catch {
+      console.error("Shopify connect: couldn't prepare connection");
+      return { ok: false as const, error: P.unknown };
+    }
   });
 
 export const disconnectShopify = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => ws.parse(d))
   .handler(async ({ data, context }) => {
-    await assertMember(context.supabase, data.workspaceId, true);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("shopify_shops").update({ web_workspace_id: null }).eq("web_workspace_id", data.workspaceId);
-    return { ok: true };
+    try {
+      const accessProblem = await shopifyConnectionAccessProblem(context.supabase, data.workspaceId, false);
+      if (accessProblem) return { ok: false as const, error: accessProblem };
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error } = await supabaseAdmin.from("shopify_shops").update({ web_workspace_id: null }).eq("web_workspace_id", data.workspaceId);
+      if (error) { console.error("Shopify disconnect: removal failed", error.code); return { ok: false as const, error: P.notRemoved }; }
+      return { ok: true as const };
+    } catch {
+      console.error("Shopify disconnect: couldn't finish removal");
+      return { ok: false as const, error: P.disconnectUnknown };
+    }
   });
 
 export async function shopFor(workspaceId: string) {

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { getClaim, sendClaimToShopify, type ClaimView } from "@/lib/directory/claim-reel.functions";
 import { searchShopifyProducts, startShopifyConnect } from "@/lib/stillframe/brand-home.functions";
+import { SHOPIFY_CONNECT_PROBLEMS } from "@/lib/stillframe/shopify-connect";
 import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
 
 export const Route = createFileRoute("/_authenticated/app/claim/$id")({
@@ -82,7 +83,7 @@ function ShopifyStep({ claim, onChange }: { claim: ClaimView; onChange: () => vo
       try {
         const r = await start({ data: { workspaceId: claim.workspaceId, shop, ret: `/app/claim/${claim.id}` } });
         if (r.ok) window.location.href = r.url; else { toast.error(r.error); setBusy(false); }
-      } catch (e) { toast.error(e instanceof Error ? e.message : "Try again."); setBusy(false); }
+      } catch { toast.error(SHOPIFY_CONNECT_PROBLEMS.unknown); setBusy(false); }
     };
     return (
       <div className="max-w-[440px]">
