@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cacheFresh, limitsFor, pendingPlanText, planFromSubscription, resolveShopPlan } from "@/lib/shopify/app-pricing";
+import { cacheFresh, subscriptionPlanText, limitsFor, pendingPlanText, planFromSubscription, resolveShopPlan } from "@/lib/shopify/app-pricing";
 import { checkShopPlan } from "@/lib/shopify/app-pricing.server";
 
 const end = "2027-01-21T00:00:00Z";
@@ -73,5 +73,23 @@ describe("Shopify scheduled plan changes", () => {
     fetch.mockClear();
     expect((await checkShopPlan(ctx)).plan.pendingHandle).toBe("free");
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("Shopify subscription end display", () => {
+  it("shows cancellation without removing Starter limits", () => {
+    const plan = planFromSubscription({ ...subscription, pendingUpdate: null, cancelAtEndOfCycle: true });
+    expect(subscriptionPlanText(plan)).toBe("ends on Jan 21, 2027. Choose a plan to keep it.");
+    expect(limitsFor(plan.handle)).toMatchObject({ exports: 10, watermark: "never" });
+    expect(cacheFresh(plan, Date.parse(end))).toBe(false);
+  });
+  it("shows the pending change when both flags are set", () => {
+    expect(subscriptionPlanText(planFromSubscription({ ...subscription, cancelAtEndOfCycle: true }))).toBe("changes to Free on Jan 21, 2027");
+  });
+  it("shows Free with no ending message when the subscription is null", () => {
+    const plan = planFromSubscription(null);
+    expect(plan.handle).toBe("free");
+    expect(subscriptionPlanText(plan)).toBeNull();
+    expect(limitsFor(plan.handle).exports).toBe(6);
   });
 });

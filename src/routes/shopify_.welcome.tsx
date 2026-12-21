@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { getShopifyConfig } from "@/lib/shopify/config.functions";
-import { PlanLabel, remainingText, usePlanWelcome } from "@/components/shopify/ShopPlan";
+import { PlanLabel, remainingText, usePlanWelcome, UpgradeButton } from "@/components/shopify/ShopPlan";
 import { shopifyWelcomeSearch } from "@/lib/shopify/welcome-redirect";
 
 export const Route = createFileRoute("/shopify_/welcome")({
@@ -45,6 +45,7 @@ function Welcome() {
             <h1 className="text-xl font-semibold">You're on {info.plan.name}</h1>
             <p className="mt-3 text-sm" role="status"><PlanLabel plan={info.plan} /></p>
             <p className="mt-2 text-sm text-muted-foreground tabular-nums">{remainingText(info.status)}</p>
+            {info.plan.source === "shopify" && info.plan.handle !== "free" && <div className="mt-4"><UpgradeButton label="Change plan" variant="outline" cta="shopify-change-plan" /></div>}
             {info.returnTo ? <p className="mt-4 text-sm text-muted-foreground">Taking you back to your reel…</p> : <Link to="/shopify" search={{ shop, host, plan_handle: undefined }} data-cta="shopify-welcome-continue" className="mt-6 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm text-primary-foreground">Make a reel</Link>}
           </>
         )}

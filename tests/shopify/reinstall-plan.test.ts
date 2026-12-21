@@ -65,13 +65,13 @@ const deps = { app: "public" as const, billingSource: "shopify" as const, config
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe("(a) paid plan, uninstall, reinstall", () => {
-  it("uninstall clears the saved plan, its cache time and the mirrored allowance", async () => {
+  it("uninstall preserves the confirmed plan and mirrored allowance", async () => {
     const t = paidTables();
     await uninstall(fakeDb(t));
-    expect(t.shopify_shops[0]).toMatchObject({ plan_handle: "free", billing_period: null, last_checked_at: null, plan_cycle_start: null, plan_cycle_end: null, plan_pending_handle: null });
+    expect(t.shopify_shops[0]).toMatchObject({ plan_handle: "starter", billing_period: "ANNUAL", plan_cycle_start: cycle.startTime, plan_cycle_end: cycle.endTime, plan_pending_handle: "free" });
     expect(t.shopify_shops[0]?.["uninstalled_at"]).toBeTruthy();
     expect(t.shopify_shops[0]?.["last_uninstalled_at"]).toBe(t.shopify_shops[0]?.["uninstalled_at"]);
-    expect(t.workspace_billing[0]).toMatchObject({ plan: "trial", status: "trialing", current_period_end: null });
+    expect(t.workspace_billing[0]).toMatchObject({ plan: "starter_yearly", status: "active", current_period_end: cycle.endTime });
   });
 
   it("a reinstall asks Shopify afresh and lands on Free with 6 exports in total", async () => {
@@ -80,7 +80,7 @@ describe("(a) paid plan, uninstall, reinstall", () => {
     await uninstall(admin);
     t.shopify_shops[0]!["uninstalled_at"] = null; // auth.ts on reinstall
     const fetch = partner(null);
-    const result = await checkShopPlan(ctx(admin)); // even without force: nothing cached survives an uninstall
+    const result = await checkShopPlan(ctx(admin), true); // install/reinstall always forces a fresh lookup
     expect(fetch).toHaveBeenCalledOnce();
     expect(result.plan.handle).toBe("free");
     expect(limitsFor(result.plan.handle)).toMatchObject({ exports: 6, total: true, watermark: "after_first" });
@@ -113,22 +113,30 @@ describe("(c) a failed Partner API call", () => {
   const down = async () => { throw new Error("Partner API failed (503)"); };
   it("keeps the last confirmed plan when there was no uninstall since", async () => {
     const save = vi.fn();
-    for (const lastUninstalledAt of [null, "2026-12-21T01:12:51Z"]) {
-      const r = await resolveShopPlan({ ...deps, stored: saved, lastUninstalledAt, fetchSubscription: down, save });
-      expect(r).toMatchObject({ plan: saved, checked: false, error: "Partner API failed (503)" });
-    }
+    const r = await resolveShopPlan({ ...deps, stored: saved, fetchSubscription: down, save });
+    expect(r).toMatchObject({ plan: saved, checked: false, error: "Partner API failed (503)" });
     expect(save).not.toHaveBeenCalled();
   });
-  it("never keeps a paid plan confirmed before the latest uninstall", async () => {
-    const save = vi.fn(async () => undefined);
-    const r = await resolveShopPlan({ ...deps, stored: saved, lastUninstalledAt: "2026-12-21T01:21:51Z", fetchSubscription: down, save });
-    expect(r.plan.handle).toBe("free");
-    expect(r.error).toBeTruthy();
-    expect(save).toHaveBeenCalledWith(expect.objectContaining({ handle: "free", checkedAt: null }));
-    // and its cache is not trusted either
-    const fetchSubscription = vi.fn(async () => null);
-    await resolveShopPlan({ ...deps, force: false, stored: { ...saved, checkedAt: new Date(Date.now() - 1000).toISOString() }, lastUninstalledAt: new Date().toISOString(), fetchSubscription, save });
-    expect(fetchSubscription).toHaveBeenCalledOnce();
+  it("keeps the confirmed paid plan on an API error even after uninstall and reinstall", async () => {
+    const t = paidTables();
+    const admin = fakeDb(t);
+    await uninstall(admin);
+    t.shopify_shops[0]!["uninstalled_at"] = null;
+    partner(null, 503);
+    const result = await checkShopPlan(ctx(admin), true);
+    expect(result.plan.handle).toBe("starter");
+    expect(t.workspace_billing[0]).toMatchObject({ plan: "starter_yearly", status: "active" });
+  });
+  it("a reinstall retains the paid plan when Shopify confirms cancellation at cycle end", async () => {
+    const t = paidTables();
+    const admin = fakeDb(t);
+    await uninstall(admin);
+    t.shopify_shops[0]!["uninstalled_at"] = null;
+    partner({ ...starter, cancelAtEndOfCycle: true });
+    const result = await checkShopPlan(ctx(admin), true);
+    expect(result.plan).toMatchObject({ handle: "starter", cancelAtEnd: true, cycleEnd: cycle.endTime });
+    expect(limitsFor(result.plan.handle)).toMatchObject({ exports: 10, total: false, watermark: "never" });
+    expect(t.workspace_billing[0]).toMatchObject({ plan: "starter_yearly", cancel_at_period_end: true });
   });
   it("a real 5xx from Shopify keeps Starter in the database", async () => {
     const t = paidTables();

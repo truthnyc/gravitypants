@@ -86,17 +86,11 @@ export function planFromSubscription(sub: ActiveSubscription, now = new Date()):
   };
 }
 
-/** The Free plan. `checkedAt` is null when Shopify did not confirm it (cleared on uninstall, or a failed lookup). */
+/** The Free plan. `checkedAt` is null when Shopify did not confirm it (for example, before the first successful lookup). */
 export const freePlan = (checkedAt: string | null = null): StoredPlan => ({ handle: "free", period: null, checkedAt, cycleStart: null, cycleEnd: null, cancelAtEnd: false, pendingHandle: null });
 
-/** A saved paid plan that Shopify last confirmed before the store's latest uninstall: never trusted again. */
-export function confirmedBeforeUninstall(p: StoredPlan, lastUninstalledAt: string | null | undefined) {
-  if (p.handle === "free" || !lastUninstalledAt) return false;
-  return !p.checkedAt || !(Date.parse(p.checkedAt) > Date.parse(lastUninstalledAt));
-}
-
 /** Only a confirmed paid plan is cached. */
-export const cacheFresh = (p: StoredPlan, now = Date.now()) => p.handle !== "free" && !!p.checkedAt && now - Date.parse(p.checkedAt) < CACHE_MS && !(p.pendingHandle && p.cycleEnd && Date.parse(p.cycleEnd) <= now);
+export const cacheFresh = (p: StoredPlan, now = Date.now()) => p.handle !== "free" && !!p.checkedAt && now - Date.parse(p.checkedAt) < CACHE_MS && !((p.pendingHandle || p.cancelAtEnd) && p.cycleEnd && Date.parse(p.cycleEnd) <= now);
 
 /** Display only: never use a scheduled handle to decide allowances. */
 export function pendingPlanText(handle: PlanHandle | null | undefined, endTime: string | null | undefined) {
@@ -105,6 +99,17 @@ export function pendingPlanText(handle: PlanHandle | null | undefined, endTime: 
   if (!endTime || !Number.isFinite(Date.parse(endTime))) return `changes to ${name} at the next billing cycle`;
   const date = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(endTime));
   return `changes to ${name} on ${date}`;
+}
+
+/** Display only: a pending replacement takes precedence over cancellation. */
+export function subscriptionPlanText(plan: Pick<StoredPlan, "pendingHandle" | "cycleEnd" | "cancelAtEnd">) {
+  const pending = pendingPlanText(plan.pendingHandle, plan.cycleEnd);
+  if (pending) return pending;
+  if (!plan.cancelAtEnd) return null;
+  const date = plan.cycleEnd && Number.isFinite(Date.parse(plan.cycleEnd))
+    ? new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(plan.cycleEnd))
+    : null;
+  return `ends ${date ? `on ${date}` : "at the end of the billing cycle"}. Choose a plan to keep it.`;
 }
 
 export type Deps = {
@@ -116,8 +121,6 @@ export type Deps = {
   fetchSubscription: () => Promise<ActiveSubscription>;
   save: (p: StoredPlan) => Promise<void>;
   force?: boolean;
-  /** When the store last uninstalled the app (kept after a reinstall). */
-  lastUninstalledAt?: string | null;
   /** Set for custom-app stores: staff decide the plan and Shopify is never asked. */
   staff?: StaffPlan | null;
   now?: number;
@@ -126,8 +129,7 @@ export type Resolved = { source: "web" | "shopify" | "staff"; plan: StoredPlan; 
 
 /** App Store stores always read their Shopify subscription and never a website plan; only custom-app stores may use
  *  web billing. "No subscription" (null) or the free plan is a valid answer and sets the store to Free at once.
- *  Only a failed call (network, 5xx, auth) keeps the last confirmed plan, and never a paid plan confirmed before
- *  the store's latest uninstall. */
+ *  Only a failed call (network, 5xx, auth) keeps the last confirmed plan, including after reinstall. */
 export async function resolveShopPlan(d: Deps): Promise<Resolved> {
   if (d.app !== "public" && d.billingSource === "web") return { source: "web", plan: d.stored, checked: false };
   if (d.staff !== undefined) {
@@ -138,17 +140,13 @@ export async function resolveShopPlan(d: Deps): Promise<Resolved> {
     return { source: "staff", plan, checked: false };
   }
   if (!d.configured) return { source: "shopify", plan: { ...d.stored, handle: "free", period: null }, checked: false };
-  const voided = confirmedBeforeUninstall(d.stored, d.lastUninstalledAt);
-  if (!d.force && !voided && cacheFresh(d.stored, d.now)) return { source: "shopify", plan: d.stored, checked: false };
+  if (!d.force && cacheFresh(d.stored, d.now)) return { source: "shopify", plan: d.stored, checked: false };
   let sub: ActiveSubscription;
   try {
     sub = await d.fetchSubscription();
   } catch (e) {
     const error = (e as Error).message;
-    if (!voided) return { source: "shopify", plan: d.stored, checked: false, error };
-    const plan = freePlan();
-    await d.save(plan).catch(() => undefined);
-    return { source: "shopify", plan, checked: false, error };
+    return { source: "shopify", plan: d.stored, checked: false, error };
   }
   const plan = planFromSubscription(sub, new Date(d.now ?? Date.now()));
   await d.save(plan);

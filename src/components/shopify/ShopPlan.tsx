@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { OUTSIDE_ADMIN_MESSAGE, shopifyFetch } from "@/lib/shopify/bridge";
-import { MANAGED_PLAN_NOTE, pendingPlanText, type PlanHandle } from "@/lib/shopify/app-pricing";
+import { MANAGED_PLAN_NOTE, subscriptionPlanText, type PlanHandle } from "@/lib/shopify/app-pricing";
 
 export type ExportStatus = { allowed?: boolean; reason?: string | null; used?: number; limit?: number; trial?: boolean; watermark?: boolean; staff?: boolean };
-export type PlanInfo = { status: ExportStatus | null; plan: { source: "web" | "shopify" | "staff"; handle: string; name: string; period: string | null; configured: boolean; pendingHandle?: PlanHandle | null; cycleEnd?: string | null } };
+export type PlanInfo = { status: ExportStatus | null; plan: { source: "web" | "shopify" | "staff"; handle: string; name: string; period: string | null; configured: boolean; pendingHandle?: PlanHandle | null; cycleEnd?: string | null; cancelAtEnd?: boolean } };
 
 export function PlanLabel({ plan }: { plan: PlanInfo["plan"] }) {
-  const pending = plan.source === "shopify" ? pendingPlanText(plan.pendingHandle, plan.cycleEnd) : null;
+  const pending = plan.source === "shopify" ? subscriptionPlanText({ pendingHandle: plan.pendingHandle ?? null, cycleEnd: plan.cycleEnd ?? null, cancelAtEnd: Boolean(plan.cancelAtEnd) }) : null;
   return <span>Plan: <b>{plan.source === "web" ? "Gravity Pants account" : plan.name}</b>{pending && <> — <span className="tabular-nums">{pending}</span></>}</span>;
 }
 

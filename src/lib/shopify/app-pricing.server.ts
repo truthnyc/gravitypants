@@ -3,7 +3,7 @@
 // We never create charges here.
 import { adminGraphql } from "./shopify.server";
 import type { ShopifyApp, ShopifyAppId } from "./apps.server";
-import { appPlanFor, appGid, freePlan, isStoredHandle, pricingPlansUrl, resolveShopPlan, type ActiveSubscription, type StoredPlan } from "./app-pricing";
+import { appPlanFor, appGid, isStoredHandle, pricingPlansUrl, resolveShopPlan, type ActiveSubscription, type StoredPlan } from "./app-pricing";
 
 type Ctx = { shop: string; app: ShopifyAppId; ws: string; admin: typeof import("@/integrations/supabase/client.server").supabaseAdmin; accessToken: () => Promise<string> };
 
@@ -80,22 +80,6 @@ export async function saveShopPlan(admin: Ctx["admin"], shop: string, ws: string
   }, { onConflict: "workspace_id" });
 }
 
-/** Forgets a store's Shopify plan: the saved plan, its cache time and the allowance mirrored into its workspace.
- *  Used on uninstall and reinstall so the next lookup starts from nothing. Export usage already recorded is kept. */
-export async function clearShopPlan(admin: Ctx["admin"], shop: string, ws: string | null) {
-  const p = freePlan();
-  const { error } = await admin.from("shopify_shops").update({
-    plan_handle: p.handle, billing_period: null, last_checked_at: null, plan_cycle_start: null, plan_cycle_end: null,
-    plan_cancel_at_end: false, plan_pending_handle: null,
-  }).eq("shop_domain", shop);
-  if (error) throw new Error(`Could not clear the store's plan: ${error.message}`);
-  if (!ws) return;
-  const { error: e } = await admin.from("workspace_billing").update({
-    plan: appPlanFor("free"), status: "trialing", current_period_start: null, current_period_end: null, cancel_at_period_end: false,
-  }).eq("workspace_id", ws).eq("environment", "shopify");
-  if (e) throw new Error(`Could not clear the store's allowance: ${e.message}`);
-}
-
 /** Called only after webhook HMAC verification. Never derives a plan from the webhook body. */
 export async function refreshShopSubscription(admin: Ctx["admin"], shop: string, app: ShopifyApp) {
   const { data: row, error } = await admin.from("shopify_shops")
@@ -122,7 +106,7 @@ export async function checkShopPlan(ctx: Ctx, force = false) {
   const cfg = partnerConfig(ctx.app);
   const { data: row } = await ctx.admin
     .from("shopify_shops")
-    .select("billing_source, shop_gid, staff_plan, staff_plan_until, plan_handle, billing_period, last_checked_at, plan_cycle_start, plan_cycle_end, plan_cancel_at_end, plan_pending_handle, last_uninstalled_at")
+    .select("billing_source, shop_gid, staff_plan, staff_plan_until, plan_handle, billing_period, last_checked_at, plan_cycle_start, plan_cycle_end, plan_cancel_at_end, plan_pending_handle")
     .eq("shop_domain", ctx.shop)
     .single();
   const stored: StoredPlan = {
@@ -140,7 +124,6 @@ export async function checkShopPlan(ctx: Ctx, force = false) {
     stored,
     configured: cfg.configured,
     force,
-    lastUninstalledAt: row?.last_uninstalled_at ?? null,
     // Shopify refuses subscription lookups for custom apps, so staff set those stores' plans.
     ...(ctx.app === "custom" ? { staff: { plan: row?.staff_plan ?? null, until: row?.staff_plan_until ?? null } } : {}),
     fetchSubscription: async () => partnerQuery(ctx.app, cfg.appId!, await shopGid(ctx, row?.shop_gid ?? null)),

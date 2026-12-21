@@ -41,7 +41,7 @@ export const Route = createFileRoute("/api/public/shopify/export")({
               if (returnTo) await ctx.admin.from("shopify_shops").update({ upgrade_return_project: null }).eq("shop_domain", ctx.shop);
             }
             const name = plan.source === "web" ? "your Gravity Pants plan" : limitsFor(plan.plan.handle).name;
-            return json({ status: data, plan: { source: plan.source, handle: plan.plan.handle, name, period: plan.plan.period, configured: plan.configured, pendingHandle: plan.source === "shopify" ? plan.plan.pendingHandle ?? null : null, cycleEnd: plan.plan.cycleEnd }, returnTo });
+            return json({ status: data, plan: { source: plan.source, handle: plan.plan.handle, name, period: plan.plan.period, configured: plan.configured, pendingHandle: plan.source === "shopify" ? plan.plan.pendingHandle ?? null : null, cycleEnd: plan.plan.cycleEnd, cancelAtEnd: plan.plan.cancelAtEnd }, returnTo });
           }
 
           if (b.action === "upgrade") {

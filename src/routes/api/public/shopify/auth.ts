@@ -91,11 +91,10 @@ export const Route = createFileRoute("/api/public/shopify/auth")({
           const { data: row } = await supabaseAdmin.from("shopify_shops").select("workspace_id").eq("shop_domain", shop).maybeSingle();
           let ws = row?.workspace_id as string | null;
           if (!ws) ws = ((await supabaseAdmin.rpc("ensure_shop_workspace" as never, { _shop: shop } as never)).data as unknown as string) ?? null;
-          // Install or reinstall of the App Store app: forget any earlier plan, then ask Shopify afresh.
+          // Install or reinstall: ask Shopify afresh without discarding its last confirmed subscription.
           if (ws && fresh && app.id === "public") {
             try {
-              const { clearShopPlan, checkShopPlan } = await import("@/lib/shopify/app-pricing.server");
-              await clearShopPlan(supabaseAdmin, shop, ws);
+              const { checkShopPlan } = await import("@/lib/shopify/app-pricing.server");
               await checkShopPlan({ shop, app: app.id, ws, admin: supabaseAdmin, accessToken: async () => pair.access_token }, true);
             } catch (e) {
               console.error("shopify-auth plan", e);
