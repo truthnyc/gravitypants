@@ -7,11 +7,12 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { connectKlaviyo, disconnectKlaviyo } from "@/lib/stillframe/klaviyo.functions";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { friendlyError } from "@/lib/errors/friendly";
+import { KLAVIYO_CONNECT_PROBLEMS } from "@/lib/stillframe/klaviyo-connect";
 import { ChannelCard } from "./ChannelCard";
 export function KlaviyoChannel({ connected, accountName, loading, refresh }: { connected: boolean; accountName: string | null; loading: boolean; refresh: () => void }) {
   const connect = useServerFn(connectKlaviyo), disconnect = useServerFn(disconnectKlaviyo);
   const [open, setOpen] = useState(false), [key, setKey] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
-  const go = async () => { setBusy(true); setError(null); try { const r = await connect({ data: { workspaceId: getWorkspaceId(), apiKey: key } }); if (!r.ok) setError(r.error); else { setKey(""); setOpen(false); refresh(); toast.success("Klaviyo connected"); } } catch (e) { setError(friendlyError("klaviyo", e).message); } finally { setBusy(false); } };
+  const go = async () => { setBusy(true); setError(null); try { const r = await connect({ data: { workspaceId: getWorkspaceId(), apiKey: key } }); if (!r.ok) setError(r.error); else { setKey(""); setOpen(false); refresh(); toast.success("Klaviyo connected"); } } catch { setError(KLAVIYO_CONNECT_PROBLEMS.unknown); } finally { setBusy(false); } };
   return <ChannelCard name="Klaviyo" connected={connected} loading={loading} description="Send reels as GIFs to your emails.">
     {connected && <p className="text-[13px] text-secondary-text">{accountName ?? "Your Klaviyo account"}</p>}
     <div><Button disabled={loading} onClick={() => setOpen(true)}>{connected ? "Manage" : "Connect"}</Button></div>

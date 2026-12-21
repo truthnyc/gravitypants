@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { hasTeamChannels } from "./channel-access";
+import { KLAVIYO_CONNECT_PROBLEMS as P, klaviyoCheckProblem, klaviyoKeyProblem } from "./klaviyo-connect";
 
 const KLAVIYO = "https://a.klaviyo.com/api";
 const REVISION = "2024-10-15";
@@ -34,24 +36,37 @@ export const getKlaviyoStatus = createServerFn({ method: "POST" })
 
 export const connectKlaviyo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => ws.extend({ apiKey: z.string().trim().regex(/^pk_[A-Za-z0-9]{10,200}$/, "That doesn't look like a Klaviyo private key (it starts with pk_).") }).parse(d))
+  // Only bounds the input: the key's shape is checked in the handler so the person gets a plain reason back.
+  .inputValidator((d) => ws.extend({ apiKey: z.string().max(400) }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertMember(context.supabase, data.workspaceId);
-    const { requireTeamChannels } = await import("./channel-access.server");
-    await requireTeamChannels(context.supabase, data.workspaceId);
-    { const { data: isAdmin } = await (context.supabase as any).rpc("is_workspace_admin", { _ws: data.workspaceId }); if (!isAdmin) throw new Error("Only account owners and admins can change the Klaviyo connection."); }
-    const res = await fetch(`${KLAVIYO}/accounts/`, { headers: headers(data.apiKey) });
+    const fail = (error: string) => ({ ok: false as const, error });
+    const apiKey = data.apiKey.trim();
+    const keyProblem = klaviyoKeyProblem(apiKey);
+    if (keyProblem) return fail(keyProblem);
+    const { data: member, error: memberError } = await context.supabase.rpc("is_workspace_member", { _ws: data.workspaceId });
+    if (memberError || member !== true) return fail(P.noAccess);
+    const { data: team, error: teamError } = await context.supabase.rpc("workspace_is_team", { _ws: data.workspaceId });
+    if (teamError || !hasTeamChannels({ team: team === true })) return fail(P.notTeam);
+    const { data: isAdmin } = await (context.supabase as any).rpc("is_workspace_admin", { _ws: data.workspaceId });
+    if (!isAdmin) return fail(P.notAdmin);
+    const tokenKey = process.env["KLAVIYO_TOKEN_KEY"];
+    if (!tokenKey) { console.error("Klaviyo connect: KLAVIYO_TOKEN_KEY is missing"); return fail(P.notSetUp); }
+    let res: Response;
+    try { res = await fetch(`${KLAVIYO}/accounts/`, { headers: headers(apiKey) }); }
+    catch (e) { console.error("Klaviyo connect: request failed", e instanceof Error ? e.message : e); return fail(P.unreachable); }
     if (!res.ok) {
-      console.error("Klaviyo key check failed", res.status, await res.text());
-      return { ok: false as const, error: res.status === 401 || res.status === 403 ? "Klaviyo didn't accept that key. Check it has Accounts read and Images full access." : "Couldn't reach Klaviyo. Try again." };
+      console.error("Klaviyo key check failed", res.status, await res.text().catch(() => ""));
+      return fail(klaviyoCheckProblem(res.status));
     }
-    const body = (await res.json()) as { data?: { attributes?: { contact_information?: { organization_name?: string } } }[] };
+    const body = (await res.json().catch(() => ({}))) as { data?: { attributes?: { contact_information?: { organization_name?: string } } }[] };
     const accountName = body.data?.[0]?.attributes?.contact_information?.organization_name ?? null;
-    const { encryptToken } = await import("@/lib/shopify/shopify.server");
-    const enc = await encryptToken(data.apiKey, cryptoKey());
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("klaviyo_connections").upsert({ workspace_id: data.workspaceId, api_key_enc: enc, account_name: accountName, connected_by: context.userId, connected_at: new Date().toISOString() });
-    if (error) throw new Error("Couldn't save the connection.");
+    try {
+      const { encryptToken } = await import("@/lib/shopify/shopify.server");
+      const enc = await encryptToken(apiKey, tokenKey);
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error } = await supabaseAdmin.from("klaviyo_connections").upsert({ workspace_id: data.workspaceId, api_key_enc: enc, account_name: accountName, connected_by: context.userId, connected_at: new Date().toISOString() });
+      if (error) { console.error("Klaviyo connect: save failed", error.code, error.message); return fail(P.notSaved); }
+    } catch (e) { console.error("Klaviyo connect: save failed", e instanceof Error ? e.message : e); return fail(P.notSaved); }
     return { ok: true as const, accountName };
   });
 
