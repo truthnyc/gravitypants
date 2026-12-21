@@ -750,6 +750,13 @@
       "when": 1797815072568,
       "tag": "0106_shopify_public_app_billing_separation",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1797815919987,
+      "tag": "0107_shopify_pending_plan_update",
+      "breakpoints": true
     }
   ]
 }

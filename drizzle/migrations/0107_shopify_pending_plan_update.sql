@@ -1,0 +1,2 @@
+ALTER TABLE public.shopify_shops ADD COLUMN plan_pending_handle text;
+COMMENT ON COLUMN public.shopify_shops.plan_pending_handle IS 'Display-only next plan handle from Partner API activeSubscription.pendingUpdate; applies at plan_cycle_end. Current plan_handle alone controls allowances.';

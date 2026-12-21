@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { getShopifyConfig } from "@/lib/shopify/config.functions";
 import { shopifyFetch, waitForAppBridge } from "@/lib/shopify/bridge";
-import { OutsideAdmin, PlanBar, usePlanWelcome, useShopPlan } from "@/components/shopify/ShopPlan";
+import { OutsideAdmin, PlanBar, PlanLabel, usePlanWelcome, useShopPlan } from "@/components/shopify/ShopPlan";
 import { OUTSIDE_ADMIN_MESSAGE } from "@/lib/shopify/bridge";
 
 type Result =
@@ -98,7 +98,7 @@ function ShopifyHome() {
             {result.logo && <img src={result.logo} alt="" className="mx-auto mb-4 h-12 object-contain" />}
             {welcome.info && (
               <p role="status" className="mb-4 rounded border border-border bg-background p-3 text-sm">
-                You're on {welcome.info.plan.name}.{welcome.info.returnTo ? " Taking you back to your reel…" : ""}
+                <PlanLabel plan={welcome.info.plan} />{welcome.info.returnTo ? " Taking you back to your reel…" : ""}
               </p>
             )}
             <h1 className="text-xl font-semibold">Connected to {result.name}</h1>

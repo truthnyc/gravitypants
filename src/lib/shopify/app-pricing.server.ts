@@ -8,7 +8,7 @@ import { appPlanFor, appGid, isStoredHandle, pricingPlansUrl, resolveShopPlan, t
 type Ctx = { shop: string; app: ShopifyAppId; ws: string; admin: typeof import("@/integrations/supabase/client.server").supabaseAdmin; accessToken: () => Promise<string> };
 
 const PARTNER_VERSION = "2026-07";
-const QUERY = `query ActiveSubscription($appId: ID!, $shopId: ID!) { activeSubscription(appId: $appId, shopId: $shopId) { billingPeriod cancelAtEndOfCycle trialEndsAt currentBillingCycle { startTime endTime } items { handle } } }`;
+const QUERY = `query ActiveSubscription($appId: ID!, $shopId: ID!) { activeSubscription(appId: $appId, shopId: $shopId) { billingPeriod cancelAtEndOfCycle trialEndsAt currentBillingCycle { startTime endTime } items { handle } pendingUpdate { items { handle } } } }`;
 
 // Each app has its own Partner app id and App Pricing handle; the Partner organisation and token are shared.
 const APP_ENV: Record<ShopifyAppId, { gid: string; handle: string }> = {
@@ -66,6 +66,7 @@ export async function saveShopPlan(admin: Ctx["admin"], shop: string, ws: string
   await admin.from("shopify_shops").update({
     plan_handle: p.handle, billing_period: p.period, last_checked_at: p.checkedAt,
     plan_cycle_start: p.cycleStart, plan_cycle_end: p.cycleEnd, plan_cancel_at_end: p.cancelAtEnd,
+    plan_pending_handle: p.pendingHandle ?? null,
   }).eq("shop_domain", shop);
   const paid = p.handle !== "free";
   await admin.from("workspace_billing").upsert({
@@ -105,7 +106,7 @@ export async function checkShopPlan(ctx: Ctx, force = false) {
   const cfg = partnerConfig(ctx.app);
   const { data: row } = await ctx.admin
     .from("shopify_shops")
-    .select("billing_source, shop_gid, staff_plan, staff_plan_until, plan_handle, billing_period, last_checked_at, plan_cycle_start, plan_cycle_end, plan_cancel_at_end")
+    .select("billing_source, shop_gid, staff_plan, staff_plan_until, plan_handle, billing_period, last_checked_at, plan_cycle_start, plan_cycle_end, plan_cancel_at_end, plan_pending_handle")
     .eq("shop_domain", ctx.shop)
     .single();
   const stored: StoredPlan = {
@@ -115,6 +116,7 @@ export async function checkShopPlan(ctx: Ctx, force = false) {
     cycleStart: row?.plan_cycle_start ?? null,
     cycleEnd: row?.plan_cycle_end ?? null,
     cancelAtEnd: Boolean(row?.plan_cancel_at_end),
+    pendingHandle: isStoredHandle(row?.plan_pending_handle) ? row.plan_pending_handle : null,
   };
   const result = await resolveShopPlan({
     app: ctx.app,

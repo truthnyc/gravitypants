@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { OUTSIDE_ADMIN_MESSAGE, shopifyFetch } from "@/lib/shopify/bridge";
-import { MANAGED_PLAN_NOTE } from "@/lib/shopify/app-pricing";
+import { MANAGED_PLAN_NOTE, pendingPlanText, type PlanHandle } from "@/lib/shopify/app-pricing";
 
 export type ExportStatus = { allowed?: boolean; reason?: string | null; used?: number; limit?: number; trial?: boolean; watermark?: boolean; staff?: boolean };
-export type PlanInfo = { status: ExportStatus | null; plan: { source: "web" | "shopify" | "staff"; handle: string; name: string; period: string | null; configured: boolean } };
+export type PlanInfo = { status: ExportStatus | null; plan: { source: "web" | "shopify" | "staff"; handle: string; name: string; period: string | null; configured: boolean; pendingHandle?: PlanHandle | null; cycleEnd?: string | null } };
+
+export function PlanLabel({ plan }: { plan: PlanInfo["plan"] }) {
+  const pending = plan.source === "shopify" ? pendingPlanText(plan.pendingHandle, plan.cycleEnd) : null;
+  return <span>Plan: <b>{plan.source === "web" ? "Gravity Pants account" : plan.name}</b>{pending && <> — <span className="tabular-nums">{pending}</span></>}</span>;
+}
 
 export function useShopPlan() {
   const [info, setInfo] = useState<PlanInfo | null>(null);
@@ -72,7 +77,7 @@ export function PlanBar({ info, returnTo }: { info: PlanInfo | null; returnTo?: 
   const paidShopify = info.plan.source === "shopify" && info.plan.handle !== "free";
   return (
     <div className="flex flex-wrap items-center gap-3 rounded border border-border p-3 text-sm">
-      <span>Plan: <b>{info.plan.source === "web" ? "Gravity Pants account" : info.plan.name}</b></span>
+      <PlanLabel plan={info.plan} />
       <span className="text-muted-foreground tabular-nums">{remainingText(info.status)}</span>
       {info.plan.source === "staff" && <span className="text-muted-foreground">{MANAGED_PLAN_NOTE}</span>}
       {info.plan.source === "shopify" && !paidShopify && <UpgradeButton returnTo={returnTo} />}

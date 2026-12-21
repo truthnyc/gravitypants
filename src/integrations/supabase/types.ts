@@ -3324,6 +3324,7 @@ export type Database = {
           plan_cycle_end: string | null
           plan_cycle_start: string | null
           plan_handle: string
+          plan_pending_handle: string | null
           refresh_token: string | null
           refresh_token_expires_at: string | null
           scopes: string | null
@@ -3357,6 +3358,7 @@ export type Database = {
           plan_cycle_end?: string | null
           plan_cycle_start?: string | null
           plan_handle?: string
+          plan_pending_handle?: string | null
           refresh_token?: string | null
           refresh_token_expires_at?: string | null
           scopes?: string | null
@@ -3389,6 +3391,7 @@ export type Database = {
           plan_cycle_end?: string | null
           plan_cycle_start?: string | null
           plan_handle?: string
+          plan_pending_handle?: string | null
           refresh_token?: string | null
           refresh_token_expires_at?: string | null
           scopes?: string | null

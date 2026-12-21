@@ -258,3 +258,7 @@ Ground rule: re-layout, not rebuild; settings may move, none removed.
 
 ## Reel words: one source of truth
 - [x] Shared writer/reader for words; base text = main size; repair of existing reels (visible words unchanged, hidden starter text cleared); no stored starter text on new frames; Draft returns and maps both lines, shortens sublines before dropping and lists photos that lost one; Saved only after confirmed writes, error with Retry otherwise. Real draft verified through reload; full suite 837. Not published.
+
+# Shopify scheduled plan changes
+- [x] Read and persist the Partner API pending plan without changing active allowances.
+- [x] Show the scheduled change on Shopify home and welcome; 101 Shopify tests pass and both pages verified with isolated responses. Real Shopify scheduled change not exercised; preview only.

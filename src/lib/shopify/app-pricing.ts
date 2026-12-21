@@ -65,13 +65,15 @@ export type ActiveSubscription = {
   trialEndsAt: string | null;
   currentBillingCycle: { startTime: string; endTime: string } | null;
   items: { handle: string }[];
+  pendingUpdate?: { items: { handle: string | null }[] } | null;
 } | null;
 
-export type StoredPlan = { handle: PlanHandle; period: string | null; checkedAt: string | null; cycleStart: string | null; cycleEnd: string | null; cancelAtEnd: boolean };
+export type StoredPlan = { handle: PlanHandle; period: string | null; checkedAt: string | null; cycleStart: string | null; cycleEnd: string | null; cancelAtEnd: boolean; pendingHandle?: PlanHandle | null };
 
 /** A Partner API answer → plan to store. null subscription (or unknown handle) means free. */
 export function planFromSubscription(sub: ActiveSubscription, now = new Date()): StoredPlan {
   const h = sub?.items?.[0]?.handle;
+  const pending = sub?.pendingUpdate?.items?.[0]?.handle;
   if (!sub || !isPlanHandle(h) || h === "free") return { handle: "free", period: null, checkedAt: now.toISOString(), cycleStart: null, cycleEnd: null, cancelAtEnd: false };
   return {
     handle: h,
@@ -80,11 +82,21 @@ export function planFromSubscription(sub: ActiveSubscription, now = new Date()):
     cycleStart: sub.currentBillingCycle?.startTime ?? null,
     cycleEnd: sub.currentBillingCycle?.endTime ?? null,
     cancelAtEnd: Boolean(sub.cancelAtEndOfCycle),
+    pendingHandle: isPlanHandle(pending) ? pending : null,
   };
 }
 
 /** Only a confirmed paid plan is cached. */
-export const cacheFresh = (p: StoredPlan, now = Date.now()) => p.handle !== "free" && !!p.checkedAt && now - Date.parse(p.checkedAt) < CACHE_MS;
+export const cacheFresh = (p: StoredPlan, now = Date.now()) => p.handle !== "free" && !!p.checkedAt && now - Date.parse(p.checkedAt) < CACHE_MS && !(p.pendingHandle && p.cycleEnd && Date.parse(p.cycleEnd) <= now);
+
+/** Display only: never use a scheduled handle to decide allowances. */
+export function pendingPlanText(handle: PlanHandle | null | undefined, endTime: string | null | undefined) {
+  if (!handle) return null;
+  const name = limitsFor(handle).name;
+  if (!endTime || !Number.isFinite(Date.parse(endTime))) return `changes to ${name} at the next billing cycle`;
+  const date = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(endTime));
+  return `changes to ${name} on ${date}`;
+}
 
 export type Deps = {
   /** Which Shopify app the store installed. App Store ("public") stores are billed only by Shopify. */
@@ -113,7 +125,7 @@ export async function resolveShopPlan(d: Deps): Promise<Resolved> {
     return { source: "staff", plan, checked: false };
   }
   if (!d.configured) return { source: "shopify", plan: { ...d.stored, handle: "free", period: null }, checked: false };
-  if (!d.force && cacheFresh(d.stored)) return { source: "shopify", plan: d.stored, checked: false };
+  if (!d.force && cacheFresh(d.stored, d.now)) return { source: "shopify", plan: d.stored, checked: false };
   try {
     const plan = planFromSubscription(await d.fetchSubscription());
     await d.save(plan);
