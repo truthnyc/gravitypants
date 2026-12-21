@@ -48,8 +48,12 @@ export const Route = createFileRoute("/api/public/shopify/auth")({
           return json({ error: (e as Error).message }, 502);
         }
 
+        // This route runs on every app open; it is an install or reinstall only when no live store row exists yet.
+        let fresh = false;
         try {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { data: before } = await supabaseAdmin.from("shopify_shops").select("uninstalled_at").eq("shop_domain", shop).maybeSingle();
+          fresh = !before || Boolean(before.uninstalled_at);
           const { error } = await supabaseAdmin.from("shopify_shops").upsert(
             {
               shop_domain: shop,
@@ -87,6 +91,16 @@ export const Route = createFileRoute("/api/public/shopify/auth")({
           const { data: row } = await supabaseAdmin.from("shopify_shops").select("workspace_id").eq("shop_domain", shop).maybeSingle();
           let ws = row?.workspace_id as string | null;
           if (!ws) ws = ((await supabaseAdmin.rpc("ensure_shop_workspace" as never, { _shop: shop } as never)).data as unknown as string) ?? null;
+          // Install or reinstall of the App Store app: forget any earlier plan, then ask Shopify afresh.
+          if (ws && fresh && app.id === "public") {
+            try {
+              const { clearShopPlan, checkShopPlan } = await import("@/lib/shopify/app-pricing.server");
+              await clearShopPlan(supabaseAdmin, shop, ws);
+              await checkShopPlan({ shop, app: app.id, ws, admin: supabaseAdmin, accessToken: async () => pair.access_token }, true);
+            } catch (e) {
+              console.error("shopify-auth plan", e);
+            }
+          }
           if (ws) {
             const { syncShopBranding } = await import("@/lib/shopify/branding.server");
             await syncShopBranding(supabaseAdmin, shop, ws, pair.access_token, tokenKey);

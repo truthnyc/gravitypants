@@ -757,6 +757,13 @@
       "when": 1797815919987,
       "tag": "0107_shopify_pending_plan_update",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1797816280978,
+      "tag": "0108_shopify_last_uninstalled_at",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 // Carries out Shopify compliance webhooks. Callers must have verified the webhook HMAC first.
 import { complianceStep, type ComplianceStep, type WebhookTopic } from "./compliance";
 import type { ShopifyAppId } from "./apps.server";
+import { clearShopPlan } from "./app-pricing.server";
 
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
 type Payload = { shop_domain: string; shop_id?: string | null; data_request_id?: string | null; customer_id?: string | null };
@@ -61,8 +62,11 @@ export async function runComplianceWebhook(admin: Admin, input: { webhookId: str
   const step = complianceStep(topic, app, row ? { app: row.app, uninstalledAt: row.uninstalled_at } : null);
 
   if (row && step.do === "mark_uninstalled") {
-    const { error: e } = await admin.from("shopify_shops").update({ uninstalled_at: new Date().toISOString() }).eq("id", row.id).eq("app", app);
+    const at = new Date().toISOString();
+    const { error: e } = await admin.from("shopify_shops").update({ uninstalled_at: at, last_uninstalled_at: at }).eq("id", row.id).eq("app", app);
     if (e) throw new Error(`Could not mark the store uninstalled: ${e.message}`);
+    // An App Store store's plan ends with the install: a reinstall starts from nothing. Staff-set plans (custom app) stay.
+    if (app === "public") await clearShopPlan(admin, payload.shop_domain, row.workspace_id);
   }
   if (row && step.do === "erase") await eraseShop(admin, row);
   if (step.status === "held") console.error("shopify shop/redact held for review", payload.shop_domain);

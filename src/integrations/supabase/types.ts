@@ -3319,6 +3319,7 @@ export type Database = {
           id: string
           installed_at: string
           last_checked_at: string | null
+          last_uninstalled_at: string | null
           linked_user_id: string | null
           plan_cancel_at_end: boolean
           plan_cycle_end: string | null
@@ -3353,6 +3354,7 @@ export type Database = {
           id?: string
           installed_at?: string
           last_checked_at?: string | null
+          last_uninstalled_at?: string | null
           linked_user_id?: string | null
           plan_cancel_at_end?: boolean
           plan_cycle_end?: string | null
@@ -3386,6 +3388,7 @@ export type Database = {
           id?: string
           installed_at?: string
           last_checked_at?: string | null
+          last_uninstalled_at?: string | null
           linked_user_id?: string | null
           plan_cancel_at_end?: boolean
           plan_cycle_end?: string | null

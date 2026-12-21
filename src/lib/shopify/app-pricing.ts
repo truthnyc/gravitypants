@@ -74,7 +74,7 @@ export type StoredPlan = { handle: PlanHandle; period: string | null; checkedAt:
 export function planFromSubscription(sub: ActiveSubscription, now = new Date()): StoredPlan {
   const h = sub?.items?.[0]?.handle;
   const pending = sub?.pendingUpdate?.items?.[0]?.handle;
-  if (!sub || !isPlanHandle(h) || h === "free") return { handle: "free", period: null, checkedAt: now.toISOString(), cycleStart: null, cycleEnd: null, cancelAtEnd: false };
+  if (!sub || !isPlanHandle(h) || h === "free") return freePlan(now.toISOString());
   return {
     handle: h,
     period: sub.billingPeriod ?? null,
@@ -84,6 +84,15 @@ export function planFromSubscription(sub: ActiveSubscription, now = new Date()):
     cancelAtEnd: Boolean(sub.cancelAtEndOfCycle),
     pendingHandle: isPlanHandle(pending) ? pending : null,
   };
+}
+
+/** The Free plan. `checkedAt` is null when Shopify did not confirm it (cleared on uninstall, or a failed lookup). */
+export const freePlan = (checkedAt: string | null = null): StoredPlan => ({ handle: "free", period: null, checkedAt, cycleStart: null, cycleEnd: null, cancelAtEnd: false, pendingHandle: null });
+
+/** A saved paid plan that Shopify last confirmed before the store's latest uninstall: never trusted again. */
+export function confirmedBeforeUninstall(p: StoredPlan, lastUninstalledAt: string | null | undefined) {
+  if (p.handle === "free" || !lastUninstalledAt) return false;
+  return !p.checkedAt || !(Date.parse(p.checkedAt) > Date.parse(lastUninstalledAt));
 }
 
 /** Only a confirmed paid plan is cached. */
@@ -107,6 +116,8 @@ export type Deps = {
   fetchSubscription: () => Promise<ActiveSubscription>;
   save: (p: StoredPlan) => Promise<void>;
   force?: boolean;
+  /** When the store last uninstalled the app (kept after a reinstall). */
+  lastUninstalledAt?: string | null;
   /** Set for custom-app stores: staff decide the plan and Shopify is never asked. */
   staff?: StaffPlan | null;
   now?: number;
@@ -114,7 +125,9 @@ export type Deps = {
 export type Resolved = { source: "web" | "shopify" | "staff"; plan: StoredPlan; checked: boolean; error?: string };
 
 /** App Store stores always read their Shopify subscription and never a website plan; only custom-app stores may use
- *  web billing. Errors keep the last confirmed plan (never downgrade on a failed check). */
+ *  web billing. "No subscription" (null) or the free plan is a valid answer and sets the store to Free at once.
+ *  Only a failed call (network, 5xx, auth) keeps the last confirmed plan, and never a paid plan confirmed before
+ *  the store's latest uninstall. */
 export async function resolveShopPlan(d: Deps): Promise<Resolved> {
   if (d.app !== "public" && d.billingSource === "web") return { source: "web", plan: d.stored, checked: false };
   if (d.staff !== undefined) {
@@ -125,14 +138,21 @@ export async function resolveShopPlan(d: Deps): Promise<Resolved> {
     return { source: "staff", plan, checked: false };
   }
   if (!d.configured) return { source: "shopify", plan: { ...d.stored, handle: "free", period: null }, checked: false };
-  if (!d.force && cacheFresh(d.stored, d.now)) return { source: "shopify", plan: d.stored, checked: false };
+  const voided = confirmedBeforeUninstall(d.stored, d.lastUninstalledAt);
+  if (!d.force && !voided && cacheFresh(d.stored, d.now)) return { source: "shopify", plan: d.stored, checked: false };
+  let sub: ActiveSubscription;
   try {
-    const plan = planFromSubscription(await d.fetchSubscription());
-    await d.save(plan);
-    return { source: "shopify", plan, checked: true };
+    sub = await d.fetchSubscription();
   } catch (e) {
-    return { source: "shopify", plan: d.stored, checked: false, error: (e as Error).message };
+    const error = (e as Error).message;
+    if (!voided) return { source: "shopify", plan: d.stored, checked: false, error };
+    const plan = freePlan();
+    await d.save(plan).catch(() => undefined);
+    return { source: "shopify", plan, checked: false, error };
   }
+  const plan = planFromSubscription(sub, new Date(d.now ?? Date.now()));
+  await d.save(plan);
+  return { source: "shopify", plan, checked: true };
 }
 
 /** What staff submit to set a custom-app store's plan: an end date is optional and must be in the future. */

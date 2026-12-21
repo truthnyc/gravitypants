@@ -1,0 +1,4 @@
+ALTER TABLE public.shopify_shops ADD COLUMN last_uninstalled_at timestamptz;
+COMMENT ON COLUMN public.shopify_shops.last_uninstalled_at IS 'When app/uninstalled was last received; kept after a reinstall (uninstalled_at is cleared then). A paid plan confirmed before this time is never kept.';
+UPDATE public.shopify_shops s SET last_uninstalled_at = GREATEST(s.uninstalled_at, (SELECT max(r.received_at) FROM public.shopify_compliance_requests r WHERE r.shop_domain = s.shop_domain AND r.topic = 'app/uninstalled' AND r.app = s.app))
+WHERE s.uninstalled_at IS NOT NULL OR EXISTS (SELECT 1 FROM public.shopify_compliance_requests r WHERE r.shop_domain = s.shop_domain AND r.topic = 'app/uninstalled' AND r.app = s.app);

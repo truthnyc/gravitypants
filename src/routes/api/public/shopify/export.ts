@@ -31,7 +31,8 @@ export const Route = createFileRoute("/api/public/shopify/export")({
           const b = parsed.data;
 
           if (b.action === "status" || b.action === "welcome") {
-            const plan = await checkShopPlan(ctx, b.action === "welcome");
+            // Every app open and every return from Shopify's plan page asks Shopify afresh; the cache is never used here.
+            const plan = await checkShopPlan(ctx, true);
             const { data } = await ctx.admin.rpc("export_status", { _ws: ctx.ws });
             let returnTo: string | null = null;
             if (b.action === "welcome") {
