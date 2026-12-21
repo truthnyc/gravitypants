@@ -2,7 +2,7 @@
 // workspace's workspace_billing row, so SQL export_status/record_export apply the web plan rules unchanged.
 // We never create charges here.
 import { adminGraphql } from "./shopify.server";
-import type { ShopifyAppId } from "./apps.server";
+import type { ShopifyApp, ShopifyAppId } from "./apps.server";
 import { appPlanFor, appGid, isStoredHandle, pricingPlansUrl, resolveShopPlan, type ActiveSubscription, type StoredPlan } from "./app-pricing";
 
 type Ctx = { shop: string; app: ShopifyAppId; ws: string; admin: typeof import("@/integrations/supabase/client.server").supabaseAdmin; accessToken: () => Promise<string> };
@@ -79,7 +79,28 @@ export async function saveShopPlan(admin: Ctx["admin"], shop: string, ws: string
   }, { onConflict: "workspace_id" });
 }
 
-/** Current plan for the shop. force=true bypasses the 5-minute cache (welcome page). */
+/** Called only after webhook HMAC verification. Never derives a plan from the webhook body. */
+export async function refreshShopSubscription(admin: Ctx["admin"], shop: string, app: ShopifyApp) {
+  const { data: row, error } = await admin.from("shopify_shops")
+    .select("shop_domain, app, workspace_id, uninstalled_at, access_token, refresh_token, token_expires_at, refresh_token_expires_at")
+    .eq("shop_domain", shop).eq("app", app.id).maybeSingle();
+  if (error) throw new Error(`Could not read the subscription's store: ${error.message}`);
+  // Custom stores remain staff-managed; unknown, uninstalled and other-app stores stay untouched.
+  if (!row || row.uninstalled_at || app.id === "custom") return;
+  if (!row.workspace_id) throw new Error("The store has no workspace for its subscription.");
+  const result = await checkShopPlan({
+    shop, app: app.id, ws: row.workspace_id, admin,
+    accessToken: async () => {
+      const tokenKey = process.env["SHOPIFY_TOKEN_KEY"];
+      if (!tokenKey) throw new Error("Shopify token encryption is not configured.");
+      const { tokenGetter } = await import("./session.server");
+      return tokenGetter(admin, row, { apiKey: app.apiKey, secret: app.secret, tokenKey })();
+    },
+  }, true);
+  if (result.error) throw new Error(result.error);
+}
+
+/** Current plan for the shop. force=true bypasses the 5-minute cache (welcome page and webhook). */
 export async function checkShopPlan(ctx: Ctx, force = false) {
   const cfg = partnerConfig(ctx.app);
   const { data: row } = await ctx.admin

@@ -30,6 +30,21 @@ export const Route = createFileRoute("/api/public/shopify/webhooks")({
         if (!app) return reply(401, "Invalid webhook signature");
 
         const topic = request.headers.get("x-shopify-topic");
+        if (topic === "app_subscriptions/update") {
+          // The body was used only to verify HMAC. Identity comes from Shopify's shop header;
+          // plan details always come from a fresh Partner API activeSubscription lookup.
+          const shop = (request.headers.get("x-shopify-shop-domain") ?? "").toLowerCase();
+          if (!isShopDomain(shop)) return reply(400, "Invalid shop");
+          try {
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            const { refreshShopSubscription } = await import("@/lib/shopify/app-pricing.server");
+            await refreshShopSubscription(supabaseAdmin, shop, app);
+          } catch (e) {
+            // Acknowledge the notification even if Shopify's lookup fails; keep the last confirmed plan.
+            console.error("shopify subscription refresh", shop, e);
+          }
+          return reply(200);
+        }
         if (!isWebhookTopic(topic)) return reply(200);
 
         let json: unknown;
