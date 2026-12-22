@@ -93,7 +93,7 @@ export function ReelProductsEditor({ adId }: { adId: string }) {
           <span className="flex flex-wrap gap-x-2">
             <span className="text-ap-muted">{r.source === "manual" ? "Entered by hand" : `${r.source === "feed" ? "From catalogue" : "From link"}${r.syncedAt ? ` · updated ${ago(r.syncedAt)}` : ""}`}</span>
             {(r.failures ?? 0) >= 3 && <span className="font-medium text-ap-amber">Needs checking</span>}
-            {r.availability === "out_of_stock" && <span className="text-ap-muted">Out of stock, hidden from shoppers</span>}
+            {r.availability === "out_of_stock" && <span className="text-ap-muted">Out of stock, shown to shoppers as Sold out</span>}
             <span className="text-destructive">{errs[i]}</span>
           </span>
           {r.id && <span className="text-ap-muted tabular-nums">{q.data.clicks[r.id] ?? 0} {(q.data.clicks[r.id] ?? 0) === 1 ? "click" : "clicks"}</span>}

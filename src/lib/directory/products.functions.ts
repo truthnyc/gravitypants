@@ -28,8 +28,8 @@ export const getReelProducts = createServerFn({ method: "GET" })
     if (!data.reelIds.length && !data.siteReelIds.length) return [] as ReelProduct[];
     const sb = publicClient();
     const [a, b] = await Promise.all([
-      data.reelIds.length ? sb.from("reel_products").select(COLS).in("reel_id", data.reelIds).neq("availability", "out_of_stock").order("position") : { data: [] },
-      data.siteReelIds.length ? sb.from("reel_products").select(COLS).in("site_reel_id", data.siteReelIds).neq("availability", "out_of_stock").order("position") : { data: [] },
+      data.reelIds.length ? sb.from("reel_products").select(COLS).in("reel_id", data.reelIds).order("position") : { data: [] },
+      data.siteReelIds.length ? sb.from("reel_products").select(COLS).in("site_reel_id", data.siteReelIds).order("position") : { data: [] },
     ]);
     return [...(a.data ?? []), ...(b.data ?? [])] as ReelProduct[];
   });
@@ -47,8 +47,8 @@ export const getBrandProducts = createServerFn({ method: "GET" })
     const siteIds = (siteReels ?? []).map((r: any) => r.id);
     if (!ids.length && !siteIds.length) return [] as ReelProduct[];
     const [a, b] = await Promise.all([
-      ids.length ? sb.from("reel_products").select(COLS).in("reel_id", ids).neq("availability", "out_of_stock").order("position") : { data: [] },
-      siteIds.length ? sb.from("reel_products").select(COLS).in("site_reel_id", siteIds).neq("availability", "out_of_stock").order("position") : { data: [] },
+      ids.length ? sb.from("reel_products").select(COLS).in("reel_id", ids).order("position") : { data: [] },
+      siteIds.length ? sb.from("reel_products").select(COLS).in("site_reel_id", siteIds).order("position") : { data: [] },
     ]);
     return [...(a.data ?? []), ...(b.data ?? [])] as ReelProduct[];
   });
