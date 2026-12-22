@@ -119,7 +119,6 @@ import { Route as AuthenticatedAppStatsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAppStorageRouteImport } from './routes/_authenticated/app/storage'
 import { Route as AimanteGuidesIndexRouteImport } from './routes/aimante.guides.index'
 import { Route as AimanteGuidesSlugRouteImport } from './routes/aimante.guides.$slug'
-import { Route as ApiPublicCleanupExportsRouteImport } from './routes/api/public/cleanup-exports'
 import { Route as ApiPublicClientErrorRouteImport } from './routes/api/public/client-error'
 import { Route as ApiPublicDirectoryDailyRouteImport } from './routes/api/public/directory-daily'
 import { Route as ApiPublicTrialRemindersRouteImport } from './routes/api/public/trial-reminders'
@@ -163,6 +162,7 @@ import { Route as ApiPublicShopifyExportRouteImport } from './routes/api/public/
 import { Route as ApiPublicShopifyProductsRouteImport } from './routes/api/public/shopify/products'
 import { Route as ApiPublicShopifyReelRouteImport } from './routes/api/public/shopify/reel'
 import { Route as ApiPublicShopifyWebhooksRouteImport } from './routes/api/public/shopify/webhooks'
+import { Route as ApiWorkflowsWorkflowIdStepsRouteImport } from './routes/api/workflows/$workflowId/steps'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
@@ -749,11 +749,6 @@ const AimanteGuidesSlugRoute = AimanteGuidesSlugRouteImport.update({
   path: '/aimante/guides/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicCleanupExportsRoute = ApiPublicCleanupExportsRouteImport.update({
-  id: '/api/public/cleanup-exports',
-  path: '/api/public/cleanup-exports',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiPublicClientErrorRoute = ApiPublicClientErrorRouteImport.update({
   id: '/api/public/client-error',
   path: '/api/public/client-error',
@@ -994,6 +989,12 @@ const ApiPublicShopifyWebhooksRoute =
     path: '/api/public/shopify/webhooks',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiWorkflowsWorkflowIdStepsRoute =
+  ApiWorkflowsWorkflowIdStepsRouteImport.update({
+    id: '/api/workflows/$workflowId/steps',
+    path: '/api/workflows/$workflowId/steps',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
   id: '/lovable/email/auth/preview',
   path: '/lovable/email/auth/preview',
@@ -1176,7 +1177,6 @@ export interface FileRoutesByFullPath {
   '/app/stats': typeof AuthenticatedAppStatsRoute
   '/app/storage': typeof AuthenticatedAppStorageRoute
   '/aimante/guides/$slug': typeof AimanteGuidesSlugRoute
-  '/api/public/cleanup-exports': typeof ApiPublicCleanupExportsRoute
   '/api/public/client-error': typeof ApiPublicClientErrorRoute
   '/api/public/directory-daily': typeof ApiPublicDirectoryDailyRoute
   '/api/public/trial-reminders': typeof ApiPublicTrialRemindersRoute
@@ -1220,6 +1220,7 @@ export interface FileRoutesByFullPath {
   '/api/public/shopify/products': typeof ApiPublicShopifyProductsRoute
   '/api/public/shopify/reel': typeof ApiPublicShopifyReelRoute
   '/api/public/shopify/webhooks': typeof ApiPublicShopifyWebhooksRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -1341,7 +1342,6 @@ export interface FileRoutesByTo {
   '/app/stats': typeof AuthenticatedAppStatsRoute
   '/app/storage': typeof AuthenticatedAppStorageRoute
   '/aimante/guides/$slug': typeof AimanteGuidesSlugRoute
-  '/api/public/cleanup-exports': typeof ApiPublicCleanupExportsRoute
   '/api/public/client-error': typeof ApiPublicClientErrorRoute
   '/api/public/directory-daily': typeof ApiPublicDirectoryDailyRoute
   '/api/public/trial-reminders': typeof ApiPublicTrialRemindersRoute
@@ -1385,6 +1385,7 @@ export interface FileRoutesByTo {
   '/api/public/shopify/products': typeof ApiPublicShopifyProductsRoute
   '/api/public/shopify/reel': typeof ApiPublicShopifyReelRoute
   '/api/public/shopify/webhooks': typeof ApiPublicShopifyWebhooksRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -1511,7 +1512,6 @@ export interface FileRoutesById {
   '/_authenticated/app/stats': typeof AuthenticatedAppStatsRoute
   '/_authenticated/app/storage': typeof AuthenticatedAppStorageRoute
   '/aimante/guides/$slug': typeof AimanteGuidesSlugRoute
-  '/api/public/cleanup-exports': typeof ApiPublicCleanupExportsRoute
   '/api/public/client-error': typeof ApiPublicClientErrorRoute
   '/api/public/directory-daily': typeof ApiPublicDirectoryDailyRoute
   '/api/public/trial-reminders': typeof ApiPublicTrialRemindersRoute
@@ -1555,6 +1555,7 @@ export interface FileRoutesById {
   '/api/public/shopify/products': typeof ApiPublicShopifyProductsRoute
   '/api/public/shopify/reel': typeof ApiPublicShopifyReelRoute
   '/api/public/shopify/webhooks': typeof ApiPublicShopifyWebhooksRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -1681,7 +1682,6 @@ export interface FileRouteTypes {
     | '/app/stats'
     | '/app/storage'
     | '/aimante/guides/$slug'
-    | '/api/public/cleanup-exports'
     | '/api/public/client-error'
     | '/api/public/directory-daily'
     | '/api/public/trial-reminders'
@@ -1725,6 +1725,7 @@ export interface FileRouteTypes {
     | '/api/public/shopify/products'
     | '/api/public/shopify/reel'
     | '/api/public/shopify/webhooks'
+    | '/api/workflows/$workflowId/steps'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -1846,7 +1847,6 @@ export interface FileRouteTypes {
     | '/app/stats'
     | '/app/storage'
     | '/aimante/guides/$slug'
-    | '/api/public/cleanup-exports'
     | '/api/public/client-error'
     | '/api/public/directory-daily'
     | '/api/public/trial-reminders'
@@ -1890,6 +1890,7 @@ export interface FileRouteTypes {
     | '/api/public/shopify/products'
     | '/api/public/shopify/reel'
     | '/api/public/shopify/webhooks'
+    | '/api/workflows/$workflowId/steps'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -2015,7 +2016,6 @@ export interface FileRouteTypes {
     | '/_authenticated/app/stats'
     | '/_authenticated/app/storage'
     | '/aimante/guides/$slug'
-    | '/api/public/cleanup-exports'
     | '/api/public/client-error'
     | '/api/public/directory-daily'
     | '/api/public/trial-reminders'
@@ -2059,6 +2059,7 @@ export interface FileRouteTypes {
     | '/api/public/shopify/products'
     | '/api/public/shopify/reel'
     | '/api/public/shopify/webhooks'
+    | '/api/workflows/$workflowId/steps'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -2142,7 +2143,6 @@ export interface RootRouteChildren {
   StageIndexRoute: typeof StageIndexRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   AimanteGuidesSlugRoute: typeof AimanteGuidesSlugRoute
-  ApiPublicCleanupExportsRoute: typeof ApiPublicCleanupExportsRoute
   ApiPublicClientErrorRoute: typeof ApiPublicClientErrorRoute
   ApiPublicDirectoryDailyRoute: typeof ApiPublicDirectoryDailyRoute
   ApiPublicTrialRemindersRoute: typeof ApiPublicTrialRemindersRoute
@@ -2169,6 +2169,7 @@ export interface RootRouteChildren {
   ApiPublicShopifyProductsRoute: typeof ApiPublicShopifyProductsRoute
   ApiPublicShopifyReelRoute: typeof ApiPublicShopifyReelRoute
   ApiPublicShopifyWebhooksRoute: typeof ApiPublicShopifyWebhooksRoute
+  ApiWorkflowsWorkflowIdStepsRoute: typeof ApiWorkflowsWorkflowIdStepsRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -2950,13 +2951,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AimanteGuidesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/cleanup-exports': {
-      id: '/api/public/cleanup-exports'
-      path: '/api/public/cleanup-exports'
-      fullPath: '/api/public/cleanup-exports'
-      preLoaderRoute: typeof ApiPublicCleanupExportsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/client-error': {
       id: '/api/public/client-error'
       path: '/api/public/client-error'
@@ -3256,6 +3250,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/shopify/webhooks'
       fullPath: '/api/public/shopify/webhooks'
       preLoaderRoute: typeof ApiPublicShopifyWebhooksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/workflows/$workflowId/steps': {
+      id: '/api/workflows/$workflowId/steps'
+      path: '/api/workflows/$workflowId/steps'
+      fullPath: '/api/workflows/$workflowId/steps'
+      preLoaderRoute: typeof ApiWorkflowsWorkflowIdStepsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lovable/email/auth/preview': {
@@ -3643,7 +3644,6 @@ const rootRouteChildren: RootRouteChildren = {
   StageIndexRoute: StageIndexRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   AimanteGuidesSlugRoute: AimanteGuidesSlugRoute,
-  ApiPublicCleanupExportsRoute: ApiPublicCleanupExportsRoute,
   ApiPublicClientErrorRoute: ApiPublicClientErrorRoute,
   ApiPublicDirectoryDailyRoute: ApiPublicDirectoryDailyRoute,
   ApiPublicTrialRemindersRoute: ApiPublicTrialRemindersRoute,
@@ -3670,6 +3670,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicShopifyProductsRoute: ApiPublicShopifyProductsRoute,
   ApiPublicShopifyReelRoute: ApiPublicShopifyReelRoute,
   ApiPublicShopifyWebhooksRoute: ApiPublicShopifyWebhooksRoute,
+  ApiWorkflowsWorkflowIdStepsRoute: ApiWorkflowsWorkflowIdStepsRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,

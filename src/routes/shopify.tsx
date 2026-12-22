@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { getShopifyConfig } from "@/lib/shopify/config.functions";
+import { loadShopifyConfig } from "@/lib/shopify/config";
 import { shopifyFetch, waitForAppBridge } from "@/lib/shopify/bridge";
 import { OutsideAdmin, PlanBar, PlanLabel, usePlanWelcome, useShopPlan } from "@/components/shopify/ShopPlan";
 import { OUTSIDE_ADMIN_MESSAGE } from "@/lib/shopify/bridge";
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/shopify")({
     plan_handle: typeof s["plan_handle"] === "string" ? (s["plan_handle"] as string) : undefined,
   }),
   loaderDeps: ({ search }) => ({ shop: search.shop }),
-  loader: ({ deps }) => getShopifyConfig({ data: deps.shop ? { shop: deps.shop } : {} }),
+  loader: () => loadShopifyConfig(),
   head: ({ loaderData }) => ({
     meta: [
       { title: "Gravity Pants for Shopify" },

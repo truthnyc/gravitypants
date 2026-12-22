@@ -7,6 +7,7 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { html5Runtime } from "./vite.html5-runtime";
 import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/tanstack/vite";
+import { workflowsPlugin } from "@lovable.dev/workflows-sdk/vite";
 
 export default defineConfig({
   tanstackStart: {
@@ -15,7 +16,7 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
-    plugins: [html5Runtime(), mcpPlugin()],
+    plugins: [workflowsPlugin(), html5Runtime(), mcpPlugin()],
     // ffmpeg.wasm spins up its own worker via new URL(); pre-bundling breaks that path.
     optimizeDeps: { exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"] },
     // Lets the dev preview be opened as aimante.co to check the second brand.

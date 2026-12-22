@@ -235,6 +235,28 @@ export async function exchangeAuthCode(shop: string, code: string, apiKey: strin
   return postToken(shop, { client_id: apiKey, client_secret: secret, code, expiring: "1" });
 }
 
+/**
+ * Which app Shopify loaded the embedded page for, proven by Shopify's own signature on the page address
+ * (the `hmac` over the other query values, or failing that the signed `id_token`). Null when nothing verifies,
+ * so an unsigned or forged address learns nothing about a store.
+ */
+export async function signedEmbeddedApp<A extends { id: string; apiKey: string; secret: string }>(params: URLSearchParams, apps: A[]): Promise<A | null> {
+  if (params.get("hmac")) {
+    for (const app of apps) if (await verifyOAuthHmac(params, app.secret)) return app;
+  }
+  const idToken = params.get("id_token");
+  if (idToken) {
+    try {
+      const { shop, app } = await verifySessionTokenForApps(idToken, apps);
+      const named = (params.get("shop") ?? "").toLowerCase();
+      if (!named || named === shop) return app;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 /** Shopify webhook check: base64 HMAC-SHA256 of the raw body with the client secret of the app that sent it.
  *  Returns the first app whose secret matches, or null. Every app is compared, in constant time. */
 export async function verifyWebhookHmac<T extends { secret: string }>(raw: ArrayBuffer | Uint8Array, header: string | null, apps: T[]): Promise<T | null> {

@@ -74,3 +74,34 @@ describe("two Shopify apps", () => {
     expect(stateApp(old)).toBe("custom");
   });
 });
+
+describe("embedded page app comes only from Shopify's signature", () => {
+  async function signedQuery(secret: string, extra: Record<string, string> = {}) {
+    const p = new URLSearchParams({ embedded: "1", host: "YWRtaW4", shop: "shop.myshopify.com", timestamp: "1766400000", ...extra });
+    const msg = [...p.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}=${v}`).join("&");
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const sig = [...new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg)))].map((x) => x.toString(16).padStart(2, "0")).join("");
+    p.set("hmac", sig);
+    return p;
+  }
+  it("names the app whose secret signed the address", async () => {
+    const { signedEmbeddedApp } = await import("@/lib/shopify/shopify.server");
+    expect((await signedEmbeddedApp(await signedQuery("cus-secret"), apps))?.id).toBe("custom");
+    expect((await signedEmbeddedApp(await signedQuery("pub-secret"), apps))?.id).toBe("public");
+  });
+  it("tells an unsigned or tampered address nothing", async () => {
+    const { signedEmbeddedApp } = await import("@/lib/shopify/shopify.server");
+    expect(await signedEmbeddedApp(new URLSearchParams({ shop: "shop.myshopify.com", host: "YWRtaW4" }), apps)).toBeNull();
+    const tampered = await signedQuery("cus-secret");
+    tampered.set("shop", "other.myshopify.com");
+    expect(await signedEmbeddedApp(tampered, apps)).toBeNull();
+    expect(await signedEmbeddedApp(await signedQuery("someone-elses-secret"), apps)).toBeNull();
+  });
+  it("accepts Shopify's signed id_token when there is no hmac, only for the store it names", async () => {
+    const { signedEmbeddedApp } = await import("@/lib/shopify/shopify.server");
+    const t = await token("cus-key", "cus-secret");
+    expect((await signedEmbeddedApp(new URLSearchParams({ shop: "shop.myshopify.com", id_token: t }), apps))?.id).toBe("custom");
+    expect(await signedEmbeddedApp(new URLSearchParams({ shop: "other.myshopify.com", id_token: t }), apps)).toBeNull();
+    expect(await signedEmbeddedApp(new URLSearchParams({ shop: "shop.myshopify.com", id_token: await token("cus-key", "wrong") }), apps)).toBeNull();
+  });
+});

@@ -1,13 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { getShopifyConfig } from "@/lib/shopify/config.functions";
+import { loadShopifyConfig } from "@/lib/shopify/config";
 import { PlanLabel, remainingText, usePlanWelcome, UpgradeButton } from "@/components/shopify/ShopPlan";
 import { shopifyWelcomeSearch } from "@/lib/shopify/welcome-redirect";
 
 export const Route = createFileRoute("/shopify_/welcome")({
   validateSearch: shopifyWelcomeSearch,
   loaderDeps: ({ search }) => ({ shop: search.shop }),
-  loader: ({ deps }) => getShopifyConfig({ data: deps.shop ? { shop: deps.shop } : {} }),
+  loader: () => loadShopifyConfig(),
   head: ({ loaderData }) => ({
     meta: [
       { title: "Plan updated · Gravity Pants for Shopify" },

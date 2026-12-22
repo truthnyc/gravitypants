@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { frameWords } from "@/lib/stillframe/frame-text";
 import { mainPhoto } from "@/lib/stillframe/main-photo";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getShopifyConfig } from "@/lib/shopify/config.functions";
+import { loadShopifyConfig } from "@/lib/shopify/config";
 import { OUTSIDE_ADMIN_MESSAGE, shopifyFetch } from "@/lib/shopify/bridge";
 import { ensureFonts, renderAt, videoDuration, type BrandStyle } from "@/render/renderFrame";
 import { exportGif, exportMp4, type RenderInput } from "@/render/exportMedia";
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/shopify_/reel/$id")({
     note: typeof s["note"] === "string" ? (s["note"] as string) : undefined,
   }),
   loaderDeps: ({ search }) => ({ shop: search.shop }),
-  loader: ({ deps }) => getShopifyConfig({ data: deps.shop ? { shop: deps.shop } : {} }),
+  loader: () => loadShopifyConfig(),
   head: ({ loaderData }) => ({
     meta: [
       { title: "Your reel · Gravity Pants for Shopify" },

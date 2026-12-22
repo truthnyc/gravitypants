@@ -1,19 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
+import { getRequest } from "@tanstack/react-start/server";
 
 /** The Shopify API key (client id) is public by design; App Bridge needs the client id of the app that is
- *  loading the page. Stores saved as the custom app get its key; everyone else gets the public app's. */
-export const getShopifyConfig = createServerFn({ method: "GET" })
-  .inputValidator((d) => z.object({ shop: z.string().max(200).optional() }).optional().parse(d))
-  .handler(async ({ data }) => {
-    const { embeddedApiKey, shopifyApps } = await import("./apps.server");
-    const { isShopDomain } = await import("./shopify.server");
-    const apps = shopifyApps();
-    const shop = (data?.shop ?? "").toLowerCase();
-    let rowApp: string | null = null;
-    if (isShopDomain(shop) && apps.length > 1) {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      rowApp = (await supabaseAdmin.from("shopify_shops").select("app").eq("shop_domain", shop).maybeSingle()).data?.app ?? null;
-    }
-    return { apiKey: embeddedApiKey(rowApp, apps) };
-  });
+ *  loading the page. The app is taken only from Shopify's signature on the page address, never from a store
+ *  lookup, so nobody can ask which app a named store uses. Unsigned requests get the same default for every store. */
+export const getShopifyConfig = createServerFn({ method: "GET" }).handler(async () => {
+  const { embeddedApiKey, shopifyApps } = await import("./apps.server");
+  const { signedEmbeddedApp } = await import("./shopify.server");
+  const apps = shopifyApps();
+  let signed: string | null = null;
+  try {
+    signed = (await signedEmbeddedApp(new URL(getRequest().url).searchParams, apps))?.id ?? null;
+  } catch {
+    signed = null;
+  }
+  return { apiKey: embeddedApiKey(signed, apps) };
+});
