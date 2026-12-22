@@ -23,16 +23,16 @@ export const cleanupOldExports = createWorkflow({
     },
   });
   const batches = chunk(found.folders, 25).map((folders, i) => ({ id: String(i), folders }));
-  let removed = 0;
-  for (const batch of batches) {
-    removed += await ctx.step(`remove-expired-${batch.id}`, () => removeExportFolders(batch.folders, found.nowMs), {
+  const counts = await Promise.all(batches.map((batch) =>
+    ctx.step(`remove-expired-${batch.id}`, () => removeExportFolders(batch.folders, found.nowMs), {
       timeout: 300000,
       meta: {
         title: "Delete expired exports",
         description: "Permanently deletes the MP4 and GIF files of up to 25 expired exports, after checking again that each one is more than 30 days old.",
         group: { id: "expired-export-batches", label: "Expired export batches" },
       },
-    });
-  }
+    }),
+  ));
+  const removed = counts.reduce((sum, n) => sum + n, 0);
   return { expired: found.folders.length, removed };
 });
