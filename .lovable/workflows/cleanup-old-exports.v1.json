@@ -1,6 +1,6 @@
 {
   "manifestVersion": 1,
-  "sdkVersion": "1.1.0",
+  "sdkVersion": "1.2.0",
   "workflowId": "cleanup-old-exports",
   "description": "Deletes finished export files that are more than 30 days old.",
   "workflowVersion": "v1",
@@ -25,7 +25,7 @@
   "graph": {
     "source": "inferred",
     "scope": "handler",
-    "complete": false,
+    "complete": true,
     "nodes": [
       {
         "id": "node-0",
@@ -44,11 +44,6 @@
       },
       {
         "id": "node-1",
-        "label": "Helper calls and dynamic expressions are not followed",
-        "unknown": {}
-      },
-      {
-        "id": "node-2",
         "label": "Expired export batches",
         "parallel": {
           "groupId": "expired-export-batches",
@@ -64,11 +59,6 @@
             }
           }
         }
-      },
-      {
-        "id": "node-3",
-        "label": "Helper calls and dynamic expressions are not followed",
-        "unknown": {}
       }
     ],
     "edges": [
@@ -76,21 +66,9 @@
         "source": "node-0",
         "target": "node-1",
         "order": {}
-      },
-      {
-        "source": "node-1",
-        "target": "node-2",
-        "order": {}
-      },
-      {
-        "source": "node-2",
-        "target": "node-3",
-        "order": {}
       }
     ],
-    "diagnostics": [
-      "Helper calls and dynamic expressions are not followed"
-    ]
+    "diagnostics": []
   },
   "current": true,
   "routePath": "/api/workflows"
