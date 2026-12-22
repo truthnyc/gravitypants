@@ -36,7 +36,7 @@ import { CATEGORIES, normalizeCategory } from "@/lib/directory/directory";
 import { useMoodCatalog } from "@/lib/directory/moods";
 import { MOOD_FAMILY_COLORS, type MoodFamily } from "@/lib/directory/mood-admin";
 
-/** Up to 3 moods plus any occasion, season or setting. Empty = the reel uses its brand's moods. */
+/** Up to 5 moods plus any occasion, season or setting. Empty = the reel uses its brand's moods. */
 function MoodPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
   return (
     <fieldset className="grid gap-2 text-[13px] text-secondary-text sm:col-span-2">

@@ -5,7 +5,7 @@ export const TAG_KIND_LABEL: Record<TagKind, string> = { mood: "Mood", occasion:
 /** URL search param for each kind on the Directory. */
 export const TAG_KIND_PARAM = { mood: "mood", occasion: "occasion", season: "season", setting: "setting" } as const;
 /** Only Mood is capped per reel; Occasion, Season and Setting are separate. */
-export const REEL_MOODS_MAX = 3;
+export const REEL_MOODS_MAX = 5;
 export const REEL_KIND_MAX = 6;
 
 /** Splits a flat tag list into the four kinds. Unknown names count as Mood. */
@@ -20,7 +20,7 @@ export function withinMoodCap(tags: string[], kindOf: (n: string) => TagKind) {
   return splitByKind(tags, kindOf).mood.length <= REEL_MOODS_MAX;
 }
 
-/** Keeps every Occasion/Season/Setting tag and the first three Mood tags. */
+/** Keeps every Occasion/Season/Setting tag and the first five Mood tags. */
 export function capMoodTags(tags: string[], kindOf: (n: string) => TagKind) {
   let n = 0;
   return tags.filter((t) => kindOf(t) !== "mood" || ++n <= REEL_MOODS_MAX);

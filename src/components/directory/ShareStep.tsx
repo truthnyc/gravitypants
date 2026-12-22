@@ -338,7 +338,7 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
               <button type="button" disabled={suggesting} onClick={() => void suggestMoods(true)} className="mt-1 self-start px-0 py-[7px] text-[14px] text-ap-blue disabled:opacity-50">
                 {suggesting ? "Suggesting…" : "Suggest moods"}
               </button>
-              <small className="text-[12px] text-ap-muted">Up to 3 moods, plus any occasion, season or setting.</small>
+              <small className="text-[12px] text-ap-muted">Up to 5 moods, plus any occasion, season or setting.</small>
               <MoodRequestBox />
             </AppField>
 

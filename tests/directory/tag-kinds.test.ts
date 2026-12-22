@@ -7,13 +7,13 @@ const KIND: Record<string, TagKind> = { gift: "occasion", "black friday": "occas
 const kindOf = (n: string): TagKind => KIND[n] ?? "mood";
 
 describe("reel tag kinds", () => {
-  it("limits Mood to 3 per reel", () => expect(REEL_MOODS_MAX).toBe(3));
+  it("limits Mood to 5 per reel", () => expect(REEL_MOODS_MAX).toBe(5));
   it("does not count Occasion, Season or Setting toward the Mood limit", () => {
-    expect(withinMoodCap(["calm", "cozy", "elegant", "gift", "winter", "coastal"], kindOf)).toBe(true);
-    expect(withinMoodCap(["calm", "cozy", "elegant", "bold"], kindOf)).toBe(false);
+    expect(withinMoodCap(["calm", "cozy", "elegant", "bold", "natural", "gift", "winter", "coastal"], kindOf)).toBe(true);
+    expect(withinMoodCap(["calm", "cozy", "elegant", "bold", "natural", "playful"], kindOf)).toBe(false);
   });
   it("trims extra moods but keeps every other tag", () =>
-    expect(capMoodTags(["calm", "gift", "cozy", "elegant", "bold", "winter"], kindOf)).toEqual(["calm", "gift", "cozy", "elegant", "winter"]));
+    expect(capMoodTags(["calm", "gift", "cozy", "elegant", "bold", "natural", "playful", "winter"], kindOf)).toEqual(["calm", "gift", "cozy", "elegant", "bold", "natural", "winter"]));
   it("splits tags into the four filters", () =>
     expect(splitByKind(["calm", "gift", "winter", "urban"], kindOf)).toEqual({ mood: ["calm"], occasion: ["gift"], season: ["winter"], setting: ["urban"] }));
 });

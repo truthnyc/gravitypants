@@ -254,7 +254,7 @@ function ReelMoods({ adId, moods, category, onSaved }: { adId: string; moods: st
     <div className="mt-2 rounded-[8px] bg-ap-panel p-3">
       <TagPicker value={picked} onChange={setPicked} moodOptions={options} capMoods disabled={busy} />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <small className="text-[12px] text-ap-muted">Up to 3 moods, plus any occasion, season or setting.</small>
+        <small className="text-[12px] text-ap-muted">Up to 5 moods, plus any occasion, season or setting.</small>
         <div className="flex gap-2">
           <AppButton variant="ghost" size="sm" disabled={busy} onClick={() => setOpen(false)}>Cancel</AppButton>
           <AppButton size="sm" disabled={busy || picked.join() === moods.join()} onClick={() => void commit()}>{busy ? "Saving..." : "Save moods"}</AppButton>

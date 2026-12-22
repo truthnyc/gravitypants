@@ -262,3 +262,8 @@ Ground rule: re-layout, not rebuild; settings may move, none removed.
 # Shopify scheduled plan changes
 - [x] Read and persist the Partner API pending plan without changing active allowances.
 - [x] Show the scheduled change on Shopify home and welcome; 101 Shopify tests pass and both pages verified with isolated responses. Real Shopify scheduled change not exercised; preview only.
+
+# Mood discovery improvements
+- [x] Add up to two recognised mood cues and family discovery shortcuts in shared public reel popups; retain every existing tag.
+- [x] Verify exact-mood and family discovery navigation at 1280px and 390px; both open matching live reels.
+- [x] Raise reel mood cap to five in all pickers and the server trigger; keep brands uncapped. Migration 0110 applied; tests verify five plus non-mood tags accepted and six rejected for both reel types.
