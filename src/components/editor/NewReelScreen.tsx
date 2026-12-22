@@ -10,6 +10,7 @@ import { presetMainSize, takeNewReelPhotos } from "@/lib/stillframe/new-reel";
 import type { Format } from "@/lib/stillframe/types";
 import { cn } from "@/lib/utils";
 import { FormatChooser } from "./FormatChooser";
+import { FromLink } from "./FromLink";
 
 type Picked = { file: File; url: string; key: string };
 
@@ -55,9 +56,11 @@ export function NewReelScreen() {
       kit={<StudioKitRow kits={kits} kitId={kitId ?? null} onKit={setKitId} disabled={busy} />}
       next={<AppButton disabled={busy || !photos.length} onClick={() => void start()}>{busy ? <span className="tabular-nums">Uploading… {progress}%</span> : <>Create reel <ChevronRight className="size-4" strokeWidth={1.7} /></>}</AppButton>}
       panel={
-        <StudioPanel step="photos" title="New reel" description="Add your photos, check the brand kit and main size, then create your reel." footer="You can change the size, kit and photos any time.">
+        <StudioPanel step="photos" title="New reel" description="Paste a product link, or add your photos, then check the brand kit and main size." footer="You can change the size, kit and photos any time.">
+          <FromLink format={main} kitId={kitId ?? null} />
+          <p className="mb-4 text-[13px] font-medium text-ap-muted">Or start with your own photos</p>
           <FormatChooser format={main} onFormat={(f) => { setTouched(true); setFormat(f); }} />
-          <p className="mt-6 text-[14px] text-ap-body">Prefer a ready-made layout? <Link to="/app/new/format" className="font-medium text-ap-blue hover:underline">Start from a template or a product link</Link></p>
+          <p className="mt-6 text-[14px] text-ap-body">Prefer a ready-made layout? <Link to="/app/new/format" className="font-medium text-ap-blue hover:underline">Start from a template</Link></p>
         </StudioPanel>
       }
       stage={

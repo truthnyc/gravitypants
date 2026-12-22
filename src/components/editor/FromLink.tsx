@@ -50,7 +50,8 @@ export function FromLink({ format, kitId, start = false }: { format: Format; kit
   const create = useCreateAdFromDraft();
   const { data: templates } = useTemplates();
   const { data: access } = usePlanAccess();
-  const allowance = access?.admin ? null : limitsFor(access?.tier);
+  // Nothing until the plan is known, so staff and paid plans never see the Free allowance flash by.
+  const allowance = !access || access.admin ? null : limitsFor(access.tier);
   // Free gets one draft in total: once it is used, the form gives way to the Starter line.
   const free = !!access && !access.admin && !access.tier;
   const ws = getWorkspaceId();
