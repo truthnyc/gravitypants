@@ -7,7 +7,7 @@ Nothing has been changed yet. Constraints for every phase: same brand, type scal
 | # | Finding | Where | Cause |
 |---|---|---|---|
 | 1a | Heavy videos on load | `src/components/site/ReelVideo.tsx`, `ReelCarousel.tsx`, `HomeReelVideo` in `src/routes/index.tsx`, `src/lib/site/reels.functions.ts` | Each example plays its full-size exported file at about 200px wide. `ReelVideo` starts downloading the whole file once it is within 200px of the screen, and the strip sits directly under the hero, so about seven start at once. The strip renders its list twice to loop, which doubles the video elements. Every video carries the `autoPlay` attribute even though play is already driven by code. Files come from private storage on one-hour links, so repeat visits cannot reuse them. |
-| 1b | Stripe on the homepage | `src/lib/stripe.ts`, reached through `src/lib/stillframe/billing.ts`, imported by `src/components/SiteHeader.tsx` | The standard Stripe import adds its script the moment the module loads, and the shared header pulls it in on every public page. Read from the import chain; to be confirmed in the network panel first. |
+| 1b | Stripe on the homepage | `src/lib/stripe.ts`, reached through `src/lib/stillframe/billing.ts`, imported by `src/components/SiteHeader.tsx` | The standard Stripe import adds its script the moment the module loads, and the shared header pulls it in on every public page. To be confirmed in the network panel first. |
 | 1c | Tag Manager on the homepage | `src/lib/site/gtm.ts`, called from `src/routes/__root.tsx` | Added as soon as the page boots on every measured public page. |
 | 1d | Oversized images, unused script | hero photos and quote avatar in `src/routes/index.tsx` (`photoSrc`), shared header | Staff-uploaded originals are shown at 300px and 238px with no smaller versions. The public header shares code with the signed-in app. Exact share to be measured before changing. |
 | 2 | Step cards clip | `.home-step` in `src/styles.css` (line 1123) | Fixed `height: 500px` with `overflow: hidden`; the art takes 300px, so longer copy and the "Explore Google Ads" link are cut on two-column tablet widths. |
@@ -61,7 +61,7 @@ Nothing has been changed yet. Constraints for every phase: same brand, type scal
 - Risks: section order changes anchor positions (ids stay); the cookie link must stay reachable on every measured page, including ones without the footer.
 - Test: page height and gaps measured at 1440 and 390px; all footer links still present once in the page; cookie settings opens from the footer and withdrawal still works across tabs.
 
-After each phase: a summary of what changed, files touched and how to verify it.
+Each phase ends with a summary, files touched and how to verify.
 
 ## Needed from you
 - Testimonial: the real name, role and company for the quote. Until then it stays as is; nothing will be invented.
