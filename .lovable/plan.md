@@ -6,7 +6,7 @@ Nothing has been changed yet. Constraints for every phase: same brand, type scal
 
 | # | Finding | Where | Cause |
 |---|---|---|---|
-| 1a | Heavy videos on load | `src/components/site/ReelVideo.tsx`, `ReelCarousel.tsx`, `HomeReelVideo` in `src/routes/index.tsx`, `src/lib/site/reels.functions.ts` | Each example plays its full-size exported file at about 200px wide. `ReelVideo` starts downloading the whole file once it is within 200px of the screen, and the strip sits directly under the hero, so about seven start at once. The strip renders its list twice to loop, which doubles the video elements. Every video carries the `autoPlay` attribute even though play is already driven by code. Files come from private storage on one-hour links, so repeat visits cannot reuse them. |
+| 1a | Heavy videos on load | `src/components/site/ReelVideo.tsx`, `ReelCarousel.tsx`, `HomeReelVideo` in `src/routes/index.tsx`, `src/lib/site/reels.functions.ts` | Each example plays its full-size exported file at about 200px wide. `ReelVideo` starts downloading the whole file once it is within 200px of the screen, and the strip sits directly under the hero, so about seven start at once. The strip renders its list twice to loop, which doubles the video elements. Every video carries the `autoPlay` attribute even though play is already driven by code. |
 | 1b | Stripe on the homepage | `src/lib/stripe.ts`, reached through `src/lib/stillframe/billing.ts`, imported by `src/components/SiteHeader.tsx` | The standard Stripe import adds its script the moment the module loads, and the shared header pulls it in on every public page. To be confirmed in the network panel first. |
 | 1c | Tag Manager on the homepage | `src/lib/site/gtm.ts`, called from `src/routes/__root.tsx` | Added as soon as the page boots on every measured public page. |
 | 1d | Oversized images, unused script | hero photos and quote avatar in `src/routes/index.tsx` (`photoSrc`), shared header | Staff-uploaded originals are shown at 300px and 238px with no smaller versions. The public header shares code with the signed-in app. Exact share to be measured before changing. |
@@ -73,5 +73,4 @@ Each phase ends with a summary, files touched and how to verify.
 - `ReelVideo`: observer margin reduced, `preload="none"` kept, sources attached only when intersecting; looped duplicates render `<img>` posters until visible.
 - Preview clips: transcoded once (ffmpeg, H.264 and WebM, capped width and bitrate), stored as public CDN pointers or a public path alongside the private original, new nullable column on `site_reels` and the Directory reel source; fallback to the original when missing.
 - Popup: `pastFirstPage` replaced by a tested pure function taking depth, elapsed time and pointer type; `onOpenAutoFocus` prevented on the dialog.
-- Pricing: `.pr-tier.pop .pr-btn` uses `.pri`; new outlined variant from existing tokens; `.pr-grid { align-items: start }`.
 
