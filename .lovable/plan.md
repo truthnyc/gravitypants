@@ -75,6 +75,3 @@ After each phase: a summary of what changed, files touched and how to verify it.
 - Popup: `pastFirstPage` replaced by a tested pure function taking depth, elapsed time and pointer type; `onOpenAutoFocus` prevented on the dialog.
 - Pricing: `.pr-tier.pop .pr-btn` uses `.pri`; new outlined variant from existing tokens; `.pr-grid { align-items: start }`.
 
-## Optional ideas
-- Persist the Pause choice for the strip across visits.
-- Show the popup's offer inline in the footer form instead of repeating it.
