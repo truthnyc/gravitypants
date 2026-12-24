@@ -123,5 +123,5 @@ function SiteFooter({ homeHref }: { homeHref?: string }) {
 export function SiteShell({ children, homeHref }: { children: ReactNode; homeHref?: string }) {
   const site = useBrandSite();
   if (site === "aimante") return <AimanteShell>{children}</AimanteShell>;
-  return <div className="flex min-h-dvh flex-col bg-site-page font-site text-site-ink"><SiteHeader variant="site" {...(homeHref ? { homeHref } : {})} /><main className="min-h-[48dvh] flex-1">{children}</main><SiteFooter {...(homeHref ? { homeHref } : {})} /><NewsletterPopup /><BrandPreviewHost /></div>;
+  return <div className="flex min-h-dvh flex-col bg-site-page font-site text-site-ink"><a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-lg focus:bg-site-page focus:px-4 focus:py-3 focus:text-[15px] focus:font-medium focus:text-site-ink focus:shadow-card">Skip to content</a><SiteHeader variant="site" {...(homeHref ? { homeHref } : {})} /><main id="main" tabIndex={-1} className="min-h-[48dvh] flex-1 outline-hidden">{children}</main><SiteFooter {...(homeHref ? { homeHref } : {})} /><NewsletterPopup /><BrandPreviewHost /></div>;
 }

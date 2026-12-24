@@ -72,7 +72,7 @@ function NavLinks({ items, pathname }: { items: NavItem[]; pathname: string }) {
 const MenuButton = forwardRef<HTMLButtonElement, { open: boolean; onToggle: () => void; signedIn: boolean }>(function MenuButton({ open, onToggle, signedIn }, ref) {
   const { data: me } = useMe();
   return (
-    <button ref={ref} type="button" className="relative grid size-9 min-h-0 min-w-0 shrink-0 place-items-center rounded-lg text-ap-ink hover:bg-ap-panel lg:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="mobile-menu" onClick={onToggle}>
+    <button ref={ref} type="button" className="relative grid size-11 min-h-0 min-w-0 shrink-0 place-items-center rounded-lg text-ap-ink hover:bg-ap-panel lg:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="mobile-menu" onClick={onToggle}>
       {open ? <X size={22} strokeWidth={1.7} /> : <Menu size={22} strokeWidth={1.7} />}
       {signedIn && !open && <span className="absolute -right-1 -bottom-1 rounded-full ring-2 ring-ap-card"><Avatar me={me} size={18} /></span>}
     </button>
@@ -98,14 +98,14 @@ export function SiteHeader({ variant, homeHref }: { variant: "site" | "app"; hom
   if (site === "aimante") return <AimanteHeader />;
   return (
     <header className="sticky top-0 z-50 border-b border-ap-hairline bg-ap-card/[.92] backdrop-blur-[14px] safe-top tracking-[-0.035em]">
-      <div className="mx-auto flex h-[63px] max-w-[1280px] items-center gap-3 px-4 md:px-6 lg:gap-5">
+      <div className="mx-auto flex h-[63px] max-w-[1280px] items-center gap-3 px-4 max-[399px]:gap-2 md:px-6 lg:gap-5">
         {homeHref ? (
           <a href={homeHref} onClick={close} className="flex min-w-0 shrink-0 items-center text-ap-ink" aria-label="Gravity Pants home">
-            <GravityPantsLogo size={28} showWordmark wordmarkSize={17} />
+            <span className="inline-flex max-[371px]:hidden"><GravityPantsLogo size={28} showWordmark wordmarkSize={17} /></span><span className="hidden max-[371px]:inline-flex"><GravityPantsLogo size={28} /></span>
           </a>
         ) : (
           <Link to="/" onClick={close} className="flex min-w-0 shrink-0 items-center text-ap-ink" aria-label="Gravity Pants home">
-            <GravityPantsLogo size={28} showWordmark wordmarkSize={17} />
+            <span className="inline-flex max-[371px]:hidden"><GravityPantsLogo size={28} showWordmark wordmarkSize={17} /></span><span className="hidden max-[371px]:inline-flex"><GravityPantsLogo size={28} /></span>
           </Link>
         )}
         {variant === "app" ? <AppBar pathname={pathname} /> : <SiteBar pathname={pathname} signedIn={signedIn} close={close} />}
@@ -130,7 +130,7 @@ function SiteBar({ pathname, signedIn, close }: { pathname: string; signedIn: bo
         ) : (
           <>
             <Link to="/signin" className="hidden h-9 min-h-0 items-center px-2 text-[14px] text-ap-ink hover:text-ap-blue md:inline-flex">Sign in</Link>
-            <Link to="/signup" onClick={close} data-cta="make-first-reel" className={primary}><span className="max-[399px]:hidden">Make your first reel</span><span className="hidden max-[399px]:inline">Begin</span></Link>
+            <Link to="/signup" onClick={close} data-cta="make-first-reel" className={cn(primary, "max-lg:h-11 max-[399px]:px-2.5 max-[399px]:text-[13px]")}>Make your first reel</Link>
           </>
         )}
       </div>

@@ -261,8 +261,9 @@ export function AimanteShell({ children, homeHref }: { children: ReactNode; home
   const content = newsletter.data?.content ?? DEFAULT_AIMANTE_NEWSLETTER;
   return (
     <div className="flex min-h-dvh flex-col bg-site-page font-site text-site-ink">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-lg focus:bg-site-page focus:px-4 focus:py-3 focus:text-[15px] focus:font-medium focus:text-site-ink focus:shadow-card">Skip to content</a>
       <AimanteHeader homeHref={homeHref} />
-      <main className="min-h-[48dvh] flex-1">{children}</main>
+      <main id="main" tabIndex={-1} className="min-h-[48dvh] flex-1 outline-hidden">{children}</main>
       <AimanteFooter content={content} showNewsletter={newsletter.data?.configured === true} homeHref={homeHref} />
       <AimanteNewsletterPopup content={content} reel={newsletter.data?.reel ?? null} />
     </div>

@@ -945,7 +945,7 @@ function Home() {
                 <p>
                   Already editing? Suggest still offers three headline or subline options from your photo and brand.
                 </p>
-                <Link to="/how-it-works" className="text-site-primary underline underline-offset-4">
+                <Link to="/how-it-works" className="text-site-link underline underline-offset-4">
                   See how product-link drafts work
                 </Link>
               </div>

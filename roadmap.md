@@ -1,3 +1,10 @@
+# Audit fixes (homepage, pricing, signup)
+Approved plan: .lovable/plan/audit-fixes-for-gravitypants-com-homepage-pricing-signup-2026-12-24.md
+- [x] Phase 1: step cards, contrast, skip link, phone header, pricing buttons.
+- [ ] Phase 2: performance (videos, Stripe, Tag Manager, images, script).
+- [ ] Phase 3: popup timing (confirmed: later, as proposed) and examples strip.
+- [ ] Phase 4: structure, trust and footer. User confirmed: quote and all four stats stay unchanged.
+
 # Pricing-page FAQs
 - [x] Keep all 17 existing questions, add the three supplied missing questions, and shorten answers. All 20 answers verified collapsed initially, opening/closing, keyboard operation and single-open behavior at 1280px and 390px; referral link preserved. Preview only.
 

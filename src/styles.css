@@ -1122,7 +1122,7 @@
 }
 .home-step {
   min-width: 0;
-  height: 500px;
+  min-height: 500px;
   overflow: hidden;
 }
 .home-step-art {
@@ -2644,7 +2644,7 @@
     max-width: none;
   }
   .home-step {
-    height: auto;
+    min-height: 0;
   }
   .home-step-art {
     height: 200px;
@@ -5342,6 +5342,14 @@ html:has(.features-page) {
 .pr-btn.sec:hover {
   background: rgb(120 124 112 / 0.22);
 }
+.pr-btn.out {
+  background: var(--site-page);
+  color: var(--site-ink);
+  box-shadow: inset 0 0 0 1.5px var(--site-ink);
+}
+.pr-btn.out:hover {
+  background: var(--site-panel);
+}
 .pr-btn.full {
   width: 100%;
 }
@@ -5402,6 +5410,7 @@ html:has(.features-page) {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
+  align-items: start;
 }
 .pr-grid.pr-grid-4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
