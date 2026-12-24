@@ -486,16 +486,6 @@ const features = [
     art: "motion",
   },
   {
-    title: "Timing for each photo",
-    body: "Choose how long each photo stays on screen. Drag to make it shorter or longer.",
-    art: "timing",
-  },
-  {
-    title: "Duplicate with new photos",
-    body: "Made an ad that works? Swap in new photos and keep everything else.",
-    art: "duplicate",
-  },
-  {
     title: "Export all your formats",
     body: "Download Vertical 9:16, Portrait 4:5, Square 1:1, Wide 5:4 and Landscape 16:9 together as MP4, GIF or HTML5.",
     art: "export",
@@ -506,18 +496,11 @@ const features = [
     art: "channels",
   },
   {
-    title: "Every Google Font",
-    body: "Search the whole Google Fonts library right in the editor and preview it on your ad.",
-    art: "fonts",
-  },
-  {
     title: "Keep every frame consistent",
     body: "Style a headline once and use the same look on every frame. You can still change individual frames.",
     art: "consistent",
   },
 ];
-/** Cards that take two columns on desktop, so the nine cards fill four even rows. */
-const FEATURE_PAIRS = new Set(["channels", "consistent"]);
 function FeatureArt({ art }: { art: string }) {
   if (art === "ai")
     return (
@@ -841,6 +824,7 @@ function Home() {
             </a>
           </p>
         </section>
+        <Spotlight />
         <section id="product-link" className="home-section home-link-band">
           <article className="site-card home-feature home-feature-full">
             <div>
@@ -857,7 +841,18 @@ function Home() {
                 See how product-link drafts work
               </Link>
             </div>
-            <FeatureArt art="ai" />
+            <div className="home-draft-visual">
+              <div className="home-draft-options" aria-label="Three example story drafts">
+                {["Why it exists", "Look closer", "A moment with it"].map((story, i) => (
+                  <div className="home-draft-option" key={story}>
+                    <div className="home-draft-frames" aria-hidden="true"><i /><i /><i /></div>
+                    <span className="tabular-nums">Draft {i + 1}</span>
+                    <b>{story}</b>
+                  </div>
+                ))}
+              </div>
+              <FeatureArt art="ai" />
+            </div>
           </article>
         </section>
         <section id="before-after" className="home-section home-before">
@@ -898,11 +893,11 @@ function Home() {
             />
           </div>
         </section>
-        <Spotlight />
         <section id="features" className="home-section home-features">
           <Heading eyebrow="Features">Everything a reel needs, and nothing it doesn't.</Heading>
           <div className="home-features-grid">
-            <article className="site-card home-feature home-feature-wide">
+            <article className="site-card home-feature">
+              <div className="home-feature-visual"><FormatShapes labelled /></div>
               <div>
                 <h3>See every format while you edit</h3>
                 <p>
@@ -910,14 +905,13 @@ function Home() {
                   automatically, so your words and logo stay in view. Customize any size you want to fine-tune.
                 </p>
               </div>
-              <FormatShapes labelled />
             </article>
             {features.map((f) => (
               <article
-                className={`site-card home-feature ${f.art === "export" ? "home-feature-blue" : ""}${FEATURE_PAIRS.has(f.art) ? " home-feature-pair" : ""}`}
+                className={`site-card home-feature ${f.art === "export" ? "home-feature-blue" : ""}`}
                 key={f.title}
               >
-                <FeatureArt art={f.art} />
+                <div className="home-feature-visual"><FeatureArt art={f.art} /></div>
                 <div>
                   <h3>{f.title}</h3>
                   <p>{f.body}</p>
@@ -925,6 +919,7 @@ function Home() {
               </article>
             ))}
           </div>
+          <Link to="/features" className="home-text-link">All features <ArrowRight size={16} /></Link>
         </section>
         <section className={showQuote ? "home-section home-proof" : "home-section home-proof home-proof-solo"}>
           {showQuote && <figure className="home-quote">

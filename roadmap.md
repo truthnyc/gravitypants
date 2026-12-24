@@ -1,3 +1,8 @@
+# Phase 7 content structure and cleanup
+- [x] Tighten homepage spacing and four steps; promote product-link drafts and keep six balanced features.
+- [x] Preserve moved feature details on /features and reorganize every footer URL.
+- [x] Verify at 360/390/768/820/1024/1280/1440/2300px: homepage shorter by 2,294px desktop and 1,538px phone; desktop footer 488px; six balanced features, every footer destination preserved, moved details and four named landing pages work. Cookie footer placement, Escape/focus and reload pass at 390/1440 with isolated host simulation; consent unchanged. 21 regression tests and build pass; preview only.
+
 # Audit fixes (homepage, pricing, signup)
 - [x] Phase 5: first-focus Skip to main content, 44px mobile header/footer targets, scroll-aware public mobile header (390/360px, CLS 0), and full CTA preserved. Reported blue-on-gray 4.31:1 -> accessible 5.44:1 (flagged link already fixed in preview); 208 links/eyebrows across Home/Features/How it works pass. Menu/newsletter/video/brand/cookie dialog keyboard and Escape checks pass; cookie dialog uses an isolated local host proxy without changing consent. Reduced-motion video and Phase 4 strip regressions pass. Preview only; not a full signed-in-app accessibility audit.
 - [x] Phase 4 examples-strip follow-up: stationary scroll-snap list, unique whole-card reel links, 44px arrows and native touch swipe; full first/last cards and readable captions checked at 1440/820/768/390px. Reduced-motion, zero off-screen sources, visible-only hover loading, and media-to-watch-page navigation pass. Phase 3 popup/footer regression checks pass; preview only.

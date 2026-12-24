@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { createPortal } from 'react-dom';
+import { Cookie } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { AD_NOTICE, CONSENT_KEY, advertisingAllowed, appendChoice, lookupAdRegion, parseConsent, pixelPageAllowed, requiresConsent } from '@/lib/site/ad-consent';
@@ -18,7 +19,7 @@ export function AdvertisingConsent({ pathname }: { pathname: string }) {
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState(false);
   const [eligible, setEligible] = useState(false);
-  // Once a choice is saved the button moves into the page footer; before that, and on pages without a footer, it floats.
+  // Saved choices use the footer, or a compact icon when this page has no footer. Undecided choices keep the pill.
   const [chosen, setChosen] = useState(false);
   const [slot, setSlot] = useState<Element | null>(null);
   useEffect(() => {
@@ -67,7 +68,7 @@ export function AdvertisingConsent({ pathname }: { pathname: string }) {
   return <>
     {chosen && slot?.isConnected
       ? createPortal(<button ref={settingsButton} type="button" data-cta="cookie-settings" className="min-h-0 min-w-0 hover:text-ap-blue" onClick={() => setOpen(true)}>Cookie settings</button>, slot)
-      : <Button ref={settingsButton} variant="plain" size="sm" data-cta="cookie-settings" className="fixed bottom-3 left-3 z-[130] shadow-card" onClick={() => setOpen(true)}>Cookie settings</Button>}
+      : <Button ref={settingsButton} variant="plain" size="sm" data-cta="cookie-settings" aria-label="Cookie settings" className={`fixed bottom-3 left-3 z-[130] shadow-card${chosen ? ' size-11 p-0' : ''}`} onClick={() => setOpen(true)}>{chosen ? <Cookie size={18} strokeWidth={1.7} aria-hidden="true" /> : 'Cookie settings'}</Button>}
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}><DialogPrimitive.Portal><DialogPrimitive.Content aria-describedby={undefined} className="fixed inset-x-3 bottom-14 z-[130] mx-auto max-w-xl rounded-md border border-border bg-card p-5 text-foreground shadow-popover"
       onOpenAutoFocus={(event) => { previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; event.preventDefault(); (event.currentTarget as HTMLElement).focus(); }}
       onCloseAutoFocus={(event) => { event.preventDefault(); const target = previousFocus.current?.isConnected && previousFocus.current !== document.body ? previousFocus.current : settingsButton.current; target?.focus({ preventScroll: true }); }}>

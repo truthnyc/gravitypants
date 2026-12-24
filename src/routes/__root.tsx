@@ -118,7 +118,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 }
 
 /** Public pages that draw no reel text, so they never ask Google for the reel fonts. */
-const PAGES_WITHOUT_REEL_FONTS = new Set(["/"]);
+const PAGES_WITHOUT_REEL_FONTS = new Set(["/", "/features"]);
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: ({ matches }) => {

@@ -169,6 +169,13 @@ const groups = [
   },
 ] as const;
 
+// Details moved from the homepage, retained here alongside the full feature catalogue.
+const moreFeatures = [
+  { title: "Timing for each photo", body: "Choose how long each photo stays on screen. Drag to make it shorter or longer.", hash: "motion" },
+  { title: "Duplicate with new photos", body: "Made an ad that works? Swap in new photos and keep everything else.", hash: "templates" },
+  { title: "Every Google Font", body: "Search the whole Google Fonts library right in the editor and preview it on your ad.", hash: "text" },
+];
+
 const allFeatures = [
   ["Channels & publishing (Shopify, Klaviyo, Meta Ads, Google Ads) — Team only", "Shopify product-page videos and GIFs", "Klaviyo GIF image library", "Paused Meta ads with a daily budget cap", "Paused Google Demand Gen ads on YouTube, Shorts, Discover and Gmail", "Unified Results with Meta and Google Ads reporting", "No ad-spend commission"],
   ["AI product-link drafts", "Product facts checked against the page", "Review facts and photos before generation", "Your own must-say line", "Three stories on different templates", "Selected brand kit applied", `${PLAN_LIMITS.free.linkDrafts} draft on Free, up to ${PLAN_LIMITS.starter.linkDrafts} a month on Starter, unlimited on Team`],
@@ -192,6 +199,7 @@ function FeaturesPage() {
       <p className="site-lede">Gravity Pants does one thing: it turns your photos into video ads. Here is everything that comes with it.</p>
       <nav className="features-jumps" aria-label="Jump to section">{groups.map(group => <a href={`#${group.id}`} key={group.id}>{group.eyebrow}</a>)}</nav>
     </section>
+    <section className="features-more" aria-label="More ways to make your reel">{moreFeatures.map(feature => <article className="site-card" key={feature.title}><h2>{feature.title}</h2><p>{feature.body}</p><Link to="/features" hash={feature.hash} className="home-text-link">Explore this feature <ArrowRight size={16} /></Link></article>)}</section>
     <section className="features-list"><div className="features-list-inner">{groups.map(group => <div className="site-card features-group" id={group.id} key={group.id}>
       <span className="site-eyebrow">{group.eyebrow}</span>
       <h2>{group.title}</h2>

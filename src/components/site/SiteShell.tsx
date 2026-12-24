@@ -27,7 +27,8 @@ const columns: { label: string; links: FooterLink[] }[] = [
       { label: "Aimanté directory", to: "https://aimante.co", external: true },
     ],
   },
-  { label: "Made for", links: MADE_FOR_LINKS },
+  { label: "By format", links: MADE_FOR_LINKS.filter(link => !link.to.startsWith("/for/")) },
+  { label: "By industry", links: MADE_FOR_LINKS.filter(link => link.to.startsWith("/for/")) },
   { label: "Company", links: [{ label: "About", to: "/about" }, { label: "Commission a reel", to: "/contact", search: { topic: "brand-reel" } }, { label: "Contact", to: "/contact" }] },
   { label: "Help", links: [{ label: "Help center", to: "/help" }, { label: "Connect an AI assistant", to: "/connect" }, { label: "Status", to: STATUS_URL, external: true }] },
 ];
@@ -71,19 +72,10 @@ function Brand({ homeHref }: { homeHref?: string }) {
 }
 
 function Column({ column }: { column: (typeof columns)[number] }) {
-  // The long "Made for" list runs across its own row so the footer stays short; every link is still there once.
-  if (column.label === "Made for") return (
-    <div className="flex flex-col gap-2.5 md:order-last md:col-span-4 lg:order-2 lg:col-span-6">
-      <span className="text-[13px] font-semibold text-ap-ink">{column.label}</span>
-      <div className="grid gap-x-7 gap-y-2.5 md:grid-cols-4 lg:grid-cols-6">
-        {column.links.map((l) => <FooterLinkItem key={l.label} link={l} />)}
-      </div>
-    </div>
-  );
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className={`site-footer-column${column.label === "By format" ? " site-footer-formats" : column.label === "By industry" ? " site-footer-industries" : ""}`}>
       <span className="text-[13px] font-semibold text-ap-ink">{column.label}</span>
-      {column.links.map((l) => <FooterLinkItem key={l.label} link={l} />)}
+      <div className="site-footer-links">{column.links.map((l) => <FooterLinkItem key={l.label} link={l} />)}</div>
     </div>
   );
 }
@@ -99,7 +91,7 @@ function Collapsible({ column, defaultOpen }: { column: (typeof columns)[number]
         {column.label}
         {open ? <Minus size={18} strokeWidth={1.7} aria-hidden /> : <Plus size={18} strokeWidth={1.7} aria-hidden />}
       </button>
-      {open && <div id={id} className="flex flex-col gap-1 pb-4">{column.links.map((l) => <FooterLinkItem key={l.label} link={l} />)}</div>}
+      {open && <div id={id} className={`gap-1 pb-4 ${column.label === "By format" || column.label === "By industry" ? "grid grid-cols-2 gap-x-4" : "flex flex-col"}`}>{column.links.map((l) => <FooterLinkItem key={l.label} link={l} />)}</div>}
     </div>
   );
 }
@@ -107,16 +99,16 @@ function Collapsible({ column, defaultOpen }: { column: (typeof columns)[number]
 function SiteFooter({ homeHref }: { homeHref?: string }) {
   return (
     <footer className="site-footer mt-auto border-t border-ap-hairline bg-ap-panel font-ap text-ap-ink">
-      <div className="mx-auto max-w-[1280px] px-6 pb-7 pt-12">
+      <div className="site-footer-inner mx-auto max-w-[1280px] px-6">
         {/* One copy of every link for all sizes, so crawlers and screen readers see each once. */}
-        <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1fr_1.6fr]">
+        <div className="site-footer-top">
           <Brand {...(homeHref ? { homeHref } : {})} />
-          <div className="self-start lg:order-1"><FooterNewsletter /></div>
-          <div className="hidden md:col-span-2 md:mt-3 md:grid md:grid-cols-4 md:gap-7 lg:contents">{columns.map((c) => <Column key={c.label} column={c} />)}</div>
-          <div className="border-t border-ap-hairline md:hidden">{columns.map((c, i) => <Collapsible key={c.label} column={c} defaultOpen={i === 0} />)}</div>
+          <div className="site-footer-newsletter"><FooterNewsletter /></div>
         </div>
+        <div className="site-footer-columns hidden md:grid">{columns.map((c) => <Column key={c.label} column={c} />)}</div>
+        <div className="border-t border-ap-hairline md:hidden">{columns.map((c) => <Collapsible key={c.label} column={c} defaultOpen={false} />)}</div>
 
-        <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-ap-hairline pt-5 text-[13px] text-ap-muted">
+        <div className="site-footer-legal flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-ap-hairline text-[13px] text-ap-muted">
           <span>© {new Date().getFullYear()} Gravity Pants</span>
           <Link to="/privacy" className="min-h-0 min-w-0 hover:text-ap-blue">Privacy</Link>
           <Link to="/terms" className="min-h-0 min-w-0 hover:text-ap-blue">Terms</Link>
