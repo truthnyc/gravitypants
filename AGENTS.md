@@ -72,4 +72,3 @@
 - Watch-page videos constrain both width and viewport height for every format without cropping, so the complete player stays prominent on shorter screens.
 - The `/embed/reel/$id` player runs the root shell in bare mode (no auth listener, page tracking or notices) because other people's sites frame it where the browser blocks stored sign-in data; keep that route free of app-wide boot.
 - Reels (`/app/reels`): `listReels` reads trigger-kept summary columns only, keyset-paged via `lib/reels/query.ts`, virtualized; pills use `app-ui/StatusBadge`, errors `lib/errors/friendly.ts` — fast and consistent at scale.
-- Public page weight: thumbnails play `preview_url` clips (kept in `site-reels/previews/`, full video only in the player), homepage photos use `sizedPhotoSrc()` copies, Stripe loads via the `/pure` entry and Tag Manager after page load unless the landing URL has a query, so marketing pages stay light without losing checkout or click IDs.
