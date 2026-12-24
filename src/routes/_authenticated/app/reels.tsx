@@ -12,8 +12,9 @@ import { rememberSignupChoice } from "@/lib/stillframe/signup-choice";
 import { PLANS } from "@/lib/stillframe/plans-config";
 import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
 import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 import { getMediaUrl } from "@/lib/stillframe/media";
-import { projectKeys } from "@/lib/stillframe/data";
+import { projectKeys, useSetTrashed } from "@/lib/stillframe/data";
 import { useNewAdFromPhotos, DropZone, DropHint } from "@/components/stillframe/DropZone";
 import { StatusBadge } from "@/components/app-ui/StatusBadge";
 import { MetaStatusBadge } from "@/components/meta/StatusBadge";
@@ -382,6 +383,47 @@ function usePrefetch(id: string) {
 
 function meta(r: ReelRow) { return [r.durationSec ? formatSeconds(r.durationSec) : null, r.formats.join(", ") || null].filter(Boolean).join(" · "); }
 
+function TrashReelButton({ r, className = "" }: { r: ReelRow; className?: string }) {
+  const trash = useSetTrashed();
+  const qc = useQueryClient();
+  const ws = getWorkspaceId();
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ["reels", ws] });
+    void qc.invalidateQueries({ queryKey: ["reel-collections", ws] });
+    void qc.invalidateQueries({ queryKey: summaryKey(ws, r.id) });
+  };
+  const move = () => trash.mutate({ id: r.id, trashed: true }, {
+    onSuccess: () => {
+      refresh();
+      toast(`"${r.name}" moved to Trash`, {
+        duration: 10000,
+        action: { label: "Undo", onClick: () => trash.mutate({ id: r.id, trashed: false }, {
+          onSuccess: refresh,
+          onError: () => toast.error("This reel couldn't be restored. Try again."),
+        }) },
+      });
+    },
+    onError: () => toast.error("This reel couldn't be moved to Trash. Only its creator or a team admin can delete it."),
+  });
+  return <AlertDialog>
+    <AlertDialogTrigger asChild>
+      <button type="button" disabled={trash.isPending} aria-label={`Move ${r.name} to Trash`} className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-card/95 text-destructive shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${className}`}>
+        <Trash2 size={18} strokeWidth={1.7} />
+      </button>
+    </AlertDialogTrigger>
+    <AlertDialogContent className="w-[calc(100%-2rem)] rounded-sm">
+      <AlertDialogHeader>
+        <AlertDialogTitle>Move "{r.name}" to Trash?</AlertDialogTitle>
+        <AlertDialogDescription>This removes the reel from your library, without permanently deleting its files. You can Undo immediately after moving it. Exports still count toward your plan.</AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>Cancel</AlertDialogCancel>
+        <AlertDialogAction onClick={move} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Move to Trash</AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>;
+}
+
 function ReelCard({ list, r, checked, toggle }: { list: string; r: ReelRow; checked: boolean; toggle: (id: string) => void }) {
   const pre = usePrefetch(r.id);
   const [video, setVideo] = useState<string | null>(null);
@@ -398,6 +440,7 @@ function ReelCard({ list, r, checked, toggle }: { list: string; r: ReelRow; chec
       <label className="absolute left-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-sm bg-card/90 shadow-card">
         <input type="checkbox" aria-label={`Select ${r.name}`} checked={checked} onChange={() => toggle(r.id)} />
       </label>
+      <TrashReelButton r={r} className="absolute right-2 top-2 z-10" />
       <Link to="/app/reel/$key" params={{ key: `own:${r.id}` }} search={{ list, tab: "" }} className="block">
         <div className="relative aspect-[4/5] overflow-hidden rounded-sm bg-ap-panel">
           {r.thumb ? <img src={r.thumb} alt="" width={320} height={400} loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <ReelPlaceholder name={r.name} />}
@@ -423,6 +466,7 @@ function ReelListRow({ list, r, checked, toggle }: { list: string; r: ReelRow; c
       <p className="hidden w-[120px] truncate text-[13px] capitalize text-secondary-text lg:block">{r.channels.join(", ") || "—"}</p>
       <p className="hidden w-[80px] text-right text-[13px] tabular-nums lg:block">{r.views7d} views</p>
       <p className="w-[100px] text-right text-[12px] tabular-nums text-secondary-text">{when(r.updatedAt)}</p>
+      <TrashReelButton r={r} />
     </div>
   );
 }
