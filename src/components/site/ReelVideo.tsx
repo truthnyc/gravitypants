@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { optimizedPublicVideo } from "@/lib/site/public-media";
 
@@ -46,6 +46,8 @@ export function ReelVideo({ video, videoWebm, preview, poster, label, className,
   const ref = useRef<HTMLVideoElement>(null);
   const [active, setActive] = useState(false);
   const [overlay, setOverlay] = useState(false);
+  const [overlayAutoplay, setOverlayAutoplay] = useState(true);
+  const previousFocus = useRef<HTMLElement | null>(null);
   // Whether this reel should be playing: always for reels that play in view, only on intent otherwise.
   const wanted = useRef(!playOnIntent);
 
@@ -109,20 +111,13 @@ export function ReelVideo({ video, videoWebm, preview, poster, label, className,
         return;
       }
       // Desktop: play inside the page, not across the whole screen.
+      previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : element;
+      setOverlayAutoplay(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       setOverlay(true);
     };
     element.addEventListener("click", openPlayer, true);
     return () => element.removeEventListener("click", openPlayer, true);
   }, [noFullscreen, playOnIntent, start, stop]);
-
-  useEffect(() => {
-    if (!overlay) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") closeOverlay(); };
-    window.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = previous; };
-  }, [overlay, closeOverlay]);
 
   useEffect(() => {
     const element = ref.current;
@@ -170,8 +165,10 @@ export function ReelVideo({ video, videoWebm, preview, poster, label, className,
       muted
       playsInline
       preload="none"
-      tabIndex={tabIndex}
+      tabIndex={tabIndex ?? (noFullscreen ? -1 : 0)}
+      role={noFullscreen ? undefined : "button"}
       aria-label={label}
+      onKeyDown={(event) => { if (!noFullscreen && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); event.currentTarget.click(); } }}
       onPlay={() => onPlayingChange?.(true)}
       onPause={() => onPlayingChange?.(false)}
       onLoadedMetadata={(event) => {
@@ -182,15 +179,18 @@ export function ReelVideo({ video, videoWebm, preview, poster, label, className,
       {active && !preview && videoWebm && <source src={videoWebm} type="video/webm" />}
       {active && <source src={preview ?? optimizedPublicVideo(video)} type="video/mp4" />}
     </video>
-    {overlay && typeof document !== "undefined" && createPortal(
-      <div className="reel-overlay" role="dialog" aria-modal="true" aria-label={label} onClick={closeOverlay}>
-        <button type="button" className="reel-overlay-close" aria-label="Close video" onClick={closeOverlay}>
+    <DialogPrimitive.Root open={overlay} onOpenChange={setOverlay}>
+      <DialogPrimitive.Portal>
+      <DialogPrimitive.Content className="reel-overlay" aria-describedby={undefined} onClick={closeOverlay}
+        onCloseAutoFocus={(event) => { event.preventDefault(); if (previousFocus.current?.isConnected) previousFocus.current.focus({ preventScroll: true }); }}>
+        <DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
+        <DialogPrimitive.Close asChild><button type="button" className="reel-overlay-close" aria-label="Close video">
           <X size={22} strokeWidth={1.7} />
-        </button>
+        </button></DialogPrimitive.Close>
         <video
           className="reel-overlay-video"
           poster={poster}
-          autoPlay
+          autoPlay={overlayAutoplay}
           loop
           controls
           playsInline
@@ -199,8 +199,8 @@ export function ReelVideo({ video, videoWebm, preview, poster, label, className,
           {videoWebm && <source src={videoWebm} type="video/webm" />}
           <source src={optimizedPublicVideo(video)} type="video/mp4" />
         </video>
-      </div>,
-      document.body,
-    )}
+      </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   </>;
 }

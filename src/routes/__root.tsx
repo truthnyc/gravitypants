@@ -222,6 +222,7 @@ function RootComponent() {
           <Outlet />
         ) : (
           <>
+            {!/^\/(app|admin|shopify|signin|signup)(\/|$)/.test(pathname) && <a href="#main" className="site-skip-link" onClick={(event) => { const main = document.getElementById("main"); if (main) { event.preventDefault(); main.scrollIntoView({ behavior: "instant" }); main.focus({ preventScroll: true }); } }}>Skip to main content</a>}
             <div className="flex h-dvh min-h-dvh flex-col">
               <PaymentTestModeBanner />
               <div className="min-h-0 flex-1 bg-canvas">

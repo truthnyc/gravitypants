@@ -10,6 +10,23 @@
   max-width: 100%;
 }
 
+.site-skip-link { position: fixed; left: 12px; top: 12px; z-index: 200; transform: translateY(-200%); padding: 12px 16px; border-radius: 8px; background: var(--site-page); color: var(--site-ink); font-size: 15px; }
+.site-skip-link:focus { transform: none; outline: 3px solid var(--site-primary); outline-offset: 2px; }
+main#main { scroll-margin-top: 80px; }
+.site-header :is(a, button):focus-visible, .site-footer :is(a, button):focus-visible { outline: 3px solid var(--site-primary); outline-offset: 2px; }
+.site-footer a:hover { color: var(--site-link); }
+@media (max-width: 1023px) {
+  .site-header { transition: transform 180ms ease; }
+  .site-header[data-scroll-hidden="true"] { transform: translateY(-100%); pointer-events: none; }
+  .site-header:focus-within { transform: none; pointer-events: auto; }
+  .site-header :is(a, button), .site-footer :is(a, button) { min-height: 44px; min-width: 44px; }
+  .site-footer a:not([aria-label]), .site-footer button { display: inline-flex; align-items: center; padding-block: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header { transition: none; }
+  [role="dialog"], [data-radix-popper-content-wrapper] { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
 /* In-window reel player (desktop): fills the browser window, not the whole screen. */
 .reel-overlay {
   position: fixed;
@@ -859,7 +876,7 @@
   gap: 9px;
 }
 .home-text-link {
-  color: var(--site-primary);
+  color: var(--site-link);
   font-size: 16px;
   font-weight: 500;
   display: inline-flex;

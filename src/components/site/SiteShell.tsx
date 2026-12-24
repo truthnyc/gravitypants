@@ -9,6 +9,7 @@ import { SHOW_DIRECTORY } from "@/lib/features";
 import { SOCIAL_LINKS } from "@/lib/site/social";
 import { AimanteShell, useBrandSite } from "@/components/site/AimanteShell";
 import { MADE_FOR_LINKS } from "@/lib/site/search-pages";
+import { CookieSettingsSlot } from "./CookieSettingsSlot";
 
 const STATUS_URL = "https://status.gravitypants.com";
 
@@ -105,7 +106,7 @@ function Collapsible({ column, defaultOpen }: { column: (typeof columns)[number]
 
 function SiteFooter({ homeHref }: { homeHref?: string }) {
   return (
-    <footer className="mt-auto border-t border-ap-hairline bg-ap-panel font-ap text-ap-ink">
+    <footer className="site-footer mt-auto border-t border-ap-hairline bg-ap-panel font-ap text-ap-ink">
       <div className="mx-auto max-w-[1280px] px-6 pb-7 pt-12">
         {/* One copy of every link for all sizes, so crawlers and screen readers see each once. */}
         <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1fr_1.6fr]">
@@ -119,7 +120,7 @@ function SiteFooter({ homeHref }: { homeHref?: string }) {
           <span>© {new Date().getFullYear()} Gravity Pants</span>
           <Link to="/privacy" className="min-h-0 min-w-0 hover:text-ap-blue">Privacy</Link>
           <Link to="/terms" className="min-h-0 min-w-0 hover:text-ap-blue">Terms</Link>
-          <span data-cookie-settings-slot className="contents" />
+          <CookieSettingsSlot />
           <a href={STATUS_URL} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex min-h-0 items-center gap-1.5 hover:text-ap-blue">
             <span className="size-2 rounded-full bg-ap-green" aria-hidden /> Status
           </a>
@@ -133,5 +134,5 @@ function SiteFooter({ homeHref }: { homeHref?: string }) {
 export function SiteShell({ children, homeHref }: { children: ReactNode; homeHref?: string }) {
   const site = useBrandSite();
   if (site === "aimante") return <AimanteShell>{children}</AimanteShell>;
-  return <div className="flex min-h-dvh flex-col bg-site-page font-site text-site-ink"><a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-lg focus:bg-site-page focus:px-4 focus:py-3 focus:text-[15px] focus:font-medium focus:text-site-ink focus:shadow-card">Skip to content</a><SiteHeader variant="site" {...(homeHref ? { homeHref } : {})} /><main id="main" tabIndex={-1} className="min-h-[48dvh] flex-1 outline-hidden">{children}</main><SiteFooter {...(homeHref ? { homeHref } : {})} /><NewsletterPopup /><BrandPreviewHost /></div>;
+  return <div className="flex min-h-dvh flex-col bg-site-page font-site text-site-ink"><SiteHeader variant="site" {...(homeHref ? { homeHref } : {})} /><main id="main" tabIndex={-1} className="min-h-[48dvh] flex-1 outline-hidden">{children}</main><SiteFooter {...(homeHref ? { homeHref } : {})} /><NewsletterPopup /><BrandPreviewHost /></div>;
 }

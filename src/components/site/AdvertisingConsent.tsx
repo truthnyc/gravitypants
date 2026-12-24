@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { createPortal } from 'react-dom';
 import { Link } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
@@ -12,6 +13,8 @@ export function AdvertisingConsent({ pathname }: { pathname: string }) {
   const [ready, setReady] = useState(false);
   const [region, setRegion] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const settingsButton = useRef<HTMLButtonElement>(null);
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState(false);
   const [eligible, setEligible] = useState(false);
@@ -19,10 +22,10 @@ export function AdvertisingConsent({ pathname }: { pathname: string }) {
   const [chosen, setChosen] = useState(false);
   const [slot, setSlot] = useState<Element | null>(null);
   useEffect(() => {
-    const find = () => setSlot(document.querySelector('[data-cookie-settings-slot]'));
+    const find = () => setSlot(document.querySelector('[data-cookie-settings-slot][data-cookie-ready]'));
     find();
-    const later = window.setTimeout(find, 600);
-    return () => window.clearTimeout(later);
+    window.addEventListener('cookie-settings-slot-ready', find);
+    return () => window.removeEventListener('cookie-settings-slot-ready', find);
   }, [pathname, ready]);
   useEffect(() => {
     const allowed = pixelPageAllowed(window.location.hostname, pathname);
@@ -63,10 +66,12 @@ export function AdvertisingConsent({ pathname }: { pathname: string }) {
   if (!ready || !eligible) return null;
   return <>
     {chosen && slot?.isConnected
-      ? createPortal(<button type="button" data-cta="cookie-settings" className="min-h-0 min-w-0 hover:text-ap-blue" onClick={() => setOpen(true)}>Cookie settings</button>, slot)
-      : <Button variant="plain" size="sm" data-cta="cookie-settings" className="fixed bottom-3 left-3 z-[130] shadow-card" onClick={() => setOpen(true)}>Cookie settings</Button>}
-    {open && <section role="dialog" aria-label="Advertising privacy" aria-modal="false" className="fixed inset-x-3 bottom-14 z-[130] mx-auto max-w-xl rounded-md border border-border bg-card p-5 text-foreground shadow-popover">
-      <h2 className="text-lg font-semibold">Advertising privacy</h2>
+      ? createPortal(<button ref={settingsButton} type="button" data-cta="cookie-settings" className="min-h-0 min-w-0 hover:text-ap-blue" onClick={() => setOpen(true)}>Cookie settings</button>, slot)
+      : <Button ref={settingsButton} variant="plain" size="sm" data-cta="cookie-settings" className="fixed bottom-3 left-3 z-[130] shadow-card" onClick={() => setOpen(true)}>Cookie settings</Button>}
+    <DialogPrimitive.Root open={open} onOpenChange={setOpen}><DialogPrimitive.Portal><DialogPrimitive.Content aria-describedby={undefined} className="fixed inset-x-3 bottom-14 z-[130] mx-auto max-w-xl rounded-md border border-border bg-card p-5 text-foreground shadow-popover"
+      onOpenAutoFocus={(event) => { previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; event.preventDefault(); (event.currentTarget as HTMLElement).focus(); }}
+      onCloseAutoFocus={(event) => { event.preventDefault(); const target = previousFocus.current?.isConnected && previousFocus.current !== document.body ? previousFocus.current : settingsButton.current; target?.focus({ preventScroll: true }); }}>
+      <DialogPrimitive.Title asChild><h2 className="text-lg font-semibold">Advertising privacy</h2></DialogPrimitive.Title>
       <p className="mt-2 text-sm leading-relaxed text-secondary-text">{AD_NOTICE}</p>
       <Link to="/privacy" data-cta="advertising-privacy-policy" className="mt-2 inline-block text-sm text-link underline">Privacy policy</Link>
       {error && <p role="alert" className="mt-2 text-sm text-destructive">Your choice could not be saved. Advertising tracking remains off.</p>}
@@ -75,6 +80,6 @@ export function AdvertisingConsent({ pathname }: { pathname: string }) {
         <Button variant="plain" data-cta="advertising-accept" onClick={() => choose(true)}>Accept</Button>
       </div>
       <Button variant="link" size="sm" className="mt-2" data-cta="advertising-close" onClick={() => setOpen(false)}>Close</Button>
-    </section>}
+    </DialogPrimitive.Content></DialogPrimitive.Portal></DialogPrimitive.Root>
   </>;
 }

@@ -16,6 +16,7 @@ import { listGuides } from "@/lib/directory/guides.functions";
 import { AimanteFooterNewsletter, AimanteNewsletterPopup } from "@/components/site/AimanteNewsletter";
 import { getAimanteNewsletterPopup } from "@/lib/site/aimante-newsletter.functions";
 import { DEFAULT_AIMANTE_NEWSLETTER, type AimanteNewsletterContent } from "@/lib/site/aimante-newsletter";
+import { CookieSettingsSlot } from "./CookieSettingsSlot";
 
 /** Guides links show only once at least one guide is published. */
 function useHasGuides() {
@@ -246,7 +247,7 @@ export function AimanteFooter({ content = DEFAULT_AIMANTE_NEWSLETTER, showNewsle
           <Link to="/aimante/about" className="hover:text-ap-ink">About</Link>
           <Link to="/privacy" className="hover:text-ap-ink">Privacy</Link>
           <Link to="/terms" className="hover:text-ap-ink">Terms</Link>
-          <span data-cookie-settings-slot className="contents" />
+          <CookieSettingsSlot />
           <a href="https://gravitypants.com" className="col-span-2 mt-1 text-ap-blue hover:underline">Reels made with Gravity Pants, our studio</a>
         </nav>
         <span className="-mt-1 text-[12px] text-ap-muted tabular-nums md:hidden">© {new Date().getFullYear()} Aimanté.co. All rights reserved.</span>
@@ -262,7 +263,6 @@ export function AimanteShell({ children, homeHref }: { children: ReactNode; home
   const content = newsletter.data?.content ?? DEFAULT_AIMANTE_NEWSLETTER;
   return (
     <div className="flex min-h-dvh flex-col bg-site-page font-site text-site-ink">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-lg focus:bg-site-page focus:px-4 focus:py-3 focus:text-[15px] focus:font-medium focus:text-site-ink focus:shadow-card">Skip to content</a>
       <AimanteHeader homeHref={homeHref} />
       <main id="main" tabIndex={-1} className="min-h-[48dvh] flex-1 outline-hidden">{children}</main>
       <AimanteFooter content={content} showNewsletter={newsletter.data?.configured === true} homeHref={homeHref} />

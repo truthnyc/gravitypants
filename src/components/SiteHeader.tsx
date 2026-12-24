@@ -19,6 +19,7 @@ import { Avatar, UserMenu, menuContent, menuItem, menuLabel } from "@/components
 import { WorkspaceSwitcher } from "@/components/stillframe/WorkspaceSwitcher";
 import { useSearch } from "@/components/stillframe/search-context";
 import { useMetaConnected } from "@/lib/meta/use-meta-nav";
+import { mobileHeaderHidden } from "@/lib/site/mobile-header";
 
 type NavItem = { label: string; to: string; exact?: boolean };
 
@@ -86,6 +87,8 @@ export function SiteHeader({ variant, homeHref }: { variant: "site" | "app"; hom
   const signedIn = variant === "app" || siteSignedIn;
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const header = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
   const wasOpen = useRef(false);
@@ -94,10 +97,28 @@ export function SiteHeader({ variant, homeHref }: { variant: "site" | "app"; hom
     if (wasOpen.current && !open) menuButton.current?.focus();
     wasOpen.current = open;
   }, [open]);
+  useEffect(() => {
+    if (variant !== "site" || site === "aimante") return;
+    let previousY = window.scrollY;
+    const sync = () => {
+      const y = Math.max(0, window.scrollY);
+      const fromY = previousY;
+      setHidden((current) => mobileHeaderHidden({
+        y, previousY: fromY, pageHeight: document.documentElement.scrollHeight, viewportHeight: window.innerHeight,
+        hidden: current, mobile: window.innerWidth < 1024,
+        pinned: open || !!header.current?.querySelector(":focus-visible"),
+      }));
+      if (Math.abs(y - previousY) >= 8) previousY = y;
+    };
+    if (open) setHidden(false);
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    return () => { window.removeEventListener("scroll", sync); window.removeEventListener("resize", sync); };
+  }, [variant, site, open, pathname]);
 
   if (site === "aimante") return <AimanteHeader />;
   return (
-    <header className="sticky top-0 z-50 border-b border-ap-hairline bg-ap-card/[.92] backdrop-blur-[14px] safe-top tracking-[-0.035em]">
+    <header ref={header} data-scroll-hidden={variant === "site" && hidden ? "true" : "false"} onFocusCapture={() => setHidden(false)} className="site-header sticky top-0 z-50 border-b border-ap-hairline bg-ap-card/[.92] backdrop-blur-[14px] safe-top tracking-[-0.035em]">
       <div className="mx-auto flex h-[63px] max-w-[1280px] items-center gap-3 px-4 max-[399px]:gap-2 md:px-6 lg:gap-5">
         {homeHref ? (
           <a href={homeHref} onClick={close} className="flex min-w-0 shrink-0 items-center text-ap-ink" aria-label="Gravity Pants home">
