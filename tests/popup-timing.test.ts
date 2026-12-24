@@ -5,24 +5,26 @@ const desktop = { path: "/", finePointer: true, leaving: false };
 const phone = { path: "/", finePointer: false, leaving: false };
 
 describe("email popup timing", () => {
-  it("stays closed on desktop at 20% and 50% of the page, however long the visit", () => {
-    expect(popupDue({ ...desktop, depth: 0.2, seconds: 120 })).toBe(false);
+  it("stays closed on desktop at 25% and 50% of the page, however long the visit", () => {
+    expect(popupDue({ ...desktop, depth: 0.25, seconds: 120 })).toBe(false);
     expect(popupDue({ ...desktop, depth: 0.5, seconds: 120 })).toBe(false);
   });
 
-  it("opens on desktop at 60% only after 30 seconds", () => {
-    expect(popupDue({ ...desktop, depth: 0.6, seconds: 29 })).toBe(false);
-    expect(popupDue({ ...desktop, depth: 0.6, seconds: 30 })).toBe(true);
+  it("opens on desktop at 65% only after 30 seconds", () => {
+    expect(popupDue({ ...desktop, depth: 0.64, seconds: 300 })).toBe(false);
+    expect(popupDue({ ...desktop, depth: 0.65, seconds: 29 })).toBe(false);
+    expect(popupDue({ ...desktop, depth: 0.65, seconds: 30 })).toBe(true);
+    expect(popupDue({ ...desktop, depth: 0, seconds: 30 })).toBe(false);
   });
 
   it("opens on desktop when the pointer leaves the page", () => {
     expect(popupDue({ ...desktop, depth: 0, seconds: 1, leaving: true })).toBe(true);
   });
 
-  it("opens on phones only near the end of the page", () => {
-    expect(popupDue({ ...phone, depth: 0.6, seconds: 300 })).toBe(false);
-    expect(popupDue({ ...phone, depth: 0.89, seconds: 300 })).toBe(false);
-    expect(popupDue({ ...phone, depth: 0.9, seconds: 2 })).toBe(true);
+  it("never opens on phones or coarse pointers, even at the bottom or on exit", () => {
+    for (const depth of [0.25, 0.5, 0.65, 0.9, 1]) {
+      expect(popupDue({ ...phone, depth, seconds: 300 })).toBe(false);
+    }
     expect(popupDue({ ...phone, depth: 0.2, seconds: 2, leaving: true })).toBe(false);
   });
 

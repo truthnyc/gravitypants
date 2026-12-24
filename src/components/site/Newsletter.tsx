@@ -1,7 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getNewsletterPopup, subscribeNewsletter } from "@/lib/site/newsletter.functions";
@@ -11,27 +11,34 @@ import { photoSrc } from "@/lib/site/homepage";
 import { cn } from "@/lib/utils";
 
 const KEY = "gp-newsletter";
+const SUBSCRIBE_STATE = ["site", "newsletter-subscribe"] as const;
+type SubscribeState = { state: "idle" | "busy" | "done" | "error"; error: string };
 
 function useSubscribe(source: "popup" | "footer") {
   const subscribe = useServerFn(subscribeNewsletter);
-  const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
-  const [error, setError] = useState("");
+  const client = useQueryClient();
+  const { data: { state, error } } = useQuery<SubscribeState>({
+    queryKey: SUBSCRIBE_STATE, enabled: false,
+    initialData: { state: "idle", error: "" },
+  });
+  const update = (state: SubscribeState["state"], error = "") => client.setQueryData(SUBSCRIBE_STATE, { state, error });
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const current = client.getQueryData<SubscribeState>(SUBSCRIBE_STATE);
+    if (current?.state === "busy" || current?.state === "done") return;
     const email = String(new FormData(e.currentTarget).get("email") ?? "").trim();
     if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 255) {
-      setState("error");
-      setError("Enter a valid email address.");
+      update("error", "Enter a valid email address.");
       return;
     }
-    setState("busy");
+    update("busy");
     try {
       await subscribe({ data: { email, source } });
       localStorage.setItem(KEY, "subscribed");
-      setState("done");
+      update("done");
+      window.dispatchEvent(new Event("gp-newsletter-subscribed"));
     } catch {
-      setState("error");
-      setError("We couldn't sign you up. Please try again.");
+      update("error", "We couldn't sign you up. Please try again.");
     }
   };
   return { state, error, submit };
@@ -108,6 +115,7 @@ export function pastFirstPage(doc: Document, win: Window) {
 
 export function NewsletterPopup() {
   const [open, setOpen] = useState(false);
+  const previousFocus = useRef<HTMLElement | null>(null);
   const load = useServerFn(getNewsletterPopup);
   const content = useQuery({ queryKey: ["site", "newsletter-popup"], queryFn: () => load(), staleTime: 5 * 60 * 1000 });
   const c = content.data ?? DEFAULT_POPUP;
@@ -115,38 +123,43 @@ export function NewsletterPopup() {
   useEffect(() => {
     if (localStorage.getItem(KEY)) return;
     let done = false;
-    let leaving = false;
     const started = Date.now();
-    const fine = window.matchMedia("(pointer: fine)").matches;
+    const eligible = () => window.innerWidth >= 1024 && window.matchMedia("(pointer: fine)").matches && !window.matchMedia("(pointer: coarse)").matches;
     const show = () => {
       if (done || localStorage.getItem(KEY)) return;
       done = true;
       localStorage.setItem(KEY, "shown"); // once per visitor, whatever they do next
+      previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setOpen(true);
       cleanup();
     };
     // Opens late (see popup-timing), and waits while a filter panel, search box, reel popup or Stage is in use.
-    const check = () => {
+    const check = (leaving = false) => {
       const due = popupDue({
         path: window.location.pathname,
-        finePointer: fine,
+        finePointer: eligible(),
         depth: scrollDepth(window.scrollY, window.innerHeight, document.documentElement.scrollHeight),
         seconds: (Date.now() - started) / 1000,
         leaving,
       });
       if (due && !popupBlocked(document)) show();
     };
-    const onScroll = check;
-    const onLeave = (e: MouseEvent) => { if (!e.relatedTarget && e.clientY <= 0) { leaving = true; check(); } };
-    const poll = window.setInterval(check, 1000);
+    const onScroll = () => check();
+    const onLeave = (e: MouseEvent) => { if (!e.relatedTarget && e.clientY <= 0) check(true); };
+    const poll = window.setInterval(() => check(), 1000);
     window.addEventListener("scroll", onScroll, { passive: true });
-    if (fine) document.addEventListener("mouseout", onLeave);
+    document.addEventListener("mouseout", onLeave);
     function cleanup() {
       window.clearInterval(poll);
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("mouseout", onLeave);
     }
     return cleanup;
+  }, []);
+  useEffect(() => {
+    const subscribed = () => setOpen(false);
+    window.addEventListener("gp-newsletter-subscribed", subscribed);
+    return () => window.removeEventListener("gp-newsletter-subscribed", subscribed);
   }, []);
   const close = (v: boolean) => {
     setOpen(v);
@@ -209,6 +222,7 @@ export function NewsletterPopup() {
       <DialogContent
         // Focus lands on the popup itself, not the email box, so nothing is typed into it by accident.
         onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }}
+        onCloseAutoFocus={(e) => { e.preventDefault(); if (previousFocus.current?.isConnected) previousFocus.current.focus({ preventScroll: true }); }}
         className={cn(
           "overflow-hidden rounded-[4px] bg-site-page p-0 font-site",
           split ? "max-w-[640px]" : "max-w-[480px]",

@@ -1,4 +1,5 @@
 # Audit fixes (homepage, pricing, signup)
+- [x] Phase 3 retune: no modal below 1024px or on coarse pointers; desktop exit-intent or 65% depth after 30 seconds; shared signup state prevents duplicate submissions; Escape restores prior focus. Browser checks pass at 1440px, 390px, 820px and 1280px coarse-pointer, with persistence and isolated footer signup; 39 newsletter tests pass. Real email delivery unchanged and not exercised; preview only.
 - [x] Phase 2 clipping follow-up: removed step-card cropping while preserving illustration rounding and automatic card/text heights. Browser checked all text and Google Ads links at 390, 768, 800, 820, 1024, 1280 and 1440px with no overflowing text; related homepage/Features grids pass. Card screenshots at 390/1440 are unchanged below the sticky header. Preview only.
 Approved plan: .lovable/plan/audit-fixes-for-gravitypants-com-homepage-pricing-signup-2026-12-24.md
 - [x] Phase 1: step cards, contrast, skip link, phone header, pricing buttons.
