@@ -1,4 +1,5 @@
 import photo1 from "@/assets/site/purl-soho-photo-1.webp.asset.json";
+import { TRIAL } from "@/lib/stillframe/plans-config";
 import photo2 from "@/assets/site/purl-soho-photo-2.webp.asset.json";
 import photo3 from "@/assets/site/purl-soho-photo-3.webp.asset.json";
 import videoAsset from "@/assets/site/example-of-the-week.mp4.asset.json";
@@ -73,7 +74,7 @@ export const DEFAULT_HERO: HomeHero = {
   line1: "Photos in.", line2: "Reels out.",
   lede: "Turn your photos into video ads, Reels and GIFs. Add a few images and Gravity Pants makes a short video with your words, logo and colors, sized for Instagram, TikTok and Facebook.",
   primary: "Make your first reel", secondary: "Watch examples",
-  note: "No editing experience needed. Your first reel is on us, without a watermark.",
+  note: "Free first reel · No credit card · No watermark",
   reelId: null, photos: purl,
   spaceTop: HERO_SPACE_DEFAULT, spaceBottom: HERO_SPACE_DEFAULT,
 };
@@ -145,3 +146,25 @@ export function featuredVideo(reelId: string | null, reels: SiteReel[], photoCou
     caption: [r.brand, r.title, `${r.photos} ${r.photos === 1 ? "photo" : "photos"}`, `${r.seconds} sec`].map((x) => String(x ?? "").trim()).filter(Boolean).join(" · "),
   };
 }
+
+/** A quote is shown only with a real person and company beside it; an unattributed quote never appears. */
+export const quoteAttributed = (q: HomeQuote) => Boolean(q.quote.trim() && q.name.trim() && q.role.trim());
+
+const FEATURED_BRANDS_FIRST = ["Purl Soho", "Beni Rugs", "Aro Shoes", "French Bloom"];
+/**
+ * Brands to name under the examples heading: only ones whose reels are in the strip, preferred names first.
+ * The wording beside it says "featuring", because most of these reels were made by Gravity Pants, not by the brand.
+ */
+export function featuredBrandNames(inStrip: string[], max = 4): string[] {
+  const present = [...new Set(inStrip.map((b) => b.trim()).filter(Boolean))];
+  const first = FEATURED_BRANDS_FIRST.filter((b) => present.includes(b));
+  return [...first, ...present.filter((b) => !first.includes(b))].slice(0, max);
+}
+
+/** Homepage numbers, each read from the product: ratios from the export sizes, exports from the Free plan. */
+export const HOME_STATS: [string, string][] = [
+  [String(DEFAULT_EXPORTED.chips.length), "aspect ratios, plus custom sizes"],
+  ["4", "formats from one edit"],
+  [String(TRIAL.exports), "exports on Free, the first without a watermark"],
+  ["0", "video skills needed"],
+];

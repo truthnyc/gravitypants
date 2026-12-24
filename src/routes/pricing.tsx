@@ -113,7 +113,7 @@ function Pricing() {
                   <div className="pr-price"><b>{pr.price}</b><span>{pr.per}</span></div>
                   <span className="pr-note">{pr.note}</span>
                   <span className="pr-reel">{perReel(p)} per reel</span>
-                  <button type="button" data-cta={`choose-${p.id.replace(/_yearly$/, "")}`} onClick={() => void choose(p)} className={p.badge ? "pr-btn pri full" : "pr-btn out full"}>Choose {p.name}</button>
+                  <button type="button" data-cta={`choose-${p.id.replace(/_yearly$/, "")}`} onClick={() => void choose(p)} className="pr-btn pri full">Choose {p.name}</button>
                   <CardList card={p.card} />
                 </article>
               );

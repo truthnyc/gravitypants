@@ -28,7 +28,7 @@ import { listSiteReels } from "@/lib/site/reels.functions";
 import { FORMAT_LABEL, type ReelFormat, type SiteReel } from "@/lib/site/reels";
 import { getHomepageContent } from "@/lib/site/homepage.functions";
 import { sizedPhotoSrc, sizedPhotoSrcSet } from "@/lib/site/sized-photo";
-import { DEFAULT_CAROUSEL, DEFAULT_CONTENT, DEFAULT_EXPORTED, HERO_PHOTOS_MAX, featuredVideo as pickVideo, heroCopy, heroSpacing, photoSrc } from "@/lib/site/homepage";
+import { DEFAULT_CAROUSEL, DEFAULT_CONTENT, DEFAULT_EXPORTED, HERO_PHOTOS_MAX, featuredVideo as pickVideo, heroCopy, heroSpacing, photoSrc, quoteAttributed, featuredBrandNames, HOME_STATS } from "@/lib/site/homepage";
 
 export const Route = createFileRoute("/")({
   head: ({ loaderData }) => {
@@ -231,11 +231,12 @@ function Secondary({
     </Button>
   );
 }
-function Heading({ eyebrow, children, wide }: { eyebrow: string; children: React.ReactNode; wide?: boolean }) {
+function Heading({ eyebrow, children, wide, after }: { eyebrow: string; children: React.ReactNode; wide?: boolean; after?: React.ReactNode }) {
   return (
     <div className="home-heading" style={wide ? { maxWidth: "none" } : undefined}>
       <span className="site-eyebrow">{eyebrow}</span>
       <h2 className="site-h2">{children}</h2>
+      {after}
     </div>
   );
 }
@@ -629,6 +630,8 @@ function Home() {
   const exportedChips = exportedCard.chips.map((c) => c.trim()).filter(Boolean);
   const allExamples = homeExamples(reels);
   const examples = carousel.maxReels > 0 ? allExamples.slice(0, carousel.maxReels) : allExamples;
+  const featuredBrands = carousel.visible ? featuredBrandNames(examples.map((ex) => ex.logo ?? "")) : [];
+  const showQuote = quoteAttributed(content.quote);
   const slugs = siteWatchSlugs(allReels);
   const hero = content.hero;
   const topSpace = heroSpacing(hero.spaceTop);
@@ -722,7 +725,11 @@ function Home() {
         {/* Hidden until brand approvals: <section id="customers" className="home-logos home-section"><p>Brands making reels with Gravity Pants</p><div>{Array.from({ length: 6 }, (_, i) => <span key={i}>[Customer logo]</span>)}</div></section> */}
         <section id="examples" className="home-examples">
           {carousel.visible && <div className="home-examples-top home-section">
-            <Heading wide eyebrow={carousel.eyebrow}>
+            <Heading
+              wide
+              eyebrow={carousel.eyebrow}
+              after={featuredBrands.length >= 3 && <p className="home-featured-brands" data-testid="featured-brands">Reels featuring {featuredBrands.join(", ")} and more.</p>}
+            >
               {carousel.heading}
             </Heading>
           </div>}
@@ -919,40 +926,30 @@ function Home() {
             ))}
           </div>
         </section>
-        <section className="home-section home-proof">
-          <div className="home-quote">
-            <span className="home-quote-mark">“</span>
-            <p>"{content.quote.quote}"</p>
-            <div className="home-person">
-              {content.quote.photo ? (
+        <section className={showQuote ? "home-section home-proof" : "home-section home-proof home-proof-solo"}>
+          {showQuote && <figure className="home-quote">
+            <span className="home-quote-mark" aria-hidden="true">“</span>
+            <blockquote><p>"{content.quote.quote}"</p></blockquote>
+            <figcaption className="home-person">
+              {content.quote.photo && (
                 <img
                   src={sizedPhotoSrc(photoSrc(content.quote.photo))}
                   srcSet={sizedPhotoSrcSet(photoSrc(content.quote.photo))}
                   sizes="238px"
-                  alt={
-                    content.quote.photo.alt ||
-                    `${[content.quote.name, content.quote.role].filter(Boolean).join(", ")} logo`
-                  }
+                  alt={content.quote.photo.alt || `${content.quote.role} logo`}
                   width={238}
                   height={238}
                   loading="lazy"
                 />
-              ) : (
-                <span> </span>
               )}
               <div>
                 <b>{content.quote.name}</b>
                 <small>{content.quote.role}</small>
               </div>
-            </div>
-          </div>
+            </figcaption>
+          </figure>}
           <div className="home-stats">
-            {[
-              ["10 min", "to your first ad"],
-              ["4", "formats from one edit"],
-              ["10+", "ready-made templates"],
-              ["0", "video skills needed"],
-            ].map(([num, label], i) => (
+            {HOME_STATS.map(([num, label], i) => (
               <div className="site-card" key={i}>
                 <b>{num}</b>
                 <span>{label}</span>

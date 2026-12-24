@@ -278,3 +278,7 @@ Ground rule: re-layout, not rebuild; settings may move, none removed.
 - [x] Add up to two recognised mood cues and family discovery shortcuts in shared public reel popups; retain every existing tag.
 - [x] Verify exact-mood and family discovery navigation at 1280px and 390px; both open matching live reels.
 - [x] Raise reel mood cap to five in all pickers and the server trigger; keep brands uncapped. Migration 0110 applied; tests verify five plus non-mood tags accepted and six rejected for both reel types.
+
+# Homepage audit Phase 6: offer and trust
+- [x] Hero offer line, "Reels featuring" brand line, stats from product numbers, Starter/Team primary buttons, wider two-column Team card. Checked at 1440, 1280, 1024, 820, 390 and 360px; preview only.
+- [ ] Testimonial is hidden until the owner supplies a real name, role and company (question asked).

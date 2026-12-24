@@ -2284,7 +2284,7 @@ main#main { scroll-margin-top: 80px; }
   line-height: 0.6;
   font-weight: 700;
 }
-.home-quote > p {
+.home-quote blockquote p {
   font-size: 44px;
   font-weight: 600;
   line-height: 1.15;
@@ -2566,7 +2566,7 @@ main#main { scroll-margin-top: 80px; }
     gap: 30px;
     grid-template-columns: minmax(0, 1fr) 300px;
   }
-  .home-quote p {
+  .home-quote blockquote p {
     font-size: 32px;
   }
   .home-stats b {
@@ -3043,7 +3043,7 @@ main#main { scroll-margin-top: 80px; }
   .home-quote-mark {
     font-size: 60px;
   }
-  .home-quote > p {
+  .home-quote blockquote p {
     font-size: 26px;
     line-height: 1.25;
   }
@@ -8708,5 +8708,55 @@ p.concept-reel-notice {
   .pr-grid .pr-tier.pop {
     order: 0;
     margin-top: 14px;
+  }
+}
+
+/* Phase 6: offer line, featured brands, proof without a quote, and plan cards of similar height. */
+.home-note {
+  white-space: nowrap;
+}
+.home-featured-brands {
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--site-secondary);
+}
+.home-proof.home-proof-solo {
+  min-height: 0;
+  display: block;
+}
+@media (min-width: 1024px) {
+  .home-proof.home-proof-solo .home-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 768px) {
+  /* Taglines hold two lines so the three buttons sit on one row. */
+  .pr-grid .pr-tier-top p {
+    min-height: 2lh;
+  }
+  /* The recommended card is wider and lists its extras in two columns, so the shorter cards beside it are not left with empty space. */
+  .pr-grid .pr-tier.pop ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 24px;
+  }
+  .pr-grid .pr-tier.pop li:first-child,
+  .pr-grid .pr-tier.pop li.pr-plus {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1359px) {
+  /* Three columns are too narrow here: Free and Starter share a row, the recommended card runs full width below. */
+  .pr-grid:not(.pr-grid-4):not(.pr-grid-5) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pr-grid:not(.pr-grid-4):not(.pr-grid-5) .pr-tier.pop {
+    grid-column: span 2;
+  }
+}
+@media (min-width: 1360px) {
+  .pr-grid:not(.pr-grid-4):not(.pr-grid-5) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.7fr);
   }
 }
