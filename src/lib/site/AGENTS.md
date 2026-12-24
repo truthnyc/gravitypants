@@ -1,3 +1,4 @@
 # src/lib/site
 
-- Public page weight: thumbnails play `preview_url` clips (kept in `site-reels/previews/`, full video only in the player), homepage photos use `sizedPhotoSrc()` copies, Stripe loads via the `/pure` entry and Tag Manager after page load unless the landing URL has a query, so marketing pages stay light without losing checkout or click IDs.
+- Public page weight: thumbnails play `preview_url` clips and show the same-named `.webp` still (`previewPosterPath()`, both in `site-reels/previews/`; full video and poster only in the player), homepage strip reels use `playOnIntent` (still until pointed at or tapped, one at a time), homepage photos use `sizedPhotoSrcSet()` copies, Stripe loads via the `/pure` entry, Tag Manager waits for the first interaction unless the landing URL has a query, and the reel Google Fonts are skipped on pages in `PAGES_WITHOUT_REEL_FONTS`, so marketing pages stay light without losing checkout or click IDs.
+- `listSiteReels` runs its reads side by side and checks brand visibility with one `brands_visible` call; a per-brand loop there made every public reel page wait seconds for its first byte.

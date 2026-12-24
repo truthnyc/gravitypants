@@ -117,10 +117,15 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   return <ServiceUnavailable onRetry={() => { router.invalidate(); reset(); }} />;
 }
 
+/** Public pages that draw no reel text, so they never ask Google for the reel fonts. */
+const PAGES_WITHOUT_REEL_FONTS = new Set(["/"]);
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => {
+  head: ({ matches }) => {
     // Every page sets its own title; these defaults only show on a not-found page.
     const aim = currentSite() === "aimante";
+    // The reel fonts are for the editor and the drawn reel mock-ups; pages that show neither skip the request.
+    const reelFonts = !PAGES_WITHOUT_REEL_FONTS.has(matches[matches.length - 1]?.pathname ?? "");
     return {
     meta: [
       { charSet: "utf-8" },
@@ -145,12 +150,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700;800&family=Fraunces:wght@500;700;900&family=Montserrat:wght@300;400&family=Playfair+Display:wght@500;700;900&family=Space+Grotesk:wght@400;500;700&display=swap",
-      },
+      ...(reelFonts ? [
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" as const },
+        {
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700;800&family=Fraunces:wght@500;700;900&family=Montserrat:wght@300;400&family=Playfair+Display:wght@500;700;900&family=Space+Grotesk:wght@400;500;700&display=swap",
+        },
+      ] : []),
       { rel: "icon", type: "image/png", sizes: "192x192", href: "/favicon-192.png" },
       { rel: "icon", type: "image/png", sizes: "48x48", href: "/favicon-48.png" },
       { rel: "icon", type: "image/svg+xml", href: favicon.url },

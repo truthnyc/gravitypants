@@ -1,7 +1,7 @@
 # Audit fixes (homepage, pricing, signup)
 Approved plan: .lovable/plan/audit-fixes-for-gravitypants-com-homepage-pricing-signup-2026-12-24.md
 - [x] Phase 1: step cards, contrast, skip link, phone header, pricing buttons.
-- [x] Phase 2: performance (videos, Stripe, Tag Manager, images). Open: measure the published script bundle and split signed-in-only header code; make preview clips automatically for newly added reels (today they play the full video until a clip is made).
+- [x] Phase 2: performance (videos, Stripe, Tag Manager, images). Second pass 2026-12-24 from the owner's Phase 1 (Performance) brief: strip reels play on hover/tap one at a time, small stills for all 38 reels, seven clips re-encoded under 450 KB, 320px photo copies, Tag Manager on first interaction, no Google Fonts on the homepage, server answer 5-7 s -> about 0.7 s. Open: Lighthouse on the published site after publishing; preview clips and stills for newly added reels are still made by hand; no further script splitting (app scripts about 430 KB) and no CSS trimming.
 - [x] Phase 3: popup timing (confirmed: later, as proposed) and examples strip.
 - [x] Phase 4: structure, trust and footer. Quote and all four stats stay unchanged by the owner's choice. Not checked: the Directory strip after the shared strip changes.
 

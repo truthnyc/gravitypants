@@ -139,7 +139,7 @@ export function featuredVideo(reelId: string | null, reels: SiteReel[], photoCou
   const r = reelId ? reels.find((x) => x.id === reelId) : undefined;
   if (!r) return { video: videoAsset.url, videoWebm: webmAsset.url, poster: posterAsset.url, format: "916", label: "Purl Soho Japanese Denim Cotton video ad", chips: [`${photoCount || 3} photos`, "7.8 sec", "9:16", "Purl Soho"], caption: `Purl Soho · Japanese Denim Cotton · ${photoCount || 3} photos · 7.8 sec` };
   return {
-    video: r.video, ...(r.videoWebm ? { videoWebm: r.videoWebm } : {}), ...(r.preview ? { preview: r.preview } : {}), poster: r.poster ?? posterAsset.url,
+    video: r.video, ...(r.videoWebm ? { videoWebm: r.videoWebm } : {}), ...(r.preview ? { preview: r.preview } : {}), poster: r.previewPoster ?? r.poster ?? posterAsset.url,
     format: r.format, label: `${r.brand} ${r.title} video ad`,
     chips: [`${r.photos} ${r.photos === 1 ? "photo" : "photos"}`, `${r.seconds} sec`, FORMAT_LABEL[r.format], r.brand],
     caption: [r.brand, r.title, `${r.photos} ${r.photos === 1 ? "photo" : "photos"}`, `${r.seconds} sec`].map((x) => String(x ?? "").trim()).filter(Boolean).join(" · "),

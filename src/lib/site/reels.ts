@@ -36,11 +36,18 @@ export type SiteReel = {
   poster: string | null;
   /** Small clip for thumbnails; missing means thumbnails play the full video. */
   preview?: string | null;
+  /** Small still stored beside the preview clip; missing means thumbnails show the full poster. */
+  previewPoster?: string | null;
   /** "studio" = admin-uploaded site reel; "client" = featured Directory reel. Missing means studio. */
   source?: "studio" | "client";
   /** When the reel was published (ISO); used for search video results. */
   uploadDate?: string;
 };
+
+/** Where the small still of a preview clip is kept: same name, .webp. */
+export function previewPosterPath(preview: string) {
+  return preview.replace(/\.[^./]+$/, ".webp");
+}
 
 /** Files uploaded from the admin form are stored as `site-reels:<path>`. */
 export const REEL_PREFIX = "site-reels:";

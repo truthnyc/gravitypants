@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gtmLoadsAtOnce, gtmScriptUrl } from "@/lib/site/gtm";
+import { gtmLoadsAtOnce, gtmScriptUrl, onFirstInteraction } from "@/lib/site/gtm";
 
 // Placement checks pass an explicit ID; the last check pins the real container.
 const ID = "GTM-TEST01";
@@ -33,10 +33,23 @@ describe("Tag Manager container placement", () => {
     expect(gtmScriptUrl("gravitypants.com", "/")).toBe("https://www.googletagmanager.com/gtm.js?id=GTM-P66HK9ZR");
   });
 
-  it("waits for the page to finish loading unless the landing address carries campaign or click details", () => {
+  it("waits for the visitor unless the landing address carries campaign or click details", () => {
     expect(gtmLoadsAtOnce("")).toBe(false);
     expect(gtmLoadsAtOnce("?")).toBe(false);
     expect(gtmLoadsAtOnce("?gclid=abc")).toBe(true);
     expect(gtmLoadsAtOnce("?utm_source=newsletter")).toBe(true);
+  });
+
+  it("starts on the visitor's first interaction, and only once", () => {
+    const page = new EventTarget();
+    let runs = 0;
+    onFirstInteraction(page, () => { runs += 1; });
+    expect(runs).toBe(0);
+    page.dispatchEvent(new Event("load"));
+    expect(runs).toBe(0);
+    page.dispatchEvent(new Event("scroll"));
+    page.dispatchEvent(new Event("pointerdown"));
+    page.dispatchEvent(new Event("keydown"));
+    expect(runs).toBe(1);
   });
 });

@@ -4134,6 +4134,7 @@ export type Database = {
       billing_source: { Args: { _ws: string }; Returns: string }
       brand_kits_enabled: { Args: { _ws: string }; Returns: boolean }
       brand_visible: { Args: { _brand: string }; Returns: boolean }
+      brands_visible: { Args: { _brands: string[] }; Returns: string[] }
       brief_ok: { Args: { b: Json }; Returns: boolean }
       can_save_export: {
         Args: { _stamp: string; _ws: string }

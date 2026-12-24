@@ -16,7 +16,7 @@ export type CarouselItem = {
 };
 
 /** The home page "Made with Gravity Pants" band: grey band, 250px figures, alternate ones lower, a loop that pauses on hover/focus. */
-export function ReelCarousel({ items, label, loop = true, speedSeconds = CAROUSEL_SPEED_DEFAULT, pauseControl = false }: { items: CarouselItem[]; label: string; loop?: boolean; speedSeconds?: number; /** Shows a Pause/Play button that stops the strip and its videos. */ pauseControl?: boolean }) {
+export function ReelCarousel({ items, label, loop = true, speedSeconds = CAROUSEL_SPEED_DEFAULT, pauseControl = false, pointerCopies = false }: { items: CarouselItem[]; label: string; loop?: boolean; speedSeconds?: number; /** Shows a Pause/Play button that stops the strip and its videos. */ pauseControl?: boolean; /** Keeps the repeated tiles of the loop answering the pointer (for reels that play when pointed at); they stay hidden from the keyboard and screen readers. */ pointerCopies?: boolean }) {
   const looping = loop && items.length >= 5;
   const list = looping ? [...items, ...items] : items;
   const [paused, setPaused] = useState(false);
@@ -27,7 +27,8 @@ export function ReelCarousel({ items, label, loop = true, speedSeconds = CAROUSE
     // ReelVideo reads data-reels-paused before it resumes, so paused reels stay still while scrolling too.
     viewport.current?.querySelectorAll("video").forEach((v) => {
       if (next) v.pause();
-      else if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) void v.play().catch(() => {});
+      // Reels that wait for the pointer stay still when the strip starts moving again.
+      else if (!pointerCopies && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) void v.play().catch(() => {});
     });
   };
   return (
@@ -37,7 +38,7 @@ export function ReelCarousel({ items, label, loop = true, speedSeconds = CAROUSE
         {list.map((it, i) => {
           const hidden = i >= items.length;
           return (
-            <figure key={`${it.key}-${i}`} className="home-example-figure" inert={hidden} aria-hidden={hidden || undefined}>
+            <figure key={`${it.key}-${i}`} className="home-example-figure" inert={hidden && !pointerCopies} aria-hidden={hidden || undefined}>
               {it.media(hidden)}
               <figcaption>
                 <b>{it.title}</b>

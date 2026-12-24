@@ -17,20 +17,29 @@ declare global { interface Window { dataLayer?: unknown[] } }
 
 /**
  * A landing address with a query string (ad click IDs, campaign tags) loads the container
- * straight away, before anything can tidy the address; every other visit waits until the
- * page has finished loading so the container never competes with the first paint.
+ * straight away, before anything can tidy the address; every other visit waits for the
+ * visitor's first sign of life (move, scroll, tap or key) so the container never competes
+ * with the first paint.
  */
 export function gtmLoadsAtOnce(search: string) {
   return search.replace(/^\?/, '').length > 0;
 }
 
-function afterPageLoad(run: () => void) {
-  const idle = () => {
-    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 3000 });
-    else window.setTimeout(run, 1);
+/** What counts as a visitor's first interaction with the page. */
+export const FIRST_INTERACTION_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart', 'wheel'] as const;
+
+/** Runs once, on the first interaction seen on the target; returns a function that stops waiting. */
+export function onFirstInteraction(target: EventTarget, run: () => void) {
+  let done = false;
+  const stop = () => { for (const name of FIRST_INTERACTION_EVENTS) target.removeEventListener(name, fire); };
+  const fire = () => {
+    if (done) return;
+    done = true;
+    stop();
+    run();
   };
-  if (document.readyState === 'complete') idle();
-  else window.addEventListener('load', idle, { once: true });
+  for (const name of FIRST_INTERACTION_EVENTS) target.addEventListener(name, fire, { passive: true });
+  return stop;
 }
 
 let containerAdded = false;
@@ -53,7 +62,7 @@ export function trackGtmPage(host: string, path: string) {
       document.head.appendChild(script);
     };
     if (gtmLoadsAtOnce(window.location.search)) add();
-    else afterPageLoad(add);
+    else onFirstInteraction(window, add);
   }
   if (lastPath === path) return;
   lastPath = path;

@@ -27,7 +27,7 @@ import { siteWatchSlugs } from "@/lib/site/watch";
 import { listSiteReels } from "@/lib/site/reels.functions";
 import { FORMAT_LABEL, ratioToFormat, type ReelFormat, type SiteReel } from "@/lib/site/reels";
 import { getHomepageContent } from "@/lib/site/homepage.functions";
-import { sizedPhotoSrc } from "@/lib/site/sized-photo";
+import { sizedPhotoSrc, sizedPhotoSrcSet } from "@/lib/site/sized-photo";
 import { DEFAULT_CAROUSEL, DEFAULT_CONTENT, DEFAULT_EXPORTED, HERO_PHOTOS_MAX, featuredVideo as pickVideo, heroCopy, heroSpacing, photoSrc } from "@/lib/site/homepage";
 
 export const Route = createFileRoute("/")({
@@ -78,6 +78,7 @@ export const Route = createFileRoute("/")({
         {
           rel: "preload",
           as: "image",
+          fetchPriority: "high",
           href: loaderData ? pickVideo(loaderData.content.hero.reelId, loaderData.allReels, 3).poster : heroPoster.url,
         },
       ],
@@ -148,7 +149,7 @@ function homeExamples(reels: SiteReel[]): HomeExample[] {
     video: r.video,
     videoWebm: r.videoWebm ?? undefined,
     preview: r.preview ?? undefined,
-    poster: r.poster ?? undefined,
+    poster: r.previewPoster ?? r.poster ?? undefined,
     videoFormat: r.format,
     href: r.href ?? undefined,
     brandSlug: r.brandSlug ?? undefined,
@@ -164,6 +165,7 @@ function HomeReelVideo({ example }: { example: HomeExample }) {
         videoWebm={example.videoWebm}
         preview={example.preview}
         poster={example.poster}
+        playOnIntent
         label={`${example.name} video ad`}
         onRatio={setRatio}
       />
@@ -729,12 +731,14 @@ function Home() {
             {hero.photos.slice(0, HERO_PHOTOS_MAX).map((p, i) => (
               <div key={i} className={`home-drop home-drop-${["one", "two", "three", "four", "five", "six"][i]}`}>
                 <img
-                  src={sizedPhotoSrc(photoSrc(p))}
+                  src={sizedPhotoSrc(photoSrc(p), 320)}
+                  srcSet={sizedPhotoSrcSet(photoSrc(p))}
+                  sizes="72px"
                   alt={p.alt}
                   width={300}
                   height={400}
                   {...(i === 0
-                    ? { fetchPriority: "high" as const, loading: "eager" as const }
+                    ? { loading: "eager" as const }
                     : { loading: "lazy" as const })}
                 />
               </div>
@@ -770,6 +774,7 @@ function Home() {
           {carousel.visible && examples.length > 0 && (<ReelCarousel
             label="Example reels made with Gravity Pants"
             pauseControl
+            pointerCopies
             loop={carousel.loop}
             speedSeconds={carousel.speedSeconds}
             items={examples.map((ex, i) => ({
@@ -971,6 +976,8 @@ function Home() {
               {content.quote.photo ? (
                 <img
                   src={sizedPhotoSrc(photoSrc(content.quote.photo))}
+                  srcSet={sizedPhotoSrcSet(photoSrc(content.quote.photo))}
+                  sizes="238px"
                   alt={
                     content.quote.photo.alt ||
                     `${[content.quote.name, content.quote.role].filter(Boolean).join(", ")} logo`

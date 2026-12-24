@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { shrinkPhoto, sizedPhotoPath } from "@/lib/site/sized-photo";
+import { SIZED_WIDTHS, shrinkPhoto, sizedPhotoPath } from "@/lib/site/sized-photo";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -35,9 +35,11 @@ async function uploadPhoto(file: File) {
   const path = `homepage/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from("site-reels").upload(path, file, { contentType: file.type || "image/jpeg", upsert: false });
   if (error) throw new Error(error.message);
-  // A smaller copy for the public pages; if it cannot be made the page shows the original.
-  const small = await shrinkPhoto(file);
-  if (small) await supabase.storage.from("site-reels").upload(sizedPhotoPath(path.slice("homepage/".length)), small, { contentType: "image/webp", upsert: true }).catch(() => undefined);
+  // Smaller copies for the public pages; if one cannot be made the page shows the next larger one.
+  for (const width of SIZED_WIDTHS) {
+    const small = await shrinkPhoto(file, width);
+    if (small) await supabase.storage.from("site-reels").upload(sizedPhotoPath(path.slice("homepage/".length), width), small, { contentType: "image/webp", upsert: true }).catch(() => undefined);
+  }
   return { ref: `site-reels:${path}`, src: URL.createObjectURL(file) };
 }
 

@@ -20,12 +20,19 @@ function isHandheld() {
   return window.matchMedia("(max-width: 767px)").matches;
 }
 
+/** The one reel playing because a visitor pointed at or tapped it. */
+let chosen: HTMLVideoElement | null = null;
+
 /**
  * A looping silent reel video that only downloads once it scrolls into view
  * (preload="none" plus an IntersectionObserver), pauses when it leaves the
  * viewport, and stays still for visitors who prefer reduced motion.
+ * With playOnIntent it stays a still picture until the visitor points at it
+ * (or taps it on a touch screen), and only one such reel plays at a time.
  */
-export function ReelVideo({ video, videoWebm, preview, poster, label, className, onPlayingChange, onRatio, tabIndex, noFullscreen = false }: ReelVideoSource & {
+export function ReelVideo({ video, videoWebm, preview, poster, label, className, onPlayingChange, onRatio, tabIndex, noFullscreen = false, playOnIntent = false }: ReelVideoSource & {
+  /** Shows the still until the visitor points at or taps the reel; nothing downloads before that. */
+  playOnIntent?: boolean;
   /** Small clip played in place; the full video still opens in the player. */
   preview?: string | undefined;
   className?: string;
@@ -39,6 +46,40 @@ export function ReelVideo({ video, videoWebm, preview, poster, label, className,
   const ref = useRef<HTMLVideoElement>(null);
   const [active, setActive] = useState(false);
   const [overlay, setOverlay] = useState(false);
+  // Whether this reel should be playing: always for reels that play in view, only on intent otherwise.
+  const wanted = useRef(!playOnIntent);
+
+  const start = useCallback(() => {
+    const element = ref.current;
+    if (!element) return;
+    if (chosen && chosen !== element) chosen.dispatchEvent(new Event("reel:stop"));
+    chosen = element;
+    wanted.current = true;
+    setActive(true);
+    // Already loaded: play now. Otherwise the effect below plays it once the source is attached.
+    if (element.currentSrc && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) void element.play().catch(() => {});
+  }, []);
+  const stop = useCallback(() => {
+    wanted.current = false;
+    ref.current?.pause();
+    if (chosen === ref.current) chosen = null;
+  }, []);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || !playOnIntent) return;
+    const enter = (event: PointerEvent) => { if (event.pointerType === "mouse") start(); };
+    const leave = (event: PointerEvent) => { if (event.pointerType === "mouse") stop(); };
+    element.addEventListener("pointerenter", enter);
+    element.addEventListener("pointerleave", leave);
+    element.addEventListener("reel:stop", stop);
+    return () => {
+      element.removeEventListener("pointerenter", enter);
+      element.removeEventListener("pointerleave", leave);
+      element.removeEventListener("reel:stop", stop);
+      if (chosen === element) chosen = null;
+    };
+  }, [playOnIntent, start, stop]);
 
   const closeOverlay = useCallback(() => setOverlay(false), []);
 
@@ -52,6 +93,12 @@ export function ReelVideo({ video, videoWebm, preview, poster, label, className,
       element.muted = true;
 
       const iosVideo = element as HTMLVideoElement & { webkitEnterFullscreen?: () => void };
+      if (playOnIntent && isHandheld()) {
+        // Touch screens have no pointer to rest on a reel: a tap plays it in place, another tap stops it.
+        if (wanted.current) stop(); else start();
+        return;
+      }
+      if (playOnIntent) stop();
       if (isHandheld()) {
         void element.play().catch(() => {});
         if (typeof iosVideo.webkitEnterFullscreen === "function") iosVideo.webkitEnterFullscreen();
@@ -63,7 +110,7 @@ export function ReelVideo({ video, videoWebm, preview, poster, label, className,
     };
     element.addEventListener("click", openPlayer, true);
     return () => element.removeEventListener("click", openPlayer, true);
-  }, [noFullscreen]);
+  }, [noFullscreen, playOnIntent, start, stop]);
 
   useEffect(() => {
     if (!overlay) return;
@@ -81,16 +128,18 @@ export function ReelVideo({ video, videoWebm, preview, poster, label, className,
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (entry.isIntersecting) {
+          if (playOnIntent) continue;
           setActive(true);
           // Resume playback when the reel scrolls back into view.
           if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && !element.closest("[data-reels-paused]")) void element.play().catch(() => {});
-        } else element.pause();
+        } else if (playOnIntent) stop();
+        else element.pause();
       }
     // Start a little before the reel scrolls in, but never for reels waiting off to the side of a strip.
     }, { rootMargin: "120px 0px" });
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [playOnIntent, stop]);
 
   useEffect(() => {
     const element = ref.current;
@@ -98,7 +147,7 @@ export function ReelVideo({ video, videoWebm, preview, poster, label, className,
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => {
       if (preference.matches) { element.pause(); element.currentTime = 0; }
-      else if (!element.closest("[data-reels-paused]")) void element.play().catch(() => {});
+      else if (wanted.current && (playOnIntent || !element.closest("[data-reels-paused]"))) void element.play().catch(() => {});
     };
     // Sources render only once active, so wait for the element to pick them up.
     element.muted = true;
@@ -107,7 +156,7 @@ export function ReelVideo({ video, videoWebm, preview, poster, label, className,
     sync();
     preference.addEventListener("change", sync);
     return () => preference.removeEventListener("change", sync);
-  }, [active]);
+  }, [active, playOnIntent]);
 
   return <>
     <video
