@@ -5919,8 +5919,8 @@ html:has(.features-page) {
     margin-top: 6px;
   }
   .pr-cmp-card li {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 16px;
     padding: 10px 0;
     border-top: 1px solid var(--site-line);
@@ -5932,6 +5932,10 @@ html:has(.features-page) {
   }
   .pr-cmp-card li span:last-child {
     text-align: right;
+  }
+  .pr-cmp-card .pr-not-included {
+    color: var(--site-secondary);
+    font-weight: 500;
   }
   .pr-faq {
     padding-block: 72px;

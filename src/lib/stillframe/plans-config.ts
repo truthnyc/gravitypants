@@ -235,13 +235,14 @@ export const PLANS: PlanConfig[] = [
     badge: "Best for brands running ads",
     card: {
       lead: "Publish to Shopify, Klaviyo, Meta Ads and Google Ads, and see your results in one place.",
-      summary: [`${L.team.seats} seats (you + ${L.team.seats - 1} teammates), extra seats $${SEAT_ADDON.monthly.price}/month each`, `${L.team.exports} shared exports a month`, gb(L.team)],
+      summary: [`${L.team.seats} seats (you + ${L.team.seats - 1} teammates), extra seats $${SEAT_ADDON.monthly.price}/month or $${SEAT_ADDON.yearly.price}/year each`, `${L.team.exports} shared exports a month`, gb(L.team)],
       inherits: "Starter",
       items: [
         "Shopify, Klaviyo, Meta Ads and Google Ads connections: send reels to product pages and email libraries, publish paused Meta ads and manage spend",
         "Google Ads: send reels to YouTube, Shorts, Discover and Gmail as paused Demand Gen ads",
         "Unified Results with Meta and Google Ads reporting",
         "HTML5 export for display ads",
+        "Unlimited AI drafts from a product link",
         "Unlimited named brand kits, shared brand kits and shared templates",
         `Priority support (reply within ${PRIORITY_REPLY_HOURS} hours)`,
       ],
@@ -253,7 +254,7 @@ export const PLANS: PlanConfig[] = [
 export const ADDONS: { title: string; text: string }[] = [
   { title: "Export packs", text: `${EXPORT_PACKS.map((e) => `${e.exports} for $${e.price}`).join(", ")}. Paid plans. Never expire.` },
   { title: "Extra storage", text: `+${STORAGE_ADDON.gb} GB for $${STORAGE_ADDON.price}/month.` },
-  { title: "Extra Team seats", text: `$${SEAT_ADDON.monthly.price}/month each.` },
+  { title: "Extra Team seats", text: `$${SEAT_ADDON.monthly.price}/month or $${SEAT_ADDON.yearly.price}/year each.` },
   { title: "Registered nonprofits", text: "10% off." },
 ];
 
@@ -327,8 +328,8 @@ export const COMPARE: CompareGroup[] = [
     rows: [
       { label: "Price", cells: byPlan("Free, no card", priceCell) },
       { label: "Cost per reel", cells: byPlan("—", perReel) },
-      { label: "Seats", cells: byPlan("1", (p) => (p.team ? `${p.seats}, extra $${SEAT_ADDON.monthly.price}/month each` : String(p.seats))) },
-      { label: "Exports a month", cells: byPlan(`${TRIAL.exports} in total`, (p) => (p.sharedExports ? `${p.monthlyExports}, shared` : String(p.monthlyExports))) },
+      { label: "Seats", cells: byPlan("1", (p) => (p.team ? `${p.seats}, extra $${SEAT_ADDON.monthly.price}/month or $${SEAT_ADDON.yearly.price}/year each` : String(p.seats))) },
+      { label: "Exports", cells: byPlan(`${TRIAL.exports} in total`, (p) => `${p.monthlyExports} a month${p.sharedExports ? ", shared" : ""}`) },
       { label: "Watermark", cells: byPlan("After first export", () => "No") },
       { label: "Export packs", cells: byPlan(false, () => true) },
       { label: "Storage", cells: byPlan(`${FREE.storageGb} GB`, (p) => `${PLAN_LIMITS[p.id].storageGb} GB`) },

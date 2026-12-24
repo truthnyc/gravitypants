@@ -64,12 +64,13 @@ describe("pricing page copy", () => {
     expect(team.badge).toBe("Best for brands running ads");
     expect(team.card.lead).toBe("Publish to Shopify, Klaviyo, Meta Ads and Google Ads, and see your results in one place.");
     expect(texts(team.card)).toEqual([
-      "5 seats (you + 4 teammates), extra seats $19/month each · 150 shared exports a month · 50 GB storage",
+      "5 seats (you + 4 teammates), extra seats $19/month or $190/year each · 150 shared exports a month · 50 GB storage",
       "Everything in Starter, plus:",
       "Shopify, Klaviyo, Meta Ads and Google Ads connections: send reels to product pages and email libraries, publish paused Meta ads and manage spend",
       "Google Ads: send reels to YouTube, Shorts, Discover and Gmail as paused Demand Gen ads",
       "Unified Results with Meta and Google Ads reporting",
       "HTML5 export for display ads",
+      "Unlimited AI drafts from a product link",
       "Unlimited named brand kits, shared brand kits and shared templates",
       "Priority support (reply within 6 hours)",
     ]);
@@ -78,7 +79,7 @@ describe("pricing page copy", () => {
     expect(ADDONS.map((a) => `${a.title}: ${a.text}`)).toEqual([
       "Export packs: 5 for $25, 10 for $45, 20 for $80. Paid plans. Never expire.",
       "Extra storage: +10 GB for $5/month.",
-      "Extra Team seats: $19/month each.",
+      "Extra Team seats: $19/month or $190/year each.",
       "Registered nonprofits: 10% off.",
     ]);
   });

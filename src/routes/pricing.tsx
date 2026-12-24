@@ -44,9 +44,9 @@ function CardList({ card }: { card: PlanCard }) {
   );
 }
 
-function CellView({ v }: { v: string | boolean }) {
+function CellView({ v, explicit = false }: { v: string | boolean; explicit?: boolean }) {
   if (v === true) return <Tick />;
-  if (v === false) return <span className="pr-no" aria-label="Not included">—</span>;
+  if (v === false) return <span className={explicit ? "pr-not-included" : "pr-no"} aria-label="Not included">{explicit ? "Not included" : "—"}</span>;
   const [a, b] = v.split("|");
   return <>{a}{b && <><br /><small>{b}</small></>}</>;
 }
@@ -147,7 +147,7 @@ function Pricing() {
                 {COMPARE.map((g) => (
                   <div key={g.group}>
                     <small>{g.group}</small>
-                    <ul>{g.rows.map((r) => <li key={r.label}><span>{r.href ? <a href={r.href}>{r.label}</a> : r.label}</span><span><CellView v={r.cells[i] ?? ""} /></span></li>)}</ul>
+                    <ul>{g.rows.map((r) => <li key={r.label}><span>{r.href ? <a href={r.href}>{r.label}</a> : r.label}</span><span><CellView v={r.cells[i] ?? ""} explicit /></span></li>)}</ul>
                   </div>
                 ))}
               </div>

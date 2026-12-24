@@ -1,3 +1,6 @@
+# Pricing comparison clarity
+- [x] Phone exclusions now say “Not included”; Team card includes unlimited product-link drafts and both seat rates; export labels distinguish lifetime/monthly. Verified at 360/390/768/1280/1440px with no overflow or browser errors; 32 pricing/access tests and build pass. Preview only; Stripe product descriptions remain separate and unchanged.
+
 # Final QA pass, Phases 1-7 (2026-12-24)
 - [x] Re-tested every phase criterion in the browser; 1,101 saved tests pass; 83 footer, header and sitemap pages resolve. Live site (already carrying Phases 1-7): 1.29 MB at load, 151 KB media, 1 of 15 videos with a source, Lighthouse desktop 92/96/95, LCP 1.2-1.3 s.
 - [x] Fixed in preview, needs publishing: Examples "Example of the week" caption and button cut off at 390/768/820px; Google Analytics script (182 KB) now waits for the first interaction like Tag Manager.
