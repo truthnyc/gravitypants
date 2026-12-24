@@ -1291,6 +1291,28 @@
 .home-example-viewport:focus-within .home-example-track {
   animation-play-state: paused;
 }
+.home-example-viewport.is-paused .home-example-track {
+  animation-play-state: paused;
+}
+.home-example-controls {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+}
+.home-example-pause {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  color: var(--site-ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+.home-example-pause:hover {
+  background: var(--site-panel);
+}
 .home-example-static {
   overflow-x: auto;
   scrollbar-width: none;
@@ -1357,7 +1379,9 @@
 #examples .home-example-track {
   align-items: center;
   gap: 32px;
-  padding-block: 12px;
+  /* The first reel starts fully in view at the page margin; the trailing gap keeps the loop seamless. */
+  margin-left: clamp(40px, 6.66vw, 96px);
+  padding: 12px 32px 12px 0;
 }
 #examples .site-gallery-cta {
   padding-top: 4px;
@@ -1397,7 +1421,11 @@
 @media (max-width: 767px) {
   #examples .home-example-track {
     gap: 16px;
+    margin-left: 0;
     padding-inline: 16px;
+  }
+  #examples .home-example-viewport {
+    scroll-padding-left: 16px;
   }
 }
 @media (max-width: 767px) {
@@ -1475,6 +1503,12 @@
 }
 .home-example-figure figcaption .showcase-visit {
   min-height: 28px;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .home-example-figure figcaption .showcase-visit {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
 .home-example-figure figcaption .showcase-visit + .showcase-visit {
   margin-left: 0;

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getNewsletterPopup, subscribeNewsletter } from "@/lib/site/newsletter.functions";
 import { DEFAULT_POPUP } from "@/lib/site/newsletter";
+import { popupDue, scrollDepth } from "@/lib/site/popup-timing";
 import { photoSrc } from "@/lib/site/homepage";
 import { cn } from "@/lib/utils";
 
@@ -113,8 +114,10 @@ export function NewsletterPopup() {
 
   useEffect(() => {
     if (localStorage.getItem(KEY)) return;
-    let wanted = false;
     let done = false;
+    let leaving = false;
+    const started = Date.now();
+    const fine = window.matchMedia("(pointer: fine)").matches;
     const show = () => {
       if (done || localStorage.getItem(KEY)) return;
       done = true;
@@ -122,12 +125,20 @@ export function NewsletterPopup() {
       setOpen(true);
       cleanup();
     };
-    // Wait while a filter panel, search box, reel popup or Stage is in use.
-    const tryShow = () => { wanted = true; if (!popupBlocked(document)) show(); };
-    const onScroll = () => { if (!wanted && pastFirstPage(document, window)) tryShow(); };
-    const onLeave = (e: MouseEvent) => { if (!e.relatedTarget && e.clientY <= 0) tryShow(); };
-    const fine = window.matchMedia("(pointer: fine)").matches;
-    const poll = window.setInterval(() => { if (wanted) tryShow(); }, 1000);
+    // Opens late (see popup-timing), and waits while a filter panel, search box, reel popup or Stage is in use.
+    const check = () => {
+      const due = popupDue({
+        path: window.location.pathname,
+        finePointer: fine,
+        depth: scrollDepth(window.scrollY, window.innerHeight, document.documentElement.scrollHeight),
+        seconds: (Date.now() - started) / 1000,
+        leaving,
+      });
+      if (due && !popupBlocked(document)) show();
+    };
+    const onScroll = check;
+    const onLeave = (e: MouseEvent) => { if (!e.relatedTarget && e.clientY <= 0) { leaving = true; check(); } };
+    const poll = window.setInterval(check, 1000);
     window.addEventListener("scroll", onScroll, { passive: true });
     if (fine) document.addEventListener("mouseout", onLeave);
     function cleanup() {
@@ -196,6 +207,8 @@ export function NewsletterPopup() {
   return (
     <Dialog open={open} onOpenChange={close}>
       <DialogContent
+        // Focus lands on the popup itself, not the email box, so nothing is typed into it by accident.
+        onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }}
         className={cn(
           "overflow-hidden rounded-[4px] bg-site-page p-0 font-site",
           split ? "max-w-[640px]" : "max-w-[480px]",

@@ -83,7 +83,7 @@ export function ReelVideo({ video, videoWebm, preview, poster, label, className,
         if (entry.isIntersecting) {
           setActive(true);
           // Resume playback when the reel scrolls back into view.
-          if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) void element.play().catch(() => {});
+          if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && !element.closest("[data-reels-paused]")) void element.play().catch(() => {});
         } else element.pause();
       }
     // Start a little before the reel scrolls in, but never for reels waiting off to the side of a strip.
@@ -98,7 +98,7 @@ export function ReelVideo({ video, videoWebm, preview, poster, label, className,
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => {
       if (preference.matches) { element.pause(); element.currentTime = 0; }
-      else void element.play().catch(() => {});
+      else if (!element.closest("[data-reels-paused]")) void element.play().catch(() => {});
     };
     // Sources render only once active, so wait for the element to pick them up.
     element.muted = true;

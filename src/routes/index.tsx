@@ -767,6 +767,7 @@ function Home() {
           </div>}
           {carousel.visible && examples.length > 0 && (<ReelCarousel
             label="Example reels made with Gravity Pants"
+            pauseControl
             loop={carousel.loop}
             speedSeconds={carousel.speedSeconds}
             items={examples.map((ex, i) => ({
