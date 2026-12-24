@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { AD_NOTICE, CONSENT_KEY, advertisingAllowed, appendChoice, lookupAdRegion, parseConsent, pixelPageAllowed, requiresConsent } from '@/lib/site/ad-consent';
@@ -14,6 +15,15 @@ export function AdvertisingConsent({ pathname }: { pathname: string }) {
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState(false);
   const [eligible, setEligible] = useState(false);
+  // Once a choice is saved the button moves into the page footer; before that, and on pages without a footer, it floats.
+  const [chosen, setChosen] = useState(false);
+  const [slot, setSlot] = useState<Element | null>(null);
+  useEffect(() => {
+    const find = () => setSlot(document.querySelector('[data-cookie-settings-slot]'));
+    find();
+    const later = window.setTimeout(find, 600);
+    return () => window.clearTimeout(later);
+  }, [pathname, ready]);
   useEffect(() => {
     const allowed = pixelPageAllowed(window.location.hostname, pathname);
     setEligible(allowed);
@@ -32,6 +42,7 @@ export function AdvertisingConsent({ pathname }: { pathname: string }) {
     let record;
     try { record = parseConsent(localStorage.getItem(CONSENT_KEY)); } catch { revokeAll(); setOpen(true); return; }
     const choice = record?.choices.at(-1);
+    setChosen(!!choice);
     const optOut = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true || navigator.doNotTrack === '1';
     let active = true;
     // Google reads the ad click identifier from the address, so it goes first; the Pixel then
@@ -51,7 +62,9 @@ export function AdvertisingConsent({ pathname }: { pathname: string }) {
   }
   if (!ready || !eligible) return null;
   return <>
-    <Button variant="plain" size="sm" data-cta="cookie-settings" className="fixed bottom-3 left-3 z-[130] shadow-card" onClick={() => setOpen(true)}>Cookie settings</Button>
+    {chosen && slot?.isConnected
+      ? createPortal(<button type="button" data-cta="cookie-settings" className="min-h-0 min-w-0 hover:text-ap-blue" onClick={() => setOpen(true)}>Cookie settings</button>, slot)
+      : <Button variant="plain" size="sm" data-cta="cookie-settings" className="fixed bottom-3 left-3 z-[130] shadow-card" onClick={() => setOpen(true)}>Cookie settings</Button>}
     {open && <section role="dialog" aria-label="Advertising privacy" aria-modal="false" className="fixed inset-x-3 bottom-14 z-[130] mx-auto max-w-xl rounded-md border border-border bg-card p-5 text-foreground shadow-popover">
       <h2 className="text-lg font-semibold">Advertising privacy</h2>
       <p className="mt-2 text-sm leading-relaxed text-secondary-text">{AD_NOTICE}</p>

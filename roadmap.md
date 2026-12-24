@@ -3,7 +3,7 @@ Approved plan: .lovable/plan/audit-fixes-for-gravitypants-com-homepage-pricing-s
 - [x] Phase 1: step cards, contrast, skip link, phone header, pricing buttons.
 - [x] Phase 2: performance (videos, Stripe, Tag Manager, images). Open: measure the published script bundle and split signed-in-only header code; make preview clips automatically for newly added reels (today they play the full video until a clip is made).
 - [x] Phase 3: popup timing (confirmed: later, as proposed) and examples strip.
-- [ ] Phase 4: structure, trust and footer. User confirmed: quote and all four stats stay unchanged.
+- [x] Phase 4: structure, trust and footer. Quote and all four stats stay unchanged by the owner's choice. Not checked: the Directory strip after the shared strip changes.
 
 # Pricing-page FAQs
 - [x] Keep all 17 existing questions, add the three supplied missing questions, and shorten answers. All 20 answers verified collapsed initially, opening/closing, keyboard operation and single-open behavior at 1280px and 390px; referral link preserved. Preview only.

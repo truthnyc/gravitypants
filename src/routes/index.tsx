@@ -558,6 +558,8 @@ const features = [
     art: "consistent",
   },
 ];
+/** Cards that take two columns on desktop, so the nine cards fill four even rows. */
+const FEATURE_PAIRS = new Set(["channels", "consistent"]);
 function FeatureArt({ art }: { art: string }) {
   if (art === "ai")
     return (
@@ -876,6 +878,25 @@ function Home() {
             </a>
           </p>
         </section>
+        <section id="product-link" className="home-section home-link-band">
+          <article className="site-card home-feature home-feature-full">
+            <div>
+              <h3>A product link becomes three reel drafts</h3>
+              <p>
+                Paste a product link. Review the facts and photos, add the one line you must say,
+                then choose from three different stories with your selected brand kit and templates matched to their
+                slide counts. Open your favorite in the editor before exporting.
+              </p>
+              <p>
+                Already editing? Suggest still offers three headline or subline options from your photo and brand.
+              </p>
+              <Link to="/how-it-works" className="text-site-link underline underline-offset-4">
+                See how product-link drafts work
+              </Link>
+            </div>
+            <FeatureArt art="ai" />
+          </article>
+        </section>
         <section id="before-after" className="home-section home-before">
           <div className="home-before-top">
             <Heading eyebrow="Before and after">See what images can become.</Heading>
@@ -930,7 +951,7 @@ function Home() {
             </article>
             {features.map((f) => (
               <article
-                className={`site-card home-feature ${f.art === "export" ? "home-feature-blue" : ""}`}
+                className={`site-card home-feature ${f.art === "export" ? "home-feature-blue" : ""}${FEATURE_PAIRS.has(f.art) ? " home-feature-pair" : ""}`}
                 key={f.title}
               >
                 <FeatureArt art={f.art} />
@@ -940,23 +961,6 @@ function Home() {
                 </div>
               </article>
             ))}
-            <article className="site-card home-feature home-feature-full">
-              <div>
-                <h3>A product link becomes three reel drafts</h3>
-                <p>
-                  Paste a product link. Review the facts and photos, add the one line you must say,
-                  then choose from three different stories with your selected brand kit and templates matched to their
-                  slide counts. Open your favorite in the editor before exporting.
-                </p>
-                <p>
-                  Already editing? Suggest still offers three headline or subline options from your photo and brand.
-                </p>
-                <Link to="/how-it-works" className="text-site-link underline underline-offset-4">
-                  See how product-link drafts work
-                </Link>
-              </div>
-              <FeatureArt art="ai" />
-            </article>
           </div>
         </section>
         <section className="home-section home-proof">

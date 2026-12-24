@@ -70,6 +70,15 @@ function Brand({ homeHref }: { homeHref?: string }) {
 }
 
 function Column({ column }: { column: (typeof columns)[number] }) {
+  // The long "Made for" list runs across its own row so the footer stays short; every link is still there once.
+  if (column.label === "Made for") return (
+    <div className="flex flex-col gap-2.5 md:order-last md:col-span-4 lg:order-2 lg:col-span-6">
+      <span className="text-[13px] font-semibold text-ap-ink">{column.label}</span>
+      <div className="grid gap-x-7 gap-y-2.5 md:grid-cols-4 lg:grid-cols-6">
+        {column.links.map((l) => <FooterLinkItem key={l.label} link={l} />)}
+      </div>
+    </div>
+  );
   return (
     <div className="flex flex-col gap-2.5">
       <span className="text-[13px] font-semibold text-ap-ink">{column.label}</span>
@@ -99,10 +108,10 @@ function SiteFooter({ homeHref }: { homeHref?: string }) {
     <footer className="mt-auto border-t border-ap-hairline bg-ap-panel font-ap text-ap-ink">
       <div className="mx-auto max-w-[1280px] px-6 pb-7 pt-12">
         {/* One copy of every link for all sizes, so crawlers and screen readers see each once. */}
-        <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1.2fr_1fr_1fr_1.6fr]">
+        <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1fr_1.6fr]">
           <Brand {...(homeHref ? { homeHref } : {})} />
-          <div className="self-start lg:order-last"><FooterNewsletter /></div>
-          <div className="hidden md:col-span-2 md:mt-3 md:grid md:grid-cols-5 md:gap-7 lg:contents">{columns.map((c) => <Column key={c.label} column={c} />)}</div>
+          <div className="self-start lg:order-1"><FooterNewsletter /></div>
+          <div className="hidden md:col-span-2 md:mt-3 md:grid md:grid-cols-4 md:gap-7 lg:contents">{columns.map((c) => <Column key={c.label} column={c} />)}</div>
           <div className="border-t border-ap-hairline md:hidden">{columns.map((c, i) => <Collapsible key={c.label} column={c} defaultOpen={i === 0} />)}</div>
         </div>
 
@@ -110,6 +119,7 @@ function SiteFooter({ homeHref }: { homeHref?: string }) {
           <span>© {new Date().getFullYear()} Gravity Pants</span>
           <Link to="/privacy" className="min-h-0 min-w-0 hover:text-ap-blue">Privacy</Link>
           <Link to="/terms" className="min-h-0 min-w-0 hover:text-ap-blue">Terms</Link>
+          <span data-cookie-settings-slot className="contents" />
           <a href={STATUS_URL} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex min-h-0 items-center gap-1.5 hover:text-ap-blue">
             <span className="size-2 rounded-full bg-ap-green" aria-hidden /> Status
           </a>

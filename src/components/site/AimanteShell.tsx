@@ -246,6 +246,7 @@ export function AimanteFooter({ content = DEFAULT_AIMANTE_NEWSLETTER, showNewsle
           <Link to="/aimante/about" className="hover:text-ap-ink">About</Link>
           <Link to="/privacy" className="hover:text-ap-ink">Privacy</Link>
           <Link to="/terms" className="hover:text-ap-ink">Terms</Link>
+          <span data-cookie-settings-slot className="contents" />
           <a href="https://gravitypants.com" className="col-span-2 mt-1 text-ap-blue hover:underline">Reels made with Gravity Pants, our studio</a>
         </nav>
         <span className="-mt-1 text-[12px] text-ap-muted tabular-nums md:hidden">© {new Date().getFullYear()} Aimanté.co. All rights reserved.</span>
