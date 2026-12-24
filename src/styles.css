@@ -8724,6 +8724,21 @@ p.concept-reel-notice {
 .home-proof.home-proof-solo {
   min-height: 0;
   display: block;
+  padding-top: 24px;
+}
+.home-features:has(+ .home-proof-solo) {
+  padding-bottom: 0;
+}
+.home-proof.home-proof-solo .home-stats {
+  gap: 24px;
+}
+@media (max-width: 767px) {
+  .home-proof.home-proof-solo {
+    padding-top: 12px;
+  }
+  .home-proof.home-proof-solo .home-stats {
+    gap: 12px;
+  }
 }
 @media (min-width: 1024px) {
   .home-proof.home-proof-solo .home-stats {
