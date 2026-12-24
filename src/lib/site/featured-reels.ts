@@ -7,7 +7,7 @@ export type FeaturedDirRow = {
   id: string; title: string | null; display_title: string | null; description: string | null;
   formats: string[] | null; created_at: string; showcase_order: number | null;
   brand: { id: string; name: string; slug: string; category: string; website_url: string | null };
-  video: string | null; poster: string | null; seconds: number; photos: number;
+  video: string | null; poster: string | null; preview?: string | null; seconds: number; photos: number;
 };
 
 /** Maps a featured Directory reel to a SiteReel; null when it has no playable video. */
@@ -28,6 +28,7 @@ export function directoryToSiteReel(r: FeaturedDirRow): SiteReel | null {
     video: r.video,
     videoWebm: null,
     poster: r.poster,
+    preview: r.preview ?? null,
     source: "client",
   };
 }

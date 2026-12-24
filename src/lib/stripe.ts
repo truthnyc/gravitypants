@@ -1,4 +1,6 @@
-import { loadStripe, type Stripe } from "@stripe/stripe-js";
+// The "pure" entry adds Stripe's script only when loadStripe() runs, so pages that never open a checkout skip it.
+import type { Stripe } from "@stripe/stripe-js";
+import { loadStripe } from "@stripe/stripe-js/pure";
 
 type StripeEnv = "sandbox" | "live";
 

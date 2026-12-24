@@ -3469,6 +3469,7 @@ export type Database = {
           moods: string[]
           photos: number
           poster_url: string | null
+          preview_url: string | null
           published: boolean
           seconds: number
           sort_order: number
@@ -3491,6 +3492,7 @@ export type Database = {
           moods?: string[]
           photos?: number
           poster_url?: string | null
+          preview_url?: string | null
           published?: boolean
           seconds?: number
           sort_order?: number
@@ -3512,6 +3514,7 @@ export type Database = {
           moods?: string[]
           photos?: number
           poster_url?: string | null
+          preview_url?: string | null
           published?: boolean
           seconds?: number
           sort_order?: number

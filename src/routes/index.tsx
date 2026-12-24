@@ -27,6 +27,7 @@ import { siteWatchSlugs } from "@/lib/site/watch";
 import { listSiteReels } from "@/lib/site/reels.functions";
 import { FORMAT_LABEL, ratioToFormat, type ReelFormat, type SiteReel } from "@/lib/site/reels";
 import { getHomepageContent } from "@/lib/site/homepage.functions";
+import { sizedPhotoSrc } from "@/lib/site/sized-photo";
 import { DEFAULT_CAROUSEL, DEFAULT_CONTENT, DEFAULT_EXPORTED, HERO_PHOTOS_MAX, featuredVideo as pickVideo, heroCopy, heroSpacing, photoSrc } from "@/lib/site/homepage";
 
 export const Route = createFileRoute("/")({
@@ -131,6 +132,7 @@ type HomeExample = {
   logo?: string;
   video?: string;
   videoWebm?: string | undefined;
+  preview?: string | undefined;
   poster?: string | undefined;
   videoFormat?: ReelFormat;
   href?: string | undefined;
@@ -145,6 +147,7 @@ function homeExamples(reels: SiteReel[]): HomeExample[] {
     detail: `${r.photos} photos · ${r.seconds} sec · ${FORMAT_LABEL[r.format]} · ${r.brand}`,
     video: r.video,
     videoWebm: r.videoWebm ?? undefined,
+    preview: r.preview ?? undefined,
     poster: r.poster ?? undefined,
     videoFormat: r.format,
     href: r.href ?? undefined,
@@ -159,6 +162,7 @@ function HomeReelVideo({ example }: { example: HomeExample }) {
       <ReelVideo
         video={example.video!}
         videoWebm={example.videoWebm}
+        preview={example.preview}
         poster={example.poster}
         label={`${example.name} video ad`}
         onRatio={setRatio}
@@ -723,7 +727,7 @@ function Home() {
             {hero.photos.slice(0, HERO_PHOTOS_MAX).map((p, i) => (
               <div key={i} className={`home-drop home-drop-${["one", "two", "three", "four", "five", "six"][i]}`}>
                 <img
-                  src={photoSrc(p)}
+                  src={sizedPhotoSrc(photoSrc(p))}
                   alt={p.alt}
                   width={300}
                   height={400}
@@ -738,6 +742,7 @@ function Home() {
                 tapToggle
                 video={heroVideo.video}
                 videoWebm={heroVideo.videoWebm}
+                preview={heroVideo.preview}
                 poster={heroVideo.poster}
                 label={heroVideo.label}
                 format={heroVideo.format}
@@ -960,7 +965,7 @@ function Home() {
             <div className="home-person">
               {content.quote.photo ? (
                 <img
-                  src={photoSrc(content.quote.photo)}
+                  src={sizedPhotoSrc(photoSrc(content.quote.photo))}
                   alt={
                     content.quote.photo.alt ||
                     `${[content.quote.name, content.quote.role].filter(Boolean).join(", ")} logo`

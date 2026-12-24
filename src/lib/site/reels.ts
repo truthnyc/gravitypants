@@ -34,6 +34,8 @@ export type SiteReel = {
   video: string;
   videoWebm: string | null;
   poster: string | null;
+  /** Small clip for thumbnails; missing means thumbnails play the full video. */
+  preview?: string | null;
   /** "studio" = admin-uploaded site reel; "client" = featured Directory reel. Missing means studio. */
   source?: "studio" | "client";
   /** When the reel was published (ISO); used for search video results. */

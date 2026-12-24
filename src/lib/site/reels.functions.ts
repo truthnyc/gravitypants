@@ -12,13 +12,13 @@ export const listSiteReels = createServerFn({ method: "GET" }).handler(async ():
   const db = publicClient();
   const { data, error } = await db
     .from("site_reels")
-    .select("id, brand, brand_id, sort_order, created_at, title, display_title, description, href, category, format, seconds, photos, video_url, video_webm_url, poster_url")
+    .select("id, brand, brand_id, sort_order, created_at, title, display_title, description, href, category, format, seconds, photos, video_url, video_webm_url, poster_url, preview_url")
     .eq("published", true)
     .order("sort_order")
     .order("created_at");
   if (error || !data) return [];
   const paths = data
-    .flatMap((r) => [r.video_url, r.video_webm_url, r.poster_url])
+    .flatMap((r) => [r.video_url, r.video_webm_url, r.poster_url, r.preview_url])
     .filter((u): u is string => !!u && u.startsWith(REEL_PREFIX))
     .map((u) => u.slice(REEL_PREFIX.length));
   const signed = new Map<string, string>();
@@ -53,6 +53,7 @@ export const listSiteReels = createServerFn({ method: "GET" }).handler(async ():
       video: resolve(r.video_url) ?? "",
       videoWebm: resolve(r.video_webm_url),
       poster: resolve(r.poster_url),
+      preview: resolve(r.preview_url),
       source: "studio" as const,
       uploadDate: r.created_at as string,
     } as SiteReel }))
@@ -66,7 +67,7 @@ async function featuredDirectoryReels() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const sb = supabaseAdmin as any; // eslint-disable-line @typescript-eslint/no-explicit-any
   const { data: rows } = await sb.from("directory_reels")
-    .select("id, ad_id, brand_id, status, in_showcase, title, display_title, description, formats, video_url, poster_url, showcase_order, created_at, directory_brands(id, name, slug, category, website_url)")
+    .select("id, ad_id, brand_id, status, in_showcase, title, display_title, description, formats, video_url, poster_url, preview_url, showcase_order, created_at, directory_brands(id, name, slug, category, website_url)")
     .eq("in_showcase", true).eq("status", "live");
   if (!rows?.length) return [];
   const visible = new Set<string>();
@@ -88,9 +89,17 @@ async function featuredDirectoryReels() {
     for (const x of s ?? []) if (x.path && x.signedUrl) signed.set(x.path, x.signedUrl);
   }
   const res = (u: string | null) => (u?.startsWith(P) ? signed.get(u.slice(P.length)) ?? null : u);
+  // Preview clips of Directory reels live with the site's own files, so they never count against a brand's storage.
+  const previewPaths = keep.map((r: any) => r.preview_url).filter((p: string | null) => p?.startsWith(REEL_PREFIX)).map((p: string) => p.slice(REEL_PREFIX.length)); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const previews = new Map<string, string>();
+  if (previewPaths.length) {
+    const { data: s } = await sb.storage.from("site-reels").createSignedUrls(previewPaths, PUBLIC_LINK_SECONDS);
+    for (const x of s ?? []) if (x.path && x.signedUrl) previews.set(x.path, x.signedUrl);
+  }
+  const prev = (u: string | null) => (u?.startsWith(REEL_PREFIX) ? previews.get(u.slice(REEL_PREFIX.length)) ?? null : null);
   return keep.flatMap((r: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
     const l = len.get(r.ad_id) ?? { sec: 0, n: 0 };
-    const reel = directoryToSiteReel({ ...r, brand: r.directory_brands, video: res(r.video_url), poster: res(r.poster_url), seconds: Math.round(l.sec * 10) / 10, photos: l.n });
+    const reel = directoryToSiteReel({ ...r, brand: r.directory_brands, video: res(r.video_url), poster: res(r.poster_url), preview: prev(r.preview_url), seconds: Math.round(l.sec * 10) / 10, photos: l.n });
     return reel ? [{ reel: { ...reel, uploadDate: r.created_at as string }, order: Number(r.showcase_order ?? 0), created: r.created_at as string }] : [];
   });
 }

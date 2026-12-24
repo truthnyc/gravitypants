@@ -15,6 +15,24 @@ export function gtmScriptUrl(host: string, path: string, id = GTM_CONTAINER_ID) 
 
 declare global { interface Window { dataLayer?: unknown[] } }
 
+/**
+ * A landing address with a query string (ad click IDs, campaign tags) loads the container
+ * straight away, before anything can tidy the address; every other visit waits until the
+ * page has finished loading so the container never competes with the first paint.
+ */
+export function gtmLoadsAtOnce(search: string) {
+  return search.replace(/^\?/, '').length > 0;
+}
+
+function afterPageLoad(run: () => void) {
+  const idle = () => {
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 3000 });
+    else window.setTimeout(run, 1);
+  };
+  if (document.readyState === 'complete') idle();
+  else window.addEventListener('load', idle, { once: true });
+}
+
 let containerAdded = false;
 let lastPath: string | null = null;
 
@@ -27,11 +45,15 @@ export function trackGtmPage(host: string, path: string) {
   if (!containerAdded) {
     containerAdded = true;
     window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-    const script = document.createElement('script');
-    script.async = true;
-    script.id = 'gp-gtm';
-    script.src = url;
-    document.head.appendChild(script);
+    const add = () => {
+      const script = document.createElement('script');
+      script.async = true;
+      script.id = 'gp-gtm';
+      script.src = url;
+      document.head.appendChild(script);
+    };
+    if (gtmLoadsAtOnce(window.location.search)) add();
+    else afterPageLoad(add);
   }
   if (lastPath === path) return;
   lastPath = path;

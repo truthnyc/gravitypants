@@ -25,7 +25,9 @@ function isHandheld() {
  * (preload="none" plus an IntersectionObserver), pauses when it leaves the
  * viewport, and stays still for visitors who prefer reduced motion.
  */
-export function ReelVideo({ video, videoWebm, poster, label, className, onPlayingChange, onRatio, tabIndex, noFullscreen = false }: ReelVideoSource & {
+export function ReelVideo({ video, videoWebm, preview, poster, label, className, onPlayingChange, onRatio, tabIndex, noFullscreen = false }: ReelVideoSource & {
+  /** Small clip played in place; the full video still opens in the player. */
+  preview?: string | undefined;
   className?: string;
   onPlayingChange?: (playing: boolean) => void;
   /** Called with the video's real width/height ratio once metadata loads. */
@@ -84,7 +86,8 @@ export function ReelVideo({ video, videoWebm, poster, label, className, onPlayin
           if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) void element.play().catch(() => {});
         } else element.pause();
       }
-    }, { rootMargin: "200px" });
+    // Start a little before the reel scrolls in, but never for reels waiting off to the side of a strip.
+    }, { rootMargin: "120px 0px" });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
@@ -113,7 +116,6 @@ export function ReelVideo({ video, videoWebm, poster, label, className, onPlayin
       poster={poster}
       loop
       muted
-      autoPlay
       playsInline
       preload="none"
       tabIndex={tabIndex}
@@ -125,8 +127,8 @@ export function ReelVideo({ video, videoWebm, poster, label, className, onPlayin
         if (el.videoWidth && el.videoHeight) onRatio?.(el.videoWidth / el.videoHeight);
       }}
     >
-      {active && videoWebm && <source src={videoWebm} type="video/webm" />}
-      {active && <source src={optimizedPublicVideo(video)} type="video/mp4" />}
+      {active && !preview && videoWebm && <source src={videoWebm} type="video/webm" />}
+      {active && <source src={preview ?? optimizedPublicVideo(video)} type="video/mp4" />}
     </video>
     {overlay && typeof document !== "undefined" && createPortal(
       <div className="reel-overlay" role="dialog" aria-modal="true" aria-label={label} onClick={closeOverlay}>

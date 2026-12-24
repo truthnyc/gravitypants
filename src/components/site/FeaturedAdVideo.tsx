@@ -7,7 +7,7 @@ import videoAsset from "@/assets/site/example-of-the-week.mp4.asset.json";
 import webmAsset from "@/assets/site/example-of-the-week.webm.asset.json";
 import posterAsset from "@/assets/site/example-of-the-week-poster.webp.asset.json";
 
-export function FeaturedAdVideo({ controls = false, video = videoAsset.url, videoWebm, poster = posterAsset.url, label = "Purl Soho Japanese Denim Cotton video ad", format = "916", tapToggle = false }: { tapToggle?: boolean; controls?: boolean; video?: string; videoWebm?: string | undefined; poster?: string | undefined; label?: string; format?: ReelFormat }) {
+export function FeaturedAdVideo({ controls = false, video = videoAsset.url, videoWebm, preview, poster = posterAsset.url, label = "Purl Soho Japanese Denim Cotton video ad", format = "916", tapToggle = false }: { tapToggle?: boolean; controls?: boolean; video?: string; videoWebm?: string | undefined; preview?: string | undefined; poster?: string | undefined; label?: string; format?: ReelFormat }) {
   const [playing, setPlaying] = useState(false);
   const [measured, setMeasured] = useState<{ video: string; ratio: number } | null>(null);
   const [width = 9, height = 16] = FORMAT_LABEL[format].split(":").map(Number);
@@ -29,6 +29,7 @@ export function FeaturedAdVideo({ controls = false, video = videoAsset.url, vide
       <ReelVideo
          video={video}
          videoWebm={webm}
+         preview={preview}
          poster={poster}
          label={label}
         noFullscreen={tapToggle || controls}
