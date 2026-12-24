@@ -1,3 +1,8 @@
+# Final QA pass, Phases 1-7 (2026-12-24)
+- [x] Re-tested every phase criterion in the browser; 1,101 saved tests pass; 83 footer, header and sitemap pages resolve. Live site (already carrying Phases 1-7): 1.29 MB at load, 151 KB media, 1 of 15 videos with a source, Lighthouse desktop 92/96/95, LCP 1.2-1.3 s.
+- [x] Fixed in preview, needs publishing: Examples "Example of the week" caption and button cut off at 390/768/820px; Google Analytics script (182 KB) now waits for the first interaction like Tag Manager.
+- [ ] Open: testimonial stays hidden until a real name, role and company are supplied. Not done: further script splitting, CSS trimming, AVIF, automatic small clips and stills for new reels.
+
 # Phase 7 content structure and cleanup
 - [x] Tighten homepage spacing and four steps; promote product-link drafts and keep six balanced features.
 - [x] Preserve moved feature details on /features and reorganize every footer URL.

@@ -8611,6 +8611,16 @@ p.concept-reel-notice {
   max-width: 360px;
   margin: 0;
 }
+/* Below desktop the caption centres on the whole media box so it wraps inside the panel, and the tablet panel grows with its copy. */
+@media (max-width: 1023px) {
+  .examples-featured-panel .examples-featured-media { position: relative; }
+  .examples-featured-panel .examples-featured-phone { position: static; }
+  .examples-featured-panel .featured-reel-caption { bottom: 12px; max-width: calc(100% - 24px); text-wrap: balance; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .examples-featured-panel { height: auto; min-height: 600px; }
+  .examples-featured-panel .examples-featured-copy { gap: 24px; }
+}
 
 .home-step-channels {
   display: grid;

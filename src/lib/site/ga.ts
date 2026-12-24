@@ -1,4 +1,5 @@
 import { measurementPageAllowed } from "./ad-consent";
+import { gtmLoadsAtOnce, onFirstInteraction } from "./gtm";
 
 declare global { interface Window { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void } }
 
@@ -23,10 +24,15 @@ export async function trackGaPage(host: string, path: string) {
       window.gtag("set", "developer_id.dZjgwMW", true);
       window.gtag("js", new Date());
       window.gtag("config", id, { send_page_view: false });
-      const s = document.createElement("script");
-      s.async = true; s.id = "gp-ga";
-      s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
-      document.head.appendChild(s);
+      // Queued calls above are kept; the script itself waits for the visitor's first interaction, like Tag Manager.
+      const add = () => {
+        const s = document.createElement("script");
+        s.async = true; s.id = "gp-ga";
+        s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+        document.head.appendChild(s);
+      };
+      if (gtmLoadsAtOnce(window.location.search)) add();
+      else onFirstInteraction(window, add);
     }
     if (lastPath === path) return;
     lastPath = path;
