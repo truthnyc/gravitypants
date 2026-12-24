@@ -52,6 +52,9 @@ export function ReelVideo({ video, videoWebm, preview, poster, label, className,
   const start = useCallback(() => {
     const element = ref.current;
     if (!element) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const bounds = element.getBoundingClientRect();
+    if (bounds.bottom <= 0 || bounds.top >= window.innerHeight || bounds.right <= 0 || bounds.left >= window.innerWidth) return;
     if (chosen && chosen !== element) chosen.dispatchEvent(new Event("reel:stop"));
     chosen = element;
     wanted.current = true;

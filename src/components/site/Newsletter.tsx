@@ -1,5 +1,5 @@
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -17,10 +17,11 @@ type SubscribeState = { state: "idle" | "busy" | "done" | "error"; error: string
 function useSubscribe(source: "popup" | "footer") {
   const subscribe = useServerFn(subscribeNewsletter);
   const client = useQueryClient();
-  const { data: { state, error } } = useQuery<SubscribeState>({
-    queryKey: SUBSCRIBE_STATE, enabled: false,
+  const { data } = useQuery<SubscribeState>({
+    queryKey: SUBSCRIBE_STATE, queryFn: skipToken, enabled: false,
     initialData: { state: "idle", error: "" },
   });
+  const { state, error } = data ?? { state: "idle", error: "" };
   const update = (state: SubscribeState["state"], error = "") => client.setQueryData(SUBSCRIBE_STATE, { state, error });
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

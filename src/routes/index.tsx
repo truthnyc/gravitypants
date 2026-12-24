@@ -1,5 +1,5 @@
 // TODO before launch: replace the reference placeholders [LOGO], [Customer logo], [Roaster name], [A customer quote about how fast they made their first reel, and what it did for their sales.], [Photo], [Customer name], [Role, Company], [X], [X] min, [X]%, [Result metric], [One-line result, e.g. how many ads they shipped for a launch], [One-line result, e.g. time saved each week], and [One-line result, e.g. lift in click-through].
-import { ReelCarousel } from "@/components/site/ReelCarousel";
+import { HomeReelStrip } from "@/components/site/HomeReelStrip";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type CSSProperties } from "react";
 import { ReelVideo } from "@/components/site/ReelVideo";
@@ -25,7 +25,7 @@ import jewelryFrame3 from "@/assets/site/fine-jewelry-frame-3.webp.asset.json";
 import { SITE_ORIGIN, siteHead } from "@/lib/site/seo";
 import { siteWatchSlugs } from "@/lib/site/watch";
 import { listSiteReels } from "@/lib/site/reels.functions";
-import { FORMAT_LABEL, ratioToFormat, type ReelFormat, type SiteReel } from "@/lib/site/reels";
+import { FORMAT_LABEL, type ReelFormat, type SiteReel } from "@/lib/site/reels";
 import { getHomepageContent } from "@/lib/site/homepage.functions";
 import { sizedPhotoSrc, sizedPhotoSrcSet } from "@/lib/site/sized-photo";
 import { DEFAULT_CAROUSEL, DEFAULT_CONTENT, DEFAULT_EXPORTED, HERO_PHOTOS_MAX, featuredVideo as pickVideo, heroCopy, heroSpacing, photoSrc } from "@/lib/site/homepage";
@@ -156,8 +156,7 @@ function homeExamples(reels: SiteReel[]): HomeExample[] {
   }));
 }
 function HomeReelVideo({ example }: { example: HomeExample }) {
-  const [ratio, setRatio] = useState<number | null>(null);
-  const thumb = ratio ? ratioToFormat(ratio) : example.videoFormat;
+  const thumb = example.videoFormat;
   return (
     <div className={`home-example-video${thumb ? ` home-example-video-${thumb}` : ""}`}>
       <ReelVideo
@@ -167,57 +166,13 @@ function HomeReelVideo({ example }: { example: HomeExample }) {
         poster={example.poster}
         playOnIntent
         label={`${example.name} video ad`}
-        onRatio={setRatio}
+        noFullscreen
+        tabIndex={-1}
       />
     </div>
   );
 }
 
-function HomeExampleMedia({
-  example,
-  index,
-  count,
-  hidden,
-}: {
-  example: HomeExample;
-  index: number;
-  count: number;
-  hidden: boolean;
-}) {
-  const media = example.video ? (
-    <HomeReelVideo example={example} />
-  ) : example.frames ? (
-    <ReelPhone
-      frames={example.frames}
-      headline={example.headline ?? ""}
-      subline={example.subline ?? ""}
-      layout={example.layout}
-      logo={example.logo}
-    />
-  ) : (
-    <Reel
-      id={`ex-${index % count}`}
-      palette={exampleColors[index % exampleColors.length] ?? colors.fashion}
-      headline={example.headline ?? ""}
-      subline={example.subline ?? ""}
-    />
-  );
-  return example.href ? (
-    <a
-      className="site-reel-link"
-      href={example.href}
-      target="_blank"
-      rel="noopener noreferrer"
-      tabIndex={hidden ? -1 : undefined}
-      aria-hidden={hidden || undefined}
-      aria-label={`${example.logo ?? example.name} website`}
-    >
-      {media}
-    </a>
-  ) : (
-    media
-  );
-}
 const tabs = ["Edit in a tap", "Brand kit", "Motion", "Timing", "Export"] as const;
 type Tab = (typeof tabs)[number];
 const tabCopy: Record<Tab, { title: string; body: string }> = {
@@ -771,18 +726,14 @@ function Home() {
               {carousel.heading}
             </Heading>
           </div>}
-          {carousel.visible && examples.length > 0 && (<ReelCarousel
-            label="Example reels made with Gravity Pants"
-            pauseControl
-            pointerCopies
-            loop={carousel.loop}
-            speedSeconds={carousel.speedSeconds}
-            items={examples.map((ex, i) => ({
-              key: ex.name,
-              media: (hidden) => <HomeExampleMedia example={ex} index={i} count={examples.length} hidden={hidden} />,
+          {carousel.visible && examples.length > 0 && (<HomeReelStrip
+            items={examples.map((ex) => ({
+              key: ex.id!,
               title: ex.name,
+              brand: ex.logo ?? ex.name,
               detail: ex.detail,
-              watch: ex.id ? slugs.get(ex.id) : undefined,
+              slug: slugs.get(ex.id!)!,
+              media: <HomeReelVideo example={ex} />,
             }))}
           />)}
           <p className="site-gallery-cta home-section">
