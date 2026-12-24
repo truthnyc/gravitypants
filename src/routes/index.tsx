@@ -711,7 +711,8 @@ function Home() {
             <Heading
               wide
               eyebrow={carousel.eyebrow}
-              after={featuredBrands.length >= 3 && <!--<p className="home-featured-brands" data-testid="featured-brands">Reels featuring {featuredBrands.join(", ")} and more.</p>-->}
+              // Keep the featured-brand caption hidden using valid JSX.
+              after={false && featuredBrands.length >= 3 && <p className="home-featured-brands" data-testid="featured-brands">Reels featuring {featuredBrands.join(", ")} and more.</p>}
             >
               {carousel.heading}
             </Heading>
