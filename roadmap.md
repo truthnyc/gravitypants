@@ -1,4 +1,5 @@
 # Audit fixes (homepage, pricing, signup)
+- [x] Phase 2 clipping follow-up: removed step-card cropping while preserving illustration rounding and automatic card/text heights. Browser checked all text and Google Ads links at 390, 768, 800, 820, 1024, 1280 and 1440px with no overflowing text; related homepage/Features grids pass. Card screenshots at 390/1440 are unchanged below the sticky header. Preview only.
 Approved plan: .lovable/plan/audit-fixes-for-gravitypants-com-homepage-pricing-signup-2026-12-24.md
 - [x] Phase 1: step cards, contrast, skip link, phone header, pricing buttons.
 - [x] Phase 2: performance (videos, Stripe, Tag Manager, images). Second pass 2026-12-24 from the owner's Phase 1 (Performance) brief: strip reels play on hover/tap one at a time, small stills for all 38 reels, seven clips re-encoded under 450 KB, 320px photo copies, Tag Manager on first interaction, no Google Fonts on the homepage, server answer 5-7 s -> about 0.7 s. Open: Lighthouse on the published site after publishing; preview clips and stills for newly added reels are still made by hand; no further script splitting (app scripts about 430 KB) and no CSS trimming.
