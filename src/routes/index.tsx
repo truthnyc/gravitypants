@@ -711,7 +711,7 @@ function Home() {
             <Heading
               wide
               eyebrow={carousel.eyebrow}
-              after={featuredBrands.length >= 3 && <p className="home-featured-brands" data-testid="featured-brands">Reels featuring {featuredBrands.join(", ")} and more.</p>}
+              after={featuredBrands.length >= 3 && <!--<p className="home-featured-brands" data-testid="featured-brands">Reels featuring {featuredBrands.join(", ")} and more.</p>-->}
             >
               {carousel.heading}
             </Heading>
