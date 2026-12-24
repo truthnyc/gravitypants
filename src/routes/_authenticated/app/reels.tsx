@@ -12,7 +12,7 @@ import { rememberSignupChoice } from "@/lib/stillframe/signup-choice";
 import { PLANS } from "@/lib/stillframe/plans-config";
 import { openUpgrade, usePlanAccess } from "@/lib/stillframe/plan";
 import { Button } from "@/components/ui/button";
-import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 import { getMediaUrl } from "@/lib/stillframe/media";
 import { projectKeys, useSetTrashed } from "@/lib/stillframe/data";
 import { useNewAdFromPhotos, DropZone, DropHint } from "@/components/stillframe/DropZone";
@@ -334,23 +334,33 @@ function useColumns(ref: React.RefObject<HTMLDivElement | null>, view: string) {
 
 function ReelsGrid({ list, rows, view, selected, toggle, hasMore, loading, more }: { list: string; rows: ReelRow[]; view: string; selected: Set<string>; toggle: (id: string) => void; hasMore: boolean; loading: boolean; more: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Keep confirmation outside window-virtualized rows, which can unmount on scroll lock.
+  const [trashing, setTrashing] = useState<ReelRow | null>(null);
+  const trashTrigger = useRef<HTMLButtonElement | null>(null);
+  const trashScroll = useRef(0);
+  const [holdingRows, setHoldingRows] = useState(false);
+  const askTrash = (r: ReelRow, trigger: HTMLButtonElement) => { trashTrigger.current = trigger; trashScroll.current = window.scrollY; setHoldingRows(true); setTrashing(r); };
   const cols = useColumns(ref, view);
   const lines = Math.ceil(rows.length / cols);
   const [offset, setOffset] = useState(0);
   useEffect(() => { setOffset(ref.current?.offsetTop ?? 0); }, [cols]);
   const v = useWindowVirtualizer({ count: lines, estimateSize: () => (view === "list" ? 76 : 360), overscan: 3, scrollMargin: offset });
-  const items = v.getVirtualItems();
+  const liveItems = v.getVirtualItems();
+  const heldItems = useRef(liveItems);
+  if (!holdingRows) heldItems.current = liveItems;
+  const items = holdingRows ? heldItems.current : liveItems;
   const lastIdx = items[items.length - 1]?.index ?? 0;
   useEffect(() => { if (hasMore && !loading && lastIdx >= lines - 2) more(); }, [lastIdx, lines, hasMore, loading]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div ref={ref} className="mt-3">
+      <TrashReelDialog r={trashing} onClose={() => setTrashing(null)} trigger={trashTrigger} scroll={trashScroll} onRestored={() => setHoldingRows(false)} />
       <div style={{ height: v.getTotalSize(), position: "relative" }}>
         {items.map((it) => (
           <div key={it.key} data-index={it.index} ref={v.measureElement} style={{ position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${it.start - v.options.scrollMargin}px)` }}>
             <div className={view === "list" ? "pb-2" : "grid gap-4 pb-6"} style={view === "list" ? undefined : { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
               {rows.slice(it.index * cols, it.index * cols + cols).map((r) => view === "list"
-                ? <ReelListRow key={r.id} list={list} r={r} checked={selected.has(r.id)} toggle={toggle} />
-                : <ReelCard key={r.id} list={list} r={r} checked={selected.has(r.id)} toggle={toggle} />)}
+                ? <ReelListRow key={r.id} list={list} r={r} checked={selected.has(r.id)} toggle={toggle} onTrash={askTrash} />
+                : <ReelCard key={r.id} list={list} r={r} checked={selected.has(r.id)} toggle={toggle} onTrash={askTrash} />)}
             </div>
           </div>
         ))}
@@ -383,48 +393,64 @@ function usePrefetch(id: string) {
 
 function meta(r: ReelRow) { return [r.durationSec ? formatSeconds(r.durationSec) : null, r.formats.join(", ") || null].filter(Boolean).join(" · "); }
 
-function TrashReelButton({ r, className = "" }: { r: ReelRow; className?: string }) {
+function TrashReelDialog({ r, onClose, trigger, scroll, onRestored }: { r: ReelRow | null; onClose: () => void; trigger: React.RefObject<HTMLButtonElement | null>; scroll: React.RefObject<number>; onRestored: () => void }) {
   const trash = useSetTrashed();
   const qc = useQueryClient();
   const ws = getWorkspaceId();
-  const refresh = () => {
+  const refresh = (id: string) => {
     void qc.invalidateQueries({ queryKey: ["reels", ws] });
     void qc.invalidateQueries({ queryKey: ["reel-collections", ws] });
-    void qc.invalidateQueries({ queryKey: summaryKey(ws, r.id) });
+    void qc.invalidateQueries({ queryKey: summaryKey(ws, id) });
   };
-  const move = () => trash.mutate({ id: r.id, trashed: true }, {
+  const move = () => {
+    if (!r || trash.isPending) return;
+    trash.mutate({ id: r.id, trashed: true }, {
     onSuccess: () => {
-      refresh();
+      refresh(r.id);
+      onClose();
       toast(`"${r.name}" moved to Trash`, {
         duration: 10000,
         action: { label: "Undo", onClick: () => trash.mutate({ id: r.id, trashed: false }, {
-          onSuccess: refresh,
+          onSuccess: () => refresh(r.id),
           onError: () => toast.error("This reel couldn't be restored. Try again."),
         }) },
       });
     },
     onError: () => toast.error("This reel couldn't be moved to Trash. Only its creator or a team admin can delete it."),
   });
-  return <AlertDialog>
-    <AlertDialogTrigger asChild>
-      <button type="button" disabled={trash.isPending} aria-label={`Move ${r.name} to Trash`} className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-card/95 text-destructive shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${className}`}>
-        <Trash2 size={18} strokeWidth={1.7} />
-      </button>
-    </AlertDialogTrigger>
-    <AlertDialogContent className="w-[calc(100%-2rem)] rounded-sm">
+  };
+  return <AlertDialog open={!!r} onOpenChange={(open) => { if (!open && !trash.isPending) onClose(); }}>
+    <AlertDialogContent className="w-[calc(100%_-_2rem)] rounded-sm" onCloseAutoFocus={(event) => {
+      event.preventDefault();
+      const id = trigger.current?.dataset["trashReel"];
+      window.scrollTo({ top: scroll.current, behavior: "instant" });
+      // Scroll restoration remounts a virtual row before its replacement can receive focus.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const button = id ? document.querySelector<HTMLButtonElement>(`button[data-trash-reel="${id}"]`) : null;
+        if (button) button.focus({ preventScroll: true });
+        else document.querySelector<HTMLInputElement>('input[aria-label="Search reels"]')?.focus({ preventScroll: true });
+        onRestored();
+      }));
+    }}>
       <AlertDialogHeader>
-        <AlertDialogTitle>Move "{r.name}" to Trash?</AlertDialogTitle>
+        <AlertDialogTitle>Move "{r?.name}" to Trash?</AlertDialogTitle>
         <AlertDialogDescription>This removes the reel from your library, without permanently deleting its files. You can Undo immediately after moving it. Exports still count toward your plan.</AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
-        <AlertDialogCancel>Cancel</AlertDialogCancel>
-        <AlertDialogAction onClick={move} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Move to Trash</AlertDialogAction>
+        <AlertDialogCancel disabled={trash.isPending}>Cancel</AlertDialogCancel>
+        <AlertDialogAction disabled={trash.isPending} onClick={(event) => { event.preventDefault(); move(); }} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{trash.isPending ? "Moving…" : "Move to Trash"}</AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>;
 }
 
-function ReelCard({ list, r, checked, toggle }: { list: string; r: ReelRow; checked: boolean; toggle: (id: string) => void }) {
+function TrashReelButton({ r, onTrash, className = "" }: { r: ReelRow; onTrash: (r: ReelRow, trigger: HTMLButtonElement) => void; className?: string }) {
+  return <button type="button" data-trash-reel={r.id} aria-label={`Move ${r.name} to Trash`} onClick={(event) => onTrash(r, event.currentTarget)} className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-card/95 text-destructive shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${className}`}>
+    <Trash2 size={18} strokeWidth={1.7} />
+  </button>;
+}
+
+function ReelCard({ list, r, checked, toggle, onTrash }: { list: string; r: ReelRow; checked: boolean; toggle: (id: string) => void; onTrash: (r: ReelRow, trigger: HTMLButtonElement) => void }) {
   const pre = usePrefetch(r.id);
   const [video, setVideo] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
@@ -440,7 +466,7 @@ function ReelCard({ list, r, checked, toggle }: { list: string; r: ReelRow; chec
       <label className="absolute left-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-sm bg-card/90 shadow-card">
         <input type="checkbox" aria-label={`Select ${r.name}`} checked={checked} onChange={() => toggle(r.id)} />
       </label>
-      <TrashReelButton r={r} className="absolute right-2 top-2 z-10" />
+      <TrashReelButton r={r} onTrash={onTrash} className="absolute right-2 top-2 z-10" />
       <Link to="/app/reel/$key" params={{ key: `own:${r.id}` }} search={{ list, tab: "" }} className="block">
         <div className="relative aspect-[4/5] overflow-hidden rounded-sm bg-ap-panel">
           {r.thumb ? <img src={r.thumb} alt="" width={320} height={400} loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <ReelPlaceholder name={r.name} />}
@@ -455,7 +481,7 @@ function ReelCard({ list, r, checked, toggle }: { list: string; r: ReelRow; chec
   );
 }
 
-function ReelListRow({ list, r, checked, toggle }: { list: string; r: ReelRow; checked: boolean; toggle: (id: string) => void }) {
+function ReelListRow({ list, r, checked, toggle, onTrash }: { list: string; r: ReelRow; checked: boolean; toggle: (id: string) => void; onTrash: (r: ReelRow, trigger: HTMLButtonElement) => void }) {
   const pre = usePrefetch(r.id);
   return (
     <div {...pre} className="flex items-center gap-3 rounded-sm bg-card px-3 py-2 shadow-card">
@@ -466,7 +492,7 @@ function ReelListRow({ list, r, checked, toggle }: { list: string; r: ReelRow; c
       <p className="hidden w-[120px] truncate text-[13px] capitalize text-secondary-text lg:block">{r.channels.join(", ") || "—"}</p>
       <p className="hidden w-[80px] text-right text-[13px] tabular-nums lg:block">{r.views7d} views</p>
       <p className="w-[100px] text-right text-[12px] tabular-nums text-secondary-text">{when(r.updatedAt)}</p>
-      <TrashReelButton r={r} />
+      <TrashReelButton r={r} onTrash={onTrash} />
     </div>
   );
 }
