@@ -43,6 +43,19 @@ const sections: { h: string; id?: string; body: string[] }[] = [
     ],
   },
   {
+    h: "How we protect your data",
+    id: "data-protection",
+    body: [
+      "We have security procedures in place to protect the confidentiality of your data, including sensitive data such as Google user data we receive when you connect Google Ads.",
+      "Encryption in transit: data moving between your browser, Gravity Pants and Google is encrypted using HTTPS (TLS).",
+      "Encryption of access credentials: the Google refresh token that lets Gravity Pants reach your Google Ads account is encrypted with AES-256-GCM before it is stored. The encryption key is kept separately from the database, and the token is never sent to the browser.",
+      "Access controls: database rules limit each workspace's data to the members of that workspace. Your stored Google Ads connection can only be read by our servers, and only the workspace owner can connect Google Ads, choose the account or disconnect it.",
+      "Limited staff access: our staff can't see your Google data unless you ask us for support and agree to it, or unless it's needed for security or to comply with the law.",
+      "Minimum access: we ask Google only for the permissions the Google Ads connection needs, and we keep a log of the changes Gravity Pants makes in your Google Ads account.",
+      "Secure deletion: when you disconnect Google Ads in Gravity Pants, we delete the stored token straight away, and the rest of your Google Ads data within 30 days.",
+    ],
+  },
+  {
     h: "Meta Ads connection",
     id: "data-deletion",
     body: [
