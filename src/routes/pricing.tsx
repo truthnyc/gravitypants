@@ -1,3 +1,4 @@
+import { SHOPIFY_LISTING_URL } from "@/lib/shopify/listing";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check } from "lucide-react";
@@ -118,6 +119,10 @@ function Pricing() {
                 </article>
               );
             })}
+          </div>
+          <div className="pr-refer">
+            <a href={SHOPIFY_LISTING_URL} target="_blank" rel="noopener" aria-label="Add to Shopify (opens in a new tab)" className="pr-btn sec">Add to Shopify</a>
+            <p>Plans bought in the Shopify app are billed by Shopify and are separate from website plans.</p>
           </div>
           <div className="pr-addons" data-testid="pricing-addons">
             <h2>Add-ons</h2>

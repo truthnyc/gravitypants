@@ -38,7 +38,7 @@ describe("plan mapping", () => {
     });
     const team = checkoutProductCopy(planById("team"));
     expect(team.name).toBe("Gravity Pants Team");
-    expect(team.description).toContain("5 seats (you + 4 teammates), extra seats $19/month each");
+    expect(team.description).toContain("5 seats (you + 4 teammates), extra seats $19/month or $190/year each");
     expect(team.description).toContain("150 shared exports a month");
     expect(planById("simple").seats).toBe(1);
     expect(planById("business").seats).toBe(1);

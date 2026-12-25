@@ -1,3 +1,4 @@
+import { SHOPIFY_LISTING_URL } from "@/lib/shopify/listing";
 // TODO before launch: replace the reference placeholders [LOGO], [Customer logo], [Roaster name], [A customer quote about how fast they made their first reel, and what it did for their sales.], [Photo], [Customer name], [Role, Company], [X], [X] min, [X]%, [Result metric], [One-line result, e.g. how many ads they shipped for a launch], [One-line result, e.g. time saved each week], and [One-line result, e.g. lift in click-through].
 import { HomeReelStrip } from "@/components/site/HomeReelStrip";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -664,6 +665,9 @@ function Home() {
                     <Play size={17} fill="currentColor" /> {copy.secondary}
                   </Secondary>
                 )}
+                <Button asChild variant="siteSecondary" size="site" className="home-button">
+                  <a href={SHOPIFY_LISTING_URL} target="_blank" rel="noopener" aria-label="Add to Shopify (opens in a new tab)">Add to Shopify</a>
+                </Button>
               </div>
             )}
             {copy.note && <p className="home-note">{copy.note}</p>}

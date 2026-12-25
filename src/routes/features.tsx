@@ -1,3 +1,4 @@
+import { SHOPIFY_LISTING_URL } from "@/lib/shopify/listing";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PLAN_LIMITS, SEAT_ADDON } from "@/lib/stillframe/plans-config";
 import { ArrowRight, Check } from "lucide-react";
@@ -205,6 +206,7 @@ function FeaturesPage() {
       <h2>{group.title}</h2>
       <ul>{group.points.map(point => <li key={point}><span><Check size={13} strokeWidth={2.5} /></span>{point}</li>)}</ul>
       {group.id === "channels" && <p><Link className="text-site-link underline underline-offset-4" to="/google-ads">Explore Google Ads</Link></p>}
+      {group.id === "channels" && <Button asChild variant="siteSecondary" size="site"><a href={SHOPIFY_LISTING_URL} target="_blank" rel="noopener" aria-label="Add to Shopify (opens in a new tab)">Add to Shopify</a></Button>}
     </div>)}</div></section>
     <section className="features-all"><div className="features-all-inner"><h2>All features</h2><div className="features-all-grid">{allFeatures.map(([title, ...items]) => <div key={title}><h3>{title}</h3>{items.map(item => <p key={item}>{item}</p>)}</div>)}</div></div></section>
     <section className="features-closing"><div className="site-card features-closing-inner"><div className="features-closing-copy"><h2>See it work on your own photos.</h2><p>Make your first reel, then choose a plan when you're ready.</p><div><Button asChild variant="site" size="site"><Link to="/signup" data-cta="make-first-reel">Make your first reel <ArrowRight size={18} /></Link></Button><Button asChild variant="siteSecondary" size="site"><Link to="/how-it-works">How it works</Link></Button></div></div><div className="features-closing-orbit" aria-hidden="true"><span /></div></div></section>

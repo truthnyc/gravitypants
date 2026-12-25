@@ -1,3 +1,6 @@
+# Approved public Shopify app (preview only)
+- [x] Website connect defaults to the approved public app; saved custom tokens and refresh tested. Shared secondary listing links on Home/Features/Pricing checked at 390/1440px with no overflow. All 195 Shopify/pricing tests and production build pass; refreshed a stale pricing-copy assertion without changing prices. Preview only; no publishing, secrets, billing-rule or data changes.
+
 # Pricing comparison clarity
 - [x] Phone exclusions now say “Not included”; Team card includes unlimited product-link drafts and both seat rates; export labels distinguish lifetime/monthly. Verified at 360/390/768/1280/1440px with no overflow or browser errors; 32 pricing/access tests and build pass. Preview only; Stripe product descriptions remain separate and unchanged.
 

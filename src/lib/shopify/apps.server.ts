@@ -27,11 +27,10 @@ export const appByApiKey = (apiKey: unknown, apps: ShopifyApp[] = shopifyApps())
   (typeof apiKey === "string" && apiKey ? apps.find((a) => a.apiKey === apiKey) : undefined) ?? null;
 
 /**
- * The app the website "Connect your store" flow starts with. Shopify refuses to install the public
- * app on merchant stores until it passes App Store review, so it is the custom app until then;
- * set this to "public" once the public app is approved.
+ * The app the website "Connect your store" flow starts with. The public App Store app is now
+ * approved and live. Existing connections still refresh with the app saved on their shop row.
  */
-export const WEB_CONNECT_APP: ShopifyAppId = "custom";
+export const WEB_CONNECT_APP: ShopifyAppId = "public";
 const other = (id: ShopifyAppId): ShopifyAppId => (id === "public" ? "custom" : "public");
 
 /** Website "Connect your store" uses WEB_CONNECT_APP when it is configured, else the other app. */
