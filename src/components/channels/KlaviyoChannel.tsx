@@ -11,6 +11,7 @@ import { KLAVIYO_CONNECT_PROBLEMS } from "@/lib/stillframe/klaviyo-connect";
 import { klaviyoStatusQuery } from "@/lib/channels/queries";
 import { ChannelRow, RowButton, RowReason } from "./ChannelRow";
 import { ChannelPanel, ConnectionSection, PanelFacts, PanelSection } from "./ChannelPanel";
+import { ChannelWorkspaceLabel } from "./ChannelWorkspace";
 
 /** canManage is a hint for what to show; the server still decides who may connect or disconnect. */
 export function KlaviyoChannel({ canManage }: { canManage?: boolean | undefined }) {
@@ -32,7 +33,7 @@ export function KlaviyoChannel({ canManage }: { canManage?: boolean | undefined 
         : connected ? <RowButton label="Manage" name="Klaviyo" onClick={() => { setError(null); setPanel(true); }} />
         : <RowButton label="Connect" name="Klaviyo" primary onClick={() => { setError(null); setOpen(true); }} />}
     </ChannelRow>
-    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setKey(""); }}><DialogContent className="sm:max-w-[440px]"><DialogHeader><DialogTitle>Connect Klaviyo</DialogTitle><DialogDescription>Use a private API key with Accounts read and Images full access.</DialogDescription></DialogHeader>
+    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setKey(""); }}><DialogContent className="sm:max-w-[440px]"><DialogHeader><DialogTitle>Connect Klaviyo</DialogTitle><ChannelWorkspaceLabel /><DialogDescription>Use a private API key with Accounts read and Images full access.</DialogDescription></DialogHeader>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void go(); }}><Input type="password" aria-label="Klaviyo private API key" placeholder="pk_..." value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" /><div className="flex justify-end"><Button disabled={busy || !key.trim()}>{busy ? "Connecting…" : "Connect"}</Button></div></form>
       {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
     </DialogContent></Dialog>

@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { ChannelWorkspaceLabel } from "./ChannelWorkspace";
 
 /** The Manage panel: slides in from the right, full screen on phones. Asks before closing over unsaved changes. */
 export function ChannelPanel({ open, onClose, title, description, dirty = false, busy = false, children }: { open: boolean; onClose: () => void; title: string; description: string; dirty?: boolean; busy?: boolean; children: ReactNode }) {
@@ -12,6 +13,7 @@ export function ChannelPanel({ open, onClose, title, description, dirty = false,
     <SheetContent side="right" onOpenAutoFocus={() => { opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; }} onCloseAutoFocus={(e) => { if (opener.current?.isConnected) { e.preventDefault(); opener.current.focus(); } }} className="flex h-full w-full max-w-none flex-col gap-0 p-0 sm:max-w-[460px]">
       <SheetHeader className="space-y-1 border-b border-border px-5 py-4 pr-12 text-left">
         <SheetTitle className="text-[17px]">{title}</SheetTitle>
+        <ChannelWorkspaceLabel />
         <SheetDescription className="break-words text-[13px] text-secondary-text">{description}</SheetDescription>
       </SheetHeader>
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5">{children}</div>

@@ -1,7 +1,39 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ChannelWorkspaceLabel, ChannelWorkspaceProvider } from "@/components/channels/ChannelWorkspace";
+import { setWorkspaceId } from "@/lib/stillframe/workspace";
+const memberships = vi.hoisted(() => ({ data: undefined as { id: string; name: string }[] | undefined }));
+vi.mock("@/components/stillframe/WorkspaceSwitcher", () => ({ useMyWorkspaces: () => memberships }));
 import { channelIssues, formatLabel, missingMetaPermissions } from "@/lib/channels/labels";
 import { pageAfter, decodeCursor, encodeCursor } from "@/lib/reels/query";
 const selected = { needsReconnect: false, adAccountId: "act_1", pageId: "2", pixelId: "3" };
+describe("Channels current workspace identity", () => {
+  const label = () => renderToStaticMarkup(createElement(ChannelWorkspaceProvider, null, createElement(ChannelWorkspaceLabel)));
+  it("shows the real name even with only one workspace", () => {
+    memberships.data = [{ id: "one", name: "IPPAWARDS's ads" }];
+    setWorkspaceId("one");
+    expect(label()).toContain("IPPAWARDS&#x27;s ads");
+    setWorkspaceId(null);
+  });
+  it("follows the active workspace instead of the first membership", () => {
+    memberships.data = [{ id: "one", name: "First account" }, { id: "two", name: "Second account" }];
+    setWorkspaceId("one");
+    expect(label()).toContain("First account");
+    setWorkspaceId("two");
+    expect(label()).toContain("Second account");
+    expect(label()).not.toContain("First account");
+    setWorkspaceId(null);
+  });
+  it("never substitutes another workspace while the current name is unavailable", () => {
+    setWorkspaceId("two");
+    memberships.data = undefined;
+    expect(label()).not.toContain("First account");
+    memberships.data = [{ id: "one", name: "First account" }];
+    expect(label()).not.toContain("First account");
+    setWorkspaceId(null);
+  });
+});
 describe("channel attention rules", () => {
   it("requires reconnect for an invalid token", () => { expect(channelIssues({ ...selected, needsReconnect: true })).toEqual({ message: "Your Meta sign-in is no longer valid.", button: "Reconnect", action: "connect" }); });
   it("requires renewed access for missing permissions", () => { expect(channelIssues({ ...selected, missingPermissions: true })?.button).toBe("Reconnect and allow access"); });

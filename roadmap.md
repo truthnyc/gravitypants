@@ -1,3 +1,8 @@
+# Channels workspace and badge placement (preview only)
+- [x] Show the current workspace from the switcher's existing source in the page, Manage panels and Connect dialogs; align desktop badges next to buttons without changing phone rows or channel behavior.
+- [x] Browser checked 360/390/768/1024/1280/1440px with disconnected, connected and two-button attention states, long workspace/account names, equal desktop rows, 12px badge/action gaps, keyboard opening/Escape/focus return, loading space and a single-workspace fixture. Real workspace switch updates the label to match the switcher. 30 channel tests pass; full suite rerun: 1,135 pass, 3 skipped; build OK. Initial suite run had one intermittent unrelated newsletter token-tampering failure; no newsletter files changed.
+- [ ] Not exercised: real Connect/Reconnect/Save/Disconnect transactions, true phone hardware or screen reader. Layout fixtures use isolated status responses; no connection data changed.
+
 # Channels page as a grouped list (preview only)
 - [x] Store / Email / Ads groups with one row per channel, per-row loading and error states, "X of 4 connected", sign-in renewal notice, and right-side Manage panels holding every existing setting with Reconnect/Disconnect at the bottom. Checked at 360/390/768/1280/1440px with sample data (nothing connected, all connected, needs attention, one failing, one slow, long names, member without permission) and by keyboard; 1,132 tests and the build pass. No server, database, billing or sign-in changes.
 - [ ] Not exercised with real accounts: real Save, Disconnect and sign-in round trips (the checks used sample statuses and cancelled every confirmation).

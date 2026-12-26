@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ChannelWorkspaceLabel } from "./ChannelWorkspace";
 
 /** Shown before every trip to Google. Only "Continue to Google" proceeds; closing it cancels. */
 export function GoogleAdsNotice({ open, busy, onCancel, onContinue }: { open: boolean; busy: boolean; onCancel: () => void; onContinue: () => void }) {
@@ -9,6 +10,7 @@ export function GoogleAdsNotice({ open, busy, onCancel, onContinue }: { open: bo
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle>Before you continue to Google</DialogTitle>
+          <ChannelWorkspaceLabel />
           <DialogDescription asChild>
             <div className="space-y-3 pt-1 text-[14px] leading-relaxed text-secondary-text">
               <p>Gravity Pants will ask Google for access to your Google Ads accounts. We use it only to upload the reels you choose to your YouTube channel through Google Ads, create paused ads you ask for, and show you their results.</p>

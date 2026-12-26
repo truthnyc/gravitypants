@@ -18,6 +18,7 @@ import { TeamChannelsGate } from "@/components/channels/TeamChannelsGate";
 import { ChannelGroup } from "@/components/channels/ChannelRow";
 import { googleAdsStatusQuery, klaviyoStatusQuery, metaStatusQuery, shopifyStatusQuery } from "@/lib/channels/queries";
 import { connectedSummary, renewalNotice } from "@/lib/channels/status";
+import { ChannelWorkspaceLabel, ChannelWorkspaceProvider } from "@/components/channels/ChannelWorkspace";
 export const Route = createFileRoute("/_authenticated/app/channels")({
   validateSearch: zodValidator(metaConnectSearchSchema.merge(googleAdsConnectSearchSchema).extend({ shopify: z.enum(["connected", "error", "expired"]).optional() })),
   head: () => ({ meta: [
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/_authenticated/app/channels")({
   ] }),
   // Started early, never awaited: each row shows its own loading or error state, so one slow channel cannot hold the page back.
   loader: ({ context }) => { const c = context.queryClient; void c.prefetchQuery(shopifyStatusQuery()); void c.prefetchQuery(klaviyoStatusQuery()); void c.prefetchQuery(metaStatusQuery()); void c.prefetchQuery(googleAdsStatusQuery()); },
-  component: () => <TeamChannelsGate><Channels /></TeamChannelsGate>,
+  component: () => <TeamChannelsGate><ChannelWorkspaceProvider><Channels /></ChannelWorkspaceProvider></TeamChannelsGate>,
   errorComponent: () => <main className="mx-auto max-w-[1280px] px-4 py-10" role="alert"><p>Couldn't load your channel connections. Reload the page to try again.</p></main>,
   notFoundComponent: () => <main className="mx-auto max-w-[1280px] px-4 py-10"><p>Channels not found.</p></main>,
 });
@@ -50,6 +51,7 @@ function Channels() {
   const retry = async () => { setBusy(true); try { const r = await connect({ data: { workspaceId: getWorkspaceId(), origin: window.location.origin } }); if (r.ok) window.location.href = r.url; else toast.error(r.error); } catch { toast.error("Couldn't start. Try again."); } finally { setBusy(false); } };
   return <main className="mx-auto max-w-[1280px] px-4 md:px-6 pb-16 pt-6 sm:px-8 sm:pt-8">
     <h1 className="text-[22px] font-semibold">Channels</h1>
+    <ChannelWorkspaceLabel />
     <p className="mt-1 text-[14px] text-secondary-text">To send a reel, open it from <Link to="/app/reels" className="text-link hover:underline">Reels</Link>.</p>
     <p className="mb-5 mt-1 min-h-5 text-[13px] tabular-nums text-secondary-text" aria-live="polite" data-testid="channels-summary">{summary ?? <span className="sr-only">Checking your connections…</span>}</p>
     <div className="mb-5 space-y-3 empty:hidden">

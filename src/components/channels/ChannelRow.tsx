@@ -17,16 +17,16 @@ export function ChannelGroup({ title, children }: { title: string; children: Rea
 /** Icon, name, one line of detail, status and the row's action. Every row is the same height on desktop. */
 export function ChannelRow({ id, name, status, detail, onRetry, children }: { id?: string; name: string; status: ChannelRowStatus; detail: string; onRetry?: () => void; children?: ReactNode }) {
   const loading = status === "loading", failed = status === "error";
-  return <li id={id} aria-busy={loading} data-channel-row={name} data-status={status} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 px-4 py-4 lg:h-[76px] lg:grid-cols-[auto_minmax(0,1fr)_auto_auto] lg:gap-x-4 lg:px-5 lg:py-0">
+  return <li id={id} aria-busy={loading} data-channel-row={name} data-status={status} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 px-4 py-4 lg:h-[76px] lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-4 lg:px-5 lg:py-0">
     <ChannelLogo name={name} />
     <div className="min-w-0">
       <h3 className="truncate text-[15px] font-semibold">{name}</h3>
       {loading ? <p className="mt-1.5"><span className="sr-only">Checking {name}…</span><span aria-hidden className="block h-3 w-40 max-w-full animate-pulse rounded-sm bg-control-fill" /></p>
         : <p role={failed ? "alert" : undefined} title={detail} className={`mt-0.5 break-words text-[13px] lg:truncate ${status === "attention" ? "text-ap-amber" : "text-secondary-text"}`}>{detail}</p>}
     </div>
-    <div className="col-span-2 flex flex-wrap items-center justify-between gap-3 lg:contents">
-      <div className="flex lg:w-[124px] lg:justify-end">{status === "on" ? <StatusBadge label="Connected" /> : status === "attention" ? <StatusBadge label="Needs attention" /> : null}</div>
-      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 lg:w-[272px] lg:flex-nowrap">
+    <div className="col-span-2 flex flex-wrap items-center justify-between gap-3 lg:col-span-1 lg:flex-nowrap lg:justify-end">
+      <div className="flex shrink-0">{status === "on" ? <StatusBadge label="Connected" /> : status === "attention" ? <StatusBadge label="Needs attention" /> : null}</div>
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 lg:max-w-[272px] lg:flex-nowrap">
         {failed ? <Button variant="outline" className="min-h-11 lg:min-h-0" aria-label={`Try checking ${name} again`} onClick={onRetry}>Try again</Button> : loading ? null : children}
       </div>
     </div>

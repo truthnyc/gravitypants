@@ -11,6 +11,7 @@ import { SHOPIFY_CONNECT_PROBLEMS as P } from "@/lib/stillframe/shopify-connect"
 import { shopifyStatusQuery } from "@/lib/channels/queries";
 import { ChannelRow, RowButton, RowReason } from "./ChannelRow";
 import { ChannelPanel, ConnectionSection, PanelFacts, PanelSection } from "./ChannelPanel";
+import { ChannelWorkspaceLabel } from "./ChannelWorkspace";
 
 /** canManage is a hint for what to show; the server still decides who may connect or disconnect. */
 export function ShopifyChannel({ canManage }: { canManage?: boolean | undefined }) {
@@ -36,7 +37,7 @@ export function ShopifyChannel({ canManage }: { canManage?: boolean | undefined 
         : shop ? <RowButton label="Manage" name="Shopify" onClick={() => { setError(null); setPanel(true); }} />
         : configured ? <RowButton label="Connect" name="Shopify" primary onClick={() => { setError(null); setOpen(true); }} /> : null}
     </ChannelRow>
-    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="sm:max-w-[440px]"><DialogHeader><DialogTitle>Connect Shopify</DialogTitle><DialogDescription>Enter your store address to connect Shopify.</DialogDescription></DialogHeader>
+    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="sm:max-w-[440px]"><DialogHeader><DialogTitle>Connect Shopify</DialogTitle><ChannelWorkspaceLabel /><DialogDescription>Enter your store address to connect Shopify.</DialogDescription></DialogHeader>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void connect(); }}><div className="space-y-2"><Input aria-label="Your store address" aria-describedby="shopify-domain-hint" placeholder="mystore.myshopify.com" value={value} onChange={(e) => setValue(e.target.value)} /><p id="shopify-domain-hint" className="text-[13px] text-secondary-text">Use your store's .myshopify.com address from Shopify admin → Settings → Domains.</p></div><div className="flex justify-end"><Button disabled={busy || !value.trim()}>{busy ? "Connecting…" : "Connect"}</Button></div></form>
       {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
     </DialogContent></Dialog>
