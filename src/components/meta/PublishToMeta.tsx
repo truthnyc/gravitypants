@@ -45,7 +45,7 @@ export function PublishToMeta({ reelKey, title, hasVideo }: { reelKey: string; t
   const [open, setOpen] = useState(false);
   const [needsExport, setNeedsExport] = useState(false);
   const m = q.data;
-  // The reel page's top "Publish to Meta" button asks this section to start, so both buttons do the same thing.
+  // Own reels start from the top channel button; keep this listener mounted even when the box is empty.
   const startRef = useRef<() => void>(() => {});
   startRef.current = () => {
     if (!m) return;
@@ -61,17 +61,19 @@ export function PublishToMeta({ reelKey, title, hasVideo }: { reelKey: string; t
     window.addEventListener(PUBLISH_TO_META_EVENT, h);
     return () => window.removeEventListener(PUBLISH_TO_META_EVENT, h);
   }, []);
-  if (!access.canUse("channels")) return <Button className="mt-4" variant="outline" onClick={() => openUpgrade("channels")}><MetaMark className="w-4 shrink-0" />Publish to Meta</Button>;
+  const ownReel = reelKey.startsWith("own:");
+  if (!access.canUse("channels")) return ownReel ? null : <Button className="mt-4" variant="outline" onClick={() => openUpgrade("channels")}><MetaMark className="w-4 shrink-0" />Publish to Meta</Button>;
   if (!m || !m.ready) return null;
   const job = m.job;
   const active = job && (job.status === "queued" || job.status === "running" || (job.status === "done" && job.payload.step === "review") || job.status === "failed");
   const refresh = () => qc.invalidateQueries({ queryKey: ["reel-meta", reelKey] });
 
   return (
-    <section className="mt-8 rounded bg-card p-4 shadow-card">
+    <>
+    {(!ownReel || active || m.ads.length > 0) && <section className="mt-8 rounded bg-card p-4 shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[15px] font-semibold">Meta ads</h2>
-        {m.canPublish && !(active && job?.payload.step !== "done") && (
+        {!ownReel && m.canPublish && !(active && job?.payload.step !== "done") && (
           <Button size="sm" variant="outline" disabled={m.placeholderIssues.length > 0} onClick={() => (hasVideo ? setOpen(true) : setNeedsExport(true))}><MetaMark className="w-4 shrink-0" />Publish to Meta</Button>
         )}
       </div>
@@ -79,6 +81,8 @@ export function PublishToMeta({ reelKey, title, hasVideo }: { reelKey: string; t
       {job && active && job.payload.step !== "done" && <Progress job={job} canPublish={m.canPublish} onChange={refresh} onReopen={() => setOpen(true)} />}
       {m.ads.length === 0 && !active && <p className="mt-1 text-[13px] text-secondary-text">Create a paused Facebook and Instagram ad from this reel.</p>}
       {m.ads.map((a) => <AdRow key={a.id} ad={a} isOwner={m.isOwner} canManage={m.canPublish} currency={m.currency} onChange={refresh} />)}
+
+    </section>}
 
       <Dialog open={needsExport} onOpenChange={setNeedsExport}>
         <DialogContent>
@@ -89,7 +93,7 @@ export function PublishToMeta({ reelKey, title, hasVideo }: { reelKey: string; t
         </DialogContent>
       </Dialog>
       {open && <Wizard m={m} reelKey={reelKey} title={title} onClose={() => { setOpen(false); void refresh(); }} />}
-    </section>
+    </>
   );
 }
 
