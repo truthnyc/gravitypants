@@ -78,6 +78,7 @@ export const deleteOwnWorkspace = createServerFn({ method: "POST" })
     const { error } = await context.supabase.rpc("delete_workspace" as never, { _ws: data.workspaceId } as never);
     if (error) {
       console.error("delete_workspace failed", data.workspaceId, error.message);
+      if (error.message.includes("permission_log")) throw new Error("This brand has a recorded sharing permission, so it can't be deleted yet");
       throw new Error(error.message);
     }
     // Storage refuses direct SQL deletes, so files go through the Storage API once the rows are gone.

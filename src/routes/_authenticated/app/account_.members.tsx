@@ -218,7 +218,7 @@ function MembersPage() {
       await removeBrand({ data: { workspaceId: ws } });
     } catch (e) {
       const m = e instanceof Error ? e.message : "";
-      toast.error(m.includes("paid plan") || m.includes("only brand") || m.includes("owner") ? m + "." : "Couldn't delete the brand.");
+      toast.error(m.includes("paid plan") || m.includes("only brand") || m.includes("owner") || m.includes("sharing permission") ? m + "." : "Couldn't delete the brand.");
       return false;
     }
     const { data: auth } = await supabase.auth.getUser();
