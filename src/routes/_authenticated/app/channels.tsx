@@ -15,30 +15,29 @@ import { KlaviyoChannel } from "@/components/channels/KlaviyoChannel";
 import { ResultBanner } from "@/components/channels/ResultBanner";
 import { toast } from "sonner";
 import { TeamChannelsGate } from "@/components/channels/TeamChannelsGate";
-import { CampaignMonitorChannel } from "@/components/channels/CampaignMonitorChannel";
 import { ChannelGroup } from "@/components/channels/ChannelRow";
-import { campaignMonitorStatusQuery, googleAdsStatusQuery, klaviyoStatusQuery, metaStatusQuery, shopifyStatusQuery } from "@/lib/channels/queries";
+import { googleAdsStatusQuery, klaviyoStatusQuery, metaStatusQuery, shopifyStatusQuery } from "@/lib/channels/queries";
 import { connectedSummary, renewalNotice } from "@/lib/channels/status";
 export const Route = createFileRoute("/_authenticated/app/channels")({
   validateSearch: zodValidator(metaConnectSearchSchema.merge(googleAdsConnectSearchSchema).extend({ shopify: z.enum(["connected", "error", "expired"]).optional() })),
   head: () => ({ meta: [
-    { title: "Channels — Gravity Pants" }, { name: "description", content: "Connect your Shopify store, Klaviyo, Campaign Monitor, Meta Ads and Google Ads accounts on the Team plan, and manage those connections." },
-    { property: "og:title", content: "Channels — Gravity Pants" }, { property: "og:description", content: "Your Shopify, Klaviyo, Campaign Monitor, Meta Ads and Google Ads connections in one place, exclusively on Team." },
+    { title: "Channels — Gravity Pants" }, { name: "description", content: "Connect your Shopify store, Klaviyo, Meta Ads and Google Ads accounts on the Team plan, and manage those connections." },
+    { property: "og:title", content: "Channels — Gravity Pants" }, { property: "og:description", content: "Your Shopify, Klaviyo, Meta Ads and Google Ads connections in one place, exclusively on Team." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   // Started early, never awaited: each row shows its own loading or error state, so one slow channel cannot hold the page back.
-  loader: ({ context }) => { const c = context.queryClient; void c.prefetchQuery(shopifyStatusQuery()); void c.prefetchQuery(klaviyoStatusQuery()); void c.prefetchQuery(campaignMonitorStatusQuery()); void c.prefetchQuery(metaStatusQuery()); void c.prefetchQuery(googleAdsStatusQuery()); },
+  loader: ({ context }) => { const c = context.queryClient; void c.prefetchQuery(shopifyStatusQuery()); void c.prefetchQuery(klaviyoStatusQuery()); void c.prefetchQuery(metaStatusQuery()); void c.prefetchQuery(googleAdsStatusQuery()); },
   component: () => <TeamChannelsGate><Channels /></TeamChannelsGate>,
   errorComponent: () => <main className="mx-auto max-w-[1280px] px-4 py-10" role="alert"><p>Couldn't load your channel connections. Reload the page to try again.</p></main>,
   notFoundComponent: () => <main className="mx-auto max-w-[1280px] px-4 py-10"><p>Channels not found.</p></main>,
 });
 function Channels() {
   const { meta, step, shopify, google, gstep } = Route.useSearch();
-  const shop = useQuery(shopifyStatusQuery()), klaviyo = useQuery(klaviyoStatusQuery()), campaignMonitor = useQuery(campaignMonitorStatusQuery());
+  const shop = useQuery(shopifyStatusQuery()), klaviyo = useQuery(klaviyoStatusQuery());
   const metaStatus = useQuery(metaStatusQuery()), googleStatus = useQuery(googleAdsStatusQuery());
   const [busy, setBusy] = useState(false);
   const check = (q: { isPending: boolean; isError: boolean }, connected: boolean) => ({ pending: q.isPending, failed: q.isError, connected });
-  const summary = connectedSummary([check(shop, !!shop.data?.shop), check(klaviyo, !!klaviyo.data?.connected), check(campaignMonitor, !!campaignMonitor.data?.connected), check(metaStatus, !!metaStatus.data?.connected), check(googleStatus, !!googleStatus.data?.connected)]);
+  const summary = connectedSummary([check(shop, !!shop.data?.shop), check(klaviyo, !!klaviyo.data?.connected), check(metaStatus, !!metaStatus.data?.connected), check(googleStatus, !!googleStatus.data?.connected)]);
   const renew = renewalNotice([
     ...(metaStatus.data?.connected && (metaStatus.data.needsReconnect || metaStatus.data.missingPermissions) ? ["Meta Ads"] : []),
     ...(googleStatus.data?.connected && googleStatus.data.needsReconnect ? ["Google Ads"] : []),
@@ -61,7 +60,7 @@ function Channels() {
     </div>
     <div className="space-y-6">
       <ChannelGroup title="Store"><ShopifyChannel canManage={canManage} /></ChannelGroup>
-      <ChannelGroup title="Email"><KlaviyoChannel canManage={canManage} /><CampaignMonitorChannel /></ChannelGroup>
+      <ChannelGroup title="Email"><KlaviyoChannel canManage={canManage} /></ChannelGroup>
       <ChannelGroup title="Ads"><MetaCard /><GoogleAdsCard /></ChannelGroup>
     </div>
   </main>;

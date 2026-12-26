@@ -127,7 +127,7 @@ describe("gates", () => {
 });
 
 describe("Google Ads on pricing", () => {
-  it("lists Channels rows in order, Team only, including Campaign Monitor drafts", () => {
+  it("lists Channels rows in order, Team only, without the removed Campaign Monitor channel", () => {
     const g = COMPARE.find((c) => c.group === "Channels & publishing")!;
     expect(g.rows.map((r) => r.label)).toEqual([
       "Connect Shopify, Klaviyo, Meta Ads & Google Ads",
@@ -136,7 +136,6 @@ describe("Google Ads on pricing", () => {
       "Send reels to Google Ads as paused Demand Gen ads (YouTube, Shorts, Discover, Gmail)",
       "Uploads to your YouTube channel for Google video ads",
       "Unified Results with Meta and Google Ads reporting",
-      "Create Campaign Monitor email drafts with GIFs (no automatic sending)",
     ]);
     for (const r of g.rows) expect(r.cells).toEqual([false, false, true]);
   });

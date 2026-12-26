@@ -34,12 +34,12 @@ import { connectedSummary, googleAdsDetail, metaBudgetLimit, metaDetail, renewal
 import { budgetProblem } from "@/lib/meta/publish";
 describe("Channels list wording and counts", () => {
   const c = (connected: boolean, o: { pending?: boolean; failed?: boolean } = {}) => ({ connected, pending: !!o.pending, failed: !!o.failed });
-  it("counts connected channels out of five from real status", () => {
-    expect(connectedSummary([c(true), c(false), c(true), c(false), c(false)])).toBe("2 of 5 connected");
-    expect(connectedSummary([c(false), c(false), c(false), c(false), c(false)])).toBe("0 of 5 connected");
+  it("counts connected channels out of four from real status", () => {
+    expect(connectedSummary([c(true), c(false), c(true), c(false)])).toBe("2 of 4 connected");
+    expect(connectedSummary([c(false), c(false), c(false), c(false)])).toBe("0 of 4 connected");
   });
-  it("shows no number while any channel is still loading", () => { expect(connectedSummary([c(true), c(true), c(true), c(true), c(false, { pending: true })])).toBeNull(); });
-  it("does not count a channel that failed to load as disconnected", () => { expect(connectedSummary([c(true), c(true), c(false), c(false), c(false, { failed: true })])).toBe("2 of 5 connected · 1 couldn't be checked"); });
+  it("shows no number while any channel is still loading", () => { expect(connectedSummary([c(true), c(true), c(true), c(false, { pending: true })])).toBeNull(); });
+  it("does not count a channel that failed to load as disconnected", () => { expect(connectedSummary([c(true), c(true), c(false), c(false, { failed: true })])).toBe("2 of 4 connected · 1 couldn't be checked"); });
   it("names each channel whose sign-in must be renewed in one notice", () => {
     expect(renewalNotice([])).toBeNull();
     expect(renewalNotice(["Meta Ads"])).toBe("Meta Ads needs you to sign in again. Use Reconnect below.");

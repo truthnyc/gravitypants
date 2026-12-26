@@ -1,13 +1,10 @@
 # Channels page as a grouped list (preview only)
-- [x] Store / Email / Ads groups with one row per channel, per-row loading and error states, "X of 5 connected", sign-in renewal notice, and right-side Manage panels holding every existing setting with Reconnect/Disconnect at the bottom. Checked at 360/390/768/1280/1440px with sample data (nothing connected, all connected, needs attention, one failing, one slow, long names, member without permission) and by keyboard; 1,132 tests and the build pass. No server, database, billing or sign-in changes.
+- [x] Store / Email / Ads groups with one row per channel, per-row loading and error states, "X of 4 connected", sign-in renewal notice, and right-side Manage panels holding every existing setting with Reconnect/Disconnect at the bottom. Checked at 360/390/768/1280/1440px with sample data (nothing connected, all connected, needs attention, one failing, one slow, long names, member without permission) and by keyboard; 1,132 tests and the build pass. No server, database, billing or sign-in changes.
 - [ ] Not exercised with real accounts: real Save, Disconnect and sign-in round trips (the checks used sample statuses and cancelled every confirmation).
 
-# Campaign Monitor brand channel
-- [x] Check requested GIF-library upload against Campaign Monitor's public API documentation: no image-library upload endpoint documented; existing staff campaign integration is not a brand channel.
-- [x] Add each brand's own encrypted API-key connection in Channels (Team only; owners/admins manage), separate from staff marketing.
-- [x] Add GIF email-draft review/creation on reel pages, existing-list selection, explicit content-sharing approval, 10-minute hashed content access, atomic creation and persistent receipts. No send or schedule endpoints.
-- [x] Desktop/phone checks at 1440/390 passed with simulated connection/draft saves: lazy export reads, list selection, edit/review, approval, keyboard trap, Escape, focus return and no overflow. Unsigned content returns 404. All 1,122 then-existing regression tests passed; final 111 channel/pricing/reel tests include 23 Campaign Monitor tests, and production build passed. Preview only.
-- [ ] Verify real Campaign Monitor connection and draft import: waits on a brand's own API key and explicit approval. No real connections, drafts or emails created during testing.
+# Remove Campaign Monitor brand channel (preview only)
+- [x] Remove from Channels, connection count, reel sending and pricing comparison; retain stored connections, draft history and staff marketing.
+- [x] Full suite: 1,132 passed, 3 skipped; build OK. Real-status Channels checked at 390/1280px: four-channel count, fixed groups, no overflow; Pricing no longer lists Campaign Monitor. No data, credentials or staff marketing changes.
 
 # Approved public Shopify app (preview only)
 - [x] Website connect defaults to the approved public app; saved custom tokens and refresh tested. Shared secondary listing links on Home/Features/Pricing checked at 390/1440px with no overflow. All 195 Shopify/pricing tests and production build pass; refreshed a stale pricing-copy assertion without changing prices. Preview only; no publishing, secrets, billing-rule or data changes.
