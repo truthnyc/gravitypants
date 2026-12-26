@@ -1,3 +1,7 @@
+# Campaign Monitor brand channel
+- [x] Check requested GIF-library upload against Campaign Monitor's public API documentation: no image-library upload endpoint documented; existing staff campaign integration is not a brand channel.
+- [ ] Await owner's choice of manual GIF upload guidance or a brand connection that creates an email draft. No channel or provider changes made.
+
 # Approved public Shopify app (preview only)
 - [x] Website connect defaults to the approved public app; saved custom tokens and refresh tested. Shared secondary listing links on Home/Features/Pricing checked at 390/1440px with no overflow. All 195 Shopify/pricing tests and production build pass; refreshed a stale pricing-copy assertion without changing prices. Preview only; no publishing, secrets, billing-rule or data changes.
 

@@ -1,6 +1,6 @@
 {
   "manifestVersion": 1,
-  "sdkVersion": "1.2.0",
+  "sdkVersion": "1.4.0",
   "workflowId": "cleanup-old-exports",
   "description": "Deletes finished export files that are more than 30 days old.",
   "workflowVersion": "v1",
