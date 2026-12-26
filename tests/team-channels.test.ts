@@ -22,7 +22,7 @@ describe("Team-only channels, sending and Results", () => {
   it("prices connections, sending, Meta publishing and unified Results only on Team", () => {
     const group = COMPARE.find((g) => g.group === "Channels & publishing");
     if (!group) throw new Error("Missing channel entitlements");
-    expect(group.rows).toHaveLength(6);
+    expect(group.rows).toHaveLength(7);
     for (const row of group.rows) expect(row.cells).toEqual([false, false, true]);
   });
   it("checks the actual workspace entitlement before a server action", async () => {

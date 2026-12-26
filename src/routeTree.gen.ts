@@ -172,6 +172,7 @@ import { Route as AuthenticatedAppAdIdExportRouteImport } from './routes/_authen
 import { Route as AuthenticatedAppAdIdFormatRouteImport } from './routes/_authenticated/app/ad.$id.format'
 import { Route as AuthenticatedAppAdIdPhotosRouteImport } from './routes/_authenticated/app/ad.$id.photos'
 import { Route as AuthenticatedAppAdIdShareRouteImport } from './routes/_authenticated/app/ad.$id.share'
+import { Route as ApiPublicCampaignMonitorDraftIdRouteImport } from './routes/api/public/campaign-monitor/draft/$id'
 import { Route as ApiPublicOgBrandSlugRouteImport } from './routes/api/public/og.brand.$slug'
 import { Route as ApiPublicOutreachClickIdRouteImport } from './routes/api/public/outreach/click.$id'
 import { Route as ApiPublicOutreachOpenFileRouteImport } from './routes/api/public/outreach/open.$file'
@@ -1047,6 +1048,12 @@ const AuthenticatedAppAdIdShareRoute =
     path: '/ad/$id/share',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const ApiPublicCampaignMonitorDraftIdRoute =
+  ApiPublicCampaignMonitorDraftIdRouteImport.update({
+    id: '/api/public/campaign-monitor/draft/$id',
+    path: '/api/public/campaign-monitor/draft/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicOgBrandSlugRoute = ApiPublicOgBrandSlugRouteImport.update({
   id: '/api/public/og/brand/$slug',
   path: '/api/public/og/brand/$slug',
@@ -1233,6 +1240,7 @@ export interface FileRoutesByFullPath {
   '/app/ad/$id/format': typeof AuthenticatedAppAdIdFormatRoute
   '/app/ad/$id/photos': typeof AuthenticatedAppAdIdPhotosRoute
   '/app/ad/$id/share': typeof AuthenticatedAppAdIdShareRoute
+  '/api/public/campaign-monitor/draft/$id': typeof ApiPublicCampaignMonitorDraftIdRoute
   '/api/public/og/brand/$slug': typeof ApiPublicOgBrandSlugRoute
   '/api/public/outreach/click/$id': typeof ApiPublicOutreachClickIdRoute
   '/api/public/outreach/open/$file': typeof ApiPublicOutreachOpenFileRoute
@@ -1398,6 +1406,7 @@ export interface FileRoutesByTo {
   '/app/ad/$id/format': typeof AuthenticatedAppAdIdFormatRoute
   '/app/ad/$id/photos': typeof AuthenticatedAppAdIdPhotosRoute
   '/app/ad/$id/share': typeof AuthenticatedAppAdIdShareRoute
+  '/api/public/campaign-monitor/draft/$id': typeof ApiPublicCampaignMonitorDraftIdRoute
   '/api/public/og/brand/$slug': typeof ApiPublicOgBrandSlugRoute
   '/api/public/outreach/click/$id': typeof ApiPublicOutreachClickIdRoute
   '/api/public/outreach/open/$file': typeof ApiPublicOutreachOpenFileRoute
@@ -1568,6 +1577,7 @@ export interface FileRoutesById {
   '/_authenticated/app/ad/$id/format': typeof AuthenticatedAppAdIdFormatRoute
   '/_authenticated/app/ad/$id/photos': typeof AuthenticatedAppAdIdPhotosRoute
   '/_authenticated/app/ad/$id/share': typeof AuthenticatedAppAdIdShareRoute
+  '/api/public/campaign-monitor/draft/$id': typeof ApiPublicCampaignMonitorDraftIdRoute
   '/api/public/og/brand/$slug': typeof ApiPublicOgBrandSlugRoute
   '/api/public/outreach/click/$id': typeof ApiPublicOutreachClickIdRoute
   '/api/public/outreach/open/$file': typeof ApiPublicOutreachOpenFileRoute
@@ -1738,6 +1748,7 @@ export interface FileRouteTypes {
     | '/app/ad/$id/format'
     | '/app/ad/$id/photos'
     | '/app/ad/$id/share'
+    | '/api/public/campaign-monitor/draft/$id'
     | '/api/public/og/brand/$slug'
     | '/api/public/outreach/click/$id'
     | '/api/public/outreach/open/$file'
@@ -1903,6 +1914,7 @@ export interface FileRouteTypes {
     | '/app/ad/$id/format'
     | '/app/ad/$id/photos'
     | '/app/ad/$id/share'
+    | '/api/public/campaign-monitor/draft/$id'
     | '/api/public/og/brand/$slug'
     | '/api/public/outreach/click/$id'
     | '/api/public/outreach/open/$file'
@@ -2072,6 +2084,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/ad/$id/format'
     | '/_authenticated/app/ad/$id/photos'
     | '/_authenticated/app/ad/$id/share'
+    | '/api/public/campaign-monitor/draft/$id'
     | '/api/public/og/brand/$slug'
     | '/api/public/outreach/click/$id'
     | '/api/public/outreach/open/$file'
@@ -2173,6 +2186,7 @@ export interface RootRouteChildren {
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
+  ApiPublicCampaignMonitorDraftIdRoute: typeof ApiPublicCampaignMonitorDraftIdRoute
   ApiPublicOgBrandSlugRoute: typeof ApiPublicOgBrandSlugRoute
   ApiPublicOutreachClickIdRoute: typeof ApiPublicOutreachClickIdRoute
   ApiPublicOutreachOpenFileRoute: typeof ApiPublicOutreachOpenFileRoute
@@ -3322,6 +3336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAdIdShareRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/api/public/campaign-monitor/draft/$id': {
+      id: '/api/public/campaign-monitor/draft/$id'
+      path: '/api/public/campaign-monitor/draft/$id'
+      fullPath: '/api/public/campaign-monitor/draft/$id'
+      preLoaderRoute: typeof ApiPublicCampaignMonitorDraftIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/og/brand/$slug': {
       id: '/api/public/og/brand/$slug'
       path: '/api/public/og/brand/$slug'
@@ -3674,6 +3695,7 @@ const rootRouteChildren: RootRouteChildren = {
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
+  ApiPublicCampaignMonitorDraftIdRoute: ApiPublicCampaignMonitorDraftIdRoute,
   ApiPublicOgBrandSlugRoute: ApiPublicOgBrandSlugRoute,
   ApiPublicOutreachClickIdRoute: ApiPublicOutreachClickIdRoute,
   ApiPublicOutreachOpenFileRoute: ApiPublicOutreachOpenFileRoute,

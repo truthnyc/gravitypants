@@ -15,6 +15,7 @@ import { PlaceholderWarning } from "@/components/reel/PlaceholderWarning";
 import { SendToChannels } from "@/components/reel/SendToChannels";
 import { GoogleAdsAssets } from "@/components/channels/GoogleAdsSend";
 import { GoogleAdsAds } from "@/components/channels/GoogleAdsAdRow";
+import { CampaignMonitorDrafts } from "@/components/channels/CampaignMonitorDraft";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { syncedText } from "@/components/results/ResultsBits";
@@ -91,6 +92,7 @@ export function OwnReelPage({ id }: { id: string }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
+      if (e.defaultPrevented || t?.closest('[role="dialog"], [role="listbox"]')) return;
       if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
       if (e.key === "ArrowLeft") go(nav.prev); else if (e.key === "ArrowRight") go(nav.next);
     };
@@ -451,6 +453,7 @@ function ChannelsTab({ ws, id, name }: { ws: string; id: string; name: string })
         <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-secondary-text">Google Ads videos</h2>
         <GoogleAdsAssets ws={ws} id={id} />
       </div>
+      <CampaignMonitorDrafts ws={ws} projectId={id} />
       <div>
         <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-secondary-text">Google Ads ads</h2>
         <GoogleAdsAds ws={ws} id={id} reelName={name} />

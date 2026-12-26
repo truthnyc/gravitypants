@@ -364,7 +364,7 @@ export const COMPARE: CompareGroup[] = [
   },
   {
     group: "Channels & publishing",
-    rows: ["Connect Shopify, Klaviyo, Meta Ads & Google Ads", "Send reels to Shopify product pages and Klaviyo email libraries", "Publish paused Meta ads and manage spend", "Send reels to Google Ads as paused Demand Gen ads (YouTube, Shorts, Discover, Gmail)", "Uploads to your YouTube channel for Google video ads", "Unified Results with Meta and Google Ads reporting"].map((label) => ({ label, cells: byPlan(false, (p) => p.team) })),
+    rows: ["Connect Shopify, Klaviyo, Meta Ads & Google Ads", "Send reels to Shopify product pages and Klaviyo email libraries", "Publish paused Meta ads and manage spend", "Send reels to Google Ads as paused Demand Gen ads (YouTube, Shorts, Discover, Gmail)", "Uploads to your YouTube channel for Google video ads", "Unified Results with Meta and Google Ads reporting", "Create Campaign Monitor email drafts with GIFs (no automatic sending)"].map((label) => ({ label, cells: byPlan(false, (p) => p.team) })),
   },
 ];
 

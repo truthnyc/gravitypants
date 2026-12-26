@@ -636,6 +636,115 @@ export type Database = {
           },
         ]
       }
+      campaign_monitor_connections: {
+        Row: {
+          account_name: string | null
+          api_key_enc: string
+          connected_at: string
+          connected_by: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_name?: string | null
+          api_key_enc: string
+          connected_at?: string
+          connected_by: string
+          workspace_id: string
+        }
+        Update: {
+          account_name?: string | null
+          api_key_enc?: string
+          connected_at?: string
+          connected_by?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_monitor_connections_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaign_monitor_drafts: {
+        Row: {
+          campaign_id: string | null
+          client_id: string
+          client_name: string
+          connection_at: string
+          created_at: string
+          created_by: string
+          expires_at: string
+          file_name: string
+          html: string
+          id: string
+          input: NonNullable<Json>
+          list_id: string
+          list_name: string
+          project_id: string
+          status: string
+          token_hash: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id?: string | null
+          client_id: string
+          client_name: string
+          connection_at: string
+          created_at?: string
+          created_by: string
+          expires_at: string
+          file_name: string
+          html: string
+          id?: string
+          input: NonNullable<Json>
+          list_id: string
+          list_name: string
+          project_id: string
+          status?: string
+          token_hash?: string | null
+          workspace_id: string
+        }
+        Update: {
+          campaign_id?: string | null
+          client_id?: string
+          client_name?: string
+          connection_at?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          file_name?: string
+          html?: string
+          id?: string
+          input?: NonNullable<Json>
+          list_id?: string
+          list_name?: string
+          project_id?: string
+          status?: string
+          token_hash?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_monitor_drafts_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_monitor_drafts_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       categories: {
         Row: {
           created_at: string

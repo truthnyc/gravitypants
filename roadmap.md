@@ -1,6 +1,9 @@
 # Campaign Monitor brand channel
 - [x] Check requested GIF-library upload against Campaign Monitor's public API documentation: no image-library upload endpoint documented; existing staff campaign integration is not a brand channel.
-- [ ] Await owner's choice of manual GIF upload guidance or a brand connection that creates an email draft. No channel or provider changes made.
+- [x] Add each brand's own encrypted API-key connection in Channels (Team only; owners/admins manage), separate from staff marketing.
+- [x] Add GIF email-draft review/creation on reel pages, existing-list selection, explicit content-sharing approval, 10-minute hashed content access, atomic creation and persistent receipts. No send or schedule endpoints.
+- [x] Desktop/phone checks at 1440/390 passed with simulated connection/draft saves: lazy export reads, list selection, edit/review, approval, keyboard trap, Escape, focus return and no overflow. Unsigned content returns 404. All 1,122 then-existing regression tests passed; final 111 channel/pricing/reel tests include 23 Campaign Monitor tests, and production build passed. Preview only.
+- [ ] Verify real Campaign Monitor connection and draft import: waits on a brand's own API key and explicit approval. No real connections, drafts or emails created during testing.
 
 # Approved public Shopify app (preview only)
 - [x] Website connect defaults to the approved public app; saved custom tokens and refresh tested. Shared secondary listing links on Home/Features/Pricing checked at 390/1440px with no overflow. All 195 Shopify/pricing tests and production build pass; refreshed a stale pricing-copy assertion without changing prices. Preview only; no publishing, secrets, billing-rule or data changes.

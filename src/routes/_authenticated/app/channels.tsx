@@ -17,21 +17,27 @@ import { KlaviyoChannel } from "@/components/channels/KlaviyoChannel";
 import { ResultBanner } from "@/components/channels/ResultBanner";
 import { toast } from "sonner";
 import { TeamChannelsGate } from "@/components/channels/TeamChannelsGate";
+import { CampaignMonitorChannel } from "@/components/channels/CampaignMonitorChannel";
+import { getCampaignMonitorStatus } from "@/lib/campaign-monitor/channel.functions";
 const shopQuery = () => queryOptions({ queryKey: ["channel-shopify", getWorkspaceId()], queryFn: () => getShopifyChannelStatus({ data: { workspaceId: getWorkspaceId() } }) });
 const klaviyoQuery = () => queryOptions({ queryKey: ["channel-klaviyo", getWorkspaceId()], queryFn: () => getKlaviyoStatus({ data: { workspaceId: getWorkspaceId() } }) });
+const campaignMonitorQuery = () => queryOptions({ queryKey: ["channel-campaign-monitor", getWorkspaceId()], queryFn: () => getCampaignMonitorStatus({ data: { workspaceId: getWorkspaceId() } }) });
 export const Route = createFileRoute("/_authenticated/app/channels")({
   validateSearch: zodValidator(metaConnectSearchSchema.merge(googleAdsConnectSearchSchema).extend({ shopify: z.enum(["connected", "error", "expired"]).optional() })),
   head: () => ({ meta: [
-    { title: "Channels — Gravity Pants" }, { name: "description", content: "Connect your Shopify store, Klaviyo email, Meta Ads and Google Ads accounts on the Team plan, and manage those connections." },
-    { property: "og:title", content: "Channels — Gravity Pants" }, { property: "og:description", content: "Your Shopify, Klaviyo, Meta Ads and Google Ads connections in one place, exclusively on Team." },
+    { title: "Channels — Gravity Pants" }, { name: "description", content: "Connect your Shopify store, Klaviyo, Campaign Monitor, Meta Ads and Google Ads accounts on the Team plan, and manage those connections." },
+    { property: "og:title", content: "Channels — Gravity Pants" }, { property: "og:description", content: "Your Shopify, Klaviyo, Campaign Monitor, Meta Ads and Google Ads connections in one place, exclusively on Team." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
-  loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(shopQuery()), context.queryClient.ensureQueryData(klaviyoQuery())]); },
+  loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(shopQuery()), context.queryClient.ensureQueryData(klaviyoQuery()), context.queryClient.ensureQueryData(campaignMonitorQuery())]); },
   component: () => <TeamChannelsGate><Channels /></TeamChannelsGate>,
+  errorComponent: () => <main className="mx-auto max-w-[1280px] px-4 py-10" role="alert"><p>Couldn't load your channel connections. Reload the page to try again.</p></main>,
+  notFoundComponent: () => <main className="mx-auto max-w-[1280px] px-4 py-10"><p>Channels not found.</p></main>,
 });
 function Channels() {
   const { meta, step, shopify, google, gstep } = Route.useSearch();
   const shop = useSuspenseQuery(shopQuery()), klaviyo = useSuspenseQuery(klaviyoQuery());
+  const campaignMonitor = useSuspenseQuery(campaignMonitorQuery());
   const [, setMetaConnected] = useState(false), [busy, setBusy] = useState(false);
   const connect = useServerFn(startMetaConnect);
   // Counted once per return from Google, not on every later render of this page.
@@ -50,6 +56,7 @@ function Channels() {
       <KlaviyoChannel connected={klaviyo.data.connected} accountName={klaviyo.data.connected ? klaviyo.data.accountName : null} loading={false} refresh={() => void klaviyo.refetch()} />
       <MetaCard onStatus={setMetaConnected} />
       <GoogleAdsCard />
+      <CampaignMonitorChannel {...campaignMonitor.data} refresh={() => void campaignMonitor.refetch()} />
     </div>
     <p className="mt-6 text-[14px] text-secondary-text">To send a reel, open it from <Link to="/app/reels" className="text-link hover:underline">Reels</Link>.</p>
   </main>;
