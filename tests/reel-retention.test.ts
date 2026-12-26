@@ -20,3 +20,22 @@ describe("reel retention on client deletion", () => {
     expect(movePaths({ a: [`${ws}/p.jpg`] }, ws, ed)).toEqual({ a: [`${ed}/p.jpg`] });
   });
 });
+
+describe("deleting a brand's stored files", () => {
+  it("removes only files under the deleted brand, in every bucket, through the storage service", async () => {
+    const { removeWorkspaceFiles } = await import("@/lib/stillframe/reel-retention.server");
+    const tree: Record<string, { name: string; id?: string }[]> = {
+      [ws]: [{ name: "photo" }, { name: "logo.png", id: "1" }],
+      [`${ws}/photo`]: [{ name: "a.jpg", id: "2" }],
+    };
+    const removed: Record<string, string[]> = {};
+    const db = { storage: { from: (bucket: string) => ({
+      list: async (prefix: string) => ({ data: tree[prefix] ?? [] }),
+      remove: async (paths: string[]) => { (removed[bucket] ??= []).push(...paths); return { error: null }; },
+    }) } };
+    expect(await removeWorkspaceFiles(db, ws)).toEqual({ failed: 0 });
+    expect(Object.keys(removed).sort()).toEqual(["brand-assets", "media", "reel-thumbnails"]);
+    expect(removed["media"]?.sort()).toEqual([`${ws}/logo.png`, `${ws}/photo/a.jpg`]);
+    expect(Object.values(removed).flat().every((p) => p.startsWith(`${ws}/`))).toBe(true);
+  });
+});

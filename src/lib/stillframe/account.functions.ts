@@ -73,9 +73,19 @@ export const deleteOwnWorkspace = createServerFn({ method: "POST" })
     const { data: b } = await supabaseAdmin.from("workspace_billing").select("stripe_subscription_id, status, cancel_at_period_end").eq("workspace_id", data.workspaceId).maybeSingle();
     if (b?.stripe_subscription_id && ["active", "trialing", "past_due"].includes(b.status) && !b.cancel_at_period_end)
       throw new Error("This brand has an active paid plan. Cancel it in Manage Billing first");
-    const { preserveWorkspaceReels } = await import("./reel-retention.server");
+    const { preserveWorkspaceReels, removeWorkspaceFiles } = await import("./reel-retention.server");
     await preserveWorkspaceReels(supabaseAdmin, data.workspaceId);
     const { error } = await context.supabase.rpc("delete_workspace" as never, { _ws: data.workspaceId } as never);
-    if (error) throw new Error(error.message);
+    if (error) {
+      console.error("delete_workspace failed", data.workspaceId, error.message);
+      throw new Error(error.message);
+    }
+    // Storage refuses direct SQL deletes, so files go through the Storage API once the rows are gone.
+    try {
+      const { failed } = await removeWorkspaceFiles(supabaseAdmin, data.workspaceId);
+      if (failed) console.error("workspace file cleanup incomplete", data.workspaceId, failed);
+    } catch (e) {
+      console.error("workspace file cleanup failed", data.workspaceId, e);
+    }
     return { ok: true };
   });

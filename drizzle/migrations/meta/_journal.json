@@ -799,6 +799,13 @@
       "when": 1798301246074,
       "tag": "0113_campaign_monitor_brand_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1798318753205,
+      "tag": "0114_delete_workspace_without_direct_storage_delete",
+      "breakpoints": true
     }
   ]
 }

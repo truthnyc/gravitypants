@@ -74,3 +74,17 @@ export async function preserveWorkspaceReels(db: any, ws: string): Promise<{ bra
   }
   return { brands: keptBrands, reels: keptReels, files };
 }
+
+/** Removes every stored file of a deleted workspace through the Storage API (storage refuses direct SQL deletes). Run after `preserveWorkspaceReels`. */
+export async function removeWorkspaceFiles(db: any, ws: string): Promise<{ failed: number }> {
+  let failed = 0;
+  for (const bucket of BUCKETS) {
+    const store = db.storage.from(bucket);
+    const paths = await listTree(store, ws);
+    for (let i = 0; i < paths.length; i += 100) {
+      const { error } = await store.remove(paths.slice(i, i + 100));
+      if (error) failed += Math.min(100, paths.length - i);
+    }
+  }
+  return { failed };
+}
