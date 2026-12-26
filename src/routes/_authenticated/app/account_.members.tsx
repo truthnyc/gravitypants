@@ -3,10 +3,11 @@ import { planTier } from "@/lib/stillframe/plan";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AccountTabs } from "@/components/billing/AccountTabs";
 import { JoinPasswordCard } from "@/components/team/JoinPasswordCard";
 import { inviteMember, resendInvite } from "@/lib/stillframe/team.functions";
@@ -97,8 +98,25 @@ function MembersPage() {
   const [role, setRole] = useState<"admin" | "editor">("editor");
   const [busy, setBusy] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [ask, setAsk] = useState<"create" | "rename" | "delete" | null>(null);
+  const [text, setText] = useState("");
+  const [working, setWorking] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
+  const openAsk = (kind: "create" | "rename" | "delete") => {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setText(kind === "create" ? "My team" : kind === "rename" ? (current?.name ?? "") : "");
+    setAsk(kind);
+  };
+  async function submitAsk() {
+    if (!ask || working) return;
+    setWorking(true);
+    const done = ask === "create" ? await createTeamWorkspace(text) : ask === "rename" ? await renameWorkspace(text) : await deleteWorkspace(text);
+    setWorking(false);
+    if (done) setAsk(null);
+  }
   const invite = useServerFn(inviteMember);
   const resend = useServerFn(resendInvite);
+  const removeBrand = useServerFn(deleteOwnWorkspace);
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["members", ws] });
@@ -146,72 +164,69 @@ function MembersPage() {
     else refresh();
   }
 
-  async function createTeamWorkspace() {
-    if (!isTeamPlan) return;
+  async function createTeamWorkspace(name: string): Promise<boolean> {
+    if (!isTeamPlan || !name.trim()) return false;
     setCreating(true);
-    const name = window.prompt("Name the brand your team will share", "My team");
-    if (!name?.trim()) {
-      setCreating(false);
-      return;
-    }
     const { data: user } = await supabase.auth.getUser();
     const uid = user.user?.id;
     if (!uid) {
       setCreating(false);
       toast.error("Please sign in again to create a brand.");
-      return;
+      return false;
     }
     const { data: wsRow, error } = await supabase.from("workspaces").insert({ name: name.trim(), owner_id: uid }).select("id").single();
     if (error || !wsRow) {
       setCreating(false);
       toast.error("Couldn't create the brand. Please try again.");
-      return;
+      return false;
     }
     const { error: memErr } = await supabase.from("workspace_members").insert({ workspace_id: wsRow.id, user_id: uid, role: "owner" });
     if (memErr) {
       setCreating(false);
       toast.error("Couldn't create the brand. Please try again.");
-      return;
+      return false;
     }
     await supabase.from("brand_kit").insert({ workspace_id: wsRow.id });
     toast.success("Brand created");
     rememberWorkspaceId(uid, wsRow.id);
     window.location.href = "/app/account/members";
+    return true;
   }
 
-  async function renameWorkspace() {
-    if (!current) return;
-    const name = window.prompt("New brand name", current.name)?.trim();
-    if (!name || name === current.name) return;
+  async function renameWorkspace(raw: string): Promise<boolean> {
+    if (!current) return false;
+    const name = raw.trim();
+    if (!name) return false;
+    if (name === current.name) return true;
     const { error } = await supabase.from("workspaces").update({ name }).eq("id", ws);
-    if (error) toast.error("Couldn't rename the brand.");
-    else {
-      toast.success("Brand renamed");
-      refresh();
+    if (error) {
+      toast.error("Couldn't rename the brand.");
+      return false;
     }
+    toast.success("Brand renamed");
+    refresh();
+    return true;
   }
 
-  async function deleteWorkspace() {
-    if (!current) return;
-    const typed = window.prompt(
-      `This permanently deletes “${current.name}” with all its ads, photos, brand kits and templates, for everyone in it. Reels already published on Gravity Pants or Aimanté stay live. Type the brand name to confirm.`,
-    );
-    if (typed?.trim() !== current.name) {
-      if (typed != null) toast.error("The name didn't match, so nothing was deleted.");
-      return;
+  async function deleteWorkspace(typed: string): Promise<boolean> {
+    if (!current) return false;
+    if (typed.trim() !== current.name.trim()) {
+      toast.error("The name didn't match, so nothing was deleted.");
+      return false;
     }
     try {
-      await deleteOwnWorkspace({ data: { workspaceId: ws } });
+      await removeBrand({ data: { workspaceId: ws } });
     } catch (e) {
       const m = e instanceof Error ? e.message : "";
       toast.error(m.includes("paid plan") || m.includes("only brand") || m.includes("owner") ? m + "." : "Couldn't delete the brand.");
-      return;
+      return false;
     }
     const { data: auth } = await supabase.auth.getUser();
     const next = workspaces?.find((w) => w.id !== ws);
     if (auth.user && next) rememberWorkspaceId(auth.user.id, next.id);
     toast.success("Brand deleted");
     window.location.href = "/app/reels";
+    return true;
   }
 
   const seats = isTeamPlan ? 5 : 1;
@@ -219,6 +234,38 @@ function MembersPage() {
   return (
     <main className="acct mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-4 md:px-6 pb-20 pt-9 sm:px-6">
       <h1 className="acct-h1">Account</h1>
+      <Dialog open={ask !== null} onOpenChange={(o) => { if (!o && !working) setAsk(null); }}>
+        <DialogContent className="sm:max-w-[440px]" onCloseAutoFocus={(e) => { e.preventDefault(); opener.current?.focus(); }}>
+          <DialogHeader>
+            <DialogTitle>{ask === "delete" ? `Delete “${current?.name ?? ""}”?` : ask === "rename" ? "Rename brand" : "Create brand"}</DialogTitle>
+            <DialogDescription>
+              {ask === "delete"
+                ? "This permanently deletes the brand with all its ads, photos, brand kits and templates, for everyone in it. Reels already published on Gravity Pants or Aimanté stay live. Type the brand name to confirm."
+                : ask === "rename" ? "Choose a new name for this brand." : "Name the brand your team will share."}
+            </DialogDescription>
+          </DialogHeader>
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void submitAsk(); }}>
+            <input
+              autoFocus
+              className={inputCls}
+              aria-label={ask === "delete" ? "Type the brand name to confirm" : "Brand name"}
+              placeholder={ask === "delete" ? (current?.name ?? "") : "Brand name"}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+            <DialogFooter>
+              <Button type="button" variant="plain" disabled={working} onClick={() => setAsk(null)}>Cancel</Button>
+              <Button
+                type="submit"
+                variant={ask === "delete" ? "destructive" : "primary"}
+                disabled={working || !text.trim() || (ask === "delete" && text.trim() !== (current?.name ?? "").trim())}
+              >
+                {ask === "delete" ? (working ? "Deleting…" : "Delete brand") : ask === "rename" ? (working ? "Saving…" : "Rename") : working ? "Creating…" : "Create brand"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
       <AccountTabs />
 
       <section className="acct-card">
@@ -243,15 +290,15 @@ function MembersPage() {
         </div>
         {current && (isAdmin || current.role === "owner") && (
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button variant="plain" onClick={() => void renameWorkspace()}>Rename “{current.name}”</Button>
+            <Button variant="plain" onClick={(e) => { e.currentTarget.focus(); openAsk("rename"); }}>Rename “{current.name}”</Button>
             {current.role === "owner" && (workspaces?.length ?? 0) > 1 && (
-              <Button variant="destructive-plain" onClick={() => void deleteWorkspace()}>Delete brand…</Button>
+              <Button variant="destructive-plain" onClick={(e) => { e.currentTarget.focus(); openAsk("delete"); }}>Delete brand…</Button>
             )}
           </div>
         )}
         <div className="mt-4">
           {current && current.role !== "owner" ? null : isTeamPlan ? (
-            <Button variant="plain" onClick={() => void createTeamWorkspace()} disabled={creating}>
+            <Button variant="plain" onClick={(e) => { e.currentTarget.focus(); openAsk("create"); }} disabled={creating}>
               {creating ? "Creating…" : "+ Create brand"}
             </Button>
           ) : (
