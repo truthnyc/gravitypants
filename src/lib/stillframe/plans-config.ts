@@ -373,7 +373,7 @@ export const FAQ: { q: string; a: string; href?: "/referrals" }[] = [
   { q: "Do you charge extra to run Meta or Google ads?", a: "No. Your ad spend is billed by Meta or Google directly to your ad account. Gravity Pants never adds a fee to it." },
   { q: "How do I send a reel to Shopify?", a: "On Team, connect your store in Channels. Open a saved reel, choose Send to Shopify and select your products." },
   { q: "Can I use my reels in Klaviyo email?", a: "Yes. On Team, connect Klaviyo in Channels, export a GIF and send it to your Klaviyo image library. You choose when to use it in an email." },
-  { q: "Can a Meta ad go live by mistake?", a: "Ads created here start paused. Only the workspace owner can choose Go live after reviewing the ad and its budget." },
+  { q: "Can a Meta ad go live by mistake?", a: "Ads created here start paused. Only the brand owner can choose Go live after reviewing the ad and its budget." },
   { q: "Can a Google ad go live by mistake?", a: "No. Every campaign and ad is created paused. It only runs when you turn it on in Google Ads, or press Turn on in Gravity Pants and confirm the budget." },
   { q: "Can I create a reel from a product link?", a: "Yes. Paste a product link when starting a reel, then review the details and photos before generating it. Free includes one draft, Starter up to 20 a month and Team unlimited drafts." },
   { q: "Can I try it before paying?", a: "Yes. Free needs no card and has no time limit. Your first reel exports without a watermark, and you get one AI draft from a product link." },

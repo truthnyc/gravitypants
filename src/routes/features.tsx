@@ -188,7 +188,7 @@ const allFeatures = [
   ["Formats", "Vertical 9:16, Portrait 4:5, Square 1:1, Landscape 16:9, Wide 5:4 and custom", "Portrait recommended for Instagram, Facebook and LinkedIn feeds", "Switch while editing", "Layout adapts to the shape"],
   ["Export", "MP4, GIF and HTML5", "HTML5 on Team", "All sizes at once", "Brand check with one-click fixes", "Placeholder text check", "Made in your browser", "Kept for 30 days"],
   ["Templates", "Ready-made templates", "Save your own", "Make another from a kit", "Duplicate and rename"],
-  ["Account", "Private workspace", "Team seats and roles", "Email invites", "Billing and invoices"],
+  ["Account", "Private by default", "Team seats and roles", "Email invites", "Billing and invoices"],
   ["Support", "Help center", "Email support on Starter; priority support on Team"],
 ];
 
