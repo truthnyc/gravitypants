@@ -106,8 +106,11 @@ export function templateLogo(template: Template, path: string | null): LogoSetti
   };
 }
 
+/** New artwork replaces the logo at every size: a size's own saved settings must not keep an empty or older image. */
 export function withLogoImage(reel: ProjectWithFrames, path: string): ProjectWithFrames {
-  return { ...reel, logo: { ...reel.logo, path, light_path: null, dark_path: null } };
+  const art = { path, light_path: null, dark_path: null, asset_id: null };
+  const overrides = Object.fromEntries(Object.entries(reel.logo.format_overrides ?? {}).map(([size, own]) => [size, { ...own, ...art }]));
+  return { ...reel, logo: { ...reel.logo, ...art, ...(reel.logo.format_overrides ? { format_overrides: overrides } : {}) } };
 }
 
 /** Applies a template's look to the items. The sign-off slide is off by default. */

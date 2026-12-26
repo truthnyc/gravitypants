@@ -76,6 +76,15 @@ describe("Shopify styling persistence", () => {
     }
     expect(resized.logo.path).toBe("brand-assets:ws/manual.svg");
   });
+  it("shows a newly added logo at sizes that saved their own settings before it existed", () => {
+    const built = buildReel(launch, items(2), opts);
+    const sized = { ...built, logo: { ...built.logo, format_overrides: { "9:16": { path: null, light_path: null, dark_path: null, asset_id: null, size_pct: 40 }, "4:5": { path: "brand-assets:ws/old.png", size_pct: 30 } } } } as typeof built;
+    const uploaded = withLogoImage(sized, "brand-assets:ws/new.png");
+    expect(uploaded.logo.path).toBe("brand-assets:ws/new.png");
+    expect(uploaded.logo.format_overrides?.["9:16"]).toMatchObject({ path: "brand-assets:ws/new.png", size_pct: 40 });
+    expect(uploaded.logo.format_overrides?.["4:5"]).toMatchObject({ path: "brand-assets:ws/new.png", size_pct: 30 });
+    expect(withLogoImage(built, "brand-assets:ws/new.png").logo.format_overrides).toBeUndefined();
+  });
   it("applies text style to all slides without changing their words", () => {
     const r = applyReelStyle(buildReel(launch, items(3), opts), { element: "headline", scope: "all", index: 1, patch: { size_px: 132 } });
     expect(r.frames.map((f) => frameForFormat(f, "9:16").headline?.size_px)).toEqual([132, 132, 132]);
