@@ -1,3 +1,7 @@
+# Channels page as a grouped list (preview only)
+- [x] Store / Email / Ads groups with one row per channel, per-row loading and error states, "X of 5 connected", sign-in renewal notice, and right-side Manage panels holding every existing setting with Reconnect/Disconnect at the bottom. Checked at 360/390/768/1280/1440px with sample data (nothing connected, all connected, needs attention, one failing, one slow, long names, member without permission) and by keyboard; 1,132 tests and the build pass. No server, database, billing or sign-in changes.
+- [ ] Not exercised with real accounts: real Save, Disconnect and sign-in round trips (the checks used sample statuses and cancelled every confirmation).
+
 # Campaign Monitor brand channel
 - [x] Check requested GIF-library upload against Campaign Monitor's public API documentation: no image-library upload endpoint documented; existing staff campaign integration is not a brand channel.
 - [x] Add each brand's own encrypted API-key connection in Channels (Team only; owners/admins manage), separate from staff marketing.

@@ -29,3 +29,32 @@ describe("Meta consent health", () => {
     expect(missingMetaPermissions(null)).toBe(false);
   });
 });
+
+import { connectedSummary, googleAdsDetail, metaBudgetLimit, metaDetail, renewalNotice } from "@/lib/channels/status";
+import { budgetProblem } from "@/lib/meta/publish";
+describe("Channels list wording and counts", () => {
+  const c = (connected: boolean, o: { pending?: boolean; failed?: boolean } = {}) => ({ connected, pending: !!o.pending, failed: !!o.failed });
+  it("counts connected channels out of five from real status", () => {
+    expect(connectedSummary([c(true), c(false), c(true), c(false), c(false)])).toBe("2 of 5 connected");
+    expect(connectedSummary([c(false), c(false), c(false), c(false), c(false)])).toBe("0 of 5 connected");
+  });
+  it("shows no number while any channel is still loading", () => { expect(connectedSummary([c(true), c(true), c(true), c(true), c(false, { pending: true })])).toBeNull(); });
+  it("does not count a channel that failed to load as disconnected", () => { expect(connectedSummary([c(true), c(true), c(false), c(false), c(false, { failed: true })])).toBe("2 of 5 connected · 1 couldn't be checked"); });
+  it("names each channel whose sign-in must be renewed in one notice", () => {
+    expect(renewalNotice([])).toBeNull();
+    expect(renewalNotice(["Meta Ads"])).toBe("Meta Ads needs you to sign in again. Use Reconnect below.");
+    expect(renewalNotice(["Meta Ads", "Google Ads"])).toBe("Meta Ads and Google Ads need you to sign in again. Use Reconnect on each below.");
+  });
+  it("describes an empty Meta budget limit as blocking new ads, matching the publish rule", () => {
+    expect(budgetProblem(10, null)).not.toBeNull();
+    expect(metaBudgetLimit(null, "USD")).toBe("No daily budget limit set. New ads can't be published until the account owner sets one.");
+    expect(metaBudgetLimit(20, "USD")).toMatch(/20\.00\/day$/);
+    expect(metaBudgetLimit(null, "USD")).not.toContain("Not set");
+  });
+  it("shows the Meta ad account with the Instagram handle, and the Google Ads account with its ID", () => {
+    expect(metaDetail("Aro Shoes", "aroshoes")).toBe("Aro Shoes · @aroshoes");
+    expect(metaDetail("Aro Shoes", "@aroshoes")).toBe("Aro Shoes · @aroshoes");
+    expect(googleAdsDetail({ id: "1234567890", name: "Aro" }, (id) => `${id.slice(0, 3)}-${id.slice(3, 6)}-${id.slice(6)}`)).toBe("Aro (123-456-7890)");
+    expect(googleAdsDetail(null, String)).toBe("No ad account chosen");
+  });
+});
