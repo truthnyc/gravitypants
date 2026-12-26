@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { siteHead } from "@/lib/site/seo";
 
 export const Route = createFileRoute("/meta-ads")({
-  head: () => siteHead({ path: "/meta-ads", title: "Publish reels as Meta ads | Gravity Pants", description: "Turn your Gravity Pants reels into Instagram and Facebook ads. Publish, track and adjust spend from your workspace, with you in control of every dollar." }),
+  head: () => siteHead({ path: "/meta-ads", title: "Publish reels as Meta ads | Gravity Pants", description: "Turn your Gravity Pants reels into Instagram and Facebook ads. Publish, track and adjust spend from your account, with you in control of every dollar." }),
   component: MetaAdsMarketing,
 });
 
@@ -29,7 +29,7 @@ const cards: Array<[string, string]> = [
 ];
 const control = [
   "Ads are created paused. Nothing spends until you click Go live.",
-  "Only workspace owners can turn ads on or raise a budget.",
+  "Only brand owners can turn ads on or raise a budget.",
   "Set a maximum daily budget your team can't go over.",
   "Meta bills you directly. Your payment method stays on your own Meta ad account; Gravity Pants never handles your ad spend.",
   "Everything you create also appears in your Meta Ads Manager.",
@@ -55,7 +55,7 @@ const faq: Array<[string, string]> = [
   ["How long does Meta take to approve an ad?", "Many ads are reviewed within a day, but Meta doesn't guarantee a time and some take longer. You'll see the status on your reel: In review, Active or Rejected."],
   ["What if my ad is rejected?", "You'll see Meta's reason on the reel. Fix the copy or video and submit it again."],
   ["Can I add reels to campaigns I already run?", "Yes. Choose an existing campaign and ad set when you publish."],
-  ["Who on my team can spend money?", "Only workspace owners can turn ads on, raise budgets or extend end dates, and never above your maximum daily budget."],
+  ["Who on my team can spend money?", "Only brand owners can turn ads on, raise budgets or extend end dates, and never above your maximum daily budget."],
   ["What happens if I disconnect?", "Gravity Pants stops making changes and keeps your past reporting. Ads already running keep running in Meta until you pause them there."],
   ["Which countries and currencies are supported?", "Whatever your Meta ad account supports. Budgets and results show in your ad account's currency."],
 ];
@@ -87,7 +87,7 @@ function MetaAdsMarketing() {
           <div>
             <span className="site-eyebrow">Meta ads · Team only</span>
             <h1 className="mt-3 text-[40px] font-semibold leading-[1.05] tracking-[-0.035em] md:text-[56px]">Turn your reels into Meta ads, without leaving Gravity Pants.</h1>
-            <p className="mt-5 max-w-[560px] text-[18px] leading-[1.5] text-site-secondary">Publish to Instagram and Facebook, track what's working and adjust spend, all from the workspace where you made the reel.</p>
+            <p className="mt-5 max-w-[560px] text-[18px] leading-[1.5] text-site-secondary">Publish to Instagram and Facebook, track what's working and adjust spend, all from the place where you made the reel.</p>
             <div className="mt-8 flex flex-wrap items-center gap-5">
               <Cta />
               <a href="#how-it-works" className="text-[15px] text-link hover:underline">See how it works</a>

@@ -2,7 +2,7 @@ let current: string | null = null;
 const activeWorkspaceKey = (userId: string) => `gravity-pants:workspace:${userId}`;
 /** The signed-in user's active workspace (set by the sign-in gate). */
 export function getWorkspaceId(): string {
-  if (!current) throw new Error("No active workspace");
+  if (!current) throw new Error("No active brand");
   return current;
 }
 export function setWorkspaceId(id: string | null) {

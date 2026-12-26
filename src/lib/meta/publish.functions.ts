@@ -16,7 +16,7 @@ async function roles(sb: any, admin: any, workspaceId: string, userId: string) {
     sb.rpc("is_workspace_admin", { _ws: workspaceId }),
     admin.from("workspaces").select("owner_id").eq("id", workspaceId).maybeSingle(),
   ]);
-  if (!member) throw new Error("You don't have access to this workspace.");
+  if (!member) throw new Error("You don't have access to this brand.");
   const { requireTeamChannels } = await import("@/lib/stillframe/channel-access.server");
   await requireTeamChannels(sb, workspaceId);
   return { canPublish: !!isAdmin, isOwner: ws?.owner_id === userId };

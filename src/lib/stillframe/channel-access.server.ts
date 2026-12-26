@@ -5,7 +5,7 @@ import { hasTeamChannels } from "./channel-access";
 /** Uses the caller-scoped billing RPC; never trusts a browser plan or a staff role. */
 export async function requireTeamChannels(sb: SupabaseClient<Database>, workspaceId: string) {
   const { data: member, error: memberError } = await sb.rpc("is_workspace_member", { _ws: workspaceId });
-  if (memberError || member !== true) throw new Error("You don't have access to this workspace.");
+  if (memberError || member !== true) throw new Error("You don't have access to this brand.");
   await requireTeamChannelPlan(sb, workspaceId);
 }
 

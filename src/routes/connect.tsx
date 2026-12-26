@@ -5,7 +5,7 @@ import { SiteShell } from "@/components/site/SiteShell";
 import { siteHead } from "@/lib/site/seo";
 
 export const Route = createFileRoute("/connect")({
-  head: () => siteHead({ path: "/connect", title: "Connect an AI Assistant | Gravity Pants", description: "Connect ChatGPT, Claude or another AI assistant to your Gravity Pants account so it can read your workspaces and ads while signed in as you.", noindex: true }),
+  head: () => siteHead({ path: "/connect", title: "Connect an AI Assistant | Gravity Pants", description: "Connect ChatGPT, Claude or another AI assistant to your Gravity Pants account so it can read your brands and ads while signed in as you.", noindex: true }),
   component: ConnectPage,
 });
 
@@ -74,7 +74,7 @@ function ConnectPage() {
       <section className="mx-auto max-w-[1248px] px-5 pb-20 pt-16 md:px-8 md:pt-24 lg:px-16 xl:px-24">
         <p className="text-[15px] font-semibold text-site-eyebrow">Agent integrations</p>
         <h1 className="mt-3 max-w-[720px] text-[40px] font-semibold leading-[1.05] tracking-[-0.03em] text-site-ink md:text-[64px] md:tracking-[-0.035em]">Connect an AI assistant</h1>
-        <p className="mt-5 max-w-[620px] text-[17px] leading-[1.45] text-site-secondary md:text-[21px]">Let ChatGPT, Claude or another AI assistant read your Gravity Pants workspaces and ads while signed in as you. Your account permissions still decide what it can see.</p>
+        <p className="mt-5 max-w-[620px] text-[17px] leading-[1.45] text-site-secondary md:text-[21px]">Let ChatGPT, Claude or another AI assistant read your Gravity Pants brands and ads while signed in as you. Your account permissions still decide what it can see.</p>
 
         <div className="mt-10 max-w-[720px] rounded-[24px] bg-site-panel p-6 md:p-8">
           <h2 className="text-[17px] font-semibold text-site-ink">Your server address</h2>

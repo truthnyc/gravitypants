@@ -169,7 +169,7 @@ export const getReelConnections = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ workspaceId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: me } = await context.supabase.from("workspace_members").select("role").eq("workspace_id", data.workspaceId).eq("user_id", context.userId).maybeSingle();
-    if (!me) throw new Error("You don't have access to this workspace.");
+    if (!me) throw new Error("You don't have access to this brand.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [{ data: k }, { data: s }, { data: w }, { data: g }] = await Promise.all([
       supabaseAdmin.from("klaviyo_connections").select("workspace_id").eq("workspace_id", data.workspaceId).maybeSingle(),

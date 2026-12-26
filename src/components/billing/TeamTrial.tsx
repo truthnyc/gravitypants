@@ -31,7 +31,7 @@ export function useTeamTrial() {
       const { data, error } = await supabase.rpc("start_team_trial", { _ws: ws as string });
       if (error) throw error;
       const res = data as unknown as TeamTrialStatus;
-      if (!res.started) throw new Error("The Team trial isn't available for this workspace.");
+      if (!res.started) throw new Error("The Team trial isn't available for this brand.");
       window.__lovableEvents?.track?.("project.team_trial_started", { source });
       return res;
     },

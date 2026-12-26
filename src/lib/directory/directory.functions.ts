@@ -63,7 +63,7 @@ export const setBrandLogo = createServerFn({ method: "POST" })
       sb.rpc("is_workspace_admin", { _ws: b.workspace_id }),
       sb.rpc("is_platform_admin"),
     ]);
-    if (canEdit !== true && isStaff !== true) throw new Error("Only this brand's workspace owner or admins can change its logo");
+    if (canEdit !== true && isStaff !== true) throw new Error("Only this brand's owner or admins can change its logo");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     let logo: string | null = null;
     if (data.file) {

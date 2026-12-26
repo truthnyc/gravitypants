@@ -54,7 +54,7 @@ export function gatewayErrorMessage(e: unknown): string {
   const status = (e as { statusCode?: number })?.statusCode;
   if (status === 402) return "The billing helper is out of AI credits right now. Please try again later.";
   if (status === 429) return "The billing helper is busy. Please wait a minute and try again.";
-  if (status === 403) return "The billing helper isn't available for this workspace.";
+  if (status === 403) return "The billing helper isn't available for this brand.";
   return "The billing helper couldn't answer right now. Please try again later.";
 }
 
@@ -74,7 +74,7 @@ export async function gatewayMarketingText(system: string, input: string): Promi
       console.error("Marketing AI", error.code, error.httpStatus, error.ids);
       if (error.httpStatus === 402) throw new Error("The Marketing Hub needs more Lovable AI credits.");
       if (error.httpStatus === 429) throw new Error("The Marketing Hub is busy. Wait a minute before trying again.");
-      if (error.httpStatus === 403) throw new Error("AI access is restricted for this workspace.");
+      if (error.httpStatus === 403) throw new Error("AI access is restricted for this brand.");
     }
     throw new Error("Couldn't finish the draft. Your input is unchanged; you can try again.");
   }

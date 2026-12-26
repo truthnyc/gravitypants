@@ -6,7 +6,7 @@ export async function roleIn(sb: Sb, workspaceId: string, userId: string) {
     sb.from("workspace_members").select("role").eq("workspace_id", workspaceId).eq("user_id", userId).maybeSingle(),
     sb.from("workspaces").select("owner_id").eq("id", workspaceId).maybeSingle(),
   ]);
-  if (!me) throw new Error("You don't have access to this workspace.");
+  if (!me) throw new Error("You don't have access to this brand.");
   const isOwner = w?.owner_id === userId;
   return { isOwner, canManage: isOwner || me.role === "admin" || me.role === "owner" };
 }

@@ -10,10 +10,17 @@ import { pageAfter, decodeCursor, encodeCursor } from "@/lib/reels/query";
 const selected = { needsReconnect: false, adAccountId: "act_1", pageId: "2", pixelId: "3" };
 describe("Channels current workspace identity", () => {
   const label = () => renderToStaticMarkup(createElement(ChannelWorkspaceProvider, null, createElement(ChannelWorkspaceLabel)));
-  it("shows the real name even with only one workspace", () => {
+  it("shows nothing, with no empty gap, to someone with only one", () => {
     memberships.data = [{ id: "one", name: "IPPAWARDS's ads" }];
     setWorkspaceId("one");
-    expect(label()).toContain("IPPAWARDS&#x27;s ads");
+    expect(label()).toBe("");
+    setWorkspaceId(null);
+  });
+  it("says Brand, with the real name, to someone with two or more", () => {
+    memberships.data = [{ id: "one", name: "IPPAWARDS's ads" }, { id: "two", name: "Second account" }];
+    setWorkspaceId("one");
+    expect(label()).toContain("Brand: IPPAWARDS&#x27;s ads");
+    expect(label()).not.toContain("Workspace");
     setWorkspaceId(null);
   });
   it("follows the active workspace instead of the first membership", () => {

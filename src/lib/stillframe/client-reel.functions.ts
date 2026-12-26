@@ -21,7 +21,7 @@ export const getClientReel = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<ClientReel | null> => {
     const sb = context.supabase;
     const { data: member } = await sb.rpc("is_workspace_member", { _ws: data.workspaceId });
-    if (!member) throw new Error("You don't have access to this workspace.");
+    if (!member) throw new Error("You don't have access to this brand.");
     const [kind, id] = data.key.split(":") as ["own" | "dir" | "site", string];
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 

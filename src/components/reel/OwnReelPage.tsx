@@ -1,5 +1,6 @@
 // Reel page for the workspace's own reels: header and poster first (from the Reels card cache, then one small summary read),
 // actions in a bar, and six tabs that each load their own data only when opened.
+import { MetaMark } from "@/components/channels/ChannelRow";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -99,7 +100,7 @@ export function OwnReelPage({ id }: { id: string }) {
     window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);
   }); // re-binds with current neighbours
 
-  if (q.isSuccess && !s) return <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10"><p className="text-[15px]">This reel isn't in your workspace.</p><BackLink /></main>;
+  if (q.isSuccess && !s) return <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10"><p className="text-[15px]">This reel doesn't belong to this brand.</p><BackLink /></main>;
   if (q.isError && !card) return <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10" role="alert"><p className="text-[15px]">This reel couldn't load. <button type="button" className="text-link" onClick={() => void q.refetch()}>Try again</button></p><BackLink /></main>;
 
   const name = s?.name ?? card?.name ?? "";
@@ -259,7 +260,7 @@ function ActionBar({ ws, s, connections, onChange }: { ws: string; s: ReelSummar
         </DropdownMenuContent>
       </DropdownMenu>
       <SendToChannels reel={{ kind: "own", id: s.id, name: s.name }} />
-      <Button className="h-10" onClick={() => { if (!access.canUse("channels")) openUpgrade("channels"); else window.dispatchEvent(new Event(PUBLISH_TO_META_EVENT)); }}>Publish to Meta</Button>
+      <Button variant="outline" className="h-10" data-cta="reel-publish-meta" onClick={() => { if (!access.canUse("channels")) openUpgrade("channels"); else window.dispatchEvent(new Event(PUBLISH_TO_META_EVENT)); }}><MetaMark className="w-4 shrink-0" />Publish to Meta</Button>
       <DropdownMenu>
         <DropdownMenuTrigger aria-label="More actions" className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-ap-panel"><MoreHorizontal size={18} strokeWidth={1.7} /></DropdownMenuTrigger>
         <DropdownMenuContent align="end">

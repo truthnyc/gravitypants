@@ -8,7 +8,7 @@ export const Route = createFileRoute("/invite/$token")({
   head: () => ({
     meta: [
       { title: "Join your team — Gravity Pants" },
-      { name: "description", content: "Accept your invite to join a team workspace on Gravity Pants." },
+      { name: "description", content: "Accept your invite to join a brand's team on Gravity Pants." },
       { property: "og:title", content: "Join your team — Gravity Pants" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

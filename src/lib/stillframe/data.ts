@@ -857,7 +857,7 @@ export function useTemplateAccess() {
       ]);
       const { count } = await supabase.from("workspace_members").select("user_id", { count: "exact", head: true }).eq("workspace_id", ws);
       return {
-        name: (w?.name as string) ?? "your workspace",
+        name: (w?.name as string) ?? "your brand",
         paid: Boolean(paid),
         team: Boolean(team),
         isTeamWorkspace: Boolean(team) || (count ?? 1) > 1,

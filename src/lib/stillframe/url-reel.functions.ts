@@ -15,7 +15,7 @@ const LIMIT_REACHED = (a: { lifetime?: boolean; limit?: number }) =>
  */
 async function gate(supabase: any, ws: string, claim: boolean) {
   const { data: member } = await supabase.rpc("is_workspace_member", { _ws: ws });
-  if (!member) return { blocked: { ok: false as const, error: "You can't add ads to this workspace." }, id: null };
+  if (!member) return { blocked: { ok: false as const, error: "You can't add ads to this brand." }, id: null };
   const { data: a, error } = await supabase.rpc(claim ? "claim_link_draft" : "link_draft_status", { _ws: ws });
   if (error || !a) return { blocked: { ok: false as const, error: "We couldn't check your plan. Try again." }, id: null };
   if (!a.allowed) return { blocked: { ok: false as const, locked: true as const, error: LIMIT_REACHED(a) }, id: null };

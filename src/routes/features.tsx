@@ -161,7 +161,7 @@ const groups = [
     eyebrow: "Account & team",
     title: "Room for the people you work with.",
     points: [
-      "Your ads, photos and exports stay private to your workspace",
+      "Your ads, photos and exports stay private to your brand",
       `Team plan: ${PLAN_LIMITS.team.seats} seats with shared templates and brand kits; extra seats $${SEAT_ADDON.monthly.price}/month each`,
       "Invite people by email, with owner, admin and editor roles",
       "Plan, exports and invoices on one billing page",

@@ -11,7 +11,7 @@ const ws = z.object({ workspaceId: z.string().uuid() });
 
 async function assertMember(sb: { rpc: (fn: "is_workspace_member", a: { _ws: string }) => PromiseLike<{ data: boolean | null }> }, workspaceId: string) {
   const { data } = await sb.rpc("is_workspace_member", { _ws: workspaceId });
-  if (!data) throw new Error("You don't have access to this workspace.");
+  if (!data) throw new Error("You don't have access to this brand.");
 }
 
 function headers(key: string) {

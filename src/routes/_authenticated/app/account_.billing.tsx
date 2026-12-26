@@ -99,7 +99,7 @@ function BillingPage() {
         )}
         {billing?.inherited && (
           <p className="mt-2 text-[13px] text-secondary-text">
-            Covered by your plan on “{billing.source_workspace_name}”. Exports are shared across all your workspaces.
+            Covered by your plan on “{billing.source_workspace_name}”. Exports are shared across all your brands.
           </p>
         )}
 
@@ -137,7 +137,7 @@ function BillingPage() {
             )}
           </div>
         ) : (
-          <p className="mt-6 text-[13px] text-secondary-text">Only the workspace owner or an admin can change the plan or billing.</p>
+          <p className="mt-6 text-[13px] text-secondary-text">Only the brand owner or an admin can change the plan or billing.</p>
         )}
       </section>
 
@@ -177,7 +177,7 @@ function TeamTrialCard() {
       <h2 className="text-[17px] font-semibold">Try Team free for {TEAM_TRIAL.days} days</h2>
       <p className="mt-1 text-[14px] text-secondary-text nums">
         {status.eligible
-          ? `${team.seats} seats, ${team.exports} shared exports a month, and publishing to Shopify, Klaviyo, Meta Ads and Google Ads. No charge, once per workspace. You go back to Starter automatically unless you switch.`
+          ? `${team.seats} seats, ${team.exports} shared exports a month, and publishing to Shopify, Klaviyo, Meta Ads and Google Ads. No charge, once per brand. You go back to Starter automatically unless you switch.`
           : hint}
       </p>
       <div className="mt-4"><TeamTrialButton source="billing" /></div>

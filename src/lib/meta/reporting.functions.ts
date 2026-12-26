@@ -8,7 +8,7 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 async function member(sb: any, workspaceId: string) { // eslint-disable-line @typescript-eslint/no-explicit-any
   const { data } = await sb.rpc("is_workspace_member", { _ws: workspaceId });
-  if (!data) throw new Error("You don't have access to this workspace.");
+  if (!data) throw new Error("You don't have access to this brand.");
 }
 
 /** Whether to show the Meta Ads nav link: connected with an ad account chosen. */

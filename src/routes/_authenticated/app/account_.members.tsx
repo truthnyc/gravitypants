@@ -149,7 +149,7 @@ function MembersPage() {
   async function createTeamWorkspace() {
     if (!isTeamPlan) return;
     setCreating(true);
-    const name = window.prompt("Name your team workspace", "My team");
+    const name = window.prompt("Name the brand your team will share", "My team");
     if (!name?.trim()) {
       setCreating(false);
       return;
@@ -158,35 +158,35 @@ function MembersPage() {
     const uid = user.user?.id;
     if (!uid) {
       setCreating(false);
-      toast.error("Please sign in again to create a workspace.");
+      toast.error("Please sign in again to create a brand.");
       return;
     }
     const { data: wsRow, error } = await supabase.from("workspaces").insert({ name: name.trim(), owner_id: uid }).select("id").single();
     if (error || !wsRow) {
       setCreating(false);
-      toast.error("Couldn't create the workspace. Please try again.");
+      toast.error("Couldn't create the brand. Please try again.");
       return;
     }
     const { error: memErr } = await supabase.from("workspace_members").insert({ workspace_id: wsRow.id, user_id: uid, role: "owner" });
     if (memErr) {
       setCreating(false);
-      toast.error("Couldn't create the workspace. Please try again.");
+      toast.error("Couldn't create the brand. Please try again.");
       return;
     }
     await supabase.from("brand_kit").insert({ workspace_id: wsRow.id });
-    toast.success("Team workspace created");
+    toast.success("Brand created");
     rememberWorkspaceId(uid, wsRow.id);
     window.location.href = "/app/account/members";
   }
 
   async function renameWorkspace() {
     if (!current) return;
-    const name = window.prompt("New workspace name", current.name)?.trim();
+    const name = window.prompt("New brand name", current.name)?.trim();
     if (!name || name === current.name) return;
     const { error } = await supabase.from("workspaces").update({ name }).eq("id", ws);
-    if (error) toast.error("Couldn't rename the workspace.");
+    if (error) toast.error("Couldn't rename the brand.");
     else {
-      toast.success("Workspace renamed");
+      toast.success("Brand renamed");
       refresh();
     }
   }
@@ -194,7 +194,7 @@ function MembersPage() {
   async function deleteWorkspace() {
     if (!current) return;
     const typed = window.prompt(
-      `This permanently deletes “${current.name}” with all its ads, photos, brand kits and templates, for everyone in it. Reels already published on Gravity Pants or Aimanté stay live. Type the workspace name to confirm.`,
+      `This permanently deletes “${current.name}” with all its ads, photos, brand kits and templates, for everyone in it. Reels already published on Gravity Pants or Aimanté stay live. Type the brand name to confirm.`,
     );
     if (typed?.trim() !== current.name) {
       if (typed != null) toast.error("The name didn't match, so nothing was deleted.");
@@ -204,13 +204,13 @@ function MembersPage() {
       await deleteOwnWorkspace({ data: { workspaceId: ws } });
     } catch (e) {
       const m = e instanceof Error ? e.message : "";
-      toast.error(m.includes("paid plan") || m.includes("only workspace") || m.includes("owner") ? m + "." : "Couldn't delete the workspace.");
+      toast.error(m.includes("paid plan") || m.includes("only brand") || m.includes("owner") ? m + "." : "Couldn't delete the brand.");
       return;
     }
     const { data: auth } = await supabase.auth.getUser();
     const next = workspaces?.find((w) => w.id !== ws);
     if (auth.user && next) rememberWorkspaceId(auth.user.id, next.id);
-    toast.success("Workspace deleted");
+    toast.success("Brand deleted");
     window.location.href = "/app/reels";
   }
 
@@ -222,9 +222,9 @@ function MembersPage() {
       <AccountTabs />
 
       <section className="acct-card">
-        <h2 className="text-[20px] font-semibold">Workspaces</h2>
+        <h2 className="text-[20px] font-semibold">Brands</h2>
         <p className="mt-0.5 text-[13px] text-secondary-text">
-          {isTeamPlan ? `Your Team plan lets you invite ${seats - 1} teammates with shared ads, brand kits and templates.` : "Team workspaces with shared ads and brand kits are part of the Team plan."}
+          {isTeamPlan ? `Your Team plan lets you invite ${seats - 1} teammates with shared ads, brand kits and templates.` : "Brands shared with a team, with shared ads and brand kits, are part of the Team plan."}
         </p>
         <div className="mt-4 flex flex-col gap-2">
           {(workspaces ?? []).map((w) => (
@@ -245,18 +245,18 @@ function MembersPage() {
           <div className="mt-3 flex flex-wrap gap-2">
             <Button variant="plain" onClick={() => void renameWorkspace()}>Rename “{current.name}”</Button>
             {current.role === "owner" && (workspaces?.length ?? 0) > 1 && (
-              <Button variant="destructive-plain" onClick={() => void deleteWorkspace()}>Delete workspace…</Button>
+              <Button variant="destructive-plain" onClick={() => void deleteWorkspace()}>Delete brand…</Button>
             )}
           </div>
         )}
         <div className="mt-4">
           {current && current.role !== "owner" ? null : isTeamPlan ? (
             <Button variant="plain" onClick={() => void createTeamWorkspace()} disabled={creating}>
-              {creating ? "Creating…" : "+ Create workspace"}
+              {creating ? "Creating…" : "+ Create brand"}
             </Button>
           ) : (
             <p className="text-[13px] text-secondary-text">
-              Want a team workspace? <Link to="/pricing" className="font-medium text-primary">See the Team plan</Link>.
+              Want to share a brand with a team? <Link to="/pricing" className="font-medium text-primary">See the Team plan</Link>.
             </p>
           )}
         </div>

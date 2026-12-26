@@ -18,10 +18,10 @@ type Loaded =
 async function load(context: Ctx, workspaceId: string, environment: StripeEnv): Promise<Loaded> {
   const sb = context.supabase;
   const { data: isAdmin } = await sb.rpc("is_workspace_admin", { _ws: workspaceId });
-  if (!isAdmin) return { error: "Only the workspace owner or an admin can change billing." };
+  if (!isAdmin) return { error: "Only the brand owner or an admin can change billing." };
   const { data: source } = await sb.rpc("billing_source", { _ws: workspaceId });
   const payer = (source as string | null) ?? workspaceId;
-  if (payer !== workspaceId) return { error: "This workspace is covered by a plan on another workspace. Change the plan there." };
+  if (payer !== workspaceId) return { error: "This brand is covered by a plan on another of your brands. Change the plan there." };
   const { data: wb } = await sb.from("workspace_billing").select("stripe_subscription_id, comp_plan, comp_until, team_trial_ends_at").eq("workspace_id", payer).maybeSingle();
   // A Team trial rides on the same columns as a staff-given plan, but the customer still pays for Starter and may switch.
   const onTrial = !!wb?.team_trial_ends_at && wb.comp_plan === "team" && Date.parse(wb.comp_until ?? "") === Date.parse(wb.team_trial_ends_at);

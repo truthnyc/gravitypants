@@ -61,7 +61,7 @@ function Customize() {
     return (
       <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10 sm:px-8">
         <h1 className="text-[22px] font-bold">That template isn't available</h1>
-        <p className="mt-1 text-[14px] text-secondary-text">It may have been deleted or isn't shared with this workspace.</p>
+        <p className="mt-1 text-[14px] text-secondary-text">It may have been deleted or isn't shared with this brand.</p>
         <Link to="/app/templates" className="mt-4 inline-flex h-11 items-center rounded-lg bg-control-fill px-4 text-[14px] font-medium">See all templates</Link>
       </main>
     );

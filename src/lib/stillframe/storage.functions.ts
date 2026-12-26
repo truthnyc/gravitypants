@@ -76,7 +76,7 @@ export const setStorageAddon = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<{ units: number } | { error: string }> => {
     const sb = context.supabase as any;
     const { data: isAdmin } = await sb.rpc("is_workspace_admin", { _ws: data.workspaceId });
-    if (!isAdmin) return { error: "Only the workspace owner or an admin can change billing." };
+    if (!isAdmin) return { error: "Only the brand owner or an admin can change billing." };
     const { data: eff } = await sb.rpc("effective_billing", { _ws: data.workspaceId });
     if (!planTier(eff as never)) return { error: "Extra storage is available on paid plans. Choose a plan first." };
     const payer = await payerFor(sb, data.workspaceId);

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/.lovable/oauth/consent")({
   ssr: false,
   validateSearch: (s: Record<string, unknown>) => ({ authorization_id: typeof s["authorization_id"] === "string" ? s["authorization_id"] : "" }),
-  head: () => ({ meta: [{ title: "Connect an assistant — Gravity Pants" }, { name: "description", content: "Approve protected assistant access to your Gravity Pants workspace and ads." }, { property: "og:title", content: "Connect an assistant — Gravity Pants" }, { property: "og:description", content: "Approve access to your Gravity Pants account." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Connect an assistant — Gravity Pants" }, { name: "description", content: "Approve protected assistant access to your Gravity Pants brands and ads." }, { property: "og:title", content: "Connect an assistant — Gravity Pants" }, { property: "og:description", content: "Approve access to your Gravity Pants account." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   beforeLoad: async ({ search, location }) => {
     if (!search.authorization_id) throw new Error("This connection link is missing its request. Start again from your assistant.");
     const { data, error } = await supabase.auth.getSession();
@@ -43,7 +43,7 @@ function Consent() {
       window.location.href = result.data.redirect_url;
     } catch (e) { setError(e instanceof Error ? e.message : "Connection failed. Please try again."); setBusy(false); }
   }
-  return <AuthShell title={`Connect ${name} to Gravity Pants`} subtitle={`This lets ${name} read your workspace and ad inventory as you.`}>
+  return <AuthShell title={`Connect ${name} to Gravity Pants`} subtitle={`This lets ${name} read your brands and ad inventory as you.`}>
     <p className="break-all text-sm text-secondary-text">Signed in as {email}</p>
     <p className="mt-3 break-all text-sm">Return address: {details?.redirect_uri}</p>
     <p className="mt-3 text-sm text-secondary-text">Your existing account permissions still apply. No editing, exporting, publishing or sending is included.</p>

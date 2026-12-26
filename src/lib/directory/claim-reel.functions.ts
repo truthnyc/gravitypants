@@ -11,7 +11,7 @@ const tokenRe = /^[a-f0-9]{24,128}$/;
 
 async function assertMember(sb: { rpc: (fn: "is_workspace_member", a: { _ws: string }) => PromiseLike<{ data: boolean | null }> }, ws: string) {
   const { data } = await sb.rpc("is_workspace_member", { _ws: ws });
-  if (!data) throw new Error("You don't have access to this workspace.");
+  if (!data) throw new Error("You don't have access to this brand.");
 }
 
 export const claimInvitedReel = createServerFn({ method: "POST" })

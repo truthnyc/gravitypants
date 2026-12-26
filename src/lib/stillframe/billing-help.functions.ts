@@ -16,7 +16,7 @@ export const diagnoseBilling = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<{ answer: string } | { error: string }> => {
     const { supabase } = context;
     const { data: isAdmin } = await supabase.rpc("is_workspace_admin", { _ws: data.workspaceId });
-    if (!isAdmin) return { error: "Only workspace owners and admins can use the billing helper." };
+    if (!isAdmin) return { error: "Only brand owners and admins can use the billing helper." };
 
     const [{ data: billing }, { data: status }, { data: plans }] = await Promise.all([
       supabase.from("workspace_billing").select("plan,status,trial_ends_at,current_period_end,cancel_at_period_end,extra_exports,stripe_customer_id").eq("workspace_id", data.workspaceId).maybeSingle(),

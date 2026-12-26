@@ -38,7 +38,7 @@ export function useMyWorkspaces() {
         rows.push({
           id,
           role: r.role as string,
-          name: (r.workspaces as unknown as { name: string } | null)?.name ?? "Workspace",
+          name: (r.workspaces as unknown as { name: string } | null)?.name ?? "Brand",
         });
       }
       return rows;
@@ -69,7 +69,7 @@ export function WorkspaceSwitcher({ className }: { className?: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label="Switch workspace"
+        aria-label="Switch brand"
         className={cn(
           "flex h-8 min-w-0 max-w-[190px] items-center gap-1 rounded-lg px-2 text-[14px] font-medium text-foreground",
           "transition-colors hover:bg-control-fill/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -80,7 +80,7 @@ export function WorkspaceSwitcher({ className }: { className?: string }) {
         <ChevronDown size={15} strokeWidth={1.7} className="shrink-0 text-icon" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
-        <DropdownMenuLabel className="text-[12px] font-normal text-secondary-text">Workspaces</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-[12px] font-normal text-secondary-text">Brands</DropdownMenuLabel>
         {workspaces.map((w) => (
           <DropdownMenuItem key={w.id} onSelect={() => void switchTo(w.id)} className="gap-2">
             <span className="min-w-0 flex-1 truncate">{w.name}</span>
@@ -110,7 +110,7 @@ export function WorkspaceList({ onSwitch }: { onSwitch?: () => void }) {
 
   return (
     <div className="px-4 pb-3">
-      <p className="pb-1 pt-3 text-[12px] text-secondary-text">Workspaces</p>
+      <p className="pb-1 pt-3 text-[12px] text-secondary-text">Brands</p>
       <div className="flex flex-col gap-2">
         {workspaces.map((w) => (
           <button

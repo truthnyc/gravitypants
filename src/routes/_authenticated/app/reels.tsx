@@ -39,9 +39,9 @@ export const Route = createFileRoute("/_authenticated/app/reels")({
   head: () => ({
     meta: [
       { title: "Reels — Gravity Pants" },
-      { name: "description", content: "Find, filter and organise every reel in your workspace, from drafts to live Meta ads." },
+      { name: "description", content: "Find, filter and organise every reel for your brand, from drafts to live Meta ads." },
       { property: "og:title", content: "Reels — Gravity Pants" },
-      { property: "og:description", content: "Every reel in your workspace, searchable and organised into collections." },
+      { property: "og:description", content: "Every reel for your brand, searchable and organised into collections." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

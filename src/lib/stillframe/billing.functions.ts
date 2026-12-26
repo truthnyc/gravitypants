@@ -36,7 +36,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<{ clientSecret: string } | { error: string }> => {
     const { supabase, userId } = context;
     const { data: member } = await supabase.rpc("is_workspace_admin", { _ws: data.workspaceId });
-    if (!member) return { error: "Only the workspace owner or an admin can change billing." };
+    if (!member) return { error: "Only the brand owner or an admin can change billing." };
     const { data: plan } = await supabase.from("plans").select("price_id").eq("price_id", data.priceId).maybeSingle();
     // Retired plans (Business, Simple) are never sold again; existing subscribers keep theirs.
     if (!plan || !SALE_PRICE_KEYS.includes(data.priceId)) return { error: "That plan isn't available." };
@@ -58,12 +58,12 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       const covered = (paid ?? []).some(
         (b) => b.status !== "canceled" || (b.current_period_end && new Date(b.current_period_end) > new Date()),
       );
-      if (covered) return { error: "You're already on a team's paid plan, so you don't need to buy one. Switch to your team's workspace next to the logo." };
+      if (covered) return { error: "You're already on a team's paid plan, so you don't need to buy one. Switch to your team's brand next to the logo." };
     }
     // A plan the person already pays for covers every workspace they own: never sell a second one.
     const { data: source } = await supabase.rpc("billing_source" as never, { _ws: data.workspaceId } as never);
     if (source && source !== data.workspaceId) {
-      return { error: "Your plan already covers this workspace, so there's nothing to buy. Open Manage Billing to change it." };
+      return { error: "Your plan already covers this brand, so there's nothing to buy. Open Manage Billing to change it." };
     }
     const { data: billing } = await supabase
       .from("workspace_billing")
@@ -83,7 +83,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       if (customerId) {
         const live = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 20 });
         if (live.data.some((s) => ["active", "trialing", "past_due", "unpaid"].includes(s.status))) {
-          return { error: "This workspace already has a plan. Use Manage Billing to switch plans." };
+          return { error: "This brand already has a plan. Use Manage Billing to switch plans." };
         }
       }
       if (!customerId) {
@@ -130,7 +130,7 @@ export const createTopUpSession = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<{ clientSecret: string } | { error: string }> => {
     const { supabase, userId } = context;
     const { data: member } = await supabase.rpc("is_workspace_admin", { _ws: data.workspaceId });
-    if (!member) return { error: "Only the workspace owner or an admin can change billing." };
+    if (!member) return { error: "Only the brand owner or an admin can change billing." };
     // Packs are for paid plans only; the Free plan upgrades instead.
     const [{ data: eff }, { data: staff }] = await Promise.all([
       supabase.rpc("effective_billing", { _ws: data.workspaceId }),
@@ -183,7 +183,7 @@ export const createPortalSession = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }): Promise<{ url: string } | { error: string }> => {
     const { data: isAdmin } = await context.supabase.rpc("is_workspace_admin", { _ws: data.workspaceId });
-    if (!isAdmin) return { error: "Only the workspace owner or an admin can change billing." };
+    if (!isAdmin) return { error: "Only the brand owner or an admin can change billing." };
     const { data: source } = await context.supabase.rpc("billing_source" as never, { _ws: data.workspaceId } as never);
     // Manage the subscription that actually covers this workspace, even when another one pays for it.
     const payer = (source as string | null) ?? data.workspaceId;

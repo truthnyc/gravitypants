@@ -21,7 +21,7 @@ async function setup(context: any, workspaceId: string) {
     context.supabase.rpc("is_workspace_admin", { _ws: workspaceId }),
     db.from("workspaces").select("owner_id").eq("id", workspaceId).maybeSingle(),
   ]);
-  if (!member) throw new Error("You don't have access to this workspace.");
+  if (!member) throw new Error("You don't have access to this brand.");
   const { requireTeamChannels } = await import("@/lib/stillframe/channel-access.server");
   await requireTeamChannels(context.supabase, workspaceId);
   const { context: metaContext } = await import("./sync.server");

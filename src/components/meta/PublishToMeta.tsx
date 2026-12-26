@@ -1,3 +1,4 @@
+import { MetaMark } from "@/components/channels/ChannelRow";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -60,7 +61,7 @@ export function PublishToMeta({ reelKey, title, hasVideo }: { reelKey: string; t
     window.addEventListener(PUBLISH_TO_META_EVENT, h);
     return () => window.removeEventListener(PUBLISH_TO_META_EVENT, h);
   }, []);
-  if (!access.canUse("channels")) return <Button className="mt-4" variant="outline" onClick={() => openUpgrade("channels")}>Publish to Meta</Button>;
+  if (!access.canUse("channels")) return <Button className="mt-4" variant="outline" onClick={() => openUpgrade("channels")}><MetaMark className="w-4 shrink-0" />Publish to Meta</Button>;
   if (!m || !m.ready) return null;
   const job = m.job;
   const active = job && (job.status === "queued" || job.status === "running" || (job.status === "done" && job.payload.step === "review") || job.status === "failed");
@@ -71,7 +72,7 @@ export function PublishToMeta({ reelKey, title, hasVideo }: { reelKey: string; t
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[15px] font-semibold">Meta ads</h2>
         {m.canPublish && !(active && job?.payload.step !== "done") && (
-          <Button size="sm" disabled={m.placeholderIssues.length > 0} onClick={() => (hasVideo ? setOpen(true) : setNeedsExport(true))}>Publish to Meta</Button>
+          <Button size="sm" variant="outline" disabled={m.placeholderIssues.length > 0} onClick={() => (hasVideo ? setOpen(true) : setNeedsExport(true))}><MetaMark className="w-4 shrink-0" />Publish to Meta</Button>
         )}
       </div>
       <PlaceholderBlockNotice issues={m.placeholderIssues} editId={m.editId} />

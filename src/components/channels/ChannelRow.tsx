@@ -42,9 +42,14 @@ export function RowButton({ label, name, primary = false, ...rest }: { label: st
   return <Button variant={primary ? "default" : "outline"} className="min-h-11 whitespace-nowrap lg:min-h-0" aria-label={`${label} ${name}`} {...rest}>{label}</Button>;
 }
 
+/** The Meta mark used on Channels rows and on the reel page's Meta buttons. */
+export function MetaMark({ className }: { className?: string }) {
+  return <svg viewBox="0 0 32 20" className={className} fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden><path d="M16 10C12 2 9 1 6 3C1 6 0 17 5 17C10 17 12 4 16 10C20 16 22 19 26 17C31 14 31 4 27 3C22 0 20 5 16 10Z" /></svg>;
+}
+
 function ChannelLogo({ name }: { name: string }) {
   if (name === "Campaign Monitor") return <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-control-fill text-foreground" aria-hidden><Mail className="size-6" strokeWidth={1.7} /></span>;
   return <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-control-fill text-foreground" aria-hidden>
-    {name === "Meta Ads" ? <svg viewBox="0 0 32 20" className="w-7" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M16 10C12 2 9 1 6 3C1 6 0 17 5 17C10 17 12 4 16 10C20 16 22 19 26 17C31 14 31 4 27 3C22 0 20 5 16 10Z" /></svg> : name === "Google Ads" ? <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"><path d="M9.5 4.5L4.5 13.5" /><path d="M14.5 4.5L19.5 13.5" /><circle cx="5" cy="18" r="2.2" fill="currentColor" stroke="none" /></svg> : name === "Shopify" ? <svg viewBox="0 0 24 26" className="h-7" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 7L19 4L22 23L2 24Z M8 6C8-1 16-1 16 5" /><text x="8" y="20" fill="currentColor" stroke="none" fontSize="14" fontWeight="bold">S</text></svg> : <svg viewBox="0 0 24 24" className="size-6" fill="currentColor"><path d="M3 3H8V10L15 3H22L13 12L22 21H15L8 14V21H3Z" /></svg>}
+    {name === "Meta Ads" ? <MetaMark className="w-7" /> : name === "Google Ads" ? <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"><path d="M9.5 4.5L4.5 13.5" /><path d="M14.5 4.5L19.5 13.5" /><circle cx="5" cy="18" r="2.2" fill="currentColor" stroke="none" /></svg> : name === "Shopify" ? <svg viewBox="0 0 24 26" className="h-7" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 7L19 4L22 23L2 24Z M8 6C8-1 16-1 16 5" /><text x="8" y="20" fill="currentColor" stroke="none" fontSize="14" fontWeight="bold">S</text></svg> : <svg viewBox="0 0 24 24" className="size-6" fill="currentColor"><path d="M3 3H8V10L15 3H22L13 12L22 21H15L8 14V21H3Z" /></svg>}
   </span>;
 }

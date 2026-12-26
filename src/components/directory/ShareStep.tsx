@@ -305,7 +305,7 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
               <AppField label="Brand page" htmlFor="d-brand-page" className="mb-[18px]">
                 <DropdownPill fill id="d-brand-page" value={target} onChange={(e) => setTarget(e.target.value)}>
                   {target === "__none" && <option value="__none" disabled>Select a brand page…</option>}
-                  <option value="">{ctx.brand.id ? `${ctx.brand.name} (this workspace)` : "This workspace's brand page"}</option>
+                  <option value="">{ctx.brand.id ? `${ctx.brand.name} (current brand)` : "The current brand's page"}</option>
                   {ctx.brandChoices.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                 </DropdownPill>
                 {targetBrand && <p className="mt-1.5 text-[13px] text-ap-muted">Files this reel under {targetBrand.name}. That brand page's details stay as they are.</p>}

@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authenticated")({
     const { data: joined } = await supabase.rpc("accept_my_invites" as never);
     if (joined) rememberWorkspaceId(data.user.id, joined as unknown as string);
     const { data: ws, error: wsError } = await supabase.rpc("ensure_workspace");
-    if (wsError || !ws) throw wsError ?? new Error("No workspace");
+    if (wsError || !ws) throw wsError ?? new Error("No brand found");
     const preferred = preferredWorkspaceId(data.user.id);
     let activeWorkspace = ws as string;
     if (preferred && preferred !== activeWorkspace) {

@@ -84,7 +84,7 @@ export function UserMenu({ websiteMenu = false }: { websiteMenu?: boolean }) {
         ) : (
           workspaces && workspaces.length > 0 && (
             <>
-              <DropdownMenuLabel className={menuLabel}>Workspaces</DropdownMenuLabel>
+              <DropdownMenuLabel className={menuLabel}>Brands</DropdownMenuLabel>
               {workspaces.map((w) => (
                 <DropdownMenuItem key={w.id} className={cn(menuItem, "gap-2")} onSelect={() => void switchWorkspace(w.id, ids)}>
                   <span className="min-w-0 flex-1 truncate">{w.name}</span>

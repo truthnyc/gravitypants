@@ -50,7 +50,7 @@ function ReelPage() {
 
 function BrandReelPage({ reelKey: key }: { reelKey: string }) {
   const { data: reel } = useSuspenseQuery(reelQuery(key));
-  if (!reel) return <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10"><p className="text-[15px]">This reel isn't in your workspace.</p><BackLink /></main>;
+  if (!reel) return <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-10"><p className="text-[15px]">This reel doesn't belong to this brand.</p><BackLink /></main>;
   const custom = reel.frames.filter((f) => f.custom).length;
   return (
     <main className="mx-auto max-w-[1280px] px-4 md:px-6 py-8">

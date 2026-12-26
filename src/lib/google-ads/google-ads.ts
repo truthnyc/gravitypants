@@ -23,7 +23,7 @@ export function googleAdsConnectIssue(status: string, step?: string) {
     configuration: "Google Ads connection isn't set up yet.",
     request: "Google returned an incomplete sign-in response.",
     workspace: "Only the account owner can connect Google Ads.",
-    plan: "Google Ads connections are part of Team. Check your workspace plan before trying again.",
+    plan: "Google Ads connections are part of Team. Check your brand's plan before trying again.",
     token_exchange: "Google couldn't verify the sign-in code.",
     refresh_token: "Google didn't grant ongoing access. Remove Gravity Pants from your Google account's connected apps, then connect again.",
     discovery: "Google approved the connection, but your ad accounts couldn't be read.",

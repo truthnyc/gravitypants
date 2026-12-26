@@ -36,7 +36,7 @@ export const draftReel = createServerFn({ method: "POST" })
       const resetsAt = typeof claim['resetsAt'] === "string" ? claim['resetsAt'] : "";
       const reset = new Date(resetsAt);
       const when = Number.isNaN(reset.getTime()) ? "at midnight UTC" : `on ${reset.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })} at 00:00 UTC`;
-      return { variants: [], error: `Your workspace has used its 20 drafts today. Drafting is available again ${when}.`, ...(resetsAt ? { resetsAt } : {}) };
+      return { variants: [], error: `Your brand has used its 20 drafts today. Drafting is available again ${when}.`, ...(resetsAt ? { resetsAt } : {}) };
     }
     const { data: frames } = await context.supabase.from("frames").select("photo, headline, subline, format_overrides").eq("project_id", project.id).order("sort_order").limit(DRAFT_MAX_PHOTOS);
     // Read the photo each slide shows at the main size, not a stale base photo.

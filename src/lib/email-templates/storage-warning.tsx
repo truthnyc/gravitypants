@@ -14,7 +14,7 @@ const Email = ({ workspaceName, used = '8.0 GB', limit = '10 GB', percent = 80 }
         <EmailHeader />
         <Heading style={brandH1}>Your storage is {String(percent)}% full</Heading>
         <Text style={brandText}>
-          {workspaceName ? `${workspaceName} is` : 'Your workspace is'} using {used} of its {limit} storage.
+          {workspaceName ? `${workspaceName} is` : 'Your brand is'} using {used} of its {limit} storage.
         </Text>
         <Text style={brandText}>
           To keep room for new photos and exports, free up space by deleting old photos and exports, or add 10 GB for $5 a month.
@@ -23,7 +23,7 @@ const Email = ({ workspaceName, used = '8.0 GB', limit = '10 GB', percent = 80 }
         <Text style={brandText}>
           Prefer more room? <a href="https://gravitypants.com/app/account/billing#storage">Add storage</a>
         </Text>
-        <Text style={brandFooter}>Gravity Pants · You're getting this because you own a Gravity Pants workspace.</Text>
+        <Text style={brandFooter}>Gravity Pants · You're getting this because you own a brand on Gravity Pants.</Text>
       </Container>
     </Body>
   </Html>

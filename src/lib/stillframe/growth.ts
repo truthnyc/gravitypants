@@ -53,6 +53,6 @@ export function teamTrialHint(s: Pick<TeamTrialStatus, "reason" | "exports">): s
     const left = Math.max(1, TEAM_TRIAL.minExports - s.exports);
     return `Export ${left} more ${left === 1 ? "reel" : "reels"} to unlock a free ${TEAM_TRIAL.days}-day Team trial.`;
   }
-  if (s.reason === "not_owner") return "Only the workspace owner can start the Team trial.";
+  if (s.reason === "not_owner") return "Only the brand owner can start the Team trial.";
   return null;
 }
