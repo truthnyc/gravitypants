@@ -78,8 +78,11 @@ export const submitBrandApplication = createServerFn({ method: 'POST' })
   .inputValidator((input: unknown) => brandApplicationInput.parse(input))
   .handler(async ({ data }): Promise<{ ok: true; confirmationSent?: boolean } | { error: string }> => {
     if (data.company) return { ok: true }
-    const { allowBrandRequest } = await import('./application-limit.server')
-    if (!await allowBrandRequest()) return { error: 'Too many submissions. Please try again in an hour.' }
+    // An invitation token is checked against its own website below and can never create a second
+    // application, so it uses the looser invite bucket; open applications keep the strict limit.
+    const { allowBrandRequest, allowInviteCheck } = await import('./application-limit.server')
+    const invited = !!data.invite && /^[a-f0-9]{24,128}$/.test(data.invite)
+    if (!await (invited ? allowInviteCheck() : allowBrandRequest())) return { error: invited ? 'Too many attempts. Please try again in an hour.' : 'Too many submissions. Please try again in an hour.' }
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server')
     const { url: website, key } = normalizeWebsite(data.website)
     const [{ data: duplicate, error: duplicateError }, { data: existingBrands, error: brandsError }, { data: inv, error: inviteError }] = await Promise.all([
