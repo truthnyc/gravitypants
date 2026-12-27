@@ -1,6 +1,6 @@
 import { PACE_SECONDS, type Frame, type Pace } from "@/lib/stillframe/types";
 
-export const FRAME_MIN_SECONDS = 1;
+export const FRAME_MIN_SECONDS = 0.5;
 export const FRAME_MAX_SECONDS = 8;
 export function clampFrameSeconds(seconds: number) {
   return Math.max(FRAME_MIN_SECONDS, Math.min(FRAME_MAX_SECONDS, Math.round(seconds * 2) / 2));
