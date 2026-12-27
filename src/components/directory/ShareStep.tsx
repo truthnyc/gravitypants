@@ -3,6 +3,7 @@ import { frameWords } from "@/lib/stillframe/frame-text";
 import { capMoodTags } from "@/lib/directory/tag-kinds";
 import { mergeKeywords } from "@/lib/directory/keywords";
 import { canFinishShare, initialShareTarget, sharePrimary } from "@/lib/directory/share-form";
+import { reelMediaPath, reelPosterSize } from "@/lib/directory/published-media";
 import { getReelExports, signReelDownload } from "@/lib/reels/reel-page.functions";
 import { downloadsBlockedHere, saveBlob, saveFromUrl } from "@/lib/stillframe/download";
 import { slugify } from "@/lib/stillframe/channels";
@@ -42,8 +43,7 @@ const fmtDate = (d: string | Date) => new Date(d).toLocaleDateString(undefined, 
 async function makePoster(doc: EditorDoc, brand: BrandStyle, frame = 0): Promise<Blob | null> {
   const format: Format = doc.project.primary_format;
   const { width, height } = FORMAT_SIZE[format];
-  const scale = 720 / Math.max(width, height);
-  const W = Math.round(width * scale), H = Math.round(height * scale);
+  const { width: W, height: H } = reelPosterSize(width, height);
   const [images] = await Promise.all([loadImages(mediaPaths(doc.project, doc.frames)), ensureFonts(doc.frames, brand)]);
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -51,7 +51,7 @@ async function makePoster(doc: EditorDoc, brand: BrandStyle, frame = 0): Promise
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   renderAt(ctx, doc.project, doc.frames, format, restTime(doc.frames, Math.min(frame, Math.max(0, doc.frames.length - 1))), { width: W, height: H, images, brand });
-  return new Promise((res) => canvas.toBlob((b) => res(b), "image/jpeg", 0.86));
+  return new Promise((res) => canvas.toBlob((b) => res(b), "image/jpeg", 0.94));
 }
 
 function suggestionsFrom(doc: EditorDoc) {
@@ -185,8 +185,8 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
       if (show) {
         const blob = await makePoster(doc, player.brand, thumbFrame).catch(() => null);
         if (blob) {
-          const path = `${doc.project.workspace_id}/directory/${doc.project.id}.jpg`;
-          const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, blob, { contentType: "image/jpeg", upsert: true });
+          const path = reelMediaPath(doc.project.workspace_id, doc.project.id, crypto.randomUUID(), 'poster');
+          const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, blob, { contentType: "image/jpeg" });
           if (!error) posterPath = path;
         }
       }
@@ -194,7 +194,7 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
         adId: doc.project.id, brand: { name: name.trim(), website_url: site.trim(), category: (category || ctx.brand.category) as Category }, description: desc.trim(), displayTitle: aimTitle.trim(),
         tags, moods: moods as string[], show, fullName, jobTitle: title, agreed, posterPath, targetBrandId: target && target !== "__none" ? target : null,
       } });
-      if (alreadyShared && show && !agreed) toast.success("Changes saved.");
+      if (ctx.reel?.status === "live" && show) toast.success("Listing and thumbnail saved. The live video is unchanged; submit the latest export from Directory settings to replace it.");
       else if (res.status === "live") toast.success("Published. It's live in the Directory. Permission saved to your log.");
       else if (res.status === "in_review") toast.success("Submitted. Your first reel goes live after a quick review. Permission saved to your log.");
       else toast("Saved. This reel stays private.");
@@ -398,6 +398,7 @@ function ShareForm({ doc, player, templateName, ctx, save, onSaved }: {
       <PublishToGravityPants projectId={doc.project.id} />
 
       {ctx.reel && <p className="mt-4 text-[13px] text-ap-muted">Status now: <AppTag>{ctx.reel.status === "in_review" ? "In review" : ctx.reel.status === "live" ? "Live in the Directory" : ctx.reel.status === "hidden" ? "Hidden" : "Private"}</AppTag></p>}
+      {ctx.reel?.status === "live" && <p className="mt-3 text-[13px] text-ap-muted">Saving here updates the listing and thumbnail, not the live video. To replace it, export an MP4, then open <Link to="/app/account/directory" className="text-ap-blue underline">Directory settings</Link> and choose Submit latest export. The new video goes live after approval.</p>}
 
       {show && !canSubmit && !busy && !locked && <p className="mt-4 text-[13px] text-ap-muted">To use the {primary.label} button at the top, fill in the brand details and tick the permission box with your full name.</p>}
     </StudioPanel>

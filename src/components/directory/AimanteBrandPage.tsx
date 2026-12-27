@@ -82,7 +82,7 @@ function BrandReelCard({ card: r, brandName }: { card: { id: string; title: stri
   const measure = (w: number, h: number) => { if (w > 0 && h > 0) setFormat(nearestRatio(w, h)); };
   return <article className="overflow-hidden rounded-[12px] bg-ap-panel p-3">
     <Button variant="ghost" onClick={r.open} aria-label={`Play ${r.title}`} className="relative block h-auto w-full overflow-hidden rounded-lg p-0" style={{ aspectRatio: format.replace(":", "/") }}>
-      {r.video ? <video src={r.video} poster={r.poster ?? undefined} preload="metadata" muted playsInline aria-label={`${brandName} reel`} onLoadedMetadata={(e) => measure(e.currentTarget.videoWidth, e.currentTarget.videoHeight)} className="size-full object-contain" /> : r.poster ? <img src={r.poster} alt={`${brandName} reel thumbnail`} loading="lazy" onLoad={(e) => measure(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} className="size-full object-contain" /> : null}
+      {r.poster ? <img src={r.poster} alt={`${brandName} reel thumbnail`} loading="lazy" onLoad={(e) => measure(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} className="size-full object-contain" /> : r.video ? <video src={r.video} preload="metadata" muted playsInline aria-label={`${brandName} reel`} onLoadedMetadata={(e) => measure(e.currentTarget.videoWidth, e.currentTarget.videoHeight)} className="size-full object-contain" /> : null}
       <span className="absolute top-1/2 left-1/2 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-ap-card text-ap-ink shadow-ap-soft"><Play aria-hidden className="ml-0.5 size-5" strokeWidth={1.7} /></span>
     </Button>
     <h3 className="mt-3 px-1 text-[16px] font-semibold">{r.title}</h3>

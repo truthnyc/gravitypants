@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { DirectoryCard } from "./directory";
+import { reelMediaPath } from "./published-media";
 
 const POSTER_PREFIX = "media:";
 export const SITE = "https://gravitypants.com";
@@ -22,7 +23,7 @@ export async function findLatestVideo(sb: any, wsId: string, adId: string): Prom
   return null;
 }
 
-/** Copies the newest export MP4 to <ws>/directory/<ad>.mp4 (outside exports/, so cleanup never deletes it). Returns the media: path, or null without an export. */
+/** Pins an export at a unique directory address, outside export cleanup and old caches. */
 export async function pinReelVideo(_sb: any, wsId: string, adId: string): Promise<string | null> {
   // The ad may live in a different workspace than the brand (editorial ownership), so use the ad's own.
   const { data: proj } = await (await admin()).from("projects").select("workspace_id").eq("id", adId).maybeSingle();
@@ -30,8 +31,7 @@ export async function pinReelVideo(_sb: any, wsId: string, adId: string): Promis
   const src = await findLatestVideo(await admin(), wsId, adId);
   if (!src) return null;
   const store = (await admin()).storage.from("media");
-  const dest = `${wsId}/directory/${adId}.mp4`;
-  await store.remove([dest]);
+  const dest = reelMediaPath(wsId, adId, crypto.randomUUID(), 'video');
   const { error } = await store.copy(src.slice(POSTER_PREFIX.length), dest);
   if (error) throw new Error(error.message);
   return `${POSTER_PREFIX}${dest}`;

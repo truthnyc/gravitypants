@@ -29,7 +29,8 @@ export const Route = createFileRoute("/api/public/reel/$id/$kind")({
         if (!upstream.ok && upstream.status !== 206) return new Response("Not found", { status: 404 });
         const headers = new Headers({
           "content-type": upstream.headers.get("content-type") ?? (params.kind === "video" ? "video/mp4" : "image/jpeg"),
-          "cache-control": "public, max-age=3600, s-maxage=3600",
+          // This stable address can point at a newly approved revision at any time.
+          "cache-control": "public, max-age=0, s-maxage=0, must-revalidate",
           "accept-ranges": "bytes",
         });
         for (const h of ["content-length", "content-range", "etag", "last-modified"]) {

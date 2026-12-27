@@ -1,3 +1,8 @@
+# Published reel replacement and sharp thumbnails (preview only)
+- [x] Confirm live Stellar EQ MP4 is the 16:44 export pinned at 16:47; newer export is 16:55, no pending update. Share saves metadata/poster, not reviewed live video.
+- [x] Sharpen future posters to native resolution; use unique media addresses, preserve prior approved files and clear older preview clips on approval; clarify Share replacement instructions.
+- [x] 199 Directory/public-media/studio/admin tests pass (3 existing skips); current build OK. Stellar EQ cards at 1280/390px use static posters without loading video or overflowing; existing poster measures 576×720. Reviewed Share, Account update submission, Admin review, lazy pinning/backfill, popup/grid/Stage, Showcase/Examples/watch readers, permanent media endpoint and storage/approval guards. Full-resolution generation and actual replacement are covered by tests, not a real customer publish. Existing live video/poster remain unchanged; replacement still requires Submit latest export and staff approval. Preview changes are not published.
+
 # Font-only brand kit text style (preview only)
 - [x] Count saved headline/subline fonts as a defined text style in Edit and shared compliance/reset helpers; preserve optional settings, logo behavior, words and other frames.
 - [x] Apply the same saved-font rule when first adding words to photo-only reels, without altering template layouts; export warning/fix uses the shared compliance helpers.

@@ -42,4 +42,7 @@ describe("Share: top-bar button", () => {
     expect(sharePrimary({ ...base, show: true, hasReel: true, alreadyShared: true })).toEqual({ label: "Done", saves: false, leaves: true });
     expect(sharePrimary({ ...base, show: true, hasReel: true, alreadyShared: true, changed: true })).toEqual({ label: "Save changes", saves: true, leaves: false });
   });
+  it("does not call a live reel metadata save Publish when permission is renewed", () => {
+    expect(sharePrimary({ ...base, show: true, hasReel: true, alreadyShared: true, approved: true, agreed: true })).toEqual({ label: "Save changes", saves: true, leaves: false });
+  });
 });

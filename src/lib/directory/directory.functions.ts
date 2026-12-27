@@ -1021,9 +1021,9 @@ export const submitReelUpdate = createServerFn({ method: "POST" })
     const admin = supabaseAdmin as any;
     const src = await findLatestVideo(admin, ws, data.adId);
     if (!src) throw new Error("Export an MP4 of this ad first, then submit the update.");
-    const dest = `${ws}/directory/${data.adId}-pending.mp4`;
+    const { reelMediaPath } = await import("./published-media");
+    const dest = reelMediaPath(ws, data.adId, crypto.randomUUID(), 'pending');
     const store = admin.storage.from("media");
-    await store.remove([dest]);
     const { error: cpErr } = await store.copy(src.slice(POSTER_PREFIX.length), dest);
     if (cpErr) throw new Error("Couldn't save the new version. Try again.");
     const { error } = await sb.from("directory_reels").update({ pending_video_url: `${POSTER_PREFIX}${dest}`, pending_status: "in_review", pending_submitted_at: new Date().toISOString(), pending_note: null }).eq("id", reel.id);
@@ -1076,12 +1076,10 @@ export const decideReelUpdate = createServerFn({ method: "POST" })
       if (error) throw new Error(error.message);
     } else {
       if (r.status !== "live" || !r.pending_video_url) throw new Error("This reel is no longer live.");
-      const dest = `${r.directory_brands.workspace_id}/directory/${r.ad_id}.mp4`;
-      const store = sb.storage.from("media");
-      await store.remove([dest]);
-      const { error: cpErr } = await store.copy(r.pending_video_url.slice(POSTER_PREFIX.length), dest);
-      if (cpErr) throw new Error(cpErr.message);
-      const { error } = await sb.from("directory_reels").update({ video_url: `${POSTER_PREFIX}${dest}`, pending_status: "none", pending_video_url: null, pending_submitted_at: null, pending_note: null }).eq("id", r.id);
+      // The reviewed file already lives outside exports and has an immutable address.
+      // Keep the old live file intact, and drop any preview clip from that older version.
+      const { approvedReelMedia } = await import("./published-media");
+      const { error } = await sb.from("directory_reels").update(approvedReelMedia(r)).eq("id", r.id);
       if (error) throw new Error(error.message);
     }
     await sb.from("admin_audit_log").insert({ admin_user_id: context.userId, action: `reel.update.${data.action}`, workspace_id: r.directory_brands?.workspace_id ?? null, target: r.id, reason: data.note || null });
