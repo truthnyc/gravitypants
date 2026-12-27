@@ -1,3 +1,7 @@
+# Staff Directory replacement (preview only)
+- [x] Add Replace with latest export to live reels in All Directory reels and expanded brand pages, including editorial brands. Staff-only review compares the live video and the original project's latest MP4; explicit approval copies to a unique path, clears old clips, preserves listing metadata and old files, and refuses stale reviews or existing pending updates.
+- [x] Real Stellar EQ review and latest-export playback checked at 1280/390px; Cancel, Escape and focus return pass without replacing customer media. Targeted replacement, copy and media tests pass; live guard exemptions confirmed. No app publication or actual customer replacement performed.
+
 # Private blog visuals (preview only)
 - [x] Add structured figures with captions, alternative text, section placement and ordering; staff-only private screenshot upload and public-example selection; draft/public rendering shares the same presentation and explicit snapshot publication.
 - [x] All six drafts illustrated with 18 captioned figures: six supplied Shopify captures, one supplied Klaviyo Images capture, real tutorial screenshots and two existing published reel posters. Article text preserved; all six remain unpublished.

@@ -21,6 +21,7 @@ import { listCategories } from "@/lib/directory/categories.functions";
 import { subcategoriesFor } from "@/lib/directory/subcategories";
 import { ChevronDown, Search, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { adminReviewLatestExport, adminReplaceLatestExport } from "@/lib/directory/directory.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/directory")({
   head: () => ({ meta: [{ title: "Directory review — Gravity Pants Admin" }, { name: "description", content: "Review reels and manage Aimanté brand details and category assignments." }, { property: "og:title", content: "Directory review — Gravity Pants Admin" }, { property: "og:description", content: "Review reels and manage Aimanté brand details and category assignments." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
@@ -197,6 +198,7 @@ function AdminDirectory() {
                 <td>{STATUS_LABEL[r.status]}{r.note && r.status === "private" ? ` · Not approved: ${r.note}` : ""}</td>
                 <td className="space-x-2 py-1.5 text-right">
                   <FeatureToggle reelId={r.id} status={r.status} featured={r.inShowcase} order={r.showcaseOrder} onChanged={refresh} />
+                  {r.status === "live" && <ReplaceLatestExport reelId={r.id} title={r.ad} onChanged={refresh} />}
                   {r.status === "live" && <Button size="sm" variant="plain" onClick={() => void act({ id: r.id, action: "review" }, "Pulled back into review")}>Pull back into review</Button>}
                   {r.status === "live" && <Button size="sm" variant="plain" onClick={() => void act({ id: r.id, action: "hide" }, "Hidden")}>Hide</Button>}
                   {r.status === "hidden" && <Button size="sm" variant="plain" onClick={() => void act({ id: r.id, action: "approve" }, "Visible again")}>Unhide</Button>}
@@ -516,6 +518,7 @@ function AdminReel({ r, brandId, onChanged, siteReels }: { r: Detail["reels"][nu
         <TagPicker value={moods} onChange={setMoods} moodOptions={moodCatalog.all} capMoods />
         <div className="flex flex-wrap gap-2">
           <Button size="sm" disabled={busy} onClick={() => void save()}>Save reel</Button>
+          {r.status === "live" && <ReplaceLatestExport reelId={r.id} title={r.title} onChanged={onChanged} />}
           {r.status === "in_review" && <Button size="sm" variant="plain" disabled={busy} onClick={() => void run(() => review({ data: { id: r.id, action: "approve" } }), "Approved")}>Approve</Button>}
           {r.status === "live" && <Button size="sm" variant="plain" disabled={busy} onClick={() => void run(() => review({ data: { id: r.id, action: "review" } }), "Pulled back into review")}>Pull back into review</Button>}
           {r.status === "live" && <Button size="sm" variant="plain" disabled={busy} onClick={() => void run(() => review({ data: { id: r.id, action: "hide" } }), "Hidden")}>Hide</Button>}
@@ -525,6 +528,45 @@ function AdminReel({ r, brandId, onChanged, siteReels }: { r: Detail["reels"][nu
       </div>
     </div>
   );
+}
+
+function ReplaceLatestExport({ reelId, title, onChanged }: { reelId: string; title: string; onChanged: () => void }) {
+  const review = useServerFn(adminReviewLatestExport);
+  const replace = useServerFn(adminReplaceLatestExport);
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const q = useQuery({ queryKey: ["admin", "latest-export", reelId], queryFn: () => review({ data: { id: reelId } }), enabled: open, staleTime: 0, retry: false });
+  const approve = async () => {
+    if (!q.data) return;
+    setBusy(true); setError(null);
+    try {
+      await replace({ data: { id: reelId, source: q.data.source, current: q.data.current } });
+      setOpen(false);
+      toast.success("Live reel replaced with the reviewed export.");
+      void qc.invalidateQueries({ queryKey: ["admin"] });
+      onChanged();
+    } catch (caught) { setError(caught instanceof Error ? caught.message : "Couldn't replace this reel. Try again."); }
+    finally { setBusy(false); }
+  };
+  return <AlertDialog open={open} onOpenChange={(value) => { if (!busy) { setOpen(value); setError(null); } }}>
+    <AlertDialogTrigger asChild><Button size="sm" variant="outline">Replace with latest export</Button></AlertDialogTrigger>
+    <AlertDialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-sm">
+      <AlertDialogHeader>
+        <AlertDialogTitle>Replace {title}?</AlertDialogTitle>
+        <AlertDialogDescription>Review the latest MP4 from the original ad. Approving replaces the live video immediately and clears its old preview clip. The listing, thumbnail, links, products and favorites stay unchanged. The previous video file is kept.</AlertDialogDescription>
+      </AlertDialogHeader>
+      {q.isFetching ? <p role="status">Loading videos for review…</p> : q.isError ? <p role="alert">{q.error instanceof Error ? q.error.message : "Couldn't load the latest export."}</p> : q.data && <div className="grid gap-4 sm:grid-cols-2">
+        {([["Live now", q.data.live], ["Latest export", q.data.proposed]] as const).map(([label, src]) => <div key={label}><p className="mb-2 text-sm font-semibold">{label}</p>{src ? <video aria-label={label} src={src} controls muted playsInline preload="metadata" className="max-h-72 w-full rounded-sm bg-control-fill" /> : <p>No live video available.</p>}</div>)}
+      </div>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <AlertDialogFooter>
+        <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+        <Button disabled={busy || q.isFetching || q.isError || !q.data} onClick={() => void approve()}>{busy ? "Replacing…" : "Approve replacement"}</Button>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>;
 }
 
 function ReelMoveDelete({ reelId, brandId, onChanged }: { reelId: string; brandId: string; onChanged: () => void }) {

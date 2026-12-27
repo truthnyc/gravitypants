@@ -636,6 +636,39 @@ export const adminSaveBrandSlug = createServerFn({ method: "POST" })
   });
 
 /** Admin: full settings for one brand page and its reels. */
+/** Staff review and explicit approval of a latest export, including editorial brands. */
+export const adminReviewLatestExport = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { latestStaffReplacement } = await import("./staff-replacement.server");
+    const sb = supabaseAdmin as any;
+    const { reel, source } = await latestStaffReplacement(sb, data.id);
+    const sign = async (path: string | null): Promise<string | null> => {
+      if (!path) return null;
+      if (!path.startsWith(POSTER_PREFIX)) return path;
+      const { data: signed, error } = await sb.storage.from("media").createSignedUrl(path.slice(POSTER_PREFIX.length), 600);
+      if (error || !signed?.signedUrl) throw new Error("Couldn't load the video for review. Try again.");
+      return signed.signedUrl;
+    };
+    return { source, current: (reel.video_url ?? null) as string | null, live: await sign(reel.video_url), proposed: await sign(source) };
+  });
+
+export const adminReplaceLatestExport = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), source: z.string().max(1000), current: z.string().max(1000).nullable() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { replaceStaffReel } = await import("./staff-replacement.server");
+    const sb = supabaseAdmin as any;
+    const result = await replaceStaffReel(sb, data.id, data.source, data.current);
+    await sb.from("admin_audit_log").insert({ admin_user_id: context.userId, action: "reel.update.replace_latest", workspace_id: result.workspace, target: data.id, reason: result.source });
+    return { ok: true };
+  });
+
 export const adminBrandDetail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ brandId: z.string().uuid() }).parse(d))
