@@ -29,6 +29,8 @@ export type Billing = {
   team_trial_converted_at?: string | null;
   pack_nudge_dismissed_at?: string | null;
   comp?: boolean;
+  /** With a staff-granted plan: the plan the brand itself pays for underneath. */
+  paid_plan?: string | null;
   business_offer_sent_at?: string | null;
   business_offer_choice?: string | null;
   business_banner_dismissed_at?: string | null;

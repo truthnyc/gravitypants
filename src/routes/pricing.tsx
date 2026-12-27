@@ -5,7 +5,8 @@ import { Check } from "lucide-react";
 import { SiteShell } from "@/components/site/SiteShell";
 import { CheckoutDialog, type CheckoutTarget } from "@/components/billing/CheckoutDialog";
 import { SwitchPlanDialog, type SwitchTarget } from "@/components/billing/SwitchPlan";
-import { currentWorkspaceId, isPaid, useBilling, useManageBilling } from "@/lib/stillframe/billing";
+import { currentWorkspaceId, useBilling, useManageBilling } from "@/lib/stillframe/billing";
+import { planChoice } from "@/lib/stillframe/plan-choice";
 import { ADDONS, COMPARE, FAQ, FREE_CARD, PRICING_DESCRIPTION, SALE_PLANS, REFERRAL_NOTE, cardRows, pricingOffers, TRIAL, YEARLY_LABEL, perReel, priceFor, signupHref, type Billing, type PlanCard, type PlanConfig } from "@/lib/stillframe/plans-config";
 import { SITE_ORIGIN, siteHead } from "@/lib/site/seo";
 
@@ -71,11 +72,10 @@ function Pricing() {
     const key = billing === "yearly" && p.yearly != null ? `${p.id}_yearly` : `${p.id}_monthly`;
     // Billing may still be loading when someone clicks right away: read it before deciding.
     const appBilling = loadedBilling ?? (await loadBilling()).data;
-    if (isPaid(appBilling)) {
-      // A plan paid for here switches in place with a prorated charge; covered or staff-granted plans use Manage Billing.
-      const own = !!appBilling?.stripe_subscription_id && !appBilling.inherited && !(appBilling as { comp?: boolean }).comp;
-      return own ? setSwitching({ priceId: key, name: p.name, ws }) : void manage();
-    }
+    // One shared rule: switch a plan paid for here, check out when nothing is paid yet (a staff-granted plan included), otherwise Manage Billing.
+    const next = planChoice(appBilling);
+    if (next === "switch") return setSwitching({ priceId: key, name: p.name, ws });
+    if (next === "manage") return void manage();
     setCheckout({ priceId: key, ws });
   }
 

@@ -6,7 +6,7 @@
 
 - Export history lives in the `exports` table (status/error/bytes) for the admin Exports list; files themselves stay in storage.
 - Price→plan mapping lives only in `src/lib/stillframe/plan-map.ts` (webhook, portal, tests share it); the `workspace_billing_plan_check` constraint must list every plan there — a missing value silently drops paid plans.
-- Billing uses `peekWorkspaceId()`, refuses duplicate subscriptions server-side, and switches plans in place via `changePlan` (prorated; Manage Billing only for covered or staff-granted plans); `signup-choice.ts` stores only a per-user suggestion, never paid access.
+- Billing uses `peekWorkspaceId()`, refuses duplicate subscriptions server-side, and switches plans in place via `changePlan` (prorated); `planChoice` in `plan-choice.ts` is the one rule for checkout vs switch vs Manage Billing, and a staff-granted plan with nothing paid underneath goes to checkout because it has no billing to manage; `signup-choice.ts` stores only a per-user suggestion, never paid access.
 - Pre-release billing checks: `bun run test` (unit) and `bun run check:billing` (test-mode checkout per plan, portal, plan change, DB plan values).
 - Export sizes and platform shortcuts live only in `export-sizes.ts`; 4:5 and custom shapes render via `renderAt` with the nearest built-in layout — one config, no second drawing path.
 - Export defaults and every segmented-control option list live only in `export-quality.ts`, and each default must appear in its own list (tests/export-quality.test.ts) so the export screen always opens on a selectable setting.

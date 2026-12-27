@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CheckoutDialog, type CheckoutTarget } from "@/components/billing/CheckoutDialog";
 import { currentWorkspaceId, isPaid, money, useBilling, useManageBilling, usePlans, type Plan } from "@/lib/stillframe/billing";
+import { planChoice } from "@/lib/stillframe/plan-choice";
 import { cn } from "@/lib/utils";
 import { PLANS, YEARLY_LABEL, cardRows } from "@/lib/stillframe/plans-config";
 import { SALE_PRICE_KEYS } from "@/lib/stillframe/plan-map";
@@ -17,13 +18,13 @@ export function PlanCards({ compact = false }: { compact?: boolean }) {
   const [checkout, setCheckout] = useState<CheckoutTarget | null>(null);
   const [switching, setSwitching] = useState<SwitchTarget | null>(null);
   const paid = isPaid(billing);
-  // A plan paid for here can be switched in place; covered or staff-granted plans go through Manage Billing.
-  const ownSubscription = paid && !!billing?.stripe_subscription_id && !billing.inherited && !(billing as { comp?: boolean }).comp;
+  // One shared rule: switch a plan paid for here, check out when nothing is paid yet (a staff-granted plan included), otherwise Manage Billing.
+  const next = planChoice(billing);
 
   async function choose(p: Plan) {
-    if (paid && !ownSubscription) return void manage();
+    if (next === "manage") return void manage();
     const ws = await currentWorkspaceId();
-    if (paid && ws) return setSwitching({ priceId: p.price_id, name: p.name, ws });
+    if (next === "switch" && ws) return setSwitching({ priceId: p.price_id, name: p.name, ws });
     if (!ws) {
       void navigate({ to: "/signup", search: { redirect: "/pricing" } });
       return;
@@ -36,7 +37,7 @@ export function PlanCards({ compact = false }: { compact?: boolean }) {
       <div className={cn("grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3", compact ? "gap-3" : "gap-5")}>
         {(plans ?? []).filter((p) => SALE_PRICE_KEYS.includes(p.price_id) || (paid && billing?.plan === p.id)).map((p) => {
           const current = paid && billing?.plan === p.id;
-          const cta = { label: paid ? `Switch to ${p.name}` : `Choose ${p.name}`, variant: "plain" as const };
+          const cta = { label: next !== "checkout" ? `Switch to ${p.name}` : `Choose ${p.name}`, variant: "plain" as const };
           const tier = p.id.replace(/_yearly$/, "");
           // Every card reads the plan file, shared with Pricing and the checkout catalogue.
           const card = PLANS.find((plan) => plan.id === tier)?.card;
