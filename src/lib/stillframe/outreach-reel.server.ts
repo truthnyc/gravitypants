@@ -2,11 +2,18 @@ import { PREVIEW_MAX_BYTES, type PreviewMedia } from "./marketing-send";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type OutreachSource = { id: string; name: string; brand: string };
-export type OutreachReelDetail = { invitation: { id: string; brand: string; previewPath: string | null; approved: boolean }; source: OutreachSource | null; projects: OutreachSource[]; hasMore: boolean };
+export type OutreachReelDetail = { invitation: { id: string; brand: string; previewPath: string | null; previewUrl: string | null; previewError: string | null; approved: boolean }; source: OutreachSource | null; projects: OutreachSource[]; hasMore: boolean };
 
 export async function outreachReelDetail(db: any, id: string, search: string, page: number): Promise<OutreachReelDetail> {
   const { data: invitation, error } = await db.from("brand_outreach").select("id,brand,preview_path,preview_project_id,approved_at").eq("id", id).maybeSingle();
   if (error || !invitation) throw new Error("This invitation couldn't be found.");
+  let previewUrl: string | null = null;
+  let previewError: string | null = null;
+  if (invitation.preview_path) {
+    const signed = await db.storage.from("outreach-previews").createSignedUrl(invitation.preview_path, 600);
+    previewUrl = signed.data?.signedUrl ?? null;
+    if (signed.error || !previewUrl) previewError = "Couldn't load the sent reel. Try again.";
+  }
   const offset = (page - 1) * 20;
   let query = db.from("projects").select("id,name,workspace_id,updated_at").is("deleted_at", null).eq("is_template", false);
   if (search.trim()) query = query.ilike("name", `%${search.trim().replace(/[%_\\]/g, "\\$&")}%`);
@@ -21,7 +28,7 @@ export async function outreachReelDetail(db: any, id: string, search: string, pa
   if (brandError) throw new Error("Couldn't load reel brands. Try again.");
   const names = new Map((brands ?? []).map((b: any) => [b.id, b.name]));
   const item = (p: any) => ({ id: p.id as string, name: p.name as string, brand: (names.get(p.workspace_id) ?? "") as string });
-  return { invitation: { id: invitation.id as string, brand: invitation.brand as string, previewPath: invitation.preview_path as string | null, approved: !!invitation.approved_at }, source: source ? item(source) : null, projects: (projects ?? []).slice(0, 20).map(item), hasMore: (projects ?? []).length > 20 };
+  return { invitation: { id: invitation.id as string, brand: invitation.brand as string, previewPath: invitation.preview_path as string | null, previewUrl, previewError, approved: !!invitation.approved_at }, source: source ? item(source) : null, projects: (projects ?? []).slice(0, 20).map(item), hasMore: (projects ?? []).length > 20 };
 }
 
 /** Explicit staff choice, not a guess based on an uploaded file's name. Reuse audited, time-limited support editing. */

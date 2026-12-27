@@ -23,6 +23,7 @@ export function OutreachReelEditor({ id, brand, onClose, onReturnFocus }: { id: 
   const [selected, setSelected] = useState<string | null>(null);
   const [file, setFile] = useState<PreviewMedia | null>(null);
   const [fileError, setFileError] = useState("");
+  const [failedPreview, setFailedPreview] = useState<string | null>(null);
   const [fileReading, setFileReading] = useState(false);
   const q = useQuery({ queryKey: ["admin", "outreach-reel", id, search, page], queryFn: () => detail({ data: { id, search, page } }), placeholderData: (previous) => previous });
   const source = selected ?? q.data?.source?.id ?? null;
@@ -50,9 +51,19 @@ export function OutreachReelEditor({ id, brand, onClose, onReturnFocus }: { id: 
     <DialogContent onCloseAutoFocus={(e) => { e.preventDefault(); onReturnFocus(); }} className="max-h-[90dvh] overflow-y-auto sm:max-w-[640px]" onEscapeKeyDown={(e) => { if (busy) e.preventDefault(); }} onPointerDownOutside={(e) => { if (busy || file) e.preventDefault(); }}>
       <DialogHeader><DialogTitle>Edit reel · {brand}</DialogTitle><DialogDescription>Editing does not approve or publish this reel. The invitation keeps its current exported file until you replace it below.</DialogDescription></DialogHeader>
       {q.isLoading ? <p role="status">Loading reels…</p> : q.isError ? <div role="alert"><p>{message(q.error)}</p><Button variant="outline" onClick={() => void q.refetch()}>Try again</Button></div> : q.data && <>
-        <section className="min-w-0 space-y-3" aria-label="Original reel">
+        <section className="min-w-0 space-y-3" aria-label="Reel sent with invitation">
+          <h3 className="font-semibold">Reel sent with invitation</h3>
+          {q.data.invitation.previewPath && <p className="break-words text-sm">{q.data.invitation.previewPath.split("/").pop()}</p>}
+          {q.data.invitation.previewUrl && failedPreview !== q.data.invitation.previewUrl ? <div className="flex min-h-40 items-center justify-center rounded-sm border border-border bg-control-fill p-2">
+            {/\.mp4$/i.test(q.data.invitation.previewPath ?? "")
+              ? <video aria-label={`Reel sent to ${brand}`} controls playsInline preload="none" src={q.data.invitation.previewUrl} className="max-h-72 max-w-full" onError={() => setFailedPreview(q.data!.invitation.previewUrl)} />
+              : <img alt={`Reel sent to ${brand}`} src={q.data.invitation.previewUrl} className="max-h-72 max-w-full object-contain" onError={() => setFailedPreview(q.data!.invitation.previewUrl)} />}
+          </div> : <p role="status" className="text-sm text-secondary-text">{q.data.invitation.previewPath ? q.data.invitation.previewError ?? "Couldn't display the sent reel. Try again." : "No reel was attached to this invitation."}</p>}
+          {(q.data.invitation.previewError || failedPreview === q.data.invitation.previewUrl && !!failedPreview) && <Button variant="outline" size="sm" disabled={q.isFetching} onClick={() => { setFailedPreview(null); void q.refetch(); }}>Reload sent reel</Button>}
+        </section>
+        <section className="min-w-0 space-y-3 border-t border-border pt-4" aria-label="Original reel">
           <h3 className="font-semibold">Original reel</h3>
-          {q.data.source ? <p className="break-words text-sm">Linked: <strong>{q.data.source.name}</strong> · {q.data.source.brand}</p> : <p className="text-sm text-secondary-text">The invitation contains an exported file, not an editable project. Choose the original reel once to save its link. If it was made elsewhere, upload a new export below instead.</p>}
+          {q.data.source ? <p className="break-words text-sm">Linked: <strong>{q.data.source.name}</strong> · {q.data.source.brand}</p> : <p className="text-sm text-secondary-text">The sent file is shown above. It was attached without a link to its editable reel, so the list below contains saved reels—not invitation attachments. Search using the original reel’s title, which may differ from the brand name, and choose it once. If it was made elsewhere, upload a new export below instead.</p>}
           <Input aria-label="Search original reels" placeholder="Search by reel name" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
           <fieldset className="max-h-60 space-y-1 overflow-y-auto rounded-sm border border-border p-2"><legend className="sr-only">Choose the original reel</legend>
             {q.data.projects.map((p) => <label key={p.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-sm p-2 text-sm focus-within:ring-2 focus-within:ring-ring"><input type="radio" name="originalReel" value={p.id} checked={source === p.id} onChange={() => setSelected(p.id)} /><span className="min-w-0 break-words"><span className="font-medium">{p.name}</span><span className="block text-xs text-secondary-text">{p.brand}</span></span></label>)}

@@ -1,4 +1,5 @@
 # Invitation reel editing (preview only)
+- [x] Show the exact sent attachment and filename in Edit reel with a staff-only 10-minute media link and reload handling; distinguish it from saved source projects. Both actual Marky’s/Convive GIFs decode at 1280/390px with no clipping, errors, or focus regression. All 57 targeted tests and latest build pass; no real source links, reels, approvals, previews or emails changed. Preview only.
 - [x] Add staff-only Edit reel with a persistent, explicitly chosen source and the existing audited editor; keep approvals and publication unchanged.
 - [x] Allow explicitly confirmed replacement of an unapproved invitation with a new export, preserving old files and refusing stale or approved replacements.
 - [x] 55 targeted tests pass, including staff denial, original selection, existing edit sessions, approved/stale preview guards and upload failures. Real Marky’s/Convive dialogs, original search, selected controls, Cancel/Escape/focus return and 390px layout pass; no customer reel, link, preview, approval or email changed. Real editing/export/replacement transactions were not performed; no publication.

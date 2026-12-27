@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { checkedPreviewBytes, openOutreachReel, outreachReelDetail, replaceOutreachPreview } from "@/lib/stillframe/outreach-reel.server";
 
 function fixture() {
-  const state = { approved: false, path: "invite/original.gif", saved: true, project: true, frames: 4, uploadError: false, sessionError: false };
+  const state = { approved: false, path: "invite/original.gif", saved: true, project: true, frames: 4, uploadError: false, sessionError: false, signingError: false };
   const writes: { table: string; value: any }[] = [];
   const ranges: number[][] = [];
   const upload = vi.fn(async () => ({ error: state.uploadError ? {} : null }));
   const remove = vi.fn(async () => ({ error: null }));
-  const db: any = { storage: { from: () => ({ upload, remove }) }, from: (table: string) => {
+  const sign = vi.fn(async () => ({ data: state.signingError ? null : { signedUrl: "https://private.example/signed-original.gif" }, error: state.signingError ? {} : null }));
+  const db: any = { storage: { from: () => ({ upload, remove, createSignedUrl: sign }) }, from: (table: string) => {
     let mode = "read"; let value: any; let single = false; let head = false;
     const chain: any = {
       select: (_: string, options?: any) => { head = !!options?.head; return chain; },
@@ -25,7 +26,7 @@ function fixture() {
       },
     }; return chain;
   } };
-  return { db, state, writes, ranges, upload, remove };
+  return { db, state, writes, ranges, upload, remove, sign };
 }
 const gif = { name: "new_1080x1080.gif", type: "image/gif" as const, data: btoa("GIF89a1234567890") };
 beforeEach(() => vi.clearAllMocks());
@@ -36,6 +37,19 @@ describe("invitation reel editing", () => {
     expect(result.source).toBeNull(); expect(result.invitation.approved).toBe(false);
     expect(result.projects).toHaveLength(20); expect(result.hasMore).toBe(true); expect(f.ranges).toEqual([[20, 40]]);
     expect(f.writes).toHaveLength(0);
+  });
+  it("shows the exact sent file with a short-lived private link before approval", async () => {
+    const f = fixture(); const result = await outreachReelDetail(f.db, "invite", "", 1);
+    expect(f.sign).toHaveBeenCalledWith("invite/original.gif", 600);
+    expect(result.invitation.previewUrl).toBe("https://private.example/signed-original.gif");
+    expect(result.invitation.previewError).toBeNull(); expect(result.source).toBeNull();
+    expect(f.writes).toHaveLength(0);
+  });
+  it("reports a sent-file loading failure without hiding editable reels", async () => {
+    const f = fixture(); f.state.signingError = true;
+    const result = await outreachReelDetail(f.db, "invite", "", 1);
+    expect(result.invitation.previewUrl).toBeNull(); expect(result.invitation.previewError).toContain("Couldn't load the sent reel");
+    expect(result.projects).toHaveLength(20);
   });
   it("links the explicitly chosen project and starts audited, time-limited existing editing", async () => {
     const f = fixture(); await expect(openOutreachReel(f.db, "admin", "invite", "project")).resolves.toEqual({ projectId: "project" });
