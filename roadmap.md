@@ -1,3 +1,7 @@
+# Breadcrumb navigation (preview only)
+- [x] Add public and admin navigation trails, excluding home pages and application/embedded screens; use loaded public titles and readable staff labels.
+- [x] Browser checked Pricing, Features, Examples, Blog, a public article, Admin Blog drafts and the current draft at 1280/390px: readable labels, one current-page marker, no overflow, keyboard parent navigation and both home exclusions. Aimanté About → Home works; no console errors or article changes. All 19 breadcrumb/blog tests pass; build OK. No app publication. Other staff pages share the layout but were not individually exercised; true phone hardware and screen readers not checked.
+
 # Blog draft review
 - [x] Store six staff-only drafts separately from public article snapshots.
 - [x] Add staff list, editor, private preview, saving and confirmed publish/unpublish/delete.

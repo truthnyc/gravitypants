@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PageBreadcrumbs } from "@/components/site/PageBreadcrumbs";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
@@ -67,7 +68,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             ))}
           </ul>
         </nav>
-        <main className="min-w-0 flex-1">{children}</main>
+        <main className="min-w-0 flex-1"><PageBreadcrumbs area="admin" />{children}</main>
       </div>
     </div>
   );

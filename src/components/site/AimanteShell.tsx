@@ -17,6 +17,7 @@ import { AimanteFooterNewsletter, AimanteNewsletterPopup } from "@/components/si
 import { getAimanteNewsletterPopup } from "@/lib/site/aimante-newsletter.functions";
 import { DEFAULT_AIMANTE_NEWSLETTER, type AimanteNewsletterContent } from "@/lib/site/aimante-newsletter";
 import { CookieSettingsSlot } from "./CookieSettingsSlot";
+import { PageBreadcrumbs } from "./PageBreadcrumbs";
 
 /** Guides links show only once at least one guide is published. */
 function useHasGuides() {
@@ -264,7 +265,7 @@ export function AimanteShell({ children, homeHref }: { children: ReactNode; home
   return (
     <div className="flex min-h-dvh flex-col bg-site-page font-site text-site-ink">
       <AimanteHeader homeHref={homeHref} />
-      <main id="main" tabIndex={-1} className="min-h-[48dvh] flex-1 outline-hidden">{children}</main>
+      <main id="main" tabIndex={-1} className="min-h-[48dvh] flex-1 outline-hidden"><PageBreadcrumbs aimante />{children}</main>
       <AimanteFooter content={content} showNewsletter={newsletter.data?.configured === true} homeHref={homeHref} />
       <AimanteNewsletterPopup content={content} reel={newsletter.data?.reel ?? null} />
     </div>

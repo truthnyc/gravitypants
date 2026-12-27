@@ -10,6 +10,7 @@ import { SOCIAL_LINKS } from "@/lib/site/social";
 import { AimanteShell, useBrandSite } from "@/components/site/AimanteShell";
 import { MADE_FOR_LINKS } from "@/lib/site/search-pages";
 import { CookieSettingsSlot } from "./CookieSettingsSlot";
+import { PageBreadcrumbs } from "./PageBreadcrumbs";
 
 const STATUS_URL = "https://status.gravitypants.com";
 
@@ -126,5 +127,5 @@ function SiteFooter({ homeHref }: { homeHref?: string }) {
 export function SiteShell({ children, homeHref }: { children: ReactNode; homeHref?: string }) {
   const site = useBrandSite();
   if (site === "aimante") return <AimanteShell>{children}</AimanteShell>;
-  return <div className="flex min-h-dvh flex-col bg-site-page font-site text-site-ink"><SiteHeader variant="site" {...(homeHref ? { homeHref } : {})} /><main id="main" tabIndex={-1} className="min-h-[48dvh] flex-1 outline-hidden">{children}</main><SiteFooter {...(homeHref ? { homeHref } : {})} /><NewsletterPopup /><BrandPreviewHost /></div>;
+  return <div className="flex min-h-dvh flex-col bg-site-page font-site text-site-ink"><SiteHeader variant="site" {...(homeHref ? { homeHref } : {})} /><main id="main" tabIndex={-1} className="min-h-[48dvh] flex-1 outline-hidden"><PageBreadcrumbs />{children}</main><SiteFooter {...(homeHref ? { homeHref } : {})} /><NewsletterPopup /><BrandPreviewHost /></div>;
 }
