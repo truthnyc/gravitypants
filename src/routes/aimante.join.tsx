@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { categorySlug, DEFAULT_BRAND_CATEGORY, PUBLIC_CATEGORIES, BRAND_DESCRIPTION_MAX, type Category } from '@/lib/directory/directory'
 import { useMoodCatalog } from '@/lib/directory/moods'
 import { brandApplicationInput, getInvitePrefill, refreshInvitePreview, submitBrandApplication, type InvitePrefill } from '@/lib/directory/applications.functions'
-import { aimanteHead } from '@/lib/site/brand-site'
+import { aimanteHead, AIMANTE_ORIGIN } from '@/lib/site/brand-site'
 import { cn } from '@/lib/utils'
 import { trackPageView } from '@/lib/site/track'
 import { RIGHTS_WORDING } from '@/lib/directory/reel-claim'
@@ -98,6 +98,7 @@ function Join() {
   }, [expiresAt, refreshPreview])
   const firstName = prefill?.firstName || form.name.trim().split(/\s+/)[0] || ''
   const approved = prefill?.alreadyApproved === true
+  const livePage = approved && prefill?.livePage ? `${AIMANTE_ORIGIN}/b/${prefill.livePage}` : null
   const collapsed = !!invite && !editing
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value }))
 
@@ -128,8 +129,8 @@ function Join() {
         {invite ? (
           <header className="max-w-[700px]">
             <p className="text-[13px] font-semibold text-ap-blue">Your free reel preview</p>
-            <h2 className="mt-3 text-[clamp(30px,4vw,44px)] font-semibold leading-[1.08] tracking-[-0.03em]">{approved ? (firstName ? `${firstName}, your reel is approved.` : 'Your reel is approved.') : (firstName ? `${firstName}, your reel is ready.` : 'Your reel is ready.')}</h2>
-            <p className="mt-5 max-w-[620px] text-[18px] leading-[1.5] text-ap-body">{approved ? "We'll email you when your Aimanté page is ready. In the meantime, here is the reel you approved." : "Take a look, check your details, and we'll prepare your Aimanté page. Nothing goes live until you approve it."}</p>
+            <h2 className="mt-3 text-[clamp(30px,4vw,44px)] font-semibold leading-[1.08] tracking-[-0.03em]">{livePage ? (firstName ? `${firstName}, your reel is live.` : 'Your reel is live.') : approved ? (firstName ? `${firstName}, your reel is approved.` : 'Your reel is approved.') : (firstName ? `${firstName}, your reel is ready.` : 'Your reel is ready.')}</h2>
+            <p className="mt-5 max-w-[620px] text-[18px] leading-[1.5] text-ap-body">{livePage ? 'Your Aimanté page is ready to share. Here is the reel you approved.' : approved ? "We'll email you when your Aimanté page is ready. In the meantime, here is the reel you approved." : "Take a look, check your details, and we'll prepare your Aimanté page. Nothing goes live until you approve it."}</p>
           </header>
         ) : (
         <header className="max-w-[700px]">
@@ -152,6 +153,7 @@ function Join() {
           )}
           {approved ? (
             <div className="max-w-[620px] py-2">
+              {livePage && <Button asChild><a href={livePage} data-cta="invite-view-page">View your Aimanté page</a></Button>}
               {invite ? <ClaimActions token={invite} /> : <Button asChild className="mt-2"><Link to="/directory">Browse Aimanté</Link></Button>}
             </div>
           ) : state === 'sent' ? (

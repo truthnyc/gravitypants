@@ -129,8 +129,24 @@ export const adminListOutreach = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const db = await adminDb(context);
-    const { data, error } = await db.from("brand_outreach").select("id,brand,website,contact,offer,status,summary,angle,brand_slug,draft_subject,draft_email,draft_dm,created_at,updated_at,sent_at,sent_to,sent_cc,known_contact,sent_subject,follow_up_sent_at,gmail_thread_id,opened_at,open_count,clicked_at,click_count,replied_at,link_clicked_at,applied_at,preview_path,approved_at,invite_token").order("created_at", { ascending: false }).limit(200);
+    const { data, error } = await db.from("brand_outreach").select("id,brand,website,contact,offer,status,summary,angle,brand_slug,draft_subject,draft_email,draft_dm,created_at,updated_at,sent_at,sent_to,sent_cc,known_contact,sent_subject,follow_up_sent_at,gmail_thread_id,opened_at,open_count,clicked_at,click_count,replied_at,link_clicked_at,applied_at,preview_path,approved_at,invite_token,rights_confirmed_at").order("created_at", { ascending: false }).limit(200);
     if (error) throw new Error("Couldn't load invited brands.");
+    // An approved invitation whose reel is public shows as On Aimanté, with the page's current address.
+    try {
+      const { inviteLivePages } = await import("@/lib/directory/invite-live.server");
+      const { shouldMarkOnAimante } = await import("@/lib/directory/invite-state");
+      const live = await inviteLivePages(db, data as any[]);
+      for (const row of data as any[]) {
+        const slug = live.get(row.id) ?? null;
+        if (!slug) continue;
+        const promote = shouldMarkOnAimante(row.status, slug);
+        if (!promote && !(row.status === "onboarded" && row.brand_slug !== slug)) continue;
+        const { error: e } = await db.from("brand_outreach").update({ status: "onboarded", brand_slug: slug, updated_at: new Date().toISOString() }).eq("id", row.id).eq("status", row.status);
+        if (e) continue;
+        row.status = "onboarded"; row.brand_slug = slug;
+        if (promote) await log(db, context.userId, "marketing_outreach_status", null, row.id, "onboarded");
+      }
+    } catch { /* the list still loads with stored statuses */ }
     return data as { id: string; brand: string; website: string; contact: string; offer: string; status: OutreachStatus; summary: string; angle: string; brand_slug: string | null; draft_subject: string | null; draft_email: string | null; draft_dm: string | null; created_at: string; updated_at: string; sent_at: string | null; sent_to: string | null; sent_cc: string[]; known_contact: boolean; sent_subject: string | null; follow_up_sent_at: string | null; gmail_thread_id: string | null; opened_at: string | null; open_count: number; clicked_at: string | null; click_count: number; replied_at: string | null; link_clicked_at: string | null; applied_at: string | null; preview_path: string | null; approved_at: string | null; invite_token: string | null }[];
   });
 

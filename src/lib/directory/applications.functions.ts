@@ -41,7 +41,7 @@ export const refreshInvitePreview = createServerFn({ method: 'POST' })
     return signed ? { url: signed.signedUrl, expiresAt: Date.now() + INVITE_LINK_SECONDS * 1000 } : null
   })
 
-export type InvitePrefill = { brand: string; website: string; contact: string; firstName: string; email: string; description: string; preview: { url: string; type: 'video' | 'image'; expiresAt: number } | null; replyTo: string; alreadyApproved: boolean }
+export type InvitePrefill = { brand: string; website: string; contact: string; firstName: string; email: string; description: string; preview: { url: string; type: 'video' | 'image'; expiresAt: number } | null; replyTo: string; alreadyApproved: boolean; livePage: string | null }
 /** Public invite check: returns the prefill fields for a known token, flagged when the brand already approved; an unknown token returns null. */
 export const getInvitePrefill = createServerFn({ method: 'POST' })
   .inputValidator((input: unknown) => z.object({ token: z.string().max(200), test: z.boolean().optional() }).parse(input))
@@ -52,7 +52,7 @@ export const getInvitePrefill = createServerFn({ method: 'POST' })
     const { allowInviteCheck } = await import('./application-limit.server')
     if (!await allowInviteCheck()) return null
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server')
-    const { data: row } = await supabaseAdmin.from('brand_outreach').select('id,brand,website,contact,brand_description,rights_confirmed_at,link_clicked_at,sent_to,preview_path').eq('invite_token', data.token).maybeSingle()
+    const { data: row } = await supabaseAdmin.from('brand_outreach').select('id,brand,website,contact,brand_description,rights_confirmed_at,link_clicked_at,sent_to,preview_path,brand_slug').eq('invite_token', data.token).maybeSingle()
     const view = inviteViewFor(row ? { found: true, applied: !!row.rights_confirmed_at } : null)
     if (view === 'apply' || !row) return null
     if (view === 'invite' && !test && !row.link_clicked_at) await supabaseAdmin.from('brand_outreach').update({ link_clicked_at: new Date().toISOString() }).eq('id', row.id).is('link_clicked_at', null)
@@ -63,8 +63,12 @@ export const getInvitePrefill = createServerFn({ method: 'POST' })
     }
     let replyTo = 'hello@gravitypants.com'
     try { const { marketingSender } = await import('@/lib/stillframe/marketing-send.server'); replyTo = (await marketingSender()).email || replyTo } catch { /* keep default */ }
+    let livePage: string | null = null
+    if (view === 'approved') {
+      try { const { inviteLivePages } = await import('./invite-live.server'); livePage = (await inviteLivePages(supabaseAdmin, [row])).get(row.id) ?? null } catch { /* keep the waiting message */ }
+    }
     const contact = row.contact ?? ''
-    return { brand: row.brand ?? '', website: row.website ?? '', contact, firstName: contact.trim().split(/\s+/)[0] ?? '', email: row.sent_to ?? '', description: (row.brand_description ?? '').slice(0, BRAND_DESCRIPTION_MAX), preview, replyTo, alreadyApproved: view === 'approved' }
+    return { brand: row.brand ?? '', website: row.website ?? '', contact, firstName: contact.trim().split(/\s+/)[0] ?? '', email: row.sent_to ?? '', description: (row.brand_description ?? '').slice(0, BRAND_DESCRIPTION_MAX), preview, replyTo, alreadyApproved: view === 'approved', livePage }
   })
 
 export const reviewInput = z.object({ id: z.string().uuid(), note: z.string().trim().max(1000).optional().default('') })

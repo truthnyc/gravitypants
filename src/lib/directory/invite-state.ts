@@ -13,3 +13,20 @@ export function inviteViewFor(row: InviteRowState | null): InviteView {
   if (!row?.found) return 'apply'
   return row.applied ? 'approved' : 'invite'
 }
+
+export type InvitePageState = { brandStatus: string | null; slug: string | null; liveReels: number }
+
+/**
+ * The public page address part for an approved invitation, or null while the
+ * page is not public yet. "Live" needs all three: the brand's recorded sharing
+ * approval, a public brand page and at least one reel published on it.
+ */
+export function inviteLiveSlug(consent: boolean, page: InvitePageState | null): string | null {
+  if (!consent || !page?.slug || page.brandStatus !== 'live' || page.liveReels < 1) return null
+  return page.slug
+}
+
+/** Whether a tracked invitation should move to "On Aimanté": never a declined or drafted one. */
+export function shouldMarkOnAimante(status: string, liveSlug: string | null): boolean {
+  return !!liveSlug && ['sent', 'replied', 'accepted'].includes(status)
+}
