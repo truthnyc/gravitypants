@@ -1,3 +1,4 @@
+import { blogActionSchema, blogDocSchema, blogSaveSchema, publicationDoc, reservedBlogSlug, type BlogDraft, type BlogListRow } from "@/lib/site/blog-admin";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
@@ -1214,4 +1215,64 @@ export const adminSetShopPlan = createServerFn({ method: "POST" })
     await saveShopPlan(db, data.shop, ws, { handle: data.plan, period: null, checkedAt: new Date().toISOString(), cycleStart: null, cycleEnd: null, cancelAtEnd: false });
     await log(db, ctx.userId, "shop_plan", ws, data.shop, `${data.plan}${until ? ` until ${data.until}` : paid ? ", no end date" : ""}`);
     return { ok: true };
+  });
+
+// Blog drafts stay staff-only; the public table contains only explicitly approved snapshots.
+export const adminBlogList = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ page: z.number().int().min(1).max(10000) }).parse(d))
+  .handler(async ({ data, context }): Promise<{ rows: BlogListRow[]; total: number }> => {
+    const ctx = context as Ctx, db = await adminDb(ctx);
+    const offset = (data.page - 1) * 12;
+    const { data: rows, error, count } = await db.from("blog_drafts").select("id,title:doc->>title,slug:doc->>slug,tag:doc->>tag,updated_at", { count: "exact" }).order("updated_at", { ascending: false }).order("id").range(offset, offset + 11);
+    if (error) throw new Error("Couldn't load blog drafts.");
+    const ids = (rows ?? []).map((r: { id: string }) => r.id);
+    const { data: published, error: publishedError } = ids.length ? await db.from("blog_publications").select("id,published_at").in("id", ids) : { data: [], error: null };
+    if (publishedError) throw new Error("Couldn't check article publication status.");
+    await log(db, ctx.userId, "blog.list", null);
+    return { rows: (rows ?? []).map((r: { id: string; title: string; slug: string; tag: string; updated_at: string }) => ({ ...r, publishedAt: published?.find((p: { id: string }) => p.id === r.id)?.published_at as string | undefined ?? null })), total: (count ?? 0) as number };
+  });
+export const adminBlogGet = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string() }).parse(d))
+  .handler(async ({ data, context }): Promise<BlogDraft | null> => {
+    const ctx = context as Ctx, db = await adminDb(ctx);
+    if (!z.string().uuid().safeParse(data.id).success) return null;
+    const { data: row, error } = await db.from("blog_drafts").select("id,doc,review_notes,updated_at").eq("id", data.id).maybeSingle();
+    if (error) throw new Error("Couldn't load this draft.");
+    if (!row) return null;
+    const { data: live, error: liveError } = await db.from("blog_publications").select("published_at").eq("id", data.id).maybeSingle();
+    if (liveError) throw new Error("Couldn't check publication status.");
+    await log(db, ctx.userId, "blog.read", null, data.id);
+    return { id: row.id, doc: blogDocSchema.parse(row.doc), reviewNotes: row.review_notes, updatedAt: row.updated_at, publishedAt: live?.published_at ?? null };
+  });
+export const adminBlogSave = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((d) => blogSaveSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const ctx = context as Ctx, db = await adminDb(ctx);
+    if (reservedBlogSlug(data.doc.slug)) throw new Error("That slug belongs to an existing blog article. Choose another.");
+    const values = { doc: data.doc, review_notes: data.reviewNotes, updated_at: new Date().toISOString() };
+    const query = data.id ? db.from("blog_drafts").update(values).eq("id", data.id).eq("updated_at", data.updatedAt) : db.from("blog_drafts").insert(values);
+    const { data: row, error } = await query.select("id,updated_at").maybeSingle();
+    if (error) throw new Error(error.code === "23505" ? "That slug is already used by another draft." : "Couldn't save this draft.");
+    if (!row) throw new Error("This draft changed elsewhere. Reload it before saving.");
+    await log(db, ctx.userId, "blog.save", null, row.id);
+    return { id: row.id as string, updatedAt: row.updated_at as string };
+  });
+export const adminBlogAction = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((d) => blogActionSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const ctx = context as Ctx, db = await adminDb(ctx);
+    const { data: row, error: readError } = await db.from("blog_drafts").select("doc,updated_at").eq("id", data.id).maybeSingle();
+    if (readError || !row) throw new Error("This draft could not be found.");
+    if (row.updated_at !== data.updatedAt) throw new Error("This draft changed elsewhere. Reload it before continuing.");
+    if (data.action === "publish") {
+      const doc = publicationDoc(blogDocSchema.parse(row.doc));
+      if (reservedBlogSlug(doc.slug)) throw new Error("That slug belongs to an existing blog article.");
+      const { error } = await db.from("blog_publications").upsert({ id: data.id, doc, published_at: new Date().toISOString() });
+      if (error) throw new Error("Couldn't publish this article.");
+    } else {
+      const { error } = await db.from(data.action === "delete" ? "blog_drafts" : "blog_publications").delete().eq("id", data.id);
+      if (error) throw new Error(`Couldn't ${data.action} this article.`);
+    }
+    await log(db, ctx.userId, `blog.${data.action}`, null, data.id);
+    return { ok: true as const };
   });

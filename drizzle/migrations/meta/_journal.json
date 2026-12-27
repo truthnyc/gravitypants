@@ -813,6 +813,20 @@
       "when": 1798386735456,
       "tag": "0115_shopify_private_template_assignments",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1798388837341,
+      "tag": "0116_blog_drafts_and_publications",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1798388862199,
+      "tag": "0117_blog_publication_access_policies",
+      "breakpoints": true
     }
   ]
 }

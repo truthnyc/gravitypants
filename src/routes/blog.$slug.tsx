@@ -1,4 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { publicBlogPost } from "@/lib/site/blog.functions";
+import { BlogMarkdown } from "@/components/site/BlogMarkdown";
 import { SiteShell } from "@/components/site/SiteShell";
 import { BlogVisual } from "@/components/site/BlogVisual";
 import { SearchPageLinks, relatedLabel } from "@/components/site/SearchPage";
@@ -8,11 +10,13 @@ import { PAGE_METADATA } from "@/lib/site/page-metadata";
 
 
 export const Route = createFileRoute("/blog/$slug")({
-  loader: ({ params }) => {
-    const post = postBySlug(params.slug);
+  loader: async ({ params }) => {
+    const post = postBySlug(params.slug) ?? await publicBlogPost({ data: { slug: params.slug } });
     if (!post) throw notFound();
     return { post };
   },
+  errorComponent: () => <SiteShell><p role="alert" className="p-8">Couldn't load this article. Please try again.</p></SiteShell>,
+  notFoundComponent: () => <SiteShell><div className="p-8"><h1 className="text-[28px] font-semibold">Article not found</h1><Link to="/blog">All posts</Link></div></SiteShell>,
   head: ({ loaderData, params }) => {
     if (!loaderData) {
       return { meta: [{ title: "Not found" }, { name: "robots", content: "noindex" }] };
@@ -67,6 +71,7 @@ function BlogPostPage() {
         <p className="mt-8 text-[13px] font-semibold uppercase tracking-[0.08em] text-site-eyebrow">{post.tag}</p>
         <h1 className="mt-3 text-[36px] font-semibold leading-[1.08] tracking-[-0.03em] text-site-ink md:text-[52px] md:tracking-[-0.035em]">{post.title}</h1>
         <p className="mt-4 text-[15px] text-site-muted">{post.date} · {post.minutes} min read</p>
+        {post.markdown && <BlogMarkdown content={post.markdown} />}
         {post.body.map((block, i) => (
           <section key={i} className="mt-8">
             {block.h && <h2 className="text-[24px] font-semibold tracking-[-0.02em] text-site-ink">{block.h}</h2>}

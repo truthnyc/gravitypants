@@ -101,6 +101,76 @@ export type Database = {
         }
         Relationships: []
       }
+      blog_drafts: {
+        Row: {
+          doc: NonNullable<Json>
+          id: string
+          review_notes: string
+          updated_at: string
+          workspace_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          doc: NonNullable<Json>
+          id?: string
+          review_notes?: string
+          updated_at?: string
+          workspace_id?: string | null
+        }
+        Update: {
+          doc?: NonNullable<Json>
+          id?: string
+          review_notes?: string
+          updated_at?: string
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blog_drafts_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      blog_publications: {
+        Row: {
+          doc: NonNullable<Json>
+          id: string
+          published_at: string
+          workspace_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          doc: NonNullable<Json>
+          id: string
+          published_at?: string
+          workspace_id?: string | null
+        }
+        Update: {
+          doc?: NonNullable<Json>
+          id?: string
+          published_at?: string
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blog_publications_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "blog_drafts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "blog_publications_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       brand_catalog: {
         Row: {
           availability: string

@@ -13,6 +13,8 @@ export type BlogPost = {
   /** Cover image for blog cards; falls back to the default photo set. */
   cover?: string;
   body: { h?: string; p: string[]; visual?: BlogVisualKind }[];
+  /** Database-backed published article. */
+  markdown?: string;
   /** Landing pages this article supports; linked at the end of the article. */
   pages?: string[];
 };

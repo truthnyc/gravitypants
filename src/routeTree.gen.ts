@@ -126,6 +126,8 @@ import { Route as ApiPublicWeeklyReportRouteImport } from './routes/api/public/w
 import { Route as DirectoryCategorySlugRouteImport } from './routes/directory.category.$slug'
 import { Route as EmbedReelIdRouteImport } from './routes/embed.reel.$id'
 import { Route as ShopifyReelIdRouteImport } from './routes/shopify_.reel.$id'
+import { Route as AuthenticatedAdminBlogIndexRouteImport } from './routes/_authenticated/admin/blog.index'
+import { Route as AuthenticatedAdminBlogIdRouteImport } from './routes/_authenticated/admin/blog.$id'
 import { Route as AuthenticatedAdminClientsIdRouteImport } from './routes/_authenticated/admin/clients_.$id'
 import { Route as AuthenticatedAdminTemplatesIndexRouteImport } from './routes/_authenticated/admin/templates.index'
 import { Route as AuthenticatedAdminTemplatesIdRouteImport } from './routes/_authenticated/admin/templates.$id'
@@ -785,6 +787,18 @@ const ShopifyReelIdRoute = ShopifyReelIdRouteImport.update({
   path: '/shopify/reel/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminBlogIndexRoute =
+  AuthenticatedAdminBlogIndexRouteImport.update({
+    id: '/blog/',
+    path: '/blog/',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminBlogIdRoute =
+  AuthenticatedAdminBlogIdRouteImport.update({
+    id: '/blog/$id',
+    path: '/blog/$id',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminClientsIdRoute =
   AuthenticatedAdminClientsIdRouteImport.update({
     id: '/clients_/$id',
@@ -1194,6 +1208,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/app/': typeof AuthenticatedAppIndexRoute
   '/aimante/guides/': typeof AimanteGuidesIndexRoute
+  '/admin/blog/$id': typeof AuthenticatedAdminBlogIdRoute
   '/admin/clients/$id': typeof AuthenticatedAdminClientsIdRoute
   '/admin/templates/$id': typeof AuthenticatedAdminTemplatesIdRouteWithChildren
   '/admin/templates/new': typeof AuthenticatedAdminTemplatesNewRoute
@@ -1231,6 +1246,7 @@ export interface FileRoutesByFullPath {
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/admin/blog/': typeof AuthenticatedAdminBlogIndexRoute
   '/admin/templates/': typeof AuthenticatedAdminTemplatesIndexRoute
   '/app/claim/': typeof AuthenticatedAppClaimIndexRoute
   '/app/templates/': typeof AuthenticatedAppTemplatesIndexRoute
@@ -1360,6 +1376,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/app': typeof AuthenticatedAppIndexRoute
   '/aimante/guides': typeof AimanteGuidesIndexRoute
+  '/admin/blog/$id': typeof AuthenticatedAdminBlogIdRoute
   '/admin/clients/$id': typeof AuthenticatedAdminClientsIdRoute
   '/admin/templates/$id': typeof AuthenticatedAdminTemplatesIdRouteWithChildren
   '/admin/templates/new': typeof AuthenticatedAdminTemplatesNewRoute
@@ -1397,6 +1414,7 @@ export interface FileRoutesByTo {
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/admin/blog': typeof AuthenticatedAdminBlogIndexRoute
   '/admin/templates': typeof AuthenticatedAdminTemplatesIndexRoute
   '/app/claim': typeof AuthenticatedAppClaimIndexRoute
   '/app/templates': typeof AuthenticatedAppTemplatesIndexRoute
@@ -1531,6 +1549,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/aimante/guides/': typeof AimanteGuidesIndexRoute
+  '/_authenticated/admin/blog/$id': typeof AuthenticatedAdminBlogIdRoute
   '/_authenticated/admin/clients_/$id': typeof AuthenticatedAdminClientsIdRoute
   '/_authenticated/admin/templates/$id': typeof AuthenticatedAdminTemplatesIdRouteWithChildren
   '/_authenticated/admin/templates/new': typeof AuthenticatedAdminTemplatesNewRoute
@@ -1568,6 +1587,7 @@ export interface FileRoutesById {
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/_authenticated/admin/blog/': typeof AuthenticatedAdminBlogIndexRoute
   '/_authenticated/admin/templates/': typeof AuthenticatedAdminTemplatesIndexRoute
   '/_authenticated/app/claim/': typeof AuthenticatedAppClaimIndexRoute
   '/_authenticated/app/templates/': typeof AuthenticatedAppTemplatesIndexRoute
@@ -1702,6 +1722,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/app/'
     | '/aimante/guides/'
+    | '/admin/blog/$id'
     | '/admin/clients/$id'
     | '/admin/templates/$id'
     | '/admin/templates/new'
@@ -1739,6 +1760,7 @@ export interface FileRouteTypes {
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/admin/blog/'
     | '/admin/templates/'
     | '/app/claim/'
     | '/app/templates/'
@@ -1868,6 +1890,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/aimante/guides'
+    | '/admin/blog/$id'
     | '/admin/clients/$id'
     | '/admin/templates/$id'
     | '/admin/templates/new'
@@ -1905,6 +1928,7 @@ export interface FileRouteTypes {
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/admin/blog'
     | '/admin/templates'
     | '/app/claim'
     | '/app/templates'
@@ -2038,6 +2062,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/'
     | '/_authenticated/app/'
     | '/aimante/guides/'
+    | '/_authenticated/admin/blog/$id'
     | '/_authenticated/admin/clients_/$id'
     | '/_authenticated/admin/templates/$id'
     | '/_authenticated/admin/templates/new'
@@ -2075,6 +2100,7 @@ export interface FileRouteTypes {
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/_authenticated/admin/blog/'
     | '/_authenticated/admin/templates/'
     | '/_authenticated/app/claim/'
     | '/_authenticated/app/templates/'
@@ -3014,6 +3040,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopifyReelIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin/blog/': {
+      id: '/_authenticated/admin/blog/'
+      path: '/blog'
+      fullPath: '/admin/blog/'
+      preLoaderRoute: typeof AuthenticatedAdminBlogIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/blog/$id': {
+      id: '/_authenticated/admin/blog/$id'
+      path: '/blog/$id'
+      fullPath: '/admin/blog/$id'
+      preLoaderRoute: typeof AuthenticatedAdminBlogIdRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/clients_/$id': {
       id: '/_authenticated/admin/clients_/$id'
       path: '/clients/$id'
@@ -3412,9 +3452,11 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminShopifyStoresRoute: typeof AuthenticatedAdminShopifyStoresRoute
   AuthenticatedAdminSupportRoute: typeof AuthenticatedAdminSupportRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
+  AuthenticatedAdminBlogIdRoute: typeof AuthenticatedAdminBlogIdRoute
   AuthenticatedAdminClientsIdRoute: typeof AuthenticatedAdminClientsIdRoute
   AuthenticatedAdminTemplatesIdRoute: typeof AuthenticatedAdminTemplatesIdRouteWithChildren
   AuthenticatedAdminTemplatesNewRoute: typeof AuthenticatedAdminTemplatesNewRoute
+  AuthenticatedAdminBlogIndexRoute: typeof AuthenticatedAdminBlogIndexRoute
   AuthenticatedAdminTemplatesIndexRoute: typeof AuthenticatedAdminTemplatesIndexRoute
 }
 
@@ -3445,10 +3487,12 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminShopifyStoresRoute: AuthenticatedAdminShopifyStoresRoute,
     AuthenticatedAdminSupportRoute: AuthenticatedAdminSupportRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
+    AuthenticatedAdminBlogIdRoute: AuthenticatedAdminBlogIdRoute,
     AuthenticatedAdminClientsIdRoute: AuthenticatedAdminClientsIdRoute,
     AuthenticatedAdminTemplatesIdRoute:
       AuthenticatedAdminTemplatesIdRouteWithChildren,
     AuthenticatedAdminTemplatesNewRoute: AuthenticatedAdminTemplatesNewRoute,
+    AuthenticatedAdminBlogIndexRoute: AuthenticatedAdminBlogIndexRoute,
     AuthenticatedAdminTemplatesIndexRoute:
       AuthenticatedAdminTemplatesIndexRoute,
   }

@@ -74,3 +74,5 @@
 - Watch-page videos constrain both width and viewport height for every format without cropping, so the complete player stays prominent on shorter screens.
 - The `/embed/reel/$id` player runs the root shell in bare mode (no auth listener, page tracking or notices) because other people's sites frame it where the browser blocks stored sign-in data; keep that route free of app-wide boot.
 - Reels (`/app/reels`): `listReels` reads trigger-kept summary columns only, keyset-paged via `lib/reels/query.ts`, virtualized; pills use `app-ui/StatusBadge`, errors `lib/errors/friendly.ts` — fast and consistent at scale.
+
+- Blog drafts and editorial notes stay staff-only in `blog_drafts`; explicit publishing copies whitelisted content to `blog_publications`, so saved edits never alter public content. Staff actions remain in `admin.functions.ts`; public blog and sitemap use publishable-key reads of snapshots only.

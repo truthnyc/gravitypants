@@ -49,8 +49,11 @@ export const Route = createFileRoute("/sitemap.xml")({
       GET: async ({ request }) => {
         if (siteForUrl(new URL(request.url)) === "aimante") return xml(await aimanteEntries());
         // Directory pages intentionally not listed yet — the public Directory is not part of the marketing site.
+        const { publishedBlogSitemap } = await import("@/lib/site/blog.server");
+        const publishedArticles = await publishedBlogSitemap();
         const entries = [
           ...PAGES.map(page => ({ loc: `${SITE_ORIGIN}${page.path}`, lastmod: page.lastmod, changefreq: page.changefreq, priority: page.priority })),
+          ...publishedArticles.map(post => ({ loc: `${SITE_ORIGIN}/blog/${post.slug}`, lastmod: post.date, changefreq: "monthly", priority: "0.5" })),
           ...POSTS.map(post => ({ loc: `${SITE_ORIGIN}/blog/${post.slug}`, lastmod: isoDate(post.date), changefreq: "yearly", priority: "0.5" })),
         ];
         // Each reel's video is listed once, on its own watch page; galleries carry no video entries.

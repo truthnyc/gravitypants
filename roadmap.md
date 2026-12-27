@@ -1,3 +1,8 @@
+# Blog draft review
+- [x] Store six staff-only drafts separately from public article snapshots.
+- [x] Add staff list, editor, private preview, saving and confirmed publish/unpublish/delete.
+- [x] Browser checked all six real drafts at 1280/390px, private preview, unsaved-change protection, and a temporary article through create/save/reload/publish/private revision/unpublish/delete; no console errors. Existing article preserved; draft public URLs return not found. Six real drafts remain unpublished; anonymous draft access denied. 13 targeted tests pass; full suite: 1,187 passed, 3 skipped (then all 3 newly added public-isolation tests passed separately); latest build OK. No app publication.
+
 # Shopify client templates and thumbnails (preview only)
 - [x] Add store-private assignments, shared catalog filtering and temporary thumbnail links.
 - [x] Verified store isolation and website/artwork RLS in isolated tests; 146 Shopify tests pass and build OK. Real admin store chooser and thumbnail checked at 1280/390px; Shopify thumbnail display and keyboard selection checked with isolated API responses and real saved artwork. No real assignments or template releases made; actual merchant-admin embedding is not exercised.

@@ -14,6 +14,7 @@ const NAV = [
   { to: "/admin/business-legacy", label: "Business (legacy)", icon: Users },
   { to: "/admin/shopify-stores", label: "Shopify stores", icon: Store },
   { to: "/admin/templates", label: "Templates", icon: LayoutTemplate },
+  { to: "/admin/blog", label: "Blog drafts", icon: BookOpen },
   { to: "/admin/published", label: "Published reels", icon: Clapperboard },
   { to: "/admin/reels", label: "Website Reels", icon: Clapperboard },
   { to: "/admin/instagram", label: "Instagram feed", icon: Video },
