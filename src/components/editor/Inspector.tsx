@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { hasKitStyle, kitSwatches } from "@/lib/stillframe/kit-style";
+import { hasBrandTextStyle, kitSwatches } from "@/lib/stillframe/kit-style";
 import { CENTER_FRAMING, clampScale, isReframed, photoScale, RESET_FRAMING, SCALE_MAX, SCALE_MIN } from "@/lib/stillframe/framing";
 import { gradientPresets, normalizeHex, photoName, photoPalette } from "@/lib/stillframe/palette";
 import { ChevronDown, ChevronRight, Clock, Crop, Play, Image as ImageIcon, Minus, Plus, RefreshCw, Shapes, Sparkles, TextQuote, Type } from "lucide-react";
@@ -176,7 +176,7 @@ export function Inspector({
 
   const allowedColors = kitSwatches(kits.find((k) => k.id === kitId));
   return (
-    <BrandPanelContext.Provider value={{ defined: hasKitStyle(kits.find((k) => k.id === kitId)?.style), offBrand }}>
+    <BrandPanelContext.Provider value={{ defined: hasBrandTextStyle(kits.find((k) => k.id === kitId)), offBrand }}>
     <KitSwatchContext.Provider value={allowedColors}>
     <aside className={cn("flex shrink-0 flex-col", embedded ? "w-full" : "overflow-y-auto bg-inspector p-4")}>
       {!hideKit && <BrandKitRow embedded={embedded} kits={kits} kitId={kitId} onKit={actions.onKit} />}

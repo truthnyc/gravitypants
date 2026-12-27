@@ -1,7 +1,7 @@
 import type { EditorDoc } from './data';
 import type { BrandKit, Format, NamedBrandKit, TextSettings } from './types';
 import { applyKitToDoc, useKitLogoInDoc } from './apply-kit';
-import { applyKitStyleToDoc, hasKitStyle, kitSwatches } from './kit-style';
+import { applyKitStyleToDoc, hasBrandTextStyle, hasKitStyle, kitSwatches } from './kit-style';
 import { adaptFactor, projectForFormat, resolveFrameData } from './format-settings';
 
 type ComplianceKit = NamedBrandKit & { default_logo_positions?: BrandKit['default_logo_positions']; logo_size_pct?: number };
@@ -11,7 +11,7 @@ const empty = (): BrandMarkers => ({ headline: false, subline: false, logo: fals
 
 /** Only kit-defined properties count; absent kit styles never produce warnings. */
 export function resetFrameToBrand(doc: EditorDoc, kit: ComplianceKit, index: number, part: BrandPart): EditorDoc {
-  if (!hasKitStyle(kit.style)) return doc;
+  if (part === 'logo' ? !hasKitStyle(kit.style) : !hasBrandTextStyle(kit)) return doc;
   if (part === 'logo') {
     const next = useKitLogoInDoc(doc, kit);
     const positions = { ...next.project.logo.positions, ...kit.default_logo_positions };
@@ -34,7 +34,7 @@ export function resetFrameToBrand(doc: EditorDoc, kit: ComplianceKit, index: num
 }
 
 export function frameBrandMarkers(doc: EditorDoc, kit: ComplianceKit | null | undefined, index: number, format: Format): BrandMarkers {
-  if (!kit || !hasKitStyle(kit.style)) return empty();
+  if (!kit || !hasBrandTextStyle(kit)) return empty();
   const frame = doc.frames[index];
   if (!frame) return empty();
   const actual = resolveFrameData(doc.project, frame, format);

@@ -43,11 +43,20 @@ describe('kit style on reels started from photos', () => {
     expect(rawTextAt(out.frames[1]!, '1:1', 'subline')).toBe('Hello');
     expect(out.frames[0]).toBe(typed.frames[0]);
   });
-  it('leaves template reels, styleless kits and already-worded text alone', () => {
+  it('applies saved fonts when new text is added without optional style settings', () => {
+    const prev = doc();
+    const typed = { ...prev, frames: prev.frames.map((f, i) => i === 1 ? setFrameText({ ...f, subline: { text: '', font_family: 'Arial', size_px: 48 } }, '1:1', '1:1', 'subline', 'Hello') : f) };
+    const out = styleNewText(prev, typed, { ...kit, subline_font: 'Inter', style: null });
+    expect(out.frames[1]?.subline).toMatchObject({ font_family: 'Inter', size_px: 48 });
+    expect(rawTextAt(out.frames[1]!, '1:1', 'subline')).toBe('Hello');
+    expect(out.frames[0]).toBe(typed.frames[0]);
+    expect(out.project).toBe(typed.project);
+  });
+  it('leaves template reels, kits without fonts or settings and already-worded text alone', () => {
     const prev = doc();
     const typed = { ...prev, frames: prev.frames.map((f, i) => i === 0 ? setFrameText(f, '1:1', '1:1', 'headline', 'Hi') : f) };
     expect(styleNewText(prev, { ...typed, project: { ...typed.project, template_id: 't' } }, kit).frames[0]).toBe(typed.frames[0]);
-    expect(styleNewText(prev, typed, { ...kit, style: null })).toBe(typed);
+    expect(styleNewText(prev, typed, { ...kit, headline_font: null, style: null })).toBe(typed);
     const more = { ...typed, frames: typed.frames.map((f, i) => i === 0 ? setFrameText(f, '1:1', '1:1', 'headline', 'Hi there') : f) };
     expect(styleNewText(typed, more, kit)).toBe(more);
   });

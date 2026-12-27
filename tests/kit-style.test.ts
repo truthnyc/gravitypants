@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyKitToDoc } from "@/lib/stillframe/apply-kit";
-import { applyKitStyleToDoc, dropBanned, kitSizePx, kitSwatches } from "@/lib/stillframe/kit-style";
+import { applyKitStyleToDoc, dropBanned, hasBrandTextStyle, kitSizePx, kitSwatches } from "@/lib/stillframe/kit-style";
 import type { EditorDoc } from "@/lib/stillframe/data";
 import type { Format, Frame, NamedBrandKit } from "@/lib/stillframe/types";
 
@@ -24,6 +24,13 @@ const doc = (): EditorDoc => ({
 });
 
 describe("kit style", () => {
+  it('counts either saved font as a text style without requiring additional settings', () => {
+    expect(hasBrandTextStyle(kit({ style: null }))).toBe(true);
+    expect(hasBrandTextStyle(kit({ headline_font: null, subline_font: 'Inter', style: null }))).toBe(true);
+    expect(hasBrandTextStyle(kit({ headline_font: ' ', subline_font: null, style: {} }))).toBe(false);
+    expect(hasBrandTextStyle(kit({ headline_font: null, style: { headline: { weight: 700 } } }))).toBe(true);
+    expect(hasBrandTextStyle(null)).toBe(false);
+  });
   it("a kit with no new fields changes nothing", () => {
     const d = doc();
     expect(applyKitStyleToDoc(d, kit())).toBe(d);

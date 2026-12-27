@@ -35,6 +35,16 @@ describe('export brand check', () => {
     const d = onBrand(); d.frames[0]!.headline = { ...d.frames[0]!.headline!, color: '#FF0000' };
     expect(brandCheck(d, { ...kit, style: null }, formats).filter(i => i.kind === 'style')).toEqual([]);
   });
+  it('recognizes font-only styles in export checks and restores the font without layout changes', () => {
+    const d = onBrand(); d.frames[0]!.headline = { ...d.frames[0]!.headline!, font_family: 'Arial', size_px: 55 };
+    const fontsOnly = { ...kit, style: null };
+    const items = brandCheck(d, fontsOnly, formats).filter(i => i.kind === 'style');
+    expect(items).toHaveLength(2);
+    const fixed = applyBrandFix(d, fontsOnly, items[0]!);
+    expect(fixed.frames[0]?.headline).toMatchObject({ font_family: 'Georgia', size_px: 55, text: 'Real words' });
+    expect(fixed.frames[1]).toBe(d.frames[1]);
+    expect(brandCheck(fixed, fontsOnly, formats).filter(i => i.kind === 'style')).toEqual([]);
+  });
   it('flags low contrast and offers the better kit colour where that size reads it', () => {
     const d = onBrand();
     const items = brandCheck(d, kit, ['1:1'], { measure: (i) => (i === 1 ? 0.95 : 0.1) }).filter(i => i.kind === 'contrast');

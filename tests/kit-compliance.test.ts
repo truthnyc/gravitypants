@@ -12,10 +12,37 @@ const doc = (): EditorDoc => ({ project: { id: 'p', workspace_id: 'w', name: 'Re
 
 describe('kit compliance in Edit', () => {
   it('never marks or resets kits without a defined style', () => {
-    const d = doc(); const noStyle = { ...kit, style: null };
+    const d = doc(); const noStyle = { ...kit, headline_font: null, style: null };
     expect(frameBrandMarkers(d, noStyle, 0, '1:1')).toEqual({ headline: false, subline: false, logo: false });
     expect(resetFrameToBrand(d, noStyle, 0, 'headline')).toBe(d);
-    expect(frameBrandMarkers(d, { ...kit, style: {} }, 0, '1:1').headline).toBe(false);
+    expect(frameBrandMarkers(d, { ...noStyle, style: {} }, 0, '1:1').headline).toBe(false);
+  });
+  it('recognizes font-only kits and restores headline fonts without adding layout settings', () => {
+    const d = doc(); const fontsOnly = { ...kit, style: null };
+    expect(frameBrandMarkers(d, fontsOnly, 0, '1:1').headline).toBe(true);
+    const reset = resetFrameToBrand(d, fontsOnly, 0, 'headline');
+    for (const format of formats) {
+      expect(frameBrandMarkers(reset, fontsOnly, 0, format).headline).toBe(false);
+      expect(frameForFormat(reset.frames[0]!, format).headline?.font_family).toBe('Georgia');
+      expect(frameForFormat(reset.frames[0]!, format).headline?.size_px).toBe(55);
+    }
+    expect(reset.frames[0]?.headline?.text).toBe('Real words');
+    expect(reset.frames[1]).toBe(d.frames[1]);
+    expect(reset.project).toBe(d.project);
+    expect(reset.frames[0]?.format_overrides?.['1:1']?.photo).toEqual(d.frames[0]?.format_overrides?.['1:1']?.photo);
+  });
+  it('restores a font-only subline without changing the headline or other frames', () => {
+    const d = doc(); const first = d.frames[0]!;
+    first.subline = { text: 'Subline words', font_family: 'Arial', size_px: 30 };
+    first.format_overrides = { ...first.format_overrides, '1:1': { subline: { font_family: 'Arial', size_px: 25 } } };
+    const fontsOnly = { ...kit, headline_font: null, subline_font: 'Inter', style: null };
+    expect(frameBrandMarkers(d, fontsOnly, 0, '1:1').subline).toBe(true);
+    const reset = resetFrameToBrand(d, fontsOnly, 0, 'subline');
+    expect(reset.frames[0]?.subline).toEqual({ text: 'Subline words', font_family: 'Inter', size_px: 30 });
+    expect(reset.frames[0]?.format_overrides?.['1:1']?.subline).toEqual({ font_family: 'Inter', size_px: 25 });
+    expect(reset.frames[0]?.headline).toBe(first.headline);
+    expect(reset.frames[1]).toBe(d.frames[1]);
+    expect(frameBrandMarkers(reset, fontsOnly, 0, '1:1').subline).toBe(false);
   });
   it('detects per-size departures and resets only the selected text at every size', () => {
     const d = doc(); const reset = resetFrameToBrand(d, kit, 0, 'headline');

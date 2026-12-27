@@ -1,5 +1,6 @@
 import type { EditorDoc } from "./data";
 import { textAt } from "./frame-text";
+import { applyKitToDoc } from "./apply-kit";
 import { FORMAT_RATIO, type Format, type Frame, type FrameVisualSettings, type KitStyle, type KitTextStyle, type KitVoice, type NamedBrandKit, type TextSettings } from "./types";
 
 /** Text size as % of the frame's shorter side. */
@@ -23,6 +24,11 @@ export function hasKitStyle(style: KitStyle | null | undefined): boolean {
   return text(style.headline) || text(style.subline) || Boolean(style.colors_allowed)
     || Boolean(style.positions && Object.values(style.positions).some(Boolean))
     || set(style.subline_with_headline) || set(style.pace) || set(style.transition);
+}
+
+/** Saved font families are text styles, even without optional layout settings. */
+export function hasBrandTextStyle(kit: NamedBrandKit | null | undefined): boolean {
+  return Boolean(kit && (kit.headline_font?.trim() || kit.subline_font?.trim() || hasKitStyle(kit.style)));
 }
 
 export type KitStyleMode = "override" | "fill";
@@ -113,12 +119,12 @@ export function cleanVoice(v: KitVoice | null | undefined): KitVoice | null {
  * restyled; words, photos, pace and transitions stay as they are.
  */
 export function styleNewText(prev: EditorDoc, next: EditorDoc, kit: NamedBrandKit | null | undefined): EditorDoc {
-  if (next.project.template_id || !kit?.style || !hasKitStyle(kit.style)) return next;
+  if (next.project.template_id || !hasBrandTextStyle(kit)) return next;
   const main = next.project.primary_format;
   const words = (f: Frame | undefined, el: "headline" | "subline") => (f ? textAt(f, main, el).trim() : "");
   const fresh = next.frames.map((f, i) => (["headline", "subline"] as const).filter((el) => words(f, el) && !words(prev.frames.find((p) => p.id === f.id) ?? prev.frames[i], el)));
   if (!fresh.some((els) => els.length)) return next;
-  const styledDoc = applyKitStyleToDoc(next, kit);
+  const styledDoc = applyKitStyleToDoc(applyKitToDoc(next, kit ?? null), kit);
   return { ...next, frames: next.frames.map((f, i) => {
     const els = fresh[i] ?? [];
     const s = styledDoc.frames[i];

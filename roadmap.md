@@ -1,3 +1,8 @@
+# Font-only brand kit text style (preview only)
+- [x] Count saved headline/subline fonts as a defined text style in Edit and shared compliance/reset helpers; preserve optional settings, logo behavior, words and other frames.
+- [x] Apply the same saved-font rule when first adding words to photo-only reels, without altering template layouts; export warning/fix uses the shared compliance helpers.
+- [x] 39 kit/creation/export tests and current build pass. Browser confirms font-only Brand style recognition using an isolated kit response in the affected read-only editor; no customer data saved. Reset behavior exercised by tests, not a real writable customer session. Reviewed kit selection/open-time repair, first-word styling, template creation, preview/rendering, Shopify text settings and export check/fix; optional style application remains separate from fonts already applied by identity selection.
+
 # Breadcrumb navigation (preview only)
 - [x] Add public and admin navigation trails, excluding home pages and application/embedded screens; use loaded public titles and readable staff labels.
 - [x] Browser checked Pricing, Features, Examples, Blog, a public article, Admin Blog drafts and the current draft at 1280/390px: readable labels, one current-page marker, no overflow, keyboard parent navigation and both home exclusions. Aimanté About → Home works; no console errors or article changes. All 19 breadcrumb/blog tests pass; build OK. No app publication. Other staff pages share the layout but were not individually exercised; true phone hardware and screen readers not checked.
