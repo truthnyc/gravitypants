@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, fmtBytes, fmtDate, PageTitle, Pill, planLabel, statusLabel, statusTone } from "@/components/admin/AdminShell";
+import { Card, fmtBytes, fmtDate, PageTitle, planLabel } from "@/components/admin/AdminShell";
+import { ClientPlanLabel, ClientStatusLabel, complimentaryDate } from "@/components/admin/ClientPlanStatus";
 import { adminClients, adminInviteClient } from "@/lib/stillframe/admin.functions";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -94,9 +95,9 @@ function Clients() {
                   <div className="font-medium">{c.name}</div>
                   <div className="text-secondary-text">{c.ownerEmail}</div>
                 </td>
-                <td className="px-4 py-3">{planLabel(c.plan)}{c.comp && " (free)"}</td>
-                <td className="px-4 py-3"><Pill tone={statusTone(c.status)}>{statusLabel(c.status)}</Pill></td>
-                <td className="px-4 py-3 nums">{fmtDate(c.plan === "trial" ? c.trialEndsAt : c.comp ? c.compUntil : c.renewsAt)}</td>
+                <td className="px-4 py-3"><ClientPlanLabel client={c} /></td>
+                <td className="px-4 py-3"><ClientStatusLabel client={c} /></td>
+                <td className="px-4 py-3 nums">{c.comp ? complimentaryDate(c.compUntil) : fmtDate(c.plan === "trial" ? c.trialEndsAt : c.renewsAt)}</td>
                 <td className="px-4 py-3 nums">{c.exportsThisMonth}</td>
                 <td className="px-4 py-3 nums">{c.ads}</td>
                 <td className="px-4 py-3 nums">{fmtBytes(c.storageBytes)}</td>

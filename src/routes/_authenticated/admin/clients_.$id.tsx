@@ -10,7 +10,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, fmtBytes, fmtDate, fmtDateTime, fmtMoney, Pill, planLabel, statusLabel, statusTone } from "@/components/admin/AdminShell";
+import { Card, fmtBytes, fmtDate, fmtDateTime, fmtMoney, Pill, planLabel } from "@/components/admin/AdminShell";
+import { ClientPlanLabel, ClientStatusLabel } from "@/components/admin/ClientPlanStatus";
 import { MediaImage } from "@/components/stillframe/MediaImage";
 import { adminAction, adminClient, adminSupport, adminTeamInvite, adminTeamInviteChange } from "@/lib/stillframe/admin.functions";
 
@@ -75,9 +76,9 @@ function ClientPage() {
           <h1 className="break-words text-[28px] font-bold tracking-[-0.02em]">{c.name}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 break-all text-[14px] text-secondary-text">
             {c.ownerEmail}
-            <Pill tone="accent">{planLabel(c.plan)}{c.comp ? " · free" : ""}</Pill>
-            <Pill tone={statusTone(c.status)}>{statusLabel(c.status)}</Pill>
           </div>
+          <div className="mt-2 break-words text-[14px] font-medium"><ClientPlanLabel client={c} /></div>
+          <div className="mt-1"><ClientStatusLabel client={c} /></div>
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-2">
           <Button variant="plain" size="header" onClick={() => document.getElementById("ads")?.scrollIntoView({ behavior: "smooth" })}>View Their Ads</Button>
@@ -141,7 +142,7 @@ function ClientPage() {
             )}
           </div>
           <dl className="grid grid-cols-2 gap-y-1.5 text-[14px]">
-            <dt className="text-secondary-text">Plan</dt><dd>{planLabel(c.plan)}{c.comp && ` (free until ${fmtDate(c.compUntil)})`}</dd>
+            <dt className="text-secondary-text">Plan</dt><dd className="min-w-0 break-words"><ClientPlanLabel client={c} /></dd>
             <dt className="text-secondary-text">Stripe status</dt><dd>{data.stripeStatus ?? "No subscription"}</dd>
             <dt className="text-secondary-text">Trial ends</dt><dd className="nums">{fmtDate(c.trialEndsAt)}</dd>
             <dt className="text-secondary-text">Next invoice</dt><dd className="nums">{data.next ? `${fmtMoney(data.next.amount)} on ${fmtDate(new Date(data.next.date * 1000).toISOString())}` : "—"}</dd>
