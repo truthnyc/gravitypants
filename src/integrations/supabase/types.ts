@@ -3884,6 +3884,7 @@ export type Database = {
           new_until: string | null
           published_at: string | null
           settings: NonNullable<Json>
+          shopify_stores: string[]
           slides: NonNullable<Json>
           slug: string | null
           sort_order: number
@@ -3912,6 +3913,7 @@ export type Database = {
           new_until?: string | null
           published_at?: string | null
           settings?: NonNullable<Json>
+          shopify_stores?: string[]
           slides?: NonNullable<Json>
           slug?: string | null
           sort_order?: number
@@ -3939,6 +3941,7 @@ export type Database = {
           new_until?: string | null
           published_at?: string | null
           settings?: NonNullable<Json>
+          shopify_stores?: string[]
           slides?: NonNullable<Json>
           slug?: string | null
           sort_order?: number

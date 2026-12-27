@@ -9,6 +9,7 @@ import { MAX_SLIDES } from "@/lib/stillframe/template-doc";
 import type { Template } from "@/lib/stillframe/data";
 import type { Format, Frame, ProjectWithFrames } from "@/lib/stillframe/types";
 import { fetchGoogleFonts } from "@/lib/stillframe/font-list.server";
+import { templateCards } from "@/lib/shopify/template-cards.server";
 
 const id = z.string().uuid();
 const textPatch = z.object({
@@ -63,7 +64,7 @@ export const Route = createFileRoute("/api/public/shopify/reel")({
           if (!current) return json({ error: "Reel not found." }, 404);
           if (b.action === "fonts") return json(await fetchGoogleFonts());
           const p = current.project;
-          const templates = await listTemplates(ctx.admin);
+          const templates = await listTemplates(ctx.admin, ctx.shop);
           const uploads = `${ctx.ws}/shopify/uploads/`;
 
           /** Rebuilds slides with the reel's template, size, logo and sign-off, keeping words. */
@@ -169,7 +170,7 @@ export const Route = createFileRoute("/api/public/shopify/reel")({
           }
 
           const reel = b.action === "get" ? current : await loadReel(ctx.admin, ctx.ws, b.id);
-          return json({ ...reel, notice, maxSlides: MAX_SLIDES, templates: templates.map((t) => ({ id: t.id, name: t.name, thumbnail_url: t.thumbnail_url })) });
+          return json({ ...reel, notice, maxSlides: MAX_SLIDES, templates: await templateCards(ctx.admin, templates) });
         }),
     },
   },

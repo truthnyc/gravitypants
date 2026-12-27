@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { OutsideAdmin, PlanBar, UpgradeButton, useShopPlan } from "@/components/shopify/ShopPlan";
 import { MANAGED_PLAN_NOTE } from "@/lib/shopify/app-pricing";
 import { placeholderBlock, placeholderBlockMessage } from "@/lib/stillframe/placeholder-text";
+import { TemplatePicker } from "@/components/shopify/TemplatePicker";
 
 type TemplateLite = { id: string; name: string; thumbnail_url: string | null };
 type ReelResponse = { project: ProjectWithFrames; urls: Record<string, string>; templates: TemplateLite[]; notice?: string | null; maxSlides?: number };
@@ -224,21 +225,7 @@ function ShopifyReel() {
               {panel === "style" && <ReelStylePanel project={reel.project} index={Math.min(selectedSlide, reel.project.frames.length - 1)} onChange={updateStyle} onReset={() => send({ action: "reset-style" })} onVisible={(visible) => send({ action: "logo-visible", index: Math.min(selectedSlide, reel.project.frames.length - 1), visible })} />}
               {panel === "words" && <WordsPanel project={reel.project} busy={busy} onSave={(frames, signoff) => send({ action: "words", frames, signoff })} />}
               {panel === "template" && (
-                <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {reel.templates.map((t) => (
-                    <li key={t.id}>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => send({ action: "template", templateId: t.id })}
-                        aria-pressed={reel.project.template_id === t.id}
-                        className="w-full rounded border border-border p-2 text-left text-sm aria-pressed:border-primary disabled:opacity-60"
-                      >
-                        {t.name}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <TemplatePicker templates={reel.templates} selected={reel.project.template_id ?? null} busy={busy} onSelect={(templateId) => void send({ action: "template", templateId })} />
               )}
               {panel === "photos" && (
                 <div className="space-y-3 rounded border border-border p-4">

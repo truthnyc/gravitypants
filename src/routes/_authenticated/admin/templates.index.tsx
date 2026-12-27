@@ -125,7 +125,7 @@ function AdminTemplates() {
       <p className="mb-1 text-[13px] text-secondary-text">Content › Templates</p>
       <PageTitle
         title="Templates"
-        sub={"Global templates appear for every user under the \u201cGravity Pants\u201d tab. Drag rows to set their order."}
+        sub={"Shared templates appear under the \u201cGravity Pants\u201d tab; store-specific templates appear only in assigned Shopify stores. Drag rows to set their order."}
         right={<Button size="header" onClick={() => void newTemplate()}><Plus className="size-4" strokeWidth={1.7} /> New template</Button>}
       />
 
@@ -197,7 +197,7 @@ function AdminTemplates() {
                   <td className={cn("nums whitespace-nowrap px-3", archived && "opacity-50")}>{slides.length} · {docDuration({ slides }).toFixed(1)}s</td>
                   <td className={cn("px-3", archived && "opacity-50")}><StatusPill status={r.status} /></td>
                   <td className={cn("whitespace-nowrap px-3", archived && "opacity-50")}>
-                    {r.status === "draft" && !r.version ? "—" : r.audience?.length ? <span className="inline-flex items-center gap-1"><Lock className="size-3.5 text-icon" strokeWidth={1.7} />{audienceLabel(r.audience)}</span> : "All users"}
+                    {r.status === "draft" && !r.version ? "—" : r.shopify_stores?.length ? <span className="inline-flex items-center gap-1"><Lock className="size-3.5 text-icon" strokeWidth={1.7} />{r.shopify_stores.length} Shopify {r.shopify_stores.length === 1 ? "store" : "stores"}</span> : r.audience?.length ? <span className="inline-flex items-center gap-1"><Lock className="size-3.5 text-icon" strokeWidth={1.7} />{audienceLabel(r.audience)}</span> : "All users"}
                   </td>
                   <td className="px-3">
                     <button
@@ -224,7 +224,7 @@ function AdminTemplates() {
                         {r.status === "published" ? (
                           <DropdownMenuItem onSelect={() => void run(r.id, "unpublish", "Unpublished")}><EyeOff className="size-4" strokeWidth={1.7} /> Unpublish</DropdownMenuItem>
                         ) : r.status === "draft" ? (
-                          <DropdownMenuItem onSelect={() => { if (confirm(`Publish \u201c${r.name}\u201d for ${r.audience?.length ? audienceLabel(r.audience) : "all users"}?`)) void run(r.id, "publish", "Published"); }}><Eye className="size-4" strokeWidth={1.7} /> Publish</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => { if (confirm(`Publish \u201c${r.name}\u201d for ${r.shopify_stores?.length ? `${r.shopify_stores.length} assigned Shopify stores` : r.audience?.length ? audienceLabel(r.audience) : "all users"}?`)) void run(r.id, "publish", "Published"); }}><Eye className="size-4" strokeWidth={1.7} /> Publish</DropdownMenuItem>
                         ) : null}
                         {r.status !== "archived" ? (
                           <DropdownMenuItem onSelect={() => void run(r.id, "archive", "Archived")}><Archive className="size-4" strokeWidth={1.7} /> Archive</DropdownMenuItem>

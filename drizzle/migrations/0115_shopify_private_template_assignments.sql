@@ -1,0 +1,5 @@
+ALTER TABLE public.templates ADD COLUMN shopify_stores text[] NOT NULL DEFAULT '{}'::text[];
+COMMENT ON COLUMN public.templates.shopify_stores IS 'Empty means shared; nonempty means private to these canonical Shopify shop domains and platform staff.';
+CREATE INDEX templates_shopify_stores_idx ON public.templates USING gin(shopify_stores);
+ALTER POLICY "Read templates" ON public.templates USING (((source = 'system' AND status = 'published' AND cardinality(shopify_stores) = 0) OR (source <> 'system' AND ((is_workspace_member(workspace_id::text) AND ((created_by = auth.uid()) OR (visibility = 'team'))) OR has_support_session(workspace_id::text))) OR has_role(auth.uid(), 'admin'::app_role)));
+ALTER POLICY "Signed-in users read system template art" ON storage.objects USING (bucket_id = 'media' AND (storage.foldername(name))[1] = 'system' AND auth.uid() IS NOT NULL AND EXISTS (SELECT 1 FROM public.workspace_members wm WHERE wm.user_id = auth.uid()) AND ((storage.foldername(name))[2] <> 'templates' OR EXISTS (SELECT 1 FROM public.templates t WHERE t.id::text = (storage.foldername(name))[3])));

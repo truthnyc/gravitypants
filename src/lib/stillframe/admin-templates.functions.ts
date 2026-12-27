@@ -105,6 +105,15 @@ export const adminTemplateGet = createServerFn({ method: "GET" })
     return row as any;
   });
 
+export const adminTemplateStores = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = await adminDb(context as any);
+    const { data, error } = await db.from("shopify_shops").select("shop_domain, display_host").is("uninstalled_at", null).order("shop_domain");
+    if (error) throw new Error("Couldn't load Shopify stores.");
+    return (data ?? []) as { shop_domain: string; display_host: string | null }[];
+  });
+
 export const adminTemplateCreate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -154,13 +163,19 @@ export const adminTemplateSave = createServerFn({ method: "POST" })
 export const adminTemplatePublish = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
-    z.object({ id: z.string().uuid(), doc: docSchema, audience: z.array(z.enum(["starter", "simple", "business", "team"])), newBadge: z.boolean(), featured: z.boolean() }).parse(d),
+    z.object({ id: z.string().uuid(), doc: docSchema, audience: z.array(z.enum(["starter", "simple", "business", "team"])), newBadge: z.boolean(), featured: z.boolean(), shopifyStores: z.array(z.string().regex(/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/)).max(200).optional() }).parse(d),
   )
   .handler(async ({ data, context }) => {
     const ctx = context as any as Ctx;
     const db = await adminDb(ctx);
-    const { data: row } = await db.from("templates").select("version").eq("id", data.id).eq("source", "system").maybeSingle();
+    const { data: row } = await db.from("templates").select("version, shopify_stores").eq("id", data.id).eq("source", "system").maybeSingle();
     if (!row) throw new Error("That template doesn't exist.");
+    const stores = [...new Set(data.shopifyStores ?? row.shopify_stores ?? [])];
+    if (stores.length) {
+      if (data.doc.format !== "9:16") throw new Error("Store-specific Shopify templates must use 9:16.");
+      const { data: found, error } = await db.from("shopify_shops").select("shop_domain").in("shop_domain", stores).is("uninstalled_at", null);
+      if (error || found?.length !== stores.length) throw new Error("Choose connected Shopify stores only.");
+    }
     const doc = { ...(data.doc as TemplateDoc), featured: data.featured };
     const now = new Date();
     const { error } = await db
@@ -173,6 +188,7 @@ export const adminTemplatePublish = createServerFn({ method: "POST" })
         version: (row.version ?? 0) + 1,
         published_at: now.toISOString(),
         audience: data.audience,
+        shopify_stores: stores,
         new_until: data.newBadge ? new Date(now.getTime() + 14 * 86400000).toISOString() : null,
       })
       .eq("id", data.id);

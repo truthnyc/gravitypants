@@ -1,3 +1,7 @@
+# Shopify client templates and thumbnails (preview only)
+- [x] Add store-private assignments, shared catalog filtering and temporary thumbnail links.
+- [x] Verified store isolation and website/artwork RLS in isolated tests; 146 Shopify tests pass and build OK. Real admin store chooser and thumbnail checked at 1280/390px; Shopify thumbnail display and keyboard selection checked with isolated API responses and real saved artwork. No real assignments or template releases made; actual merchant-admin embedding is not exercised.
+
 # Channels workspace and badge placement (preview only)
 - [x] Show the current workspace from the switcher's existing source in the page, Manage panels and Connect dialogs; align desktop badges next to buttons without changing phone rows or channel behavior.
 - [x] Browser checked 360/390/768/1024/1280/1440px with disconnected, connected and two-button attention states, long workspace/account names, equal desktop rows, 12px badge/action gaps, keyboard opening/Escape/focus return, loading space and a single-workspace fixture. Real workspace switch updates the label to match the switcher. 30 channel tests pass; full suite rerun: 1,135 pass, 3 skipped; build OK. Initial suite run had one intermittent unrelated newsletter token-tampering failure; no newsletter files changed.

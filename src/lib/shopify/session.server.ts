@@ -3,6 +3,7 @@
 import { decryptToken, encryptToken, migrateOfflineToken, refreshOfflineToken, tokenExpiry, verifySessionTokenForApps } from "./shopify.server";
 import { shopifyApps, type ShopifyApp } from "./apps.server";
 import { tokenAction } from "./token-state";
+import { templateForShop } from "./template-access";
 
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -65,15 +66,17 @@ export async function handle(fn: () => Promise<Response>) {
 }
 
 /** Published Gravity Pants templates that can open in 9:16, featured first. */
-export async function listTemplates(admin: Awaited<ReturnType<typeof shopFromRequest>>["admin"]) {
-  const { data } = await admin
+export async function listTemplates(admin: Awaited<ReturnType<typeof shopFromRequest>>["admin"], shop: string) {
+  const { data, error } = await admin
     .from("templates")
     .select("*")
     .eq("source", "system")
     .eq("status", "published")
+    .or(`shopify_stores.eq.{},shopify_stores.cs.{${shop}}`)
     .order("featured", { ascending: false })
     .order("sort_order", { ascending: true });
-  return (data ?? []).filter((t) => ((t.settings as { primary_format?: string } | null)?.primary_format ?? t.format ?? "9:16") === "9:16" && ((t.settings as { frames?: unknown[] } | null)?.frames?.length ?? 0) > 0);
+  if (error) throw new ShopError("Templates couldn't be loaded. Please try again.", 503);
+  return (data ?? []).filter((t) => templateForShop(t, shop));
 }
 
 type ShopRow = { shop_domain: string; access_token: string; refresh_token: string | null; token_expires_at: string | null; refresh_token_expires_at: string | null };

@@ -39,7 +39,7 @@ export const Route = createFileRoute("/api/public/shopify/products")({
           }
           if (!items.length) return json({ error: "We couldn't copy these product photos. Please try again." }, 502);
 
-          const templates = await listTemplates(ctx.admin);
+          const templates = await listTemplates(ctx.admin, ctx.shop);
           const template = (templates.find((t) => t.is_reusable) ?? templates[0]) as unknown as Template | undefined;
           if (!template) return json({ error: "No templates are available right now." }, 503);
 

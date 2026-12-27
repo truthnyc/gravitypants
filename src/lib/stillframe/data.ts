@@ -672,6 +672,7 @@ export type Template = {
   status?: "draft" | "published" | "archived";
   featured?: boolean;
   audience?: string[];
+  shopify_stores?: string[];
   new_until?: string | null;
   version?: number;
 };
@@ -738,7 +739,7 @@ export function useTemplates() {
         .order("updated_at", { ascending: false });
       if (error) throw error;
       // Staff can read drafts; customers' pickers only ever list published ready-made ones. Featured first.
-      const list = ((data ?? []) as unknown as Template[]).filter((t) => t.source !== "system" || (t.status ?? "published") === "published");
+      const list = ((data ?? []) as unknown as Template[]).filter((t) => t.source !== "system" || ((t.status ?? "published") === "published" && !t.shopify_stores?.length));
       return [...list.filter((t) => t.featured), ...list.filter((t) => !t.featured)];
     },
   });

@@ -20,6 +20,7 @@ import { ANCHORS } from "@/render/renderFrame";
 import type { Format } from "@/lib/stillframe/types";
 import { cn } from "@/lib/utils";
 import { adminTemplatesKey, audienceLabel, TemplateThumb } from "@/components/admin/TemplateAdminBits";
+import { TemplateStoreOptions } from "@/components/admin/TemplateStoreOptions";
 
 export const Route = createFileRoute("/_authenticated/admin/templates/$id/edit")({
   head: () => ({ meta: [
@@ -111,10 +112,10 @@ function Builder({ row, refetch }: { row: any; refetch: () => void }) {
       setBusy(false);
     }
   }
-  async function doPublish(opts: { audience: string[]; newBadge: boolean; featured: boolean }) {
+  async function doPublish(opts: { audience: string[]; newBadge: boolean; featured: boolean; shopifyStores: string[] }) {
     setBusy(true);
     try {
-      await publish({ data: { id: row.id, doc: { ...doc, slug: slugify(doc.slug || doc.name) }, audience: opts.audience as any, newBadge: opts.newBadge, featured: opts.featured } });
+      await publish({ data: { id: row.id, doc: { ...doc, slug: slugify(doc.slug || doc.name) }, audience: opts.audience as any, newBadge: opts.newBadge, featured: opts.featured, shopifyStores: opts.shopifyStores } });
       toast(`Published \u201c${doc.name}\u201d`);
       setPublishing(false);
       await refresh();
@@ -655,19 +656,21 @@ function ThumbnailEditor({ doc, onChange, upload }: { doc: TemplateDoc; onChange
 
 function PublishDialog({ open, onOpenChange, row, doc, busy, onPublish }: {
   open: boolean; onOpenChange: (o: boolean) => void; row: any; doc: TemplateDoc; busy: boolean;
-  onPublish: (o: { audience: string[]; newBadge: boolean; featured: boolean }) => void;
+  onPublish: (o: { audience: string[]; newBadge: boolean; featured: boolean; shopifyStores: string[] }) => void;
 }) {
   const [limited, setLimited] = useState<boolean>(Boolean(row.audience?.length));
   const [plans, setPlans] = useState<string[]>(row.audience ?? []);
+  const [storeOnly, setStoreOnly] = useState(Boolean(row.shopify_stores?.length));
+  const [stores, setStores] = useState<string[]>(row.shopify_stores ?? []);
   const [newBadge, setNewBadge] = useState(!row.version);
   const [featured, setFeatured] = useState(doc.featured);
   useEffect(() => { if (open) setFeatured(doc.featured); }, [open, doc.featured]);
-  const audience = limited ? plans : [];
+  const audience = !storeOnly && limited ? plans : [];
   const version = (row.version ?? 0) + 1;
-  const invalid = limited && !plans.length;
+  const invalid = storeOnly ? !stores.length || doc.format !== "9:16" : limited && !plans.length;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[560px] gap-0 overflow-hidden p-0">
+      <DialogContent className="max-h-[90dvh] max-w-[560px] gap-0 overflow-y-auto p-0">
         <div className="flex gap-4 p-6 pb-4">
           <TemplateThumb row={{ format: doc.format, thumbnail_url: doc.thumbnail_url, style: doc.style }} size={44} />
           <div>
@@ -679,17 +682,17 @@ function PublishDialog({ open, onOpenChange, row, doc, busy, onPublish }: {
         </div>
         <div className="px-6">
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-secondary-text">Who can use it</p>
-          <button type="button" onClick={() => setLimited(false)} className={cn("mb-2 flex w-full gap-3 rounded-sm p-3 text-left shadow-card", !limited && "bg-primary/5 ring-2 ring-primary")}>
-            <Radio on={!limited} />
+          <button type="button" onClick={() => { setLimited(false); setStoreOnly(false); }} className={cn("mb-2 flex w-full gap-3 rounded-sm p-3 text-left shadow-card", !limited && !storeOnly && "bg-primary/5 ring-2 ring-primary")}>
+            <Radio on={!limited && !storeOnly} />
             <span><b className="block text-[14px] font-semibold">All users</b><span className="text-[13px] text-secondary-text">Every account, including Free plans. Shown under the {"\u201c"}Gravity Pants{"\u201d"} tab.</span></span>
           </button>
-          <div className={cn("flex w-full gap-3 rounded-sm p-3 text-left shadow-card", limited && "bg-primary/5 ring-2 ring-primary")}>
-            <button type="button" onClick={() => setLimited(true)} className="flex gap-3 text-left">
-              <Radio on={limited} />
+          <div className={cn("flex w-full gap-3 rounded-sm p-3 text-left shadow-card", limited && !storeOnly && "bg-primary/5 ring-2 ring-primary")}>
+            <button type="button" onClick={() => { setLimited(true); setStoreOnly(false); }} className="flex gap-3 text-left">
+              <Radio on={limited && !storeOnly} />
               <span><b className="block text-[14px] font-semibold">Only these plans</b><span className="text-[13px] text-secondary-text">Others see it with a lock and an upgrade prompt.</span></span>
             </button>
           </div>
-          {limited && (
+          {limited && !storeOnly && (
             <div className="mt-2 flex gap-5 pl-10">
               {PLAN_AUDIENCE.map(([k, l]) => (
                 <label key={k} className="flex h-9 items-center gap-2 text-[13px]">
@@ -698,6 +701,14 @@ function PublishDialog({ open, onOpenChange, row, doc, busy, onPublish }: {
               ))}
             </div>
           )}
+          <button type="button" onClick={() => setStoreOnly(true)} className={cn("mt-2 flex w-full gap-3 rounded-sm p-3 text-left shadow-card", storeOnly && "bg-primary/5 ring-2 ring-primary")}>
+            <Radio on={storeOnly} />
+            <span><b className="block text-[14px] font-semibold">Selected Shopify stores</b><span className="text-[13px] text-secondary-text">Private to the stores you choose. Not shown to other stores or website customers.</span></span>
+          </button>
+          {storeOnly && <>
+            {doc.format !== "9:16" && <p role="alert" className="mt-2 text-sm text-destructive">Use 9:16 for a Shopify template.</p>}
+            <TemplateStoreOptions selected={stores} onChange={setStores} />
+          </>}
           <div className="mt-4 space-y-3 border-t border-border pb-5 pt-4">
             <label className="flex items-center justify-between gap-3">
               <span><span className="block text-[14px]">Show a {"\u201c"}New{"\u201d"} badge</span><span className="text-[12px] text-secondary-text">On the template card for 14 days</span></span>
@@ -712,11 +723,11 @@ function PublishDialog({ open, onOpenChange, row, doc, busy, onPublish }: {
         <div className="flex flex-wrap items-center gap-3 bg-canvas px-6 py-4">
           <p className="flex min-w-0 flex-1 items-start gap-1.5 text-[12px] text-secondary-text">
             <CircleCheck className="mt-0.5 size-3.5 shrink-0 text-success-text" strokeWidth={1.7} />
-            {limited ? `Customers on ${audienceLabel(plans) || "the chosen plans"} can use it; others see a lock.` : "Appears in the \u201cGravity Pants\u201d tab right away."}
+            {storeOnly ? "Only the selected stores can use it in Shopify, alongside shared templates." : limited ? `Customers on ${audienceLabel(plans) || "the chosen plans"} can use it; others see a lock.` : "Appears in the \u201cGravity Pants\u201d tab right away."}
           </p>
           <Button variant="secondary" size="header" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button size="header" disabled={busy || invalid} onClick={() => onPublish({ audience, newBadge, featured })}>
-            {limited ? `Publish to ${plans.length} ${plans.length === 1 ? "plan" : "plans"}` : "Publish to all users"}
+          <Button size="header" disabled={busy || invalid} onClick={() => onPublish({ audience, newBadge, featured, shopifyStores: storeOnly ? stores : [] })}>
+            {storeOnly ? `Publish to ${stores.length} ${stores.length === 1 ? "store" : "stores"}` : limited ? `Publish to ${plans.length} ${plans.length === 1 ? "plan" : "plans"}` : "Publish to all users"}
           </Button>
         </div>
       </DialogContent>

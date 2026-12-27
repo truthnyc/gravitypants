@@ -65,6 +65,7 @@
 - SVG uploads share `svg-safety.ts` before preview/storage, including Directory server uploads, to remove active content.
 - Strict export fonts; FontPicker uses Drawer/Popover. Export components share size/quality/estimate rules for parity.
 - Shopify uses shared editor controls/format helpers with shop-verified saves; its font picker core avoids account hooks to keep iframe identity Shopify-only.
+- Store-private templates use `templates.shopify_stores`; all Shopify selection/mutation paths filter by the verified shop, website RLS/pickers exclude assignments, and thumbnail links are signed only for authorized templates to prevent cross-store disclosure.
 - Google font catalog is shared server-side; account/Shopify entries verify their own identities.
 - Tutorial/Help share `guide.ts`; `GuideScreenshot` uses CDN captures cropped for privacy, independent of the editor.
 - Public referral instructions live at `/referrals`; shared plan FAQ entries carry typed optional guide links so Pricing and Help point to the same explanation.

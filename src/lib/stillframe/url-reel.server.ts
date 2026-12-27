@@ -280,6 +280,7 @@ async function openRead(ws: string, token: string): Promise<ProductRead | null> 
 
 async function draftTemplates(db: SupabaseClient, ws: string, format: Format) {
   const { data: tpl } = await db.from("templates").select("id, name, format, featured, source, status, sort_order, settings")
+    .eq("shopify_stores", "{}")
     .or(`workspace_id.eq.${ws},visibility.eq.global,source.eq.system`).order("sort_order", { ascending: true });
   const withCounts = (tpl ?? []).map(({ settings, ...t }) => ({ ...t, slideCount: ((settings as { frames?: unknown[] } | null)?.frames ?? []).length || undefined }));
   // A wider pool than three, so each story can take the template whose slide count is closest to its own.
