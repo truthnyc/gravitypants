@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware'
 import { BRAND_DESCRIPTION_MAX, BRAND_MOODS_MAX, BRAND_NAME_MAX, CATEGORIES, isPublicCategory } from './directory'
-import { decodeApplicationLogo, normalizeWebsite, websiteInput } from './application-security'
+import { decodeApplicationLogo, normalizeWebsite, websiteInput, websiteTaken } from './application-security'
 import { inviteViewFor } from './invite-state'
 
 const logoSchema = z.object({
@@ -82,14 +82,14 @@ export const submitBrandApplication = createServerFn({ method: 'POST' })
     if (!await allowBrandRequest()) return { error: 'Too many submissions. Please try again in an hour.' }
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server')
     const { url: website, key } = normalizeWebsite(data.website)
-    const [{ data: duplicate, error: duplicateError }, { data: existingBrands, error: brandsError }] = await Promise.all([
+    const [{ data: duplicate, error: duplicateError }, { data: existingBrands, error: brandsError }, { data: inv }] = await Promise.all([
       supabaseAdmin.from('brand_requests').select('id').eq('website_key', key).not('category', 'is', null).limit(1),
       supabaseAdmin.from('directory_brands').select('website_url'),
+      data.invite ? supabaseAdmin.from('brand_outreach').select('id,website').eq('invite_token', data.invite).is('applied_at', null).maybeSingle() : Promise.resolve({ data: null }),
     ])
     if (duplicateError || brandsError) return { error: "We couldn't check your application. Please try again." }
-    if (duplicate?.length || existingBrands?.some((brand) => {
-      try { return brand.website_url && normalizeWebsite(brand.website_url).key === key } catch { return false }
-    })) return { error: 'A brand or application with this website already exists. Contact help@gravitypants.com for an update.' }
+    const outreachId: string | null = inv?.id ?? null
+    if (websiteTaken({ key, duplicateRequest: !!duplicate?.length, brandWebsites: (existingBrands ?? []).map((brand) => brand.website_url), inviteWebsite: inv?.website ?? null })) return { error: 'A brand or application with this website already exists. Contact help@gravitypants.com for an update.' }
     const { publicClient } = await import('@/lib/site/reels.server')
     const db = publicClient()
     const moods = [...new Set(data.moods)]
@@ -99,11 +99,6 @@ export const submitBrandApplication = createServerFn({ method: 'POST' })
     ])
     if (!category || !isPublicCategory(data.category) || (validMoods ?? []).length !== moods.length) return { error: 'Choose a valid category and moods.' }
 
-    let outreachId: string | null = null
-    if (data.invite) {
-      const { data: inv } = await supabaseAdmin.from('brand_outreach').select('id').eq('invite_token', data.invite).is('applied_at', null).maybeSingle()
-      outreachId = inv?.id ?? null
-    }
     const requestId = crypto.randomUUID()
     let logoUrl: string | null = null
     if (data.logo) {
@@ -182,10 +177,12 @@ export const approveBrandApplication = createServerFn({ method: 'POST' })
       : { _request_id: data.id, _admin_id: context.userId }
     const { data: brandId, error } = await supabaseAdmin.rpc('approve_brand_request', args)
     if (error) throw new Error(error.message)
+    const { data: linked } = await supabaseAdmin.from('directory_brands').select('status').eq('id', String(brandId)).maybeSingle()
+    const existingPage = !!linked && linked.status !== 'draft'
     if (request) {
       try {
         const { sendTemplateEmail } = await import('@/lib/email-templates/send-email')
-        await sendTemplateEmail('brand-application', request.email, { templateData: { subject: `${request.brand}'s Aimanté application was approved`, heading: 'Your application was approved', paragraphs: [`We created a draft Aimanté page for ${request.brand}. Our team will review its reels and publish the page when it is ready.`, 'Once your page is live, you can get an optional "As seen on Aimanté" badge for your website from your brand kit: https://aimante.co/brand-kit'] }, idempotencyKey: `aimante-application-approved-${data.id}` })
+        await sendTemplateEmail('brand-application', request.email, { templateData: { subject: `${request.brand}'s Aimanté application was approved`, heading: 'Your application was approved', paragraphs: [existingPage ? `${request.brand}'s Aimanté page is confirmed. We'll email you when it is ready to share.` : `We created a draft Aimanté page for ${request.brand}. Our team will review its reels and publish the page when it is ready.`, 'Once your page is live, you can get an optional "As seen on Aimanté" badge for your website from your brand kit: https://aimante.co/brand-kit'] }, idempotencyKey: `aimante-application-approved-${data.id}` })
       } catch (emailError) { console.error('brand approval email failed', emailError) }
     }
     return { brandId: String(brandId) }

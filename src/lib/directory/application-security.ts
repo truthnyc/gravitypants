@@ -8,6 +8,14 @@ export function normalizeWebsite(value: string) {
   return { url: url.toString(), key: url.host.toLowerCase().replace(/^www\./, '') }
 }
 
+/** An invited brand may approve its own invitation even when staff already created its page; every other match on an existing brand or application blocks. */
+export function websiteTaken(input: { key: string; duplicateRequest: boolean; brandWebsites: (string | null)[]; inviteWebsite: string | null }) {
+  if (input.duplicateRequest) return true
+  const keyOf = (value: string | null) => { try { return value ? normalizeWebsite(value).key : null } catch { return null } }
+  if (keyOf(input.inviteWebsite) === input.key) return false
+  return input.brandWebsites.some((website) => keyOf(website) === input.key)
+}
+
 export const websiteInput = z.string().trim().min(1, 'Add your website.').max(300).refine((value) => {
   try { normalizeWebsite(value); return true } catch { return false }
 }, 'Enter a valid website address.')
