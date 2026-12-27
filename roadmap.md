@@ -1,8 +1,8 @@
 # Private blog visuals (preview only)
 - [x] Add structured figures with captions, alternative text, section placement and ordering; staff-only private screenshot upload and public-example selection; draft/public rendering shares the same presentation and explicit snapshot publication.
-- [ ] Illustrate all six real drafts with available screenshots and published examples, preserving article text and keeping them unpublished.
-- [ ] Check editing, upload, preview, privacy, publication isolation, tests and build.
-- [ ] Exact Shopify merchant screens and Klaviyo library screenshots await the user's uploads; no invented service screens.
+- [x] All six drafts illustrated with 18 captioned figures: six supplied Shopify captures, one supplied Klaviyo Images capture, real tutorial screenshots and two existing published reel posters. Article text preserved; all six remain unpublished.
+- [x] Real staff upload/save/reload and all six previews checked at 1280/390px with no horizontal overflow or console errors; sample images decoded. Ordering, removal and unsaved-change protection checked without saving temporary changes. Visitor cannot open the unpublished Shopify article or staff area; private bucket and staff-only read policy confirmed. All 29 blog tests pass; latest build OK and typecheck passes. No app publication or customer/service transaction performed.
+- [x] Supplied screenshots cropped to remove plan/usage and merchant metadata, stored privately through the draft uploader. Shopify product-media capture is labeled as the product editor, not proof of storefront playback. Earlier tutorial captures and published posters are explicitly labeled, not claimed as newly generated walkthrough results. Exact product-link review/three-draft and storefront playback captures remain editorial refinements, not invented substitutes; current drafts have real supporting visuals.
 
 # Published reel replacement and sharp thumbnails (preview only)
 - [x] Confirm live Stellar EQ MP4 is the 16:44 export pinned at 16:47; newer export is 16:55, no pending update. Share saves metadata/poster, not reviewed live video.
