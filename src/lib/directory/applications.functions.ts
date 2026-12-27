@@ -52,8 +52,8 @@ export const getInvitePrefill = createServerFn({ method: 'POST' })
     const { allowInviteCheck } = await import('./application-limit.server')
     if (!await allowInviteCheck()) return null
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server')
-    const { data: row } = await supabaseAdmin.from('brand_outreach').select('id,brand,website,contact,brand_description,applied_at,link_clicked_at,sent_to,preview_path').eq('invite_token', data.token).maybeSingle()
-    const view = inviteViewFor(row ? { found: true, applied: !!row.applied_at } : null)
+    const { data: row } = await supabaseAdmin.from('brand_outreach').select('id,brand,website,contact,brand_description,rights_confirmed_at,link_clicked_at,sent_to,preview_path').eq('invite_token', data.token).maybeSingle()
+    const view = inviteViewFor(row ? { found: true, applied: !!row.rights_confirmed_at } : null)
     if (view === 'apply' || !row) return null
     if (view === 'invite' && !test && !row.link_clicked_at) await supabaseAdmin.from('brand_outreach').update({ link_clicked_at: new Date().toISOString() }).eq('id', row.id).is('link_clicked_at', null)
     let preview: InvitePrefill['preview'] = null
@@ -82,13 +82,35 @@ export const submitBrandApplication = createServerFn({ method: 'POST' })
     if (!await allowBrandRequest()) return { error: 'Too many submissions. Please try again in an hour.' }
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server')
     const { url: website, key } = normalizeWebsite(data.website)
-    const [{ data: duplicate, error: duplicateError }, { data: existingBrands, error: brandsError }, { data: inv }] = await Promise.all([
-      supabaseAdmin.from('brand_requests').select('id').eq('website_key', key).not('category', 'is', null).limit(1),
+    const [{ data: duplicate, error: duplicateError }, { data: existingBrands, error: brandsError }, { data: inv, error: inviteError }] = await Promise.all([
+      supabaseAdmin.from('brand_requests').select('id,outreach_id,status').eq('website_key', key).not('category', 'is', null).limit(1),
       supabaseAdmin.from('directory_brands').select('website_url'),
-      data.invite ? supabaseAdmin.from('brand_outreach').select('id,website').eq('invite_token', data.invite).is('applied_at', null).maybeSingle() : Promise.resolve({ data: null }),
+      data.invite ? supabaseAdmin.from('brand_outreach').select('id,website,status,rights_confirmed_at').eq('invite_token', data.invite).maybeSingle() : Promise.resolve({ data: null, error: null }),
     ])
-    if (duplicateError || brandsError) return { error: "We couldn't check your application. Please try again." }
+    if (duplicateError || brandsError || inviteError) return { error: "We couldn't check your application. Please try again." }
+    let inviteMatches = false
+    try { inviteMatches = !!inv?.website && normalizeWebsite(inv.website).key === key } catch { /* invalid saved website cannot authorize approval */ }
+    if (data.invite && !inviteMatches) return { error: 'This invitation does not match your website. Open the original invitation and try again.' }
     const outreachId: string | null = inv?.id ?? null
+    const existing = duplicate?.[0]
+    // A bearer invitation can confirm consent only for its own linked application.
+    // Do not alter the application, send duplicate application emails, or publish.
+    if (inv && existing?.outreach_id === inv.id && ['pending', 'approved'].includes(existing.status)) {
+      const { isTestInviteRequest } = await import('./application-limit.server')
+      if (data.test || isTestInviteRequest() || inv.rights_confirmed_at) return { ok: true }
+      const { RIGHTS_WORDING_VERSION } = await import('./reel-claim')
+      const now = new Date().toISOString()
+      const { data: recorded, error: consentError } = await supabaseAdmin.from('brand_outreach').update({
+        applied_at: now, approved_at: now, status: inv.status === 'onboarded' ? 'onboarded' : 'accepted', updated_at: now,
+        rights_confirmed_at: now, rights_wording_version: RIGHTS_WORDING_VERSION, rights_confirmed_email: data.email,
+      }).eq('id', inv.id).eq('invite_token', data.invite!).is('rights_confirmed_at', null).select('id').maybeSingle()
+      if (consentError) return { error: "We couldn't record your approval. Please try again." }
+      if (!recorded) {
+        const { data: confirmed, error: checkError } = await supabaseAdmin.from('brand_outreach').select('rights_confirmed_at').eq('id', inv.id).eq('invite_token', data.invite!).maybeSingle()
+        if (checkError || !confirmed?.rights_confirmed_at) return { error: "We couldn't record your approval. Please try again." }
+      }
+      return { ok: true }
+    }
     if (websiteTaken({ key, duplicateRequest: !!duplicate?.length, brandWebsites: (existingBrands ?? []).map((brand) => brand.website_url), inviteWebsite: inv?.website ?? null })) return { error: 'A brand or application with this website already exists. Contact help@gravitypants.com for an update.' }
     const { publicClient } = await import('@/lib/site/reels.server')
     const db = publicClient()

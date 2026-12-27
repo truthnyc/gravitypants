@@ -1,3 +1,8 @@
+# Existing invitation sharing consent
+- [x] Reuse a pending/approved application linked to the exact invitation and website; record consent once without changing the application, sending duplicate emails or publishing. Invalid/unlinked/declined cases remain blocked; test mode never records consent.
+- [x] 214 Directory tests pass (3 existing skips); build OK. Real Marky’s preview submissions succeeded at 1280/390px. Live Aimanté invitation renders in read-only test mode. Live records still have one linked application, no consent and no Directory reel.
+- [ ] Publish the app before asking Marky’s to retry its live invitation. A real brand consent submission and subsequent staff publication were deliberately not performed on the brand’s behalf.
+
 # Invitation reel editing (preview only)
 - [x] Show the exact sent attachment and filename in Edit reel with a staff-only 10-minute media link and reload handling; distinguish it from saved source projects. Both actual Marky’s/Convive GIFs decode at 1280/390px with no clipping, errors, or focus regression. All 57 targeted tests and latest build pass; no real source links, reels, approvals, previews or emails changed. Preview only.
 - [x] Add staff-only Edit reel with a persistent, explicitly chosen source and the existing audited editor; keep approvals and publication unchanged.
