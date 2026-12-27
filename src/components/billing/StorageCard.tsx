@@ -8,6 +8,7 @@ import { getStripeEnvironment } from "@/lib/stripe";
 import { getWorkspaceId } from "@/lib/stillframe/workspace";
 import { getStorageUsage, setStorageAddon } from "@/lib/stillframe/storage.functions";
 import { STORAGE_ADDON, formatGB } from "@/lib/stillframe/storage-limits";
+import { STORAGE_PLAN_REQUIRED } from "@/lib/stillframe/storage-billing";
 
 export function useStorageUsage() {
   const get = useServerFn(getStorageUsage);
@@ -50,7 +51,7 @@ export function StorageCard({ canManage }: { canManage: boolean }) {
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button asChild variant="plain"><Link to="/app/storage">Free up space</Link></Button>
-        {canManage && (data.paid ? (
+        {canManage && (data.canAddStorage ? (
           <>
             <Button disabled={busy || data.addonUnits >= STORAGE_ADDON.max} onClick={() => void change(data.addonUnits + 1)}>
               Add {STORAGE_ADDON.gb} GB · ${STORAGE_ADDON.price}/month
@@ -60,10 +61,13 @@ export function StorageCard({ canManage }: { canManage: boolean }) {
             )}
           </>
         ) : (
-          <Button asChild><Link to="/pricing">Upgrade to add storage</Link></Button>
+          <Button asChild><Link to="/pricing">{data.paid ? "Choose a plan to add storage" : "Upgrade to add storage"}</Link></Button>
         ))}
       </div>
-      {canManage && data.paid && (
+      {canManage && data.paid && !data.canAddStorage && (
+        <p className="mt-2 text-[12px] text-secondary-text">{STORAGE_PLAN_REQUIRED}</p>
+      )}
+      {canManage && data.canAddStorage && (
         <p className="mt-2 text-[12px] text-secondary-text">Added to your plan's monthly bill, prorated. Remove anytime.</p>
       )}
     </section>

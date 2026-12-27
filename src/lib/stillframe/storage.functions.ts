@@ -3,12 +3,13 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 import { planTier } from "./plan";
 import { STORAGE_ADDON, storageLimitFor } from "./storage-limits";
+import { canBillStorage, STORAGE_PLAN_REQUIRED } from "./storage-billing";
 
 const uuid = /^[0-9a-f-]{36}$/i;
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 export type StorageFile = { name: string; bytes: number; created_at: string; kind: string; in_use: boolean };
-export type StorageUsage = { used: number; limit: number; addonUnits: number; paid: boolean; files: StorageFile[] };
+export type StorageUsage = { used: number; limit: number; addonUnits: number; paid: boolean; canAddStorage: boolean; files: StorageFile[] };
 
 async function payerFor(supabase: any, ws: string): Promise<string> {
   const { data } = await supabase.rpc("billing_source", { _ws: ws });
@@ -31,7 +32,7 @@ export const getStorageUsage = createServerFn({ method: "POST" })
     if (error) { console.error("workspace_storage_files", error); throw new Error("Couldn't read storage."); }
     const tier = planTier(eff as never);
     const payer = await payerFor(sb, data.workspaceId);
-    const { data: wb } = await sb.from("workspace_billing").select("storage_addon_units").eq("workspace_id", payer).maybeSingle();
+    const { data: wb } = await sb.from("workspace_billing").select("storage_addon_units, stripe_subscription_id, plan, status, current_period_end").eq("workspace_id", payer).maybeSingle();
     const addonUnits = tier ? Number(wb?.storage_addon_units ?? 0) : 0;
     const list = ((files ?? []) as any[]).map((f) => ({ ...f, bytes: Number(f.bytes) })) as StorageFile[];
     list.sort((a, b) => b.bytes - a.bytes);
@@ -40,6 +41,7 @@ export const getStorageUsage = createServerFn({ method: "POST" })
       limit: storageLimitFor(tier, addonUnits),
       addonUnits,
       paid: tier != null,
+      canAddStorage: canBillStorage(tier != null, wb),
       files: list.slice(0, 300),
     };
   });
@@ -80,8 +82,8 @@ export const setStorageAddon = createServerFn({ method: "POST" })
     const { data: eff } = await sb.rpc("effective_billing", { _ws: data.workspaceId });
     if (!planTier(eff as never)) return { error: "Extra storage is available on paid plans. Choose a plan first." };
     const payer = await payerFor(sb, data.workspaceId);
-    const { data: wb } = await sb.from("workspace_billing").select("stripe_subscription_id").eq("workspace_id", payer).maybeSingle();
-    if (!wb?.stripe_subscription_id) return { error: "This plan isn't billed here, so storage can't be added. Contact support." };
+    const { data: wb } = await sb.from("workspace_billing").select("stripe_subscription_id, plan, status, current_period_end").eq("workspace_id", payer).maybeSingle();
+    if (!canBillStorage(true, wb)) return { error: STORAGE_PLAN_REQUIRED };
     try {
       const stripe = createStripeClient(data.environment);
       const sub = await stripe.subscriptions.retrieve(wb.stripe_subscription_id);
