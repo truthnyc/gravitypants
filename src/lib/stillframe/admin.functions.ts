@@ -226,6 +226,36 @@ export const adminOutreachReelUrl = createServerFn({ method: "POST" })
     return { url: signed.signedUrl };
   });
 
+/** Invitation-only reels remain editable before brand approval; every entry checks staff on the server. */
+export const adminOutreachReelDetail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), search: z.string().max(100).default(""), page: z.number().int().min(1).max(10000).default(1) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const { outreachReelDetail } = await import("./outreach-reel.server");
+    const result = await outreachReelDetail(db, data.id, data.search, data.page);
+    await log(db, context.userId, "marketing_outreach_reel_review", null, data.id);
+    return result;
+  });
+
+export const adminOpenOutreachReel = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), projectId: z.string().uuid(), confirmed: z.literal(true) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const { openOutreachReel } = await import("./outreach-reel.server");
+    return openOutreachReel(db, context.userId, data.id, data.projectId);
+  });
+
+export const adminReplaceOutreachReel = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), expectedPath: z.string().min(1).max(1000), media: previewMedia, confirmed: z.literal(true) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context);
+    const { replaceOutreachPreview } = await import("./outreach-reel.server");
+    return replaceOutreachPreview(db, context.userId, data.id, data.expectedPath, data.media);
+  });
+
 export const adminDeleteOutreach = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))

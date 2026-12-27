@@ -402,6 +402,7 @@ export type Database = {
           open_count: number
           opened_at: string | null
           preview_path: string | null
+          preview_project_id: string | null
           replied_at: string | null
           replies_checked_at: string | null
           rfc_message_id: string | null
@@ -445,6 +446,7 @@ export type Database = {
           open_count?: number
           opened_at?: string | null
           preview_path?: string | null
+          preview_project_id?: string | null
           replied_at?: string | null
           replies_checked_at?: string | null
           rfc_message_id?: string | null
@@ -487,6 +489,7 @@ export type Database = {
           open_count?: number
           opened_at?: string | null
           preview_path?: string | null
+          preview_project_id?: string | null
           replied_at?: string | null
           replies_checked_at?: string | null
           rfc_message_id?: string | null
@@ -503,7 +506,15 @@ export type Database = {
           website?: string
           workspace_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "brand_outreach_preview_project_id_fkey"
+            columns: ["preview_project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       brand_reel_claims: {
         Row: {

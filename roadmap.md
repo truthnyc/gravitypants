@@ -1,3 +1,8 @@
+# Invitation reel editing (preview only)
+- [x] Add staff-only Edit reel with a persistent, explicitly chosen source and the existing audited editor; keep approvals and publication unchanged.
+- [x] Allow explicitly confirmed replacement of an unapproved invitation with a new export, preserving old files and refusing stale or approved replacements.
+- [x] 55 targeted tests pass, including staff denial, original selection, existing edit sessions, approved/stale preview guards and upload failures. Real Marky’s/Convive dialogs, original search, selected controls, Cancel/Escape/focus return and 390px layout pass; no customer reel, link, preview, approval or email changed. Real editing/export/replacement transactions were not performed; no publication.
+
 # Staff Directory replacement (preview only)
 - [x] Add Replace with latest export to live reels in All Directory reels and expanded brand pages, including editorial brands. Staff-only review compares the live video and the original project's latest MP4; explicit approval copies to a unique path, clears old clips, preserves listing metadata and old files, and refuses stale reviews or existing pending updates.
 - [x] Real Stellar EQ review and latest-export playback checked at 1280/390px; Cancel, Escape and focus return pass without replacing customer media. Targeted replacement, copy and media tests pass; live guard exemptions confirmed. No app publication or actual customer replacement performed.

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { PageTitle } from "@/components/admin/AdminShell";
+import { OutreachReelEditor } from "@/components/admin/OutreachReelEditor";
 import { MarketingEmailSend } from "@/components/admin/MarketingEmailSend";
 import { MarketingTemplates } from "@/components/admin/MarketingTemplates";
 import { FollowUpEmailPreview } from "@/components/admin/FollowUpEmailPreview";
@@ -234,9 +235,12 @@ function InvitedBrands() {
   useEffect(() => { if (q.data && !synced.current) { synced.current = true; sync.mutate(); } }, [q.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const sent = rows.filter((r) => r.sent_at), pct = (n: number) => sent.length ? `${Math.round((n / sent.length) * 100)}%` : "–";
   const nOpened = sent.filter((r) => r.opened_at).length, nClicked = sent.filter((r) => r.clicked_at).length, nReplied = sent.filter((r) => r.replied_at || ["replied", "accepted", "declined", "onboarded"].includes(r.status)).length;
+  const reelEditTrigger = useRef<HTMLButtonElement | null>(null);
+  const [reelEditing, setReelEditing] = useState<{ id: string; brand: string } | null>(null);
   const [followUp, setFollowUp] = useState<{ id: string; brand: string; offer: string } | null>(null);
   const [editing, setEditing] = useState<EditableOutreachRow | null>(null);
   return <section className="mt-10 border-t border-border pt-6" aria-label="Invited brands">
+    {reelEditing && <OutreachReelEditor id={reelEditing.id} brand={reelEditing.brand} onReturnFocus={() => reelEditTrigger.current?.focus()} onClose={() => setReelEditing(null)} />}
     {followUp && <FollowUpDialog row={followUp} onClose={() => setFollowUp(null)} />}
     {editing && <OutreachDraftDialog row={editing} onClose={() => setEditing(null)} />}
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Invited brands <span className="text-sm font-normal tabular-nums text-secondary-text">{sent.length} sent · {rows.filter((r) => r.link_clicked_at).length} clicked · {rows.filter((r) => r.applied_at).length} applied</span></h2><Button variant="outline" size="sm" disabled={sync.isPending} onClick={() => sync.mutate()}><RefreshCw className={`size-4 ${sync.isPending ? "animate-spin" : ""}`} strokeWidth={1.7} />{sync.isPending ? "Checking…" : "Check replies"}</Button></div>
@@ -249,7 +253,7 @@ function InvitedBrands() {
         <td className="tabular-nums">{new Date(r.created_at).toLocaleDateString()}</td>
         <td className="text-xs tabular-nums text-secondary-text">{!r.sent_at ? "Not sent" : <div className="space-y-0.5"><div>Sent {shortDate(r.sent_at)}</div>{r.opened_at ? <div className="text-foreground">Opened {r.open_count > 1 ? `${r.open_count}×` : shortDate(r.opened_at)}</div> : <div>Not opened</div>}{r.clicked_at && <div className="text-foreground">Clicked {r.click_count > 1 ? `${r.click_count}×` : shortDate(r.clicked_at)}</div>}{r.replied_at && <div className="font-medium text-foreground">Replied {shortDate(r.replied_at)}</div>}</div>}</td>
         <td className="text-xs tabular-nums text-secondary-text">{r.applied_at ? <span className="font-medium text-foreground">Applied {shortDate(r.applied_at)}</span> : r.link_clicked_at ? <span className="text-foreground">Clicked {shortDate(r.link_clicked_at)}</span> : "—"}{r.invite_token && <a className="mt-1 block text-link hover:underline" href={`https://aimante.co/join?invite=${r.invite_token}&test=1#apply`} target="_blank" rel="noopener noreferrer">Preview invite page</a>}</td>
-        <td className="text-xs tabular-nums text-secondary-text">{r.preview_path ? <div className="space-y-1">{r.approved_at ? <div className="font-medium text-foreground">Approved {shortDate(r.approved_at)}</div> : <div>Awaiting approval</div>}<Button variant="outline" size="sm" onClick={() => void viewReel(r.id)}>View</Button></div> : "—"}</td>
+        <td className="text-xs tabular-nums text-secondary-text">{r.preview_path ? <div className="space-y-1">{r.approved_at ? <div className="font-medium text-foreground">Approved {shortDate(r.approved_at)}</div> : <div>Awaiting approval</div>}<Button variant="outline" size="sm" onClick={() => void viewReel(r.id)}>View</Button><Button variant="outline" size="sm" onClick={(e) => { reelEditTrigger.current = e.currentTarget; setReelEditing({ id: r.id, brand: r.brand }); }}>Edit reel</Button></div> : "—"}</td>
         <td><select aria-label={`Status for ${r.brand}`} className="h-8 rounded border border-border bg-card px-2" value={r.status} disabled={m.isPending} onChange={(e) => m.mutate({ id: r.id, status: e.target.value as OutreachStatus })}>{OUTREACH_STATUSES.map((st) => <option key={st} value={st}>{OUTREACH_STATUS_LABEL[st]}</option>)}</select></td>
         <td className="whitespace-nowrap text-right">{canEditOutreach(r) && <Button variant="outline" size="sm" className="mr-3" onClick={() => setEditing(r)}><Pencil className="size-4" strokeWidth={1.7} />Edit draft</Button>}{followUpDue(r) && <Button variant="outline" size="sm" className="mr-3" onClick={() => setFollowUp(r)}>Draft follow-up</Button>}{r.follow_up_sent_at && <span className="mr-3 text-xs text-secondary-text">Followed up</span>}{r.status === "onboarded" && r.brand_slug ? <a className="text-link" href={`https://aimante.co/b/${r.brand_slug}`} target="_blank" rel="noopener noreferrer">View page</a> : <Link className="text-link" to="/admin/onboarding" search={{ outreach: r.id }}>Set up on Aimanté</Link>}<Button variant="ghost" size="sm" className="ml-2" aria-label={`Delete invitation for ${r.brand}`} disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete the invitation for ${r.brand}? This can't be undone.`)) remove.mutate(r.id); }}><Trash2 className="size-4" strokeWidth={1.7} /></Button></td>
       </tr>)}
