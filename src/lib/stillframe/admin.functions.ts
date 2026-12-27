@@ -1242,13 +1242,17 @@ export const adminBlogGet = createServerFn({ method: "GET" }).middleware([requir
     const { data: live, error: liveError } = await db.from("blog_publications").select("published_at").eq("id", data.id).maybeSingle();
     if (liveError) throw new Error("Couldn't check publication status.");
     await log(db, ctx.userId, "blog.read", null, data.id);
-    return { id: row.id, doc: blogDocSchema.parse(row.doc), reviewNotes: row.review_notes, updatedAt: row.updated_at, publishedAt: live?.published_at ?? null };
+    const doc = blogDocSchema.parse(row.doc);
+    const { resolveBlogVisuals } = await import('@/lib/site/blog-visuals.server');
+    return { id: row.id, doc, reviewNotes: row.review_notes, updatedAt: row.updated_at, publishedAt: live?.published_at ?? null, visualSources: await resolveBlogVisuals(doc.visuals ?? []) };
   });
 export const adminBlogSave = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((d) => blogSaveSchema.parse(d))
   .handler(async ({ data, context }) => {
     const ctx = context as Ctx, db = await adminDb(ctx);
     if (reservedBlogSlug(data.doc.slug)) throw new Error("That slug belongs to an existing blog article. Choose another.");
+    const { assertArticleUploads } = await import('@/lib/site/blog-visuals');
+    assertArticleUploads(data.doc.visuals ?? [], data.id ?? 'new');
     const values = { doc: data.doc, review_notes: data.reviewNotes, updated_at: new Date().toISOString() };
     const query = data.id ? db.from("blog_drafts").update(values).eq("id", data.id).eq("updated_at", data.updatedAt) : db.from("blog_drafts").insert(values);
     const { data: row, error } = await query.select("id,updated_at").maybeSingle();
@@ -1266,6 +1270,8 @@ export const adminBlogAction = createServerFn({ method: "POST" }).middleware([re
     if (row.updated_at !== data.updatedAt) throw new Error("This draft changed elsewhere. Reload it before continuing.");
     if (data.action === "publish") {
       const doc = publicationDoc(blogDocSchema.parse(row.doc));
+      const { assertArticleUploads } = await import('@/lib/site/blog-visuals');
+      assertArticleUploads(doc.visuals ?? [], data.id);
       if (reservedBlogSlug(doc.slug)) throw new Error("That slug belongs to an existing blog article.");
       const { error } = await db.from("blog_publications").upsert({ id: data.id, doc, published_at: new Date().toISOString() });
       if (error) throw new Error("Couldn't publish this article.");
@@ -1275,4 +1281,37 @@ export const adminBlogAction = createServerFn({ method: "POST" }).middleware([re
     }
     await log(db, ctx.userId, `blog.${data.action}`, null, data.id);
     return { ok: true as const };
+  });
+
+export const adminBlogVisualUpload = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid(), type: z.enum(['image/png', 'image/jpeg', 'image/webp']), size: z.number().int().min(1).max(10 * 1024 * 1024) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const ctx = context as Ctx, db = await adminDb(ctx);
+    const { data: row } = await db.from('blog_drafts').select('id').eq('id', data.id).maybeSingle();
+    if (!row) throw new Error('Save this draft before adding an uploaded image.');
+    const ext = data.type === 'image/png' ? 'png' : data.type === 'image/jpeg' ? 'jpg' : 'webp';
+    const path = `${data.id}/${crypto.randomUUID()}.${ext}`;
+    const { data: slot, error } = await db.storage.from('blog-visuals').createSignedUploadUrl(path);
+    if (error || !slot) throw new Error("Couldn't prepare the image upload.");
+    await log(db, ctx.userId, 'blog.image.upload', null, data.id);
+    return { path, token: slot.token as string };
+  });
+
+export const adminBlogVisualSources = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ visuals: z.array(z.string()).max(20) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await adminDb(context as Ctx);
+    const { blogVisualSchema } = await import('@/lib/site/blog-visuals');
+    const visuals = data.visuals.map((source) => blogVisualSchema.parse({ id: crypto.randomUUID(), source, alt: 'Preview', caption: '', afterHeading: '', width: 1, height: 1 }));
+    const { resolveBlogVisuals } = await import('@/lib/site/blog-visuals.server');
+    return resolveBlogVisuals(visuals);
+  });
+
+export const adminBlogReelExamples = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await adminDb(context as Ctx);
+    const { publicClient } = await import('@/lib/site/reels.server');
+    const { data, error } = await publicClient().from('site_reels').select('id,brand,title,display_title,format').eq('published', true).order('sort_order').limit(50);
+    if (error) throw new Error("Couldn't load published reel examples.");
+    return data ?? [];
   });

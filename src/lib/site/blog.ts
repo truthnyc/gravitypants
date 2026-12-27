@@ -1,4 +1,5 @@
 import type { BlogVisualKind } from "@/components/site/BlogVisual";
+import type { BlogArticleVisual, BlogVisualSources } from './blog-visuals';
 import { GUIDES } from "./blog-guides";
 import meaumeVineyard from "@/assets/site/chateau-meaume-vineyard.webp.asset.json";
 export type BlogPost = {
@@ -15,6 +16,8 @@ export type BlogPost = {
   body: { h?: string; p: string[]; visual?: BlogVisualKind }[];
   /** Database-backed published article. */
   markdown?: string;
+  visuals?: BlogArticleVisual[];
+  visualSources?: BlogVisualSources;
   /** Landing pages this article supports; linked at the end of the article. */
   pages?: string[];
 };

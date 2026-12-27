@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { publicBlogPost } from "@/lib/site/blog.functions";
-import { BlogMarkdown } from "@/components/site/BlogMarkdown";
+import { BlogArticle } from "@/components/site/BlogArticle";
 import { SiteShell } from "@/components/site/SiteShell";
 import { BlogVisual } from "@/components/site/BlogVisual";
 import { SearchPageLinks, relatedLabel } from "@/components/site/SearchPage";
@@ -71,7 +71,7 @@ function BlogPostPage() {
         <p className="mt-8 text-[13px] font-semibold uppercase tracking-[0.08em] text-site-eyebrow">{post.tag}</p>
         <h1 className="mt-3 text-[36px] font-semibold leading-[1.08] tracking-[-0.03em] text-site-ink md:text-[52px] md:tracking-[-0.035em]">{post.title}</h1>
         <p className="mt-4 text-[15px] text-site-muted">{post.date} · {post.minutes} min read</p>
-        {post.markdown && <BlogMarkdown content={post.markdown} />}
+        {post.markdown && <BlogArticle content={post.markdown} visuals={post.visuals ?? []} sources={post.visualSources ?? {}} />}
         {post.body.map((block, i) => (
           <section key={i} className="mt-8">
             {block.h && <h2 className="text-[24px] font-semibold tracking-[-0.02em] text-site-ink">{block.h}</h2>}

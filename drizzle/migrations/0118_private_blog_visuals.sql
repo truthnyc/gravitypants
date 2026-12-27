@@ -1,0 +1,1 @@
+CREATE POLICY blog_visuals_staff_read ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'blog-visuals' AND public.is_platform_admin());

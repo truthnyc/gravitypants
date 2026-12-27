@@ -1,5 +1,6 @@
 import { publicClient } from "./reels.server";
 import { blogDocSchema, publicationPost } from "./blog-admin";
+import { resolveBlogVisuals } from './blog-visuals.server';
 
 export async function publishedBlogPage(page: number) {
   const db = publicClient();
@@ -11,7 +12,9 @@ export async function publishedBlogPage(page: number) {
 export async function publishedBlogPost(slug: string) {
   const { data, error } = await publicClient().from("blog_publications").select("doc,published_at").eq("doc->>slug", slug).maybeSingle();
   if (error) throw new Error("Couldn't load this article. Try again.");
-  return data ? publicationPost(blogDocSchema.parse(data.doc), data.published_at) : null;
+  if (!data) return null;
+  const doc = blogDocSchema.parse(data.doc);
+  return { ...publicationPost(doc, data.published_at), visualSources: await resolveBlogVisuals(doc.visuals ?? []) };
 }
 export async function publishedBlogSitemap() {
   const db = publicClient();

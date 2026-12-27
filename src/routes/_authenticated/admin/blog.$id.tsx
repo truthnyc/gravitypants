@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
-import { BlogMarkdown } from "@/components/site/BlogMarkdown";
+import { BlogArticle } from "@/components/site/BlogArticle";
+import { BlogVisualEditor, useBlogVisualSources } from '@/components/admin/BlogVisualEditor';
 import { adminBlogAction, adminBlogGet, adminBlogSave } from "@/lib/stillframe/admin.functions";
 import { EMPTY_BLOG, blogSaveSchema, type BlogDoc, type BlogDraft, type BlogActionInput } from "@/lib/site/blog-admin";
 
@@ -33,6 +34,7 @@ function ArticleEditor({ row }: { row: BlogDraft | null }) {
   const [live, setLive] = useState(row?.publishedAt ?? null), [error, setError] = useState<string | null>(null);
   const saveFn = useServerFn(adminBlogSave), actionFn = useServerFn(adminBlogAction), qc = useQueryClient(), navigate = Route.useNavigate();
   const dirty = JSON.stringify([doc, notes]) !== saved;
+  const visualSources = useBlogVisualSources(doc.visuals ?? []);
   const save = useMutation({ mutationFn: saveFn, onSuccess: async (r) => {
     setIdentity(r); setSaved(JSON.stringify([doc, notes])); setError(null); toast.success("Draft saved. Nothing was published.");
     await qc.invalidateQueries({ queryKey: ["admin", "blog"] });
@@ -64,9 +66,10 @@ function ArticleEditor({ row }: { row: BlogDraft | null }) {
     </div>
     {live && <p className="mb-4 text-[14px] text-secondary-text">Saving edits does not change the public article. Publish the updated version when ready.</p>}
     {error && <p role="alert" className="mb-4 text-destructive">{error}</p>}
-    {preview ? <Card><article className="mx-auto max-w-[760px]"><p className="text-[13px] text-secondary-text">Private preview · Not a public link</p><p className="mt-5 text-[13px] font-semibold text-site-eyebrow">{doc.tag}</p><h1 className="mt-3 break-words text-[36px] font-semibold text-site-ink">{doc.title || "Untitled article"}</h1><p className="mt-4 text-site-secondary">{doc.dek}</p><BlogMarkdown content={doc.content} /></article></Card> : <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="space-y-4">
+    {preview ? <Card><article className="mx-auto max-w-[760px]"><p className="text-[13px] text-secondary-text">Private preview · Not a public link</p><p className="mt-5 text-[13px] font-semibold text-site-eyebrow">{doc.tag}</p><h1 className="mt-3 break-words text-[36px] font-semibold text-site-ink">{doc.title || "Untitled article"}</h1><p className="mt-4 text-site-secondary">{doc.dek}</p><BlogArticle content={doc.content} visuals={doc.visuals ?? []} sources={visualSources.data ?? row?.visualSources ?? {}} /></article></Card> : <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="space-y-4">
       <Card><div className="grid gap-4 sm:grid-cols-2">{([ ["title", "Article title"], ["slug", "URL slug"], ["tag", "Category"], ["seoTitle", "Search title"] ] as const).map(([key, label]) => <label key={key} className="min-w-0 text-[14px] font-medium">{label}<Input className="mt-2" value={doc[key]} disabled={busy} onChange={(e) => update(key, e.target.value)} /></label>)}</div><label className="mt-4 block text-[14px] font-medium">Description<Textarea className="mt-2" value={doc.dek} disabled={busy} onChange={(e) => update("dek", e.target.value)} /></label></Card>
-      <Card><label className="block text-[14px] font-medium">Article content (Markdown)<Textarea className="mt-2 min-h-[480px] font-mono text-[14px]" value={doc.content} disabled={busy} onChange={(e) => update("content", e.target.value)} /></label><p className="mt-2 text-[12px] text-secondary-text">Use ## for headings, **bold**, lists and links. Raw HTML and image embeds are not displayed.</p></Card>
+      <Card><label className="block text-[14px] font-medium">Article content (Markdown)<Textarea className="mt-2 min-h-[480px] font-mono text-[14px]" value={doc.content} disabled={busy} onChange={(e) => update("content", e.target.value)} /></label><p className="mt-2 text-[12px] text-secondary-text">Use ## for headings, **bold**, lists and links. Add images with Article visuals below. Raw HTML and Markdown image embeds are not displayed.</p></Card>
+      <BlogVisualEditor articleId={identity.id} content={doc.content} visuals={doc.visuals ?? []} onChange={(visuals) => setDoc((d) => ({ ...d, visuals }))} disabled={busy} />
       <Card><label className="block text-[14px] font-medium">Private editorial notes<Textarea className="mt-2 min-h-32" value={notes} disabled={busy} onChange={(e) => setNotes(e.target.value)} /></label><p className="mt-2 text-[12px] text-secondary-text">These notes are never included in the public article.</p></Card>
     </form>}
     <AlertDialog open={!!confirm} onOpenChange={(open) => { if (!open && !busy) setConfirm(null); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{confirm === "publish" ? "Publish this article?" : confirm === "unpublish" ? "Unpublish this article?" : "Delete this article?"}</AlertDialogTitle><AlertDialogDescription>{confirm === "publish" ? "The saved article will be visible to visitors on the public blog using the updated website. Private editorial notes will stay private." : confirm === "unpublish" ? "Remove the public version and keep the draft for further review." : "Permanently remove the draft and any published version. This cannot be undone."}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={(e) => { e.preventDefault(); if (identity.id && identity.updatedAt && confirm) action.mutate({ data: { id: identity.id, updatedAt: identity.updatedAt, action: confirm } }); }}>{confirm === "publish" ? "Publish now" : confirm === "unpublish" ? "Unpublish now" : "Delete permanently"}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>

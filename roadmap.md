@@ -1,3 +1,9 @@
+# Private blog visuals (preview only)
+- [x] Add structured figures with captions, alternative text, section placement and ordering; staff-only private screenshot upload and public-example selection; draft/public rendering shares the same presentation and explicit snapshot publication.
+- [ ] Illustrate all six real drafts with available screenshots and published examples, preserving article text and keeping them unpublished.
+- [ ] Check editing, upload, preview, privacy, publication isolation, tests and build.
+- [ ] Exact Shopify merchant screens and Klaviyo library screenshots await the user's uploads; no invented service screens.
+
 # Published reel replacement and sharp thumbnails (preview only)
 - [x] Confirm live Stellar EQ MP4 is the 16:44 export pinned at 16:47; newer export is 16:55, no pending update. Share saves metadata/poster, not reviewed live video.
 - [x] Sharpen future posters to native resolution; use unique media addresses, preserve prior approved files and clear older preview clips on approval; clarify Share replacement instructions.

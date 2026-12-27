@@ -8,7 +8,7 @@ vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
 } }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from: mocks.from } }));
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
-import { adminBlogAction, adminBlogGet, adminBlogSave } from "@/lib/stillframe/admin.functions";
+import { adminBlogAction, adminBlogGet, adminBlogSave, adminBlogVisualUpload, adminBlogVisualSources, adminBlogReelExamples } from "@/lib/stillframe/admin.functions";
 const doc = { title: "A product story", slug: "a-product-story", dek: "A useful description", seoTitle: "", tag: "How to", content: "## Start here\n\nUse your own photographs." };
 const id = "11111111-1111-4111-8111-111111111111";
 type FunctionTest = { validate: (input: unknown) => any; run: (input: { data: any; context: any }) => Promise<any> };
@@ -40,7 +40,7 @@ describe("private blog drafts", () => {
     await expect(action.run({ data: { id, updatedAt: "old", action: "publish" }, context: context() })).rejects.toThrow("changed elsewhere");
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
-  it.each([save, action, get])("rejects non-staff before accessing private data", async (fn) => {
+  it.each([save, action, get, adminBlogVisualUpload as unknown as FunctionTest, adminBlogVisualSources as unknown as FunctionTest, adminBlogReelExamples as unknown as FunctionTest])("rejects non-staff before accessing private data", async (fn) => {
     await expect(fn.run({ data: { id, doc }, context: context(false) })).rejects.toBeInstanceOf(Response);
     expect(mocks.from).not.toHaveBeenCalled();
   });
@@ -54,5 +54,13 @@ describe("private blog drafts", () => {
   });
   it("adapts a published snapshot to the existing blog layout", () => {
     expect(publicationPost(doc, "2026-12-27T16:00:00Z")).toMatchObject({ title: doc.title, markdown: doc.content, date: "December 27, 2026", body: [] });
+  });
+  it('saves new visual references privately without changing the published snapshot', async () => {
+    const visual = { id, source: 'guide:export', width: 1440, height: 870, alt: 'Export screen', caption: 'Choose a size.', afterHeading: '' };
+    const illustrated = { ...doc, visuals: [visual] };
+    mocks.row = { ...mocks.row, id, updated_at: 'stamp' } as typeof mocks.row;
+    await save.run({ data: save.validate({ id, updatedAt: 'stamp', doc: illustrated, reviewNotes: 'Private' }), context: context() });
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ doc: illustrated }));
+    expect(mocks.from).not.toHaveBeenCalledWith('blog_publications');
   });
 });
