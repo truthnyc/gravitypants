@@ -34,7 +34,7 @@ function Published() {
     <div>
       <PageTitle title="Published reels" sub="Live on Aimanté, in review, in the Showcase, or copied into Gravity Pants. Edit words, photos and brand kits here." />
       <Input aria-label="Search published reels" placeholder="Search by ad or brand" value={search} onChange={(e) => setSearch(e.target.value)} className="mb-4 max-w-sm" />
-      {q.isLoading ? <p className="text-secondary-text">Loading…</p> : rows.length === 0 ? <Card><p className="text-secondary-text">No published reels yet.</p></Card> : (
+      {q.isLoading ? <p className="text-secondary-text">Loading…</p> : q.isError ? <Card><p role="alert" className="text-secondary-text">Couldn't load published reels. Try again.</p><Button variant="outline" onClick={() => void q.refetch()}>Try again</Button></Card> : rows.length === 0 ? <Card><p className="text-secondary-text">{search.trim() ? "No reels match your search." : "No published reels yet."}</p></Card> : (
         <div className="space-y-3">
           {rows.map((r) => (
             <Card key={r.projectId}>

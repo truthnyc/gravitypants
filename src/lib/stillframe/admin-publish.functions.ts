@@ -104,19 +104,27 @@ export const adminPublishedList = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const db = await adminDb(context as Ctx);
-    const [{ data: reels }, { data: eds }] = await Promise.all([
+    const [{ data: reels, error: reelError }, { data: eds, error: editorialError }] = await Promise.all([
       db.from("directory_reels").select("id, ad_id, status, in_showcase, display_title, title, description, poster_url, directory_brands(name)").or("status.in.(live,in_review),in_showcase.eq.true"),
       db.from("workspaces").select("id, name").is("owner_id", null).like("name", "Editorial · %"),
     ]);
+    if (reelError || editorialError) throw new Error("Couldn't load published reels. Try again.");
     const edIds = (eds ?? []).map((w: any) => w.id);
     const reelAds = (reels ?? []).map((r: any) => r.ad_id);
-    const { data: projects } = await db.from("projects").select("id, name, workspace_id, thumbnail_url, updated_at, workspaces(name)").is("deleted_at", null)
+    const { data: projects, error: projectError } = await db.from("projects").select("id, name, workspace_id, thumbnail_url, updated_at").is("deleted_at", null)
       .or([reelAds.length ? `id.in.(${reelAds.join(",")})` : "", edIds.length ? `workspace_id.in.(${edIds.join(",")})` : ""].filter(Boolean).join(",") || "id.is.null");
+    if (projectError) throw new Error("Couldn't load published reels. Try again.");
+    const workspaceIds = [...new Set((projects ?? []).map((p: any) => p.workspace_id))];
+    const { data: workspaces, error: workspaceError } = workspaceIds.length
+      ? await db.from("workspaces").select("id, name").in("id", workspaceIds)
+      : { data: [], error: null };
+    if (workspaceError) throw new Error("Couldn't load published reels. Try again.");
+    const workspaceNames = new Map<string, string>((workspaces ?? []).map((w: any) => [w.id, w.name]));
     const byAd = new Map((reels ?? []).map((r: any) => [r.ad_id, r]));
     const out: PublishedItem[] = [];
     for (const p of projects ?? []) {
       const r: any = byAd.get(p.id);
-      const wsName = p.workspaces?.name ?? "";
+      const wsName = workspaceNames.get(p.workspace_id) ?? "";
       out.push({
         projectId: p.id, name: p.name, workspace: wsName,
         brand: r?.directory_brands?.name ?? wsName.replace(/^Editorial · /, ""),
