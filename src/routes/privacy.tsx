@@ -15,7 +15,7 @@ const sections: { h: string; id?: string; body: string[] }[] = [
       "Your content: the photos you upload and the ads, brand kits and templates you create. These belong to you.",
       "Billing details: payments are handled by our payment provider; we never see or store your full card number.",
       "Usage basics: which features you use and technical logs that keep the service running and secure.",
-      "Directory greetings: when hosting location information is unavailable, GeoJS estimates your country and city from your internet connection. Open-Meteo supplies weather for that approximate area. We do not request device location access or save your location to your account; these services receive the connection or approximate area needed for their lookup.",
+      "Location-based greeting: the Aimanté directory home page opens with a short greeting that matches your local time of day and weather. To show it, we use the approximate location (country and city) that our hosting provider works out from your internet connection; when that isn't available, GeoJS estimates it from your IP address. Open-Meteo then supplies the current weather for that approximate area. We never ask for your device's precise location, and we don't save your location to your account or anywhere else. GeoJS receives your IP address and Open-Meteo receives only the approximate area.",
     ],
   },
   {
