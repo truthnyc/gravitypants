@@ -27,7 +27,7 @@ function HeaderPill({ on, tone = "blue", label, tip, disabled, onClick, children
     <span role="button" tabIndex={disabled ? -1 : 0} aria-pressed={on} aria-disabled={disabled || undefined} aria-label={label} data-tip={tip}
       onClick={act} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") act(e); }}
       className={cn("inline-flex h-6 shrink-0 cursor-pointer items-center rounded-full px-2.5 text-[11.5px] font-medium whitespace-nowrap nums", FOCUS,
-        on ? (tone === "purple" ? "bg-ap-dot-text/12 text-ap-dot-text" : "bg-ap-soft-blue text-ap-blue") : "bg-ap-panel text-ap-body hover:text-ap-ink", disabled && "cursor-default opacity-50")}>
+        on ? (tone === "purple" ? "bg-ap-dot-text/12 text-ap-dot-text" : "bg-ap-soft-blue text-ap-blue") : "bg-ap-inner/80 text-ap-body hover:bg-ap-inner hover:text-ap-ink", disabled && "cursor-default opacity-50")}>
       {children}
     </span>
   );
@@ -39,14 +39,17 @@ function Fold({ id, open, onToggle, badges, children }: { id: PanelSection; open
   const [seen, setSeen] = useState(open);
   useEffect(() => { if (open) setSeen(true); }, [open]);
   return (
-    <section data-panel-section={id} className="scroll-mt-0 border-b border-ap-hairline">
-      <button type="button" aria-expanded={open} onClick={onToggle} data-tip={`section${id[0]?.toUpperCase()}${id.slice(1)}`} className={cn("mx-3 flex h-12 min-h-0 w-[calc(100%-24px)] items-center gap-2.5 rounded-lg px-3 text-left", FOCUS)}>
+    <section data-panel-section={id} className="relative scroll-mt-0 border-b border-ap-hairline bg-ap-card">
+      {open && <span aria-hidden className={cn("pointer-events-none absolute inset-y-0 left-0 z-10 w-[3px]", DOT[id])} />}
+      <button type="button" aria-expanded={open} onClick={onToggle} data-tip={`section${id[0]?.toUpperCase()}${id.slice(1)}`}
+        className={cn("flex h-12 min-h-0 w-full items-center gap-2.5 bg-ap-panel px-6 text-left transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ap-blue/40",
+          open ? "border-b border-ap-hairline" : "hover:bg-ap-inner/60")}>
         <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", DOT[id])} />
-        <span className="shrink-0 text-[14px] font-semibold text-ap-ink">{PANEL_LABEL[id]}</span>
+        <span className={cn("shrink-0 text-[14px] font-semibold transition-colors motion-reduce:transition-none", open ? "text-ap-ink" : "text-ap-body")}>{PANEL_LABEL[id]}</span>
         <span className="ml-auto flex min-w-0 items-center gap-1.5">{badges}</span>
-        <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-ap-muted transition-transform motion-reduce:transition-none", open && "rotate-180")} strokeWidth={1.7} />
+        <ChevronDown aria-hidden className={cn("size-4 shrink-0 transition-transform motion-reduce:transition-none", open ? "rotate-180 text-ap-ink" : "text-ap-muted")} strokeWidth={1.7} />
       </button>
-      <Reveal open={open}><div className="px-6 pt-1 pb-5">{(seen || open) && children}</div></Reveal>
+      <Reveal open={open}><div className="bg-ap-card px-6 pt-4 pb-5">{(seen || open) && children}</div></Reveal>
     </section>
   );
 }
